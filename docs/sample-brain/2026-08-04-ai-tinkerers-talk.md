@@ -1,4 +1,4 @@
-# AnimaMesh @ AI Tinkerers — 2026-08-04
+# AnimaMesh @ AI Tinkerers — 2026-08-03
 
 **A company of zero: markdown files, a heartbeat, and an agent mesh that
 runs a real business.** This page is the talk — diagram, then the code
