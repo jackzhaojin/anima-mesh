@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v2.4.0**.
+one. The latest tag is **v3.0.0**.
 
 ## Upgrade procedure
 
@@ -31,6 +31,102 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 ## [Unreleased]
 
 - Nothing yet.
+
+## [v3.0.x] - OKF v0.3, and lineage a brain can follow
+
+**Latest tag: v3.0.0 · 2026-12-06**
+
+A major, chosen with the operator. OKF moved to its own organization
+([open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format);
+the GoogleCloudPlatform repository was deprecated on 2026-11-18) and
+released v0.3, which makes v0.2 precise and changes how a consumer reads two
+existing values. Every brain becomes a v0.3 bundle, and the engine adopts a
+medium-level lineage convention on top. It is a major version because the
+engine now reports different things about the same files: some concepts
+drop a trust tier, some paths resolve differently, and an untyped Markdown
+file in a brain is an error. No file changes until the operator runs
+`okf migrate`, and the engine reads v0.2 bundles best-effort meanwhile.
+
+**Trust counts only checks of the current text.** A `verified` event is
+current when its `at` is at or after `generated.at` (SPEC §5.3); only
+current events give the tier. When an agent rewrites a fact a person
+checked, the person did not read the new text, so the fact is not
+human-reviewed until someone checks again. `okf trust` lists concepts
+"verified only before their last change", and agents see the count in
+their *Knowledge trust* section. An event needs both `by` and `at`. A
+`generated` whose `at` cannot be read makes no event current (the safe
+direction).
+
+**Paths resolve from their own folder.** A path field (`resource`,
+`sources[].resource`, `superseded_by`, `computation`) without a leading `/`
+resolves from the file's directory; `/x.md` is the bundle root (SPEC §6).
+Bundles that still declare 0.2 keep the root fallback (§12.1), flagged as
+`okf/path-field-root`. New `okf/path-field` warns on `.md` targets that do
+not resolve. A target outside the bundle root is external and is never
+checked on disk (the disk link checker used to look).
+
+**Lifecycle and metadata.** `superseded_by` names a deprecated concept's
+replacement; agents see it next to each deprecated concept. An unknown
+`status` is no longer read as stable: it has its own bucket and is left
+out of current knowledge. A date alone is a valid timestamp (UTC
+midnight); `generated.at` and `verified[].at` warn
+(`okf/datetime-precision`) because they are compared. Any `<scheme>:<id>`
+actor is valid (`team:`), and only `human:` is human. One mapping where a
+list is expected is a one-item list; empty values read as absent. The root
+`index.md` may carry `title`, `description`, `license` and `x-*` keys
+(SPEC §8.1); `init` writes a title and a description, the agent card reads
+the title.
+
+**Extension keys.** OKF promises never to define a key starting with `x-`.
+New AnimaMesh keys are `x-animamesh-*`; existing house keys are not renamed.
+Writers keep keys they do not know: `brains sync` now keeps `x-*` keys on
+a materialized constitution, which it used to rebuild from a fixed list.
+
+**Lineage, medium and opinionated.** A `sources` entry that points at
+another concept is already a derivation edge. `x-animamesh-role` on the
+entry types it: `intent` (what the principal asked for), `evidence`,
+`prior` (an earlier version) or `guidance`. Edges point backward only, so
+immutable records are never edited because something was built on them.
+An optional `last_modified` on the entry snapshots the source's
+`generated.at` when it was read, and `anima-mesh okf lineage <path>`
+flags the edge "upstream changed" when the source is rewritten later.
+Replaced drafts are `status: deprecated` + `superseded_by`. Per-claim graphs,
+hashes and pinned commits are deliberately out. See
+[docs/okf-v0.3.md](docs/okf-v0.3.md#lineage-medium-and-opinionated); the
+sample brain carries a worked chain.
+
+**Conformance.** `okf/frontmatter-missing` and `okf/type-required` are
+warnings in every profile (a `.md` without them is not a concept, SPEC
+§3.2). A brain adds `animamesh/untyped-md` (error; a bare README, AGENTS,
+CLAUDE, SKILL or CONTRIBUTING file may stay) and `animamesh/store-path`
+(warning, disk-backed validation only: a document-store file named without
+a scheme now reads as a missing bundle path; write
+`onedrive:Legal/letter.pdf`). Unknown lineage roles, and a role put on a
+concept instead of an edge, warn (`animamesh/lineage-role`). A
+verification whose `by` is not an actor is ignored. Dot-files are not part
+of the bundle.
+
+**`okf migrate`** takes v0.1 and v0.2 bundles to v0.3 in one pass. It keeps
+the root bundle metadata (it used to replace the root frontmatter), adds
+`/` to bare paths that resolve only from the root, and holds `okf_version`
+at 0.2 while any path is ambiguous or frozen, so the fallback keeps working.
+It never edits `verified`, `generated`, timestamps, constitutions,
+`immutable: true` or `mirror-of:` files (it reports them as `frozen`), and
+keeps a byte-order mark and CRLF. A path rewrite is re-read and refused if
+anything else would change. It reports verifications v0.3 no longer
+counts, store paths, paths that point outside the bundle (sibling
+repositories, repository-root paths, home folders), and deprecated
+concepts without a replacement. `--check` exits 1 while a rewrite or a
+path is pending; trust judgments never block it.
+
+### Upgrade from v2.4
+
+Read [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md). In
+short: move every writer's `engine.ref` to `v3.0.0` (cloud Workers too, then
+redeploy), run `okf migrate` as a dry run, work the needs-judgment list,
+`--write`, validate, and record the upgrade in the bundle log. Tier drops
+are re-checked or accepted, never repaired by editing timestamps. No
+Worker binding, secret or ledger change.
 
 ## [v2.4.x] - Brains anywhere: git, OneDrive, Google Drive
 

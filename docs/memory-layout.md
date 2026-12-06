@@ -71,9 +71,10 @@ outside a year folder (`animamesh/layout-year`). Flat bundles stay valid.
 - Update local indexes in the same change that adds, moves or retires a
   record; avoid duplicating an exhaustive tree in the root.
 
-Only the root index carries `okf_version: "0.2"` frontmatter. Nested
-indexes have no frontmatter; `index.md` and `log.md` are reserved at every
-level. These authoring defaults build on [OKF v0.2](okf-v0.2.md). OKF
+Only the root index carries frontmatter: `okf_version: "0.3"` and the
+bundle metadata (`title`, `description`, `license`). Nested indexes have no
+frontmatter; `index.md` and `log.md` are reserved at every level. These
+authoring defaults build on [OKF v0.3](okf-v0.3.md). OKF
 permits other layouts and makes indexes optional; AnimaMesh requires its
 root index and log and continues accepting flat bundles.
 

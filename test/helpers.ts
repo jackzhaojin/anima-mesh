@@ -1,6 +1,7 @@
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
+import { OKF_VERSION } from "../src/okf/trust.js";
 
 /** Write a set of relPath → content files into a fresh temp dir; returns its root. */
 export async function makeTree(files: Record<string, string>): Promise<string> {
@@ -25,10 +26,10 @@ export function concept(type: string, extra: Record<string, unknown>, body: stri
   return `---\n${fmLines.join("\n")}\n---\n\n${body}\n`;
 }
 
-/** Smallest OKF v0.2 bundle the engine accepts: a declared root index and a log, no concepts. */
+/** Smallest OKF bundle the engine accepts: a root index declaring the current version and a log, no concepts. */
 export function minimalOkfFiles(): Record<string, string> {
   return {
-    "index.md": '---\nokf_version: "0.2"\n---\n\n# Index\n',
+    "index.md": `---\nokf_version: "${OKF_VERSION}"\n---\n\n# Index\n`,
     "log.md": "# Log\n",
   };
 }

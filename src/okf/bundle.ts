@@ -14,7 +14,8 @@ async function walk(dir: string, out: string[]): Promise<void> {
       if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith(".")) {
         await walk(path.join(dir, entry.name), out);
       }
-    } else if (entry.isFile() && entry.name.endsWith(".md")) {
+    } else if (entry.isFile() && entry.name.endsWith(".md") && !entry.name.startsWith(".")) {
+      // SPEC §3.2 rule 4: names starting with `.` are not part of the bundle.
       out.push(path.join(dir, entry.name));
     }
   }

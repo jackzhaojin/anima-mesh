@@ -29,7 +29,8 @@ import { brainIssues, assertMayDecide, BRAIN_KINDS } from "./brains/core.js";
 import { connectGoogle } from "./connect/google.js";
 import { buildOntology, formatOntology } from "./okf/ontology.js";
 import { trustDigest, OKF_VERSION } from "./okf/trust.js";
-import { migrateBundle } from "./okf/migrate.js";
+import { BLOCKING_LEFTOVERS, migrateBundle } from "./okf/migrate.js";
+import { formatLineage } from "./okf/lineage.js";
 import { planIsoDates, isoDatePath } from "./okf/iso-dates.js";
 import { addLogEntry } from "./okf/log.js";
 import { dateStampFor } from "./harness/run-core.js";
@@ -126,9 +127,11 @@ function usage(): string {
     "  anima-mesh brains [--instance dir]          who this brain is, its links, who can see what",
     "  anima-mesh brains sync [--instance dir]     materialize ancestor constitutions (child brains)",
     "  anima-mesh ontology [--instance dir]        type catalog, schemas, link types, cross-brain refs",
-    "  anima-mesh okf trust [--instance dir]       OKF v0.2 trust tiers, lifecycle, stale + unattributed concepts",
-    "  anima-mesh okf migrate [--instance dir] [--write]",
-    "                        OKF v0.1 -> v0.2 mechanical rewrite (dry run unless --write); lists what needs judgment",
+    `  anima-mesh okf trust [--instance dir]       OKF v${OKF_VERSION} trust tiers, lifecycle, stale + unattributed concepts`,
+    "  anima-mesh okf migrate [--instance dir] [--write | --check]",
+    `                        OKF v0.1/v0.2 -> v${OKF_VERSION} mechanical rewrite (dry run unless --write); lists what needs judgment`,
+    "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n]",
+    "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
     "                        dated names yyyymmdd-slug -> yyyy-mm-dd-slug, links follow (dry run unless --write)",
     "  anima-mesh connect google [--instance dir] [--port N] [--no-open]",
@@ -521,18 +524,29 @@ async function cmdOntology(args: string[], io: { log: (s: string) => void }): Pr
 }
 
 async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {
-  const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--instance");
+  const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--instance" && args[i - 1] !== "--depth");
   const sub = positional[0];
-  const target = path.resolve(flag(args, "instance") ?? positional[1] ?? ".");
+  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" ? undefined : positional[1]) ?? ".");
   const instance = existsSync(path.join(target, CONFIG_FILENAME)) ? loadInstance(target) : undefined;
   const bundleDir = instance?.bundleDir ?? target;
+  if (sub === "lineage") {
+    const rel = positional[1]?.replace(/^\/+/, "").replace(/^bundle\//, "");
+    if (!rel) {
+      io.error("okf lineage: name a concept by its bundle path, e.g. `okf lineage decisions/2026/2026-06-08-x.md`");
+      return 2;
+    }
+    const depth = Number(flag(args, "depth") ?? 3);
+    io.log(formatLineage(await loadBundle(bundleDir), rel, Number.isFinite(depth) && depth > 0 ? depth : 3));
+    return 0;
+  }
   if (sub === "trust") {
     const bundle = await loadBundle(bundleDir);
     const d = trustDigest(bundle);
     const lines = [
       `OKF v${OKF_VERSION} trust - ${d.total} concept(s)`,
       `  tiers:     ${d.tiers["human-reviewed"]} human-reviewed · ${d.tiers["machine-confirmed"]} machine-confirmed · ${d.tiers.unverified} unverified`,
-      `  lifecycle: ${d.lifecycle.stable} stable · ${d.lifecycle.draft} draft · ${d.lifecycle.deprecated} deprecated`,
+      `  lifecycle: ${d.lifecycle.stable} stable · ${d.lifecycle.draft} draft · ${d.lifecycle.deprecated} deprecated` +
+        (d.lifecycle.unknown ? ` · ${d.lifecycle.unknown} unknown status (not current)` : ""),
       `  provenance: ${d.total - d.unattributed.length} attributed (sources or generated) · ${d.unattributed.length} unattributed`,
     ];
     const show = (label: string, cs: { relPath: string }[]) => {
@@ -541,11 +555,14 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     show("stale (past stale_after)", d.stale);
     show("draft", d.drafts);
     show("deprecated", d.deprecated);
+    show("unknown status (v0.3: not stable)", d.unknownStatus);
+    show("verified only before the last change (no longer counts)", d.verifiedBeforeChange);
     io.log(lines.join("\n"));
     return 0;
   }
   if (sub === "migrate") {
     const files = new Map<string, string>();
+    const assets: string[] = [];
     const walk = (dir: string, rel: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         if (e.name.startsWith(".") || e.name === "node_modules") continue;
@@ -553,10 +570,11 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
         const r = rel ? `${rel}/${e.name}` : e.name;
         if (e.isDirectory()) walk(abs, r);
         else if (e.isFile() && e.name.endsWith(".md")) files.set(r, readFileSync(abs, "utf8"));
+        else if (e.isFile()) assets.push(r);
       }
     };
     walk(bundleDir, "");
-    const result = migrateBundle(files);
+    const result = migrateBundle(files, assets);
     const write = hasFlag(args, "write");
     for (const c of result.changes) io.log(`${write ? "changed" : "would change"} ${c.path}: ${c.what}`);
     if (write) for (const [rel, text] of result.files) writeFileSync(path.join(bundleDir, rel), text, "utf8");
@@ -568,6 +586,10 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
       `\n${result.files.size} file(s) ${write ? "rewritten" : "would be rewritten (dry run - pass --write)"}; ` +
         `${result.leftovers.length} leftover(s). Then: anima-mesh validate${instance ? ` ${target}` : ""}`,
     );
+    // --check: a CI / pre-upgrade gate - non-zero while anything is pending.
+    // Trust and lifecycle judgments (re-check or accept a tier drop) never
+    // block: only pending rewrites and unsettled paths do.
+    if (hasFlag(args, "check") && !write && (result.files.size > 0 || result.leftovers.some((l) => BLOCKING_LEFTOVERS.has(l.rule)))) return 1;
     return 0;
   }
   if (sub === "iso-dates") {
@@ -648,7 +670,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     );
     return 0;
   }
-  io.error("okf: use `okf trust`, `okf migrate [--write]` or `okf iso-dates [--write]`");
+  io.error("okf: use `okf trust`, `okf migrate [--write]`, `okf lineage <path>` or `okf iso-dates [--write]`");
   return 2;
 }
 

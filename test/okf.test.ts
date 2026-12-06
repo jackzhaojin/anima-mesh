@@ -98,7 +98,7 @@ describe("conformance — okf profile", () => {
     expect(report.issues.filter((i) => i.level === "error")).toHaveLength(0);
   });
 
-  it("OKF v0.2 makes index.md / log.md optional; the animamesh profile still requires them", async () => {
+  it("OKF makes index.md / log.md optional; the animamesh profile still requires them", async () => {
     const bundle = await loadBundle(await tree({ "log.md": "# Log\n", "a.md": concept("fact", {}, "A") }));
     expect(checkConformance(bundle, "okf").ok).toBe(true);
     const report = checkConformance(bundle, "animamesh");
@@ -106,13 +106,21 @@ describe("conformance — okf profile", () => {
     expect(report.issues.map((i) => i.rule)).toContain("okf/index");
   });
 
-  it("fails on concepts without a type", async () => {
+  it("an untyped .md is not a concept: a warning for OKF (v0.3 §3.2), an error in a brain", async () => {
     const bundle = await loadBundle(
-      await tree({ ...minimalOkfFiles(), "untyped.md": "---\ntitle: no type\n---\n\nbody\n" }),
+      await tree({ ...minimalAnimaMeshFiles(), "untyped.md": "---\ntitle: no type\n---\n\nbody\n" }),
     );
-    const report = checkConformance(bundle, "okf");
-    expect(report.ok).toBe(false);
-    expect(report.issues.some((i) => i.rule === "okf/type-required" && i.path === "untyped.md")).toBe(true);
+    const okf = checkConformance(bundle, "okf");
+    expect(okf.ok).toBe(true);
+    expect(okf.issues.some((i) => i.rule === "okf/type-required" && i.path === "untyped.md" && i.level === "warning")).toBe(true);
+    const brain = checkConformance(bundle, "animamesh");
+    expect(brain.ok).toBe(false);
+    expect(brain.issues.some((i) => i.rule === "animamesh/untyped-md" && i.path === "untyped.md" && i.level === "error")).toBe(true);
+    // A rule id never changes severity by profile.
+    expect(brain.issues.find((i) => i.rule === "okf/type-required")?.level).toBe("warning");
+    // The names OKF expects to be non-concepts may stay bare in a brain.
+    const readme = await loadBundle(await tree({ ...minimalAnimaMeshFiles(), "README.md": "# About\n" }));
+    expect(checkConformance(readme, "animamesh").ok).toBe(true);
   });
 
   it("fails on missing/broken frontmatter", async () => {

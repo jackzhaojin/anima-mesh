@@ -48,9 +48,9 @@ Rules:
   Without it they are warnings, the right setting while a shelf migrates.
 - **The schemas are checked too**: unknown kinds, enums without values,
   missing `name`, and two schemas for one type are errors.
-- **OKF v0.2 keys keep their meaning** (v2.2.0). `status` is the lifecycle
+- **OKF keys keep their meaning** (v2.2.0; v0.3 adds `superseded_by`). `status` is the lifecycle
   (`draft | stable | deprecated`), and `sources` / `generated` / `verified`
-  / `stale_after` have fixed shapes ([okf-v0.2.md](okf-v0.2.md)). A schema
+  / `stale_after` have fixed shapes ([okf-v0.3.md](okf-v0.3.md)). A schema
   that gives `status` domain values, or redefines the others, gets an
   `ontology/reserved-property` warning. Put a domain lifecycle under
   `stage:` (as above).

@@ -19,9 +19,10 @@ Every heartbeat (or on assignment):
 
 1. Crawl the document store the instance points you at (originals never move).
 2. For each meaningful document, draft/refresh one concept: `type`, date, the
-   extracted key facts a future agent would otherwise hallucinate, and OKF v0.2
-   provenance - the document as a `sources:` entry (`{ id, resource: <its path>,
-   title }`), and `generated: { by, at }` naming you. A fact you read off the
+   extracted key facts a future agent would otherwise hallucinate, and OKF
+   provenance - the document as a `sources:` entry (`{ id, resource:
+   <store>:<its path>, title, x-animamesh-role: evidence }`, e.g.
+   `onedrive:Legal/letter.pdf`), and `generated: { by, at }` naming you. A fact you read off the
    original is machine-confirmed (`verified: { by: <you>, at }`); only the
    principal's own check makes it `human:` reviewed.
 3. Where an extracted fact contradicts something already recorded in the bundle,

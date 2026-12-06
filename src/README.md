@@ -17,27 +17,42 @@ ones above it).
   `conceptsByType`), Workers-safe: the okf/ instance of the core/node split
   (disk walking stays in `bundle.ts`; remote loading in
   `instance/store-github.ts`).
-- `conformance.ts` — the validator. Profile `okf` = OKF v0.2 SPEC §11: every
-  non-reserved concept parses and has a `type`; `index.md`/`log.md` (reserved
-  at any level) are structure, not concepts; the v0.2 families, index/log
-  shape, and the root `okf_version` are warnings (the spec forbids rejecting
-  on them). Profile `animamesh` adds: root index + log present, constitution
+- `conformance.ts` — the validator. Profile `okf` = OKF v0.3 SPEC §11: every
+  frontmatter block parses; a `.md` without frontmatter or `type` is not a
+  concept (a warning); `index.md`/`log.md` (reserved at any level) are
+  structure, not concepts; the families, path fields (§6.2, with the §12.1
+  root fallback for v0.2 bundles), index/log shape, and the root
+  `okf_version` are warnings (the spec forbids rejecting on them). Profile
+  `animamesh` adds: every bundle `.md` is a concept (`animamesh/untyped-md`),
+  document-store paths carry a scheme (`animamesh/store-path`), root index +
+  log present, constitution
   present and `immutable: true`, decisions/events dated, agent concepts
   declare `model`/`harness`/`level` (and warns on read-source opt-ins still
   under `sources:`). Broken links, relative or `/bundle-relative`, are
   warnings, not errors.
-- `trust.ts` - OKF v0.2 consumer side (v2.2.0), Workers-safe: `parseActor`
-  (`human:` / `process:` / `<producer>/<version>`), `trustTier` (derived from
-  `verified`, a bare mapping is a one-element list), `lifecycle`, `isStale`,
-  `provenance`, `generatedAt` (falls back to v0.1 `timestamp`),
+- `trust.ts` - OKF v0.3 consumer side (v2.2.0, v0.3 rules since v3.0.0),
+  Workers-safe: `parseActor` (any `<scheme>:<id>`, only `human:` is human,
+  or `<producer>/<version>`), `trustTier` (from CURRENT verifications only:
+  `at` >= `generated.at`; a bare mapping is a one-element list),
+  `lifecycle` (unknown status is not stable), `supersededBy`, `isStale`
+  (unparseable is never fresh), `provenance`, `generatedAt` (falls back to
+  v0.1 `timestamp` only when `generated` is absent), date-only timestamps
+  (UTC midnight), the lineage role vocabulary,
   `checkFamilies` (the warnings), `trustDigest` (behind `okf trust` and the
   harness's *Knowledge trust* section).
-- `log.ts` - OKF v0.2 log files: `addLogEntry` (newest first, top of the
+- `log.ts` - OKF log files: `addLogEntry` (newest first, top of the
   day's `## YYYY-MM-DD` group; every engine log writer uses it), `checkLog`,
   and `convertLegacyLog` (moves entries, never rewrites their words).
-- `migrate.ts` - `okf migrate`: the mechanical v0.1→v0.2 rewrite, line-level
-  so YAML comments survive; everything needing judgment (who verified,
-  free-text provenance, domain `status`) is reported, never guessed.
+- `migrate.ts` - `okf migrate`: the mechanical v0.1/v0.2→v0.3 rewrite,
+  line-level so YAML comments and CRLF survive; keeps root bundle metadata;
+  prefixes root-only bare paths with `/` and holds `okf_version` while any
+  path is ambiguous; never edits trust, timestamps or frozen files;
+  everything needing judgment (who verified, verifications v0.3 no longer
+  counts, store paths, domain `status`) is reported, never guessed.
+- `lineage.ts` - `okf lineage` (v3.0.0), Workers-safe: v0.3 path-field
+  resolution, typed backward edges (`x-animamesh-role` on `sources`),
+  computed downstream, "upstream changed" against the edge's
+  `last_modified` snapshot.
 - `schema.ts` - the ontology layer (v2.0): `concept-type` concepts declare a
   type's properties (kinds, required, enums, lists, typed links);
   `checkSchemas` enforces them (warnings, errors when `strict: true`) and

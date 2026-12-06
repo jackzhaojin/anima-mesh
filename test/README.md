@@ -14,8 +14,13 @@ everything builds in temp dirs via `helpers.ts` and runs against
   conformance catches missing index/log, missing `type`, non-immutable
   constitutions, undated decisions, agent concepts without chokepoint fields;
   broken links warn without failing.
-- **okf-v02.test.ts** - OKF v0.2 (v2.2.0): actor parsing, offset-required
-  datetimes, trust tiers (a malformed `verified` never forges one),
+- **okf-lineage.test.ts** - lineage (v3.0.0): typed edges, computed
+  downstream, per-edge snapshots, frozen records quiet, cycles; `okf migrate`
+  v0.2→v0.3 (root metadata kept, root-only paths prefixed, version held while
+  ambiguous, frozen files reported, CRLF kept, store paths).
+- **okf-v03.test.ts** - OKF v0.3 (v2.2.0, v0.3 since v3.0.0): actor parsing
+  (other schemes non-human), date-only timestamps, current-only trust tiers,
+  root bundle metadata, path fields, `x-` keys tolerated, trust tiers (a malformed `verified` never forges one),
   lifecycle default and staleness, every family warning (and the spec's own
   example staying clean); reserved files aren't concepts; `okf_version`;
   `/bundle-relative` links; agent `context-sources:` and the legacy warning;

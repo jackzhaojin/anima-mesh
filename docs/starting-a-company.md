@@ -53,7 +53,7 @@ git-tracked plain files:
 | `bundle/facts/ decisions/ events/` | stable / dated-immutable / append-only knowledge |
 | `bundle/agents/*.md` | each agent as a concept file (level · model · harness · optional `context-sources:` · optional `web:`) |
 | `bundle/ops/` | scaffolded by init: `calendar.md` (what agents wake to check), `watch-list.md` (research focus), `schedule.md` (overrides and one-shot wakes); `nags.md` is opt-in afterwards — read into every prompt when present, reminders that repeat until done |
-| `bundle/index.md` + `log.md` | reserved (OKF v0.2: root index declares `okf_version`; log is date-grouped, newest first) |
+| `bundle/index.md` + `log.md` | reserved (OKF v0.3: root index declares `okf_version` and the bundle's `title` / `description`; log is date-grouped, newest first) |
 | `ledger/actions.jsonl` | the append-only action ledger (audit seam) |
 | `approvals/` `reports/` `drafts/` | the "needs you" gate + run artifacts |
 | `cloud/` | this company's `wrangler.jsonc` deploy configs |
@@ -123,12 +123,12 @@ House rules that keep the bundle trustworthy as it grows:
 - One concept per file; corrections to events are new events; superseded
   decisions are new dated decisions. `log.md` entries are never rewritten;
   new ones go on top (newest first).
-- Facts carry OKF v0.2 provenance and trust: `sources:` says where a fact
+- Facts carry OKF v0.3 provenance and trust: `sources:` says where a fact
   came from, `verified:` who checked it against what. A fact with no
   `verified:` is a lead, not something to file with the government. Verify
   against source documents before relying on it, and never state a
   corporate fact from model recall: read the concept. The full writing
-  conventions are in [okf-v0.2.md](okf-v0.2.md).
+  conventions are in [okf-v0.3.md](okf-v0.3.md).
 - The constitution is edited by the principal, by hand, with a decision
   entry — never by an AI session.
 

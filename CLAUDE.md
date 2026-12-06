@@ -70,7 +70,7 @@ pnpm build         # emit dist/ (tsconfig.build.json)
 
 ```
 src/
-  okf/          OKF v0.2 (v2.2.0; docs/okf-v0.2.md). frontmatter parse/
+  okf/          OKF v0.3 (v3.0.0; docs/okf-v0.3.md). frontmatter parse/
                 serialize · bundle loader · conformance (profiles: "okf" =
                 SPEC §11, families as warnings; "animamesh" adds root index/
                 log, constitution/agent rules) · trust.ts (Workers-safe:
@@ -78,7 +78,10 @@ src/
                 family checks, trustDigest) · log.ts (newest-first
                 addLogEntry, checkLog, convertLegacyLog - every log writer
                 goes through it) · migrate.ts (`okf migrate`: mechanical
-                v0.1→v0.2 only, never guesses trust) · schema.ts
+                v0.1/v0.2→v0.3, never edits trust or frozen
+                files, holds the version while a path is ambiguous) ·
+                lineage.ts (`okf lineage`: typed backward edges via
+                x-animamesh-role, per-edge snapshots) · schema.ts
                 (concept-type schemas: the ontology contract; `status` is
                 reserved for lifecycle) · ontology.ts (derived type catalog
                 + link graph)
@@ -231,6 +234,11 @@ When in doubt, it's a patch.
 (layering + multi-player) changed what the engine is for. The pre-release
 cuts v0.18.0/v0.18.1 were folded into it. The same policy continues from
 2.0: patch by default (`v2.0.Z+1`), minors and majors planned and agreed.
+
+**3.0.0 (2026-12-06) is an operator-chosen major**: OKF v0.3 changes what
+the engine reports about existing brains (trust from current checks only,
+path resolution, untyped files as errors in a brain) and adds the lineage
+convention. Policy unchanged: patch by default, minors and majors agreed.
 
 For every minor or major release, attempt to update [README.md](README.md) to
 explain what changed and remove deprecated or no-longer-applicable material,

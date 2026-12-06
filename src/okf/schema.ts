@@ -137,7 +137,7 @@ export function loadSchemas(bundle: Bundle): { schemas: Map<string, ConceptSchem
 }
 
 /**
- * OKF v0.2 gives a few frontmatter keys one meaning across every bundle
+ * OKF gives a few frontmatter keys one meaning across every bundle
  * (SPEC §5). A schema may constrain them only in that meaning: `status`
  * is the lifecycle (draft | stable | deprecated), and the provenance/trust
  * families are not domain properties at all. Domain workflow state belongs
@@ -147,11 +147,11 @@ function reservedPropertyProblem(prop: string, spec: PropertySpec): string | nul
   if (prop === "status") {
     const values = spec.values ?? [];
     if (values.every((v) => (LIFECYCLE_VALUES as readonly string[]).includes(v))) return null;
-    return `property 'status' is the OKF v0.2 lifecycle (${LIFECYCLE_VALUES.join(" | ")}); ` +
+    return `property 'status' is the OKF lifecycle (${LIFECYCLE_VALUES.join(" | ")}); ` +
       `put domain states (${values.filter((v) => !(LIFECYCLE_VALUES as readonly string[]).includes(v)).join(", ")}) under another key such as \`stage\``;
   }
-  if (["sources", "generated", "verified", "stale_after", "usage_window"].includes(prop)) {
-    return `property '${prop}' is an OKF v0.2 provenance/trust/lifecycle field with a fixed shape - a schema should not redefine it`;
+  if (["sources", "generated", "verified", "stale_after", "usage_window", "superseded_by"].includes(prop)) {
+    return `property '${prop}' is an OKF provenance/trust/lifecycle field with a fixed shape - a schema should not redefine it`;
   }
   return null;
 }

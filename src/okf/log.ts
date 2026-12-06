@@ -1,5 +1,5 @@
 /**
- * OKF v0.2 log files (SPEC §9): a flat list of date-grouped entries,
+ * OKF log files (SPEC §9): a flat list of date-grouped entries,
  * NEWEST FIRST, under `## YYYY-MM-DD` headings. Pure and Workers-safe.
  *
  * ```markdown
@@ -44,7 +44,7 @@ export function checkLog(raw: string, opts: { hadFrontmatter?: boolean } = {}): 
   const split = opts.hadFrontmatter === undefined ? stripFrontmatter(raw) : { frontmatter: opts.hadFrontmatter ? "" : null, body: raw };
   const { frontmatter, body } = split;
   if (frontmatter !== null) {
-    issues.push({ level: "warning", rule: "okf/log-frontmatter", message: "log.md carries frontmatter; OKF v0.2 log files have none" });
+    issues.push({ level: "warning", rule: "okf/log-frontmatter", message: "log.md carries frontmatter; OKF log files have none" });
   }
   const dates: string[] = [];
   let bad = 0;

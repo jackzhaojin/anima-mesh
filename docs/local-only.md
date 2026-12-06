@@ -34,7 +34,7 @@ account your organization approves for that material.
 
 - The config above, with `delivery.channels: ["console"]`.
 - `CLAUDE.md` and `AGENTS.md`: the working agreement for any assistant
-  session in the brain - focus first, OKF v0.2 frontmatter, the layout,
+  session in the brain - focus first, OKF v0.3 frontmatter, the layout,
   the log, the constitution - plus the local boundary (never push to a
   personal or public remote, never copy contents into another brain or a
   public issue). Every `init` writes the agreement; only local brains get

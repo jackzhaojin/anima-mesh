@@ -1,21 +1,23 @@
 import type { Bundle, Concept } from "./bundle-core.js";
-import { conceptsByType, getConcept } from "./bundle-core.js";
+import { conceptsByType, getConcept, isConcept } from "./bundle-core.js";
 import { checkSchemas } from "./schema.js";
-import { checkFamilies, isReservedFile, OKF_VERSION } from "./trust.js";
+import { asList, checkFamilies, isAbsent, isPreV03, isReservedFile, OKF_VERSION } from "./trust.js";
 import { checkLog } from "./log.js";
 import { isoDatePath } from "./iso-dates.js";
 import { conflictCopies, portabilityIssues } from "../instance/storage-core.js";
 
 /**
  * Conformance profiles:
- *  - `okf`       - OKF v0.2 (SPEC §11): every non-reserved `.md` has parseable
- *                  frontmatter with a non-empty `type`. `index.md`/`log.md` are
+ *  - `okf`       - OKF v0.3 (SPEC §11): every frontmatter block parses. A
+ *                  `.md` without frontmatter or `type` is not a concept and
+ *                  is a warning (§3.2), not an error. `index.md`/`log.md` are
  *                  reserved at any level and are NOT concepts; their §8/§9
  *                  structure, the provenance/trust/lifecycle families (§5),
- *                  and the declared `okf_version` are checked as warnings -
- *                  the spec makes them soft guidance a consumer must not
- *                  reject on.
- *  - `animamesh` - okf plus the engine's operating requirements: root
+ *                  path fields (§6.2) and the declared `okf_version` are
+ *                  checked as warnings - the spec makes them soft guidance a
+ *                  consumer must not reject on.
+ *  - `animamesh` - okf plus the engine's operating requirements: every `.md`
+ *                  in the bundle is a concept (errors), root
  *                  index.md + log.md present, a constitution concept marked
  *                  immutable, dated decisions/events, agent chokepoint fields.
  *
@@ -43,6 +45,41 @@ export const MAX_LAYOUT_DEPTH = 3;
 const YEAR_DIR_RE = /^\d{4}$/;
 
 const LINK_RE = /\[[^\]]*\]\(([^)#?]+\.md)(?:[#?][^)]*)?\)/g;
+
+/** SPEC §8.1: the bundle-root index may carry bundle metadata and extension keys. */
+export const ROOT_INDEX_KEYS = ["okf_version", "title", "description", "license"] as const;
+
+/** Files OKF expects to sit in a bundle without being concepts (SPEC §3.2 rule 2). */
+const NON_CONCEPT_NAMES = new Set(["README.md", "AGENTS.md", "CLAUDE.md", "SKILL.md", "CONTRIBUTING.md"]);
+
+/** `Area/sub/file.pdf`: no scheme, no whitespace, a folder and an extension. */
+const STORE_PATH_RE = /^[^\s/.][^\s]*\/[^\s]+\.[A-Za-z0-9]{2,5}$/;
+
+/** A path-field value that carries a URI scheme (`https:`, `brain:`, `gdrive:` ...) is external (SPEC §6 rule 1). */
+const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+
+/**
+ * The path fields of SPEC §6.2 that a concept carries, as [label, value]
+ * pairs. `sources[].resource` may be a scope descriptor rather than a path;
+ * the caller decides (whitespace means descriptor).
+ */
+function pathFields(fm: Record<string, unknown>): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  const add = (label: string, v: unknown) => {
+    if (typeof v === "string" && v.trim()) out.push([label, v.trim()]);
+  };
+  add("resource", fm.resource);
+  add("superseded_by", fm.superseded_by);
+  add("computation", fm.computation);
+  for (const key of ["executor", "attester"]) {
+    const m = fm[key];
+    if (typeof m === "object" && m !== null && !Array.isArray(m)) add(`${key}.resource`, (m as Record<string, unknown>).resource);
+  }
+  for (const s of asList(fm.sources)) {
+    if (typeof s === "object" && s !== null) add("sources[].resource", (s as Record<string, unknown>).resource);
+  }
+  return out;
+}
 
 /**
  * How R4 verifies a relative .md link. Default: pure bundle-membership —
@@ -99,27 +136,42 @@ export function checkConformance(
       continue;
     }
     const keys = Object.keys(c.frontmatter);
-    const allowed = c.relPath === "index.md" ? ["okf_version"] : [];
-    const extra = keys.filter((k) => !allowed.includes(k));
+    const isRoot = c.relPath === "index.md";
+    const extra = keys.filter((k) => !(isRoot && ((ROOT_INDEX_KEYS as readonly string[]).includes(k) || k.startsWith("x-"))));
     if (extra.length > 0) {
       warn(
         "okf/index-frontmatter",
-        `index files carry no frontmatter${c.relPath === "index.md" ? " except `okf_version`" : ""} (found: ${extra.join(", ")})`,
+        isRoot
+          ? `the bundle-root index carries only bundle metadata (${ROOT_INDEX_KEYS.join(", ")}) and x- extension keys (found: ${extra.join(", ")})`
+          : `index files below the root carry no frontmatter (found: ${extra.join(", ")})`,
         c.relPath,
       );
     }
   }
   const rootIndex = getConcept(bundle, "index.md");
+  const declared = rootIndex && !rootIndex.parseError ? rootIndex.frontmatter.okf_version : undefined;
+  // SPEC §12.1: a bundle that declares 0.2 or earlier, or nothing, gets the
+  // bundle-root fallback for bare path fields.
+  const legacyPaths = isPreV03(declared);
   if (rootIndex && !rootIndex.parseError) {
-    const declared = rootIndex.frontmatter.okf_version;
-    if (declared === undefined) {
+    if (isAbsent(declared)) {
       warn("okf/version", `bundle-root index.md does not declare \`okf_version: "${OKF_VERSION}"\``, "index.md");
     } else if (String(declared) !== OKF_VERSION) {
-      warn("okf/version", `bundle declares okf_version ${JSON.stringify(declared)}; this engine reads OKF ${OKF_VERSION} (best-effort)`, "index.md");
+      warn(
+        "okf/version",
+        legacyPaths
+          ? `bundle declares okf_version ${JSON.stringify(declared)}; this engine writes OKF ${OKF_VERSION} and reads older bundles with the §12.1 fallbacks - run \`anima-mesh okf migrate\``
+          : `bundle declares okf_version ${JSON.stringify(declared)}; this engine reads OKF ${OKF_VERSION} (best-effort)`,
+        "index.md",
+      );
     }
   }
 
-  // R3 - every concept parses and declares a type.
+  // R3 - every frontmatter block parses (an error: SPEC §11.1). A `.md`
+  // without frontmatter or `type` is not a concept (§3.2) - a warning, in
+  // every profile. An AnimaMesh brain adds its own error
+  // (`animamesh/untyped-md`, below): an untyped file drops out of trust,
+  // staleness, schema and markings checks.
   for (const c of bundle.concepts) {
     if (isReservedFile(c.relPath)) continue;
     if (c.parseError) {
@@ -127,17 +179,17 @@ export function checkConformance(
       continue;
     }
     if (c.missingFrontmatter) {
-      err("okf/frontmatter-missing", "concept has no YAML frontmatter block", c.relPath);
+      warn("okf/frontmatter-missing", "no YAML frontmatter block, so this file is not a concept (SPEC §3.2)", c.relPath);
       continue;
     }
     if (typeof c.frontmatter.type !== "string" || c.frontmatter.type.trim() === "") {
-      err("okf/type-required", "frontmatter must declare a non-empty `type`", c.relPath);
+      warn("okf/type-required", "frontmatter declares no non-empty `type`, so this file is not a concept (SPEC §3.2)", c.relPath);
     }
   }
 
   // R4 - markdown links resolve (warning: knowledge graphs drift, and SPEC
   // §6.1 says a broken link is not-yet-written knowledge, never malformed).
-  // Bundle-relative `/x.md` links (the form v0.2 recommends) resolve from
+  // Bundle-relative `/x.md` links (v0.3 accepts both forms) resolve from
   // the bundle root.
   const relPaths = new Set(bundle.concepts.map((x) => x.relPath));
   for (const c of bundle.concepts) {
@@ -155,10 +207,51 @@ export function checkConformance(
     }
   }
 
-  // R6 - the OKF v0.2 provenance / trust / lifecycle / computation families.
+  // R6 - the OKF provenance / trust / lifecycle / computation families.
   for (const c of bundle.concepts) {
-    if (isReservedFile(c.relPath) || c.parseError || c.missingFrontmatter) continue;
+    if (!isConcept(c)) continue;
     for (const i of checkFamilies(c)) warn(i.rule, i.message, i.path);
+  }
+
+  // R7 - path fields (SPEC §6.2, v0.3): a value without a leading `/`
+  // resolves from the directory of its file. Only values that name a
+  // concept (`.md`) are checked - assets are not loaded, and a value with
+  // a scheme or with whitespace is external or a scope descriptor. A v0.2
+  // bundle may still resolve a bare value from the root (§12.1), which
+  // `okf migrate` rewrites to the explicit `/` form.
+  const storePaths: Array<[string, string, string]> = [];
+  for (const c of bundle.concepts) {
+    if (!isConcept(c)) continue;
+    for (const [label, value] of pathFields(c.frontmatter)) {
+      if (SCHEME_RE.test(value) || /\s/.test(value)) continue;
+      const target = value.replace(/[#?].*$/, "");
+      if (!target.endsWith(".md")) {
+        // Not a concept: an asset, or a document-store path written without
+        // a scheme, which v0.3 reads as a path inside this bundle.
+        // Only a disk-backed check can tell an asset from a store path.
+        if (STORE_PATH_RE.test(target) && opts.linkExists && !linkExists(c, target)) storePaths.push([c.relPath, label, value]);
+        continue;
+      }
+      if (target.startsWith("/")) {
+        const fromRootAbs = resolveRel("index.md", target.slice(1));
+        if (fromRootAbs === null || !relPaths.has(fromRootAbs)) warn("okf/path-field", `\`${label}\` does not resolve: ${value}`, c.relPath);
+        continue;
+      }
+      const fromDir = resolveRel(c.relPath, target);
+      if (fromDir === null || relPaths.has(fromDir)) continue; // outside the root is external (§6)
+      const fromRoot = resolveRel("index.md", target);
+      if (fromRoot !== null && relPaths.has(fromRoot)) {
+        warn(
+          "okf/path-field-root",
+          legacyPaths
+            ? `\`${label}\` ${value} resolves only from the bundle root (a v0.2 reading); v0.3 resolves it from this file's directory - write /${fromRoot} (\`okf migrate\` does)`
+            : `\`${label}\` ${value} resolves from this file's directory in v0.3 and is missing there; did you mean /${fromRoot}?`,
+          c.relPath,
+        );
+        continue;
+      }
+      warn("okf/path-field", `\`${label}\` does not resolve: ${value}`, c.relPath);
+    }
   }
 
   // R5 - the ontology: concepts whose type declares a schema (a
@@ -167,6 +260,29 @@ export function checkConformance(
   issues.push(...checkSchemas(bundle));
 
   if (profile === "animamesh") {
+    // A9 - every .md in a brain's bundle is a concept (v3.0.0). OKF only
+    // warns (okf/frontmatter-missing, okf/type-required); a brain errors,
+    // because an untyped file escapes trust, schema and markings checks.
+    // The handful of names OKF expects to be non-concepts may stay bare.
+    for (const c of bundle.concepts) {
+      if (isReservedFile(c.relPath) || c.parseError || isConcept(c)) continue;
+      const name = c.relPath.replace(/^.*\//, "");
+      if (c.missingFrontmatter && NON_CONCEPT_NAMES.has(name)) continue;
+      err("animamesh/untyped-md", "every Markdown file in a brain's bundle is a concept: give it frontmatter with a `type`, or move it out of the bundle", c.relPath);
+    }
+
+    // A10 - document-store paths (v3.0.0): a store file named without a
+    // scheme now reads as a path in this bundle (SPEC §6). Give it the
+    // store's scheme (`onedrive:Legal/letter.pdf`), or words if it is a
+    // description rather than a path. docs/okf-v0.3.md#document-store-paths
+    for (const [p, label, value] of storePaths) {
+      warn(
+        "animamesh/store-path",
+        `\`${label}\` ${value} reads as a path inside this bundle and nothing is there - if it is a document-store file, write it with the store's scheme (<store>:${value}, e.g. onedrive:), or describe it in words`,
+        p,
+      );
+    }
+
     // A0 - the engine reads the root index and log every run (bundle context,
     // the agent card, brains sync): OKF makes them optional, AnimaMesh does not.
     if (!getConcept(bundle, "index.md")) err("okf/index", "bundle is missing reserved index.md at its root");
@@ -257,7 +373,7 @@ export function checkConformance(
       if (Array.isArray(c.frontmatter.sources) && c.frontmatter.sources.some((x) => typeof x === "string")) {
         warn(
           "animamesh/agent-context-sources",
-          "read-source opt-ins moved to `context-sources:` (OKF v0.2 `sources:` is provenance) - `anima-mesh okf migrate` rewrites it",
+          "read-source opt-ins moved to `context-sources:` (OKF `sources:` is provenance) - `anima-mesh okf migrate` rewrites it",
           c.relPath,
         );
       }

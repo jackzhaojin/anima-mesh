@@ -1,8 +1,22 @@
 # Bundle log
 
-Grouped by date, newest first (OKF v0.2 §9). New entries go at the top of
+Grouped by date, newest first (OKF §9). New entries go at the top of
 today's group; history is never rewritten, and corrections are new entries.
 This file is the story of the company's operating system.
+
+## 2026-12-06
+
+### OKF v0.3 (engine v3.0.0)
+
+The bundle now declares OKF v0.3, after `anima-mesh okf migrate --write`,
+which changed only this index's version; its title, description and
+license were added by hand. Two documents in `organization/` drop from machine-confirmed to
+unverified: the librarian read them on 2026-03-18 and a later session
+rewrote them, so the check no longer covers the current text. The founder
+accepted the lower tier; the librarian re-checks both against the
+originals on its next pass rather than anyone moving a timestamp. The
+Harborlight audit outline went out on 2026-07-17 and is recorded with typed
+lineage in the [engagement workspace](crm/engagements/2026-harborlight-content-audit/index.md).
 
 ## 2026-11-08
 

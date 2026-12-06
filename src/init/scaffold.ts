@@ -98,7 +98,7 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
   // western timezone must not date its first event "tomorrow". An injected
   // clock (tests) is taken literally.
   const date = answers.now ? answers.now.slice(0, 10) : localDay(new Date());
-  // OKF v0.2 provenance (SPEC §5.2, §7): every concept init writes says who
+  // OKF provenance (SPEC §5.2, §7): every concept init writes says who
   // wrote it and when. Nothing is `verified` - init confirms nothing.
   const generated = `generated: { by: anima-mesh/${engineVersionTag()}, at: ${new Date(answers.now ?? Date.now()).toISOString()} }`;
   const kind: BrainKind = answers.brainKind ?? "org";
@@ -190,7 +190,8 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
   const agentLinks = agents.map((a) => `- [${a}](${a}.md) - ${a} (L1).\n`).join("");
   put(
     "bundle/index.md",
-    `---\nokf_version: "${OKF_VERSION}"\n---\n\n` +
+    `---\nokf_version: "${OKF_VERSION}"\ntitle: ${JSON.stringify(`${answers.orgName} brain`)}\n` +
+      `description: ${JSON.stringify(`What the ${answers.orgName} mesh knows, decided and is doing; read it before acting for ${answers.orgName}.`)}\n---\n\n` +
       `# ${answers.orgName} — bundle index\n\n` +
       `Single source of truth for the ${answers.orgName} mesh, an OKF v${OKF_VERSION} bundle. One concept per\n` +
       `file; \`type\` required; this index and [log.md](log.md) (newest first) are reserved.\n\n` +
@@ -228,7 +229,7 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
   put(
     "bundle/log.md",
     addLogEntry(
-      "# Bundle log\n\nWhat changed in this bundle, grouped by date, newest first (OKF v0.2 §9).\n",
+      "# Bundle log\n\nWhat changed in this bundle, grouped by date, newest first (OKF §9).\n",
       date,
       `- **Creation**: Brain scaffolded by \`anima-mesh init\` (engine ${config.engine!.ref}). ` +
         `Agents: ${agents.join(", ")}. Every fact starts unverified until confirmed against source documents.`,
@@ -391,7 +392,7 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
 
 /**
  * The working agreement written into every new brain (v2.3.6): the
- * standards the engine enforces or assumes - focus first, OKF v0.2
+ * standards the engine enforces or assumes - focus first, OKF
  * frontmatter, the two-tier layout, newest-first log, local indexes, the
  * untouchable constitution - so an interactive session in the brain, with
  * or without the engine installed, keeps the same practices. Local mode
@@ -401,7 +402,7 @@ export function standardsPack(o: { name: string; principal: string; local: boole
   return [
     `# ${o.name} - working agreement`,
     "",
-    `An AnimaMesh brain: an OKF v0.2 knowledge bundle plus the ledger, reports and`,
+    `An AnimaMesh brain: an OKF v${OKF_VERSION} knowledge bundle plus the ledger, reports and`,
     `approvals around it. ${o.principal} is the principal and the approval gate. These`,
     `rules apply to every assistant session and every person who edits it.`,
     ...(o.local
@@ -467,7 +468,7 @@ export function standardsPack(o: { name: string; principal: string; local: boole
     "only for a new boundary: a different person, a different organization whose knowledge",
     "must stay with it, or a group of people you share the work with.",
     "",
-    "## Writing memory (OKF v0.2)",
+    `## Writing memory (OKF v${OKF_VERSION})`,
     "",
     "One concept per Markdown file, with frontmatter:",
     "",
@@ -486,7 +487,13 @@ export function standardsPack(o: { name: string; principal: string; local: boole
     "",
     "- `sources` say where a fact came from; cite claims with footnotes keyed to the id.",
     "- `verified` records a real check; without it a fact is a lead, not a basis for action.",
+    "  A check counts only if it is at or after `generated.at`: rewriting a fact needs a new check.",
     "- `status` is lifecycle only (`draft` or `deprecated`); `stale_after` marks a shelf life.",
+    "  A fully replaced concept is `status: deprecated` with `superseded_by: <path>`.",
+    "- Lineage: mark how a source fed this record with `x-animamesh-role: intent | evidence |",
+    "  prior | guidance` on its `sources` entry (deliverables and decisions; optional elsewhere).",
+    "- Paths: `/area/x.md` is from the bundle root, `x.md` from this file's folder. Anything",
+    "  outside the bundle gets a scheme (`https:`, `brain:`, a store scheme) or plain words.",
     "- Update evergreen facts in place; record what changed as a dated event or decision.",
     "",
     "## Where files go: two tiers, three at most",
@@ -497,7 +504,8 @@ export function standardsPack(o: { name: string; principal: string; local: boole
     "- Dated files are `YYYY-MM-DD-slug.md` (a month alone is `YYYY-MM`), never",
     "  `YYYYMMDD`; evergreen files keep stable names.",
     "- Every folder has an `index.md` listing its children with a short description (no",
-    "  frontmatter, except the root's `okf_version`). Update it in the same change.",
+    "  frontmatter, except the root's `okf_version`, `title`, `description`). Update it in",
+    "  the same change.",
     "- `bundle/log.md` is newest first: add a `## YYYY-MM-DD` group at the top and never",
     "  rewrite old entries. Events are append-only; a changed course is a new decision.",
     "- `bundle/constitution.md` is never edited by an assistant; only the principal",

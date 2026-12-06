@@ -18,7 +18,7 @@ import {
 import type { InstanceStore } from "../instance/store.js";
 import type { InstanceConfig } from "../instance/config-core.js";
 import { sourceSections } from "../sources/registry.js";
-import { isReservedFile, trustDigest } from "../okf/trust.js";
+import { OKF_VERSION, isReservedFile, trustDigest } from "../okf/trust.js";
 import type { Bundle, Concept } from "../okf/bundle-core.js";
 import type { SourceContext } from "../sources/types.js";
 import type { LocalBrainOpener, SourceFs } from "../sources/types.js";
@@ -609,15 +609,16 @@ const RECENT_EVENTS = 5;
 const MAX_TRUST_LIST = 12;
 
 /**
- * OKF v0.2 trust signals as ambient context (v2.2.0). The frontmatter says
- * which concepts are past `stale_after`, still `draft`, or `deprecated`;
+ * OKF trust signals as ambient context (v2.2.0; v0.3 rules since v3.0.0).
+ * The frontmatter says which concepts are past `stale_after`, still `draft`,
+ * `deprecated`, or carry a `status` outside the vocabulary (not stable);
  * derived here in code so an agent never has to notice it by luck. Advisory
  * only (SPEC §5.3) - nothing is hidden from the agent and no gate reads it.
  * Empty when the bundle records none of these signals.
  */
 export function knowledgeTrustSection(bundle: Bundle, now: Date): string | null {
   const d = trustDigest(bundle, now);
-  if (d.stale.length + d.drafts.length + d.deprecated.length === 0) return null;
+  if (d.stale.length + d.drafts.length + d.deprecated.length + d.unknownStatus.length + d.verifiedBeforeChange.length === 0) return null;
   const label = (c: Concept) =>
     `${c.relPath}${typeof c.frontmatter.title === "string" ? ` (${c.frontmatter.title})` : ""}`;
   const list = (cs: Concept[]) => [
@@ -625,12 +626,24 @@ export function knowledgeTrustSection(bundle: Bundle, now: Date): string | null 
     ...(cs.length > MAX_TRUST_LIST ? [`- ...and ${cs.length - MAX_TRUST_LIST} more`] : []),
   ];
   const lines = [
-    "\n### Knowledge trust (derived from OKF v0.2 frontmatter, in code)",
-    `Across ${d.total} concept(s): ${d.tiers["human-reviewed"]} human-reviewed, ${d.tiers["machine-confirmed"]} machine-confirmed, ${d.tiers.unverified} unverified.`,
+    `\n### Knowledge trust (derived from OKF v${OKF_VERSION} frontmatter, in code)`,
+    `Across ${d.total} concept(s): ${d.tiers["human-reviewed"]} human-reviewed, ${d.tiers["machine-confirmed"]} machine-confirmed, ${d.tiers.unverified} unverified` +
+      (d.verifiedBeforeChange.length ? ` (${d.verifiedBeforeChange.length} verified only before their last change, which no longer counts).` : "."),
   ];
   if (d.stale.length) lines.push("", "**Stale** - past `stale_after`; re-verify before relying on it, and say so when you cite it:", ...list(d.stale));
   if (d.drafts.length) lines.push("", "**Draft** - not yet reviewed; never state it as settled:", ...list(d.drafts));
-  if (d.deprecated.length) lines.push("", "**Deprecated** - kept for history and links; never cite it as current:", ...list(d.deprecated));
+  if (d.deprecated.length) {
+    const dep = (c: Concept) => (typeof c.frontmatter.superseded_by === "string" ? ` -> replaced by ${c.frontmatter.superseded_by}` : "");
+    lines.push(
+      "",
+      "**Deprecated** - kept for history and links; never cite it as current (follow the replacement where named):",
+      ...d.deprecated.slice(0, MAX_TRUST_LIST).map((c) => `- ${label(c)}${dep(c)}`),
+      ...(d.deprecated.length > MAX_TRUST_LIST ? [`- ...and ${d.deprecated.length - MAX_TRUST_LIST} more`] : []),
+    );
+  }
+  if (d.unknownStatus.length) {
+    lines.push("", "**Unknown status** - `status` outside draft | stable | deprecated, so not current knowledge; check before relying on it:", ...list(d.unknownStatus));
+  }
   return lines.join("\n");
 }
 const MAX_EVENT_CHARS = 3000;

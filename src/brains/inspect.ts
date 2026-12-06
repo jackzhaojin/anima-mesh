@@ -213,12 +213,21 @@ export async function syncInherited(
     const rel = `inherited/${c.from}/constitution.md`;
     const abs = path.join(bundleDir, rel);
     const hash = sha256(c.content);
+    // OKF v0.3 §4.1: a writer keeps the extension keys it does not own, so
+    // `x-*` keys someone put on the local copy survive a resync.
+    let kept: Record<string, unknown> = {};
     if (existsSync(abs)) {
-      const current = parseConcept(readFileSync(abs, "utf8"));
+      let current: ReturnType<typeof parseConcept> = null;
+      try {
+        current = parseConcept(readFileSync(abs, "utf8"));
+      } catch {
+        current = null;
+      }
       if (current?.frontmatter["source-sha256"] === hash) {
         result.unchanged.push(rel);
         continue;
       }
+      kept = Object.fromEntries(Object.entries(current?.frontmatter ?? {}).filter(([k]) => k.startsWith("x-")));
     }
     const parsed = parseConcept(c.content);
     const body = (parsed?.body ?? c.content).trim();
@@ -231,9 +240,10 @@ export async function syncInherited(
         immutable: true,
         "gated-actions": c.gatedActions,
         "source-sha256": hash,
-        // OKF v0.2 provenance: a process wrote this, from the parent's constitution.
+        // OKF provenance: a process wrote this, from the parent's constitution.
         generated: { by: "process:anima-mesh-brains-sync", at: now.toISOString() },
         sources: [{ id: c.from, resource: `brain://${c.from}/constitution.md`, title: `Constitution of brain ${c.from}` }],
+        ...kept,
       },
       body:
         `> Materialized by \`anima-mesh brains sync\` from brain \`${c.from}\` on ${date}. ` +

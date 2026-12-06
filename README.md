@@ -78,13 +78,15 @@ session ([docs/local-only.md](docs/local-only.md)).
   is down. There is no monolith coordinator, no shared work queue, no phase
   loop — coordination happens through judgment over shared state.
 - **The shared state is a brain repo** — a git-backed
-  [OKF v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format) **knowledge bundle**: one
+  [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format) **knowledge bundle**: one
   **concept** per file, a declared `type` in YAML frontmatter, reserved
   `index.md` and `log.md`, links forming a **machine-checked knowledge
-  graph** (the conformance pass verifies every link resolves), and v0.2's
+  graph** (the conformance pass verifies every link resolves), and OKF's
   provenance, trust, and lifecycle fields (`sources:`, `verified:`,
-  `status:`, `stale_after:`) so every agent can tell a checked fact from a
-  lead and a current one from a stale one.
+  `status:`, `superseded_by:`, `stale_after:`) so every agent can tell a
+  checked fact from a lead and a current one from a stale one, plus typed
+  lineage on `sources` (`x-animamesh-role`) from an ask through drafts to
+  what was sent.
   Facts, decisions, events, the compliance calendar, the constitution, and
   every agent's own definition are concepts; so are front-office records —
   a CRM contact is a `crm-person` concept, not a row in someone else's SaaS.
@@ -126,16 +128,20 @@ Everything an instance knows is a **concept**; every concept declares a
 parseable, `type` declared, agent concepts carrying their chokepoint fields,
 and the relative-link **knowledge graph resolving**.
 
-Since **v2.2** the format is **OKF v0.2**, which matters because agents keep
-writing the brain. Each concept can say where it came from (`sources:`), who
-wrote it (`generated:`), who checked it against what (`verified:`, by a
-`human:` or a machine actor), whether it is current (`status: draft |
-stable | deprecated`), and when it goes stale (`stale_after:`). The engine
+Since **v3.0** the format is **OKF v0.3** (v2.2 brought v0.2), which matters
+because agents keep writing the brain. Each concept can say where it came
+from (`sources:`), who wrote it (`generated:`), who checked it against what
+(`verified:`, by a `human:` or a machine actor; a check counts only for the
+text it saw), whether it is current (`status: draft | stable | deprecated`,
+with `superseded_by:`), and when it goes stale (`stale_after:`). The engine
 derives trust tiers from those fields in code, names stale, draft, and
 deprecated knowledge in every agent's context, and reports it with
-`anima-mesh okf trust`. `anima-mesh okf migrate` upgrades an older brain.
-The writing conventions for AI sessions are in
-[docs/okf-v0.2.md](docs/okf-v0.2.md). The checker is
+`anima-mesh okf trust`. `anima-mesh okf lineage` shows what a concept was
+made from (intent, evidence, prior versions, guidance) and what was built on
+it. `anima-mesh okf migrate` upgrades an older brain
+([docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md)). The
+writing conventions for AI sessions are in
+[docs/okf-v0.3.md](docs/okf-v0.3.md). The checker is
 deliberately type-agnostic beyond that: a new operational domain is a folder
 of new concept types under the same validator, and every agent can read it
 the moment it exists — no schema migration, no plugin, no vendor API.
@@ -377,7 +383,8 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 | [docs/ontology.md](docs/ontology.md) | Concept-type schemas, the ontology view, and the mapping to Palantir's Ontology |
 | [CHANGELOG.md](CHANGELOG.md) | Each minor release line: its value, maturity, and operator upgrade steps |
 | [docs/engine-vs-instance.md](docs/engine-vs-instance.md) | The sorting rule: what belongs in this public engine vs a private brain |
-| [docs/okf-v0.2.md](docs/okf-v0.2.md) | OKF v0.2 in AnimaMesh: provenance, trust, lifecycle; how AI writes a memory file; migrating |
+| [docs/okf-v0.3.md](docs/okf-v0.3.md) | OKF v0.3 in AnimaMesh: provenance, trust, lifecycle, lineage; how AI writes a memory file |
+| [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md) | Upgrading an existing brain from OKF v0.2 (engine 2.x) to v0.3 (engine 3.0) |
 | [docs/storage.md](docs/storage.md) | Where a brain lives: git, or a synced OneDrive / Google Drive / Dropbox folder, and `doctor` |
 | [docs/local-only.md](docs/local-only.md) | Local mode: a brain for proprietary knowledge that never leaves the machine |
 | [docs/focus.md](docs/focus.md) | The focus file (what matters right now) and the three-line brief |
@@ -404,8 +411,16 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v2.4.2 (2026-11-08). Package name on npm to be confirmed; pinned consumers
-reference the repo by tag. **2.0 is the mesh of brains**: person, org, team,
+v3.0.0 (2026-12-06). Package name on npm to be confirmed; pinned consumers
+reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
+counts only checks of the current text, paths that resolve from their own
+folder, `superseded_by`, bundle metadata, document-store schemes, and a
+medium-level lineage convention (`x-animamesh-role` on `sources`, read with
+`okf lineage`). It is a major version because it changes what the engine
+reports about existing brains; the upgrade is a pin bump plus `okf migrate`
+([docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md)).
+
+**2.0 is the mesh of brains**: person, org, team,
 and group brains linked by mutual consent, owner-decided `share:` grants,
 mandatory `markings:`, inherited law down a containment chain, member roles
 on approvals, the principal's own Gmail and Calendar as redacted read-only

@@ -159,7 +159,8 @@ export class GitHubInstanceStore implements InstanceStore {
     // Read-your-writes: buffered concept edits (writeFile) overlay the
     // snapshot — verifiers reload the bundle after the harness writes.
     const paths = [...new Set([...files.keys(), ...this.pendingWrites.keys()])]
-      .filter((p) => p.startsWith(prefix) && p.endsWith(".md"))
+      // SPEC §3.2 rule 4: names starting with `.` are not part of the bundle.
+      .filter((p) => p.startsWith(prefix) && p.endsWith(".md") && !p.slice(prefix.length).split("/").some((s) => s.startsWith(".")))
       .sort();
     for (const p of paths) {
       const raw = this.pendingWrites.get(p) ?? files.get(p)!;

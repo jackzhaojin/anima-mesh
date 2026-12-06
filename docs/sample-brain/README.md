@@ -98,12 +98,21 @@ The regression suite exercises filing with a mocked GitHub API.
 - **Everything auditable is append-only** — [bundle/log.md](bundle/log.md),
   `bundle/events/`, `ledger/actions.jsonl`. History is never rewritten;
   corrections are new entries.
-- **Facts say where they came from and who checked them** (OKF v0.2).
+- **Facts say where they came from and who checked them** (OKF v0.3).
   [bundle/organization/identity/corporate-identity.md](bundle/organization/identity/corporate-identity.md)
   cites its cabinet original under `sources:` and records the librarian's
   read of it under `verified:`. A fact without `verified:` is a lead.
   `pnpm cli okf trust docs/sample-brain` rolls this up
-  ([docs/okf-v0.2.md](../okf-v0.2.md)).
+  ([docs/okf-v0.3.md](../okf-v0.3.md)). Two cabinet facts show the v0.3
+  rule that a check covers only the text it saw: a later session rewrote
+  them, so they read as unverified until the librarian re-checks.
+- **Deliverables carry their lineage.** The
+  [Harborlight audit outline](bundle/crm/engagements/2026-harborlight-content-audit/2026-07-17-audit-outline-sent.md)
+  types each source with `x-animamesh-role`: the founder's ask (`intent`),
+  the engagement and the call (`evidence`), the boundary (`guidance`), and
+  the deprecated first draft (`prior`, with `superseded_by` pointing back).
+  `pnpm cli okf lineage crm/engagements/2026-harborlight-content-audit/2026-07-17-audit-outline-sent.md --instance docs/sample-brain`
+  draws it.
 - **Writes are propose → dispose.** An L3 agent ends its report with a fenced
   request block; the harness applies it through a whitelist gate and ledgers
   it. See the end of
@@ -145,7 +154,7 @@ pnpm cli init ../work-brain --name "My work" --principal "Ada" --local
 ```
 
 Every new brain gets a `CLAUDE.md`/`AGENTS.md` working agreement (focus
-first, OKF v0.2, the layout, the log), so an assistant session in it keeps
+first, OKF v0.3, the layout, the log), so an assistant session in it keeps
 the same standards as this sample. See [local mode](../local-only.md).
 
 [docs/starting-a-company.md](../starting-a-company.md) walks the full path.

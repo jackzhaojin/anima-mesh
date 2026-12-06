@@ -1,5 +1,8 @@
 ---
-okf_version: "0.2"
+okf_version: "0.3"
+title: "Copperline Labs brain"
+description: What Copperline Labs knows, decided and is doing - company identity, filings, CRM and the agent mesh; read it before acting for Copperline.
+license: Apache-2.0
 ---
 
 # Brain bundle — index

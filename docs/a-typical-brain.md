@@ -18,9 +18,9 @@ left to right:
 
 - **What the mesh knows** (`bundle/`): one concept per markdown file, typed
   by frontmatter. The constitution's hard limits are machine-read by the
-  gates; facts carry OKF v0.2 trust (`verified:` records who checked what,
+  gates; facts carry OKF v0.3 trust (`verified:` records who checked what,
   `sources:` where it came from) so an agent can tell a checked fact from a
-  lead ([okf-v0.2.md](okf-v0.2.md)); decisions are dated and immutable — changing
+  lead ([okf-v0.3.md](okf-v0.3.md)); decisions are dated and immutable — changing
   course means a *new* decision superseding the old, so the reasoning trail
   never rewrites itself.
 - **Who does the work** (`bundle/agents/`): the roster, as files. More
