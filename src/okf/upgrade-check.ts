@@ -1,0 +1,330 @@
+import type { Bundle, Concept } from "./bundle-core.js";
+import { getConcept, isConcept } from "./bundle-core.js";
+import type { ConformanceReport } from "./conformance.js";
+import type { MigrationResult } from "./migrate.js";
+import { BLOCKING_LEFTOVERS } from "./migrate.js";
+import { resolvePathField } from "./lineage.js";
+import {
+  asList,
+  isAbsent,
+  isPreV03,
+  LINEAGE_ROLE_KEY,
+  parseActor,
+  lifecycle,
+  OKF_VERSION,
+  supersededBy,
+  trustTier,
+  verifications,
+  type TrustTier,
+} from "./trust.js";
+
+/**
+ * `anima-mesh okf upgrade-check --since <rev>` (v3.0.1): the upgrade's
+ * validation gates as one deterministic command, so an operator - or an AI
+ * session nobody can watch - proves an upgrade instead of describing it.
+ * Pure: compares the bundle at a baseline revision with the bundle now,
+ * given the current migrate dry run and conformance report. Gates U0-U11.
+ *
+ * FAIL is something the runbook says must never happen (a check rewritten
+ * or lost, a timestamp moved by a link repair, a frozen file edited, a tier
+ * raised without a new check, a replacement that does not resolve). WARN is
+ * a judgment a person should see once (a tier drop, a warning kept, a new
+ * decision without typed lineage). Exit 1 on any FAIL.
+ */
+
+export type CheckStatus = "pass" | "warn" | "fail";
+
+export interface UpgradeCheck {
+  id: string;
+  title: string;
+  status: CheckStatus;
+  details: string[];
+}
+
+const TIER_RANK: Record<TrustTier, number> = { unverified: 0, "machine-confirmed": 1, "human-reviewed": 2 };
+
+/** The pre-v0.3 reading: every well-formed verification counts, current or not. */
+function legacyTier(fm: Record<string, unknown>): TrustTier {
+  const list = verifications(fm);
+  if (list.length === 0) return "unverified";
+  return list.some((v) => parseActor(v.by)?.kind === "human") ? "human-reviewed" : "machine-confirmed";
+}
+
+/** Keys a link repair or lifecycle change may touch without being a content edit. */
+const TRIVIAL_KEYS = new Set(["status", "superseded_by"]);
+
+/** Canonical JSON: object keys sorted at every level, so key order never reads as a change. */
+function json(v: unknown): string {
+  const canon = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(canon);
+    if (x instanceof Date) return x.toISOString();
+    if (typeof x === "object" && x !== null) {
+      return Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon((x as Record<string, unknown>)[k])]));
+    }
+    return x;
+  };
+  return JSON.stringify(canon(v ?? null));
+}
+
+function generatedAtOf(c: Concept): number | null {
+  const g = c.frontmatter.generated;
+  if (typeof g !== "object" || g === null) return null;
+  const at = (g as Record<string, unknown>).at;
+  const t = at instanceof Date ? at.getTime() : typeof at === "string" ? Date.parse(at) : NaN;
+  return Number.isNaN(t) ? null : t;
+}
+
+/** Frontmatter with path values, lineage annotations and lifecycle removed: what a trivial edit must leave alone. */
+function substance(c: Concept): string {
+  const fm: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(c.frontmatter)) {
+    if (TRIVIAL_KEYS.has(k) || k === "generated") continue;
+    if (k === "resource" || k === "computation") continue;
+    if (k === "sources") {
+      fm.sources = asList(v).map((s) => {
+        if (typeof s !== "object" || s === null) return s;
+        const { resource: _r, last_modified: _l, [LINEAGE_ROLE_KEY]: _x, ...rest } = s as Record<string, unknown>;
+        return rest;
+      });
+      continue;
+    }
+    fm[k] = v;
+  }
+  // Link targets in the body may be repaired too; compare the prose around
+  // them, with whitespace normalized so reflowing is not content.
+  const body = c.body.replace(/\]\([^)]*\)/g, "]()").replace(/\s+/g, " ").trim();
+  return json(fm) + "\n" + body;
+}
+
+function frozen(c: Concept): boolean {
+  const t = c.frontmatter.type;
+  return c.frontmatter.immutable === true || t === "constitution" || t === "inherited-constitution";
+}
+
+export function checkUpgrade(
+  before: Bundle,
+  after: Bundle,
+  opts: { migrate: MigrationResult; conformance: ConformanceReport; baselineLabel?: string },
+): UpgradeCheck[] {
+  const out: UpgradeCheck[] = [];
+  const add = (id: string, title: string, fails: string[], warns: string[] = [], passNote?: string) =>
+    out.push({
+      id,
+      title,
+      status: fails.length ? "fail" : warns.length ? "warn" : "pass",
+      details: [...fails.map((f) => `FAIL ${f}`), ...warns.map((w) => `WARN ${w}`), ...(fails.length + warns.length === 0 && passNote ? [passNote] : [])],
+    });
+
+  const beforeConcepts = new Map(before.concepts.filter(isConcept).map((c) => [c.relPath, c]));
+  const afterConcepts = new Map(after.concepts.filter(isConcept).map((c) => [c.relPath, c]));
+
+  // U0 - the baseline is the bundle BEFORE the upgrade. A baseline that
+  // already declares this version (say `--since HEAD` after committing)
+  // compares the upgrade with itself and proves nothing.
+  const baseDeclared = getConcept(before, "index.md")?.frontmatter.okf_version;
+  const changed = [...afterConcepts].filter(([p, a]) => {
+    const b = beforeConcepts.get(p);
+    return !b || json(b.frontmatter) !== json(a.frontmatter) || b.body !== a.body;
+  }).length + [...beforeConcepts.keys()].filter((p) => !afterConcepts.has(p)).length;
+  add(
+    "U0",
+    "the baseline is the bundle before the upgrade",
+    isPreV03(baseDeclared) ? [] : [`the baseline already declares okf_version ${JSON.stringify(baseDeclared)} - pass the commit from before the upgrade`],
+    [],
+    `${opts.baselineLabel ? `${opts.baselineLabel}, ` : ""}declares ${JSON.stringify(baseDeclared ?? null)}; ${changed} concept(s) differ`,
+  );
+
+  // U1 - the bundle declares the version this engine writes.
+  const declared = getConcept(after, "index.md")?.frontmatter.okf_version;
+  add(
+    "U1",
+    `declares okf_version "${OKF_VERSION}"`,
+    String(declared) === OKF_VERSION ? [] : [`bundle-root index.md declares ${JSON.stringify(declared ?? null)}`],
+  );
+
+  // U2 - nothing mechanical pending, no path left unsettled.
+  const blocking = opts.migrate.leftovers.filter((l) => BLOCKING_LEFTOVERS.has(l.rule));
+  add(
+    "U2",
+    "okf migrate has nothing pending",
+    [
+      ...[...opts.migrate.files.keys()].map((p) => `${p}: migrate would still rewrite it`),
+      ...blocking.map((l) => `${l.path}: [${l.rule}] ${l.detail}`),
+    ],
+    [],
+    (() => {
+      const counts = new Map<string, number>();
+      for (const l of opts.migrate.leftovers) counts.set(l.rule, (counts.get(l.rule) ?? 0) + 1);
+      return counts.size ? `non-blocking leftovers: ${[...counts].map(([r, n]) => `${n} ${r}`).join(", ")} (run okf migrate to read them)` : "no leftovers";
+    })(),
+  );
+
+  // U3 - conformance: no errors; warnings are seen, not hidden.
+  const errors = opts.conformance.issues.filter((i) => i.level === "error");
+  const warnings = opts.conformance.issues.filter((i) => i.level === "warning");
+  const byRule = new Map<string, number>();
+  for (const w of warnings) byRule.set(w.rule, (byRule.get(w.rule) ?? 0) + 1);
+  add(
+    "U3",
+    `validate (${opts.conformance.profile}) passes`,
+    errors.map((e) => `${e.path ?? ""} [${e.rule}] ${e.message}`),
+    [...byRule].map(([rule, n]) => `${n} x ${rule} - fix, or record why it stays`),
+    `${opts.conformance.conceptCount} file(s), 0 errors, 0 warnings`,
+  );
+
+  // U4 - no concept lost.
+  const lost = [...beforeConcepts.keys()].filter((p) => !afterConcepts.has(p));
+  const added = [...afterConcepts.keys()].filter((p) => !beforeConcepts.has(p));
+  add(
+    "U4",
+    "no concept lost",
+    lost.map((p) => `${p} existed at the baseline and is gone (a move keeps a deprecated stub with superseded_by)`),
+    [],
+    `${beforeConcepts.size} before, ${afterConcepts.size} after (${added.length} added)`,
+  );
+
+  // U5 - verification history is append-only; dates stay.
+  const historyFails: string[] = [];
+  const historyWarns: string[] = [];
+  for (const [p, b] of beforeConcepts) {
+    const a = afterConcepts.get(p);
+    if (!a) continue;
+    const kept = new Set(asList(a.frontmatter.verified).map(json));
+    const had = new Set(asList(b.frontmatter.verified).map(json));
+    for (const v of asList(b.frontmatter.verified)) {
+      if (!kept.has(json(v))) historyFails.push(`${p}: verification ${json(v)} was changed or removed (add a new event instead)`);
+    }
+    for (const v of asList(a.frontmatter.verified)) {
+      if (!had.has(json(v))) historyWarns.push(`${p}: new verification ${json(v)} - confirm that check really happened (human: only if that person made it)`);
+    }
+    for (const key of ["stale_after", "date"]) {
+      if (json(b.frontmatter[key]) !== json(a.frontmatter[key])) {
+        historyWarns.push(`${p}: \`${key}\` changed ${json(b.frontmatter[key])} -> ${json(a.frontmatter[key])} (only after a real re-check or a content correction)`);
+      }
+    }
+  }
+  for (const p of added) {
+    const a = afterConcepts.get(p)!;
+    if (asList(a.frontmatter.verified).length) {
+      historyWarns.push(`${p}: a new concept that carries verification - a copied or moved record keeps trust only if the check covered this text`);
+    }
+  }
+  add("U5", "verification history kept; dates not moved", historyFails, historyWarns);
+
+  // U6 - generated.at moves only with content.
+  const genFails: string[] = [];
+  const genWarns: string[] = [];
+  let contentEdits = 0;
+  for (const [p, b] of beforeConcepts) {
+    const a = afterConcepts.get(p);
+    if (!a) continue;
+    const sameGen = json(b.frontmatter.generated) === json(a.frontmatter.generated);
+    const sameSubstance = substance(b) === substance(a);
+    if (sameGen) {
+      // Content changed but nobody said so: old checks keep counting for new text.
+      if (!sameSubstance) genWarns.push(`${p}: content changed but \`generated\` did not - if the change is meaningful, set generated to the writer and now`);
+      continue;
+    }
+    if (!isAbsent(b.frontmatter.generated) && isAbsent(a.frontmatter.generated)) {
+      genFails.push(`${p}: \`generated\` was removed - that makes every old verification count again`);
+      continue;
+    }
+    const tb = generatedAtOf(b);
+    const ta = generatedAtOf(a);
+    if (tb !== null && ta !== null && ta < tb) {
+      genFails.push(`${p}: \`generated.at\` moved backward - that makes old verifications count again`);
+      continue;
+    }
+    if (isAbsent(b.frontmatter.generated)) {
+      contentEdits++;
+      continue;
+    }
+    if (sameSubstance) {
+      genFails.push(`${p}: \`generated\` moved on an edit that changed only paths, lineage or lifecycle - that voids its verifications`);
+    } else contentEdits++;
+  }
+  add("U6", "generated moves only with content", genFails, genWarns, `${contentEdits} content edit(s) with a new generated`);
+
+  // U7 - trust tiers only move for a reason. The baseline is read the way
+  // its own version read it, so a drop caused by v0.3's current-check rule
+  // shows up here too.
+  const tierFails: string[] = [];
+  const tierWarns: string[] = [];
+  const baselineRule = isPreV03(getConcept(before, "index.md")?.frontmatter.okf_version) ? legacyTier : trustTier;
+  for (const [p, b] of beforeConcepts) {
+    const a = afterConcepts.get(p);
+    if (!a) continue;
+    const tb = baselineRule(b.frontmatter);
+    const ta = trustTier(a.frontmatter);
+    if (TIER_RANK[ta] > TIER_RANK[tb] && verifications(a.frontmatter).length <= verifications(b.frontmatter).length) {
+      tierFails.push(`${p}: ${tb} -> ${ta} with no new verification`);
+    } else if (TIER_RANK[ta] < TIER_RANK[tb]) {
+      tierWarns.push(`${p}: ${tb} -> ${ta} - re-check it, or accept the drop and record that`);
+    }
+  }
+  add("U7", "trust tiers move only for a reason", tierFails, tierWarns);
+
+  // U8 - frozen records untouched; mirrored ones flagged for their twin.
+  const frozenFails: string[] = [];
+  const mirrorWarns: string[] = [];
+  for (const [p, b] of beforeConcepts) {
+    const a = afterConcepts.get(p);
+    if (!a || (json(a.frontmatter) === json(b.frontmatter) && a.body === b.body)) continue;
+    if (frozen(b)) frozenFails.push(`${p}: frozen (immutable or constitution) and changed - only its owner amends it`);
+    else if (!isAbsent(b.frontmatter["mirror-of"])) mirrorWarns.push(`${p}: mirrored (${String(b.frontmatter["mirror-of"])}) - make the same change in its twin`);
+  }
+  add("U8", "frozen records untouched", frozenFails, mirrorWarns);
+
+  // U9 - every replacement resolves.
+  const repFails: string[] = [];
+  const repWarns: string[] = [];
+  for (const [p, a] of afterConcepts) {
+    if (lifecycle(a.frontmatter) !== "deprecated") continue;
+    const to = supersededBy(a.frontmatter);
+    if (to) {
+      if (!resolvePathField(after, p, to)) repFails.push(`${p}: superseded_by ${to} does not resolve to a concept`);
+    } else if (beforeConcepts.has(p) && lifecycle(beforeConcepts.get(p)!.frontmatter) !== "deprecated") {
+      repWarns.push(`${p}: newly deprecated with no superseded_by`);
+    }
+  }
+  add("U9", "replacements resolve", repFails, repWarns);
+
+  // U10 - new decisions carry typed lineage (the convention; not enforced).
+  const untyped = added.filter((p) => {
+    const c = afterConcepts.get(p)!;
+    if (c.frontmatter.type !== "decision") return false;
+    return !asList(c.frontmatter.sources).some((s) => typeof s === "object" && s !== null && !isAbsent((s as Record<string, unknown>)[LINEAGE_ROLE_KEY]));
+  });
+  add(
+    "U10",
+    "new decisions carry typed lineage",
+    [],
+    untyped.map((p) => `${p}: no x-animamesh-role on any source`),
+    `${added.filter((p) => afterConcepts.get(p)!.frontmatter.type === "decision").length} new decision(s)`,
+  );
+
+  // U11 - the log only grows: every line it had is still there.
+  const logBefore = getConcept(before, "log.md")?.body ?? "";
+  const logAfter = new Set((getConcept(after, "log.md")?.body ?? "").split("\n").map((l) => l.trimEnd()));
+  const dropped = logBefore.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim() && !logAfter.has(l));
+  add(
+    "U11",
+    "the log only grows",
+    [],
+    dropped.length ? [`${dropped.length} line(s) of bundle/log.md changed or removed - old entries are never rewritten (an edited intro line is fine; say so)`] : [],
+  );
+
+  return out;
+}
+
+export function formatUpgradeChecks(checks: UpgradeCheck[], since: string): string {
+  const lines = [`upgrade-check since ${since}`];
+  for (const c of checks) {
+    lines.push(`${c.status.toUpperCase().padEnd(4)} ${c.id} ${c.title}`);
+    for (const d of c.details) lines.push(`       ${d}`);
+  }
+  const fails = checks.filter((c) => c.status === "fail").length;
+  const warns = checks.filter((c) => c.status === "warn").length;
+  lines.push("", fails ? `FAIL - ${fails} check(s) failed, ${warns} to review` : warns ? `PASS with ${warns} check(s) to review` : "PASS");
+  return lines.join("\n");
+}

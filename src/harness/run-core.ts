@@ -1,3 +1,4 @@
+import { resolvePathField } from "../okf/lineage.js";
 import { findAgent, agentsFromBundle, assertActivatable, effectiveCognition, type AgentConcept } from "../agents/concept.js";
 import { loadGatedTypes, assertActionAllowed, GateViolation } from "../gates/gatekeeper.js";
 import { parseScheduleRequest, mutateSchedule, scheduleFromBundle } from "./schedule.js";
@@ -443,6 +444,8 @@ async function buildPrompt(
     "- You produce a single markdown report. The harness writes it to disk; you cause no side effects.",
     "- If something needs the principal's decision or approval, say so explicitly in a `## Needs you` section.",
     "- If nothing needs attention, say so plainly — a short honest report beats an inflated one.",
+    "- When you propose a bundle record or draft a deliverable, list what it was made from as `sources:`,",
+    "  each typed `x-animamesh-role: intent` (the ask) | `evidence` | `prior` (an earlier version) | `guidance` (rules it must meet).",
   );
   // Only agents whose whitelist actually permits schedule-update are told
   // about it — offering a capability the gate would deny invites noise.
@@ -633,7 +636,13 @@ export function knowledgeTrustSection(bundle: Bundle, now: Date): string | null 
   if (d.stale.length) lines.push("", "**Stale** - past `stale_after`; re-verify before relying on it, and say so when you cite it:", ...list(d.stale));
   if (d.drafts.length) lines.push("", "**Draft** - not yet reviewed; never state it as settled:", ...list(d.drafts));
   if (d.deprecated.length) {
-    const dep = (c: Concept) => (typeof c.frontmatter.superseded_by === "string" ? ` -> replaced by ${c.frontmatter.superseded_by}` : "");
+    // Resolved, so a folder-relative value reaches the agent as a bundle path.
+    const dep = (c: Concept) => {
+      const to = typeof c.frontmatter.superseded_by === "string" ? c.frontmatter.superseded_by.trim() : "";
+      if (!to) return "";
+      const resolved = resolvePathField(bundle, c.relPath, to);
+      return ` -> replaced by ${resolved ? `/${resolved}` : `${to} (does not resolve)`}`;
+    };
     lines.push(
       "",
       "**Deprecated** - kept for history and links; never cite it as current (follow the replacement where named):",

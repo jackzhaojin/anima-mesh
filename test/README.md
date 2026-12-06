@@ -14,6 +14,10 @@ everything builds in temp dirs via `helpers.ts` and runs against
   conformance catches missing index/log, missing `type`, non-immutable
   constitutions, undated decisions, agent concepts without chokepoint fields;
   broken links warn without failing.
+- **upgrade-check.test.ts** - v3.0.1: the upgrade gates (clean pass with the
+  v0.3 tier drop as a WARN; frozen edits, lost concepts, broken replacements,
+  moved `generated`, rewritten checks FAIL), the CLI reading the baseline from
+  git, `prompt` rendering offline without writes, resolved `superseded_by`.
 - **okf-lineage.test.ts** - lineage (v3.0.0): typed edges, computed
   downstream, per-edge snapshots, frozen records quiet, cycles; `okf migrate`
   v0.2→v0.3 (root metadata kept, root-only paths prefixed, version held while

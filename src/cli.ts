@@ -30,6 +30,16 @@ import { connectGoogle } from "./connect/google.js";
 import { buildOntology, formatOntology } from "./okf/ontology.js";
 import { trustDigest, OKF_VERSION } from "./okf/trust.js";
 import { BLOCKING_LEFTOVERS, migrateBundle } from "./okf/migrate.js";
+import { checkUpgrade, formatUpgradeChecks } from "./okf/upgrade-check.js";
+import { OverlayStore } from "./instance/store-overlay.js";
+import { FsInstanceStore } from "./instance/store-fs.js";
+import { runAgentCore } from "./harness/run-core.js";
+import { FakeProvider } from "./providers/index.js";
+import { nodeSourceFs } from "./sources/local-files.js";
+import { localBrainOpener } from "./brains/local.js";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { formatLineage } from "./okf/lineage.js";
 import { planIsoDates, isoDatePath } from "./okf/iso-dates.js";
 import { addLogEntry } from "./okf/log.js";
@@ -58,6 +68,8 @@ export async function main(argv: string[], io: { log: (s: string) => void; error
         return await cmdValidate(rest, io);
       case "run":
         return await cmdRun(rest, io);
+      case "prompt":
+        return await cmdPrompt(rest, io);
       case "gate":
         return await cmdGate(rest, io);
       case "report":
@@ -115,6 +127,8 @@ function usage(): string {
     "                        [--storage git|synced] [--provider onedrive|google-drive|dropbox] [--runner HOST]",
     "  anima-mesh validate <dir> [--profile okf|animamesh]",
     "  anima-mesh run <agent> [--instance dir | --instance github:owner/repo#ref]",
+    "  anima-mesh prompt <agent> [--instance dir] [--section <heading>]",
+    "                        the agent's exact prompt, rendered offline: fake model, no network, nothing written",
     "  anima-mesh gate list|approve <id>|deny <id> [--instance dir] [--by NAME] [--note TEXT]",
     "  anima-mesh report [--instance dir]",
     "  anima-mesh heartbeat [--instance dir] [--dry-run] [--no-deliver] [--force]",
@@ -130,6 +144,8 @@ function usage(): string {
     `  anima-mesh okf trust [--instance dir]       OKF v${OKF_VERSION} trust tiers, lifecycle, stale + unattributed concepts`,
     "  anima-mesh okf migrate [--instance dir] [--write | --check]",
     `                        OKF v0.1/v0.2 -> v${OKF_VERSION} mechanical rewrite (dry run unless --write); lists what needs judgment`,
+    "  anima-mesh okf upgrade-check --since <git rev> [--instance dir]",
+    "                        an upgrade's validation gates: this bundle vs the bundle at <rev> (exit 1 on FAIL)",
     "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n]",
     "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
@@ -560,20 +576,53 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     io.log(lines.join("\n"));
     return 0;
   }
-  if (sub === "migrate") {
-    const files = new Map<string, string>();
-    const assets: string[] = [];
-    const walk = (dir: string, rel: string) => {
-      for (const e of readdirSync(dir, { withFileTypes: true })) {
-        if (e.name.startsWith(".") || e.name === "node_modules") continue;
-        const abs = path.join(dir, e.name);
-        const r = rel ? `${rel}/${e.name}` : e.name;
-        if (e.isDirectory()) walk(abs, r);
-        else if (e.isFile() && e.name.endsWith(".md")) files.set(r, readFileSync(abs, "utf8"));
-        else if (e.isFile()) assets.push(r);
+  if (sub === "upgrade-check") {
+    const since = flag(args, "since");
+    if (!since) {
+      io.error("okf upgrade-check: name the baseline with --since <git rev> (the commit before the upgrade)");
+      return 2;
+    }
+    if (since.startsWith("-")) {
+      io.error("okf upgrade-check: --since takes a commit (a sha, tag or branch), not an option");
+      return 2;
+    }
+    const root = instance?.root ?? target;
+    const bundleRel = path.relative(root, bundleDir).split(path.sep).join("/") || ".";
+    const resolved = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{commit}`]);
+    if (resolved.status !== 0) {
+      io.error(`okf upgrade-check: ${since} is not a commit in ${root}`);
+      return 2;
+    }
+    const sha = resolved.stdout.toString().trim();
+    const tmp = mkdtempSync(path.join(tmpdir(), "anima-mesh-upgrade-check-"));
+    try {
+      // The baseline bundle, read from git without touching the working tree.
+      const archive = spawnSync("git", ["-C", root, "archive", "--format=tar", sha, "--", bundleRel], { maxBuffer: 2 ** 31 });
+      if (archive.status !== 0) {
+        io.error(`okf upgrade-check: cannot read ${bundleRel} at ${since}: ${archive.stderr.toString().trim()}`);
+        return 2;
       }
-    };
-    walk(bundleDir, "");
+      const untar = spawnSync("tar", ["-x", "-C", tmp], { input: archive.stdout });
+      if (untar.status !== 0) {
+        io.error(`okf upgrade-check: cannot unpack the baseline: ${untar.stderr.toString().trim()}`);
+        return 2;
+      }
+      const before = await loadBundle(path.join(tmp, bundleRel));
+      const after = await loadBundle(bundleDir);
+      const { files, assets } = readBundleFiles(bundleDir);
+      const checks = checkUpgrade(before, after, {
+        migrate: migrateBundle(files, assets),
+        conformance: checkConformance(after, "animamesh", { linkExists: diskLinkChecker }),
+        baselineLabel: `${since} = ${sha.slice(0, 12)}`,
+      });
+      io.log(formatUpgradeChecks(checks, `${since} (${sha.slice(0, 12)})`));
+      return checks.some((c) => c.status === "fail") ? 1 : 0;
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+  if (sub === "migrate") {
+    const { files, assets } = readBundleFiles(bundleDir);
     const result = migrateBundle(files, assets);
     const write = hasFlag(args, "write");
     for (const c of result.changes) io.log(`${write ? "changed" : "would change"} ${c.path}: ${c.what}`);
@@ -672,6 +721,91 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
   }
   io.error("okf: use `okf trust`, `okf migrate [--write]`, `okf lineage <path>` or `okf iso-dates [--write]`");
   return 2;
+}
+
+/** Every file under a bundle: `.md` texts for migrate, other files as asset paths. */
+function readBundleFiles(bundleDir: string): { files: Map<string, string>; assets: string[] } {
+  const files = new Map<string, string>();
+  const assets: string[] = [];
+  const walk = (dir: string, rel: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith(".") || e.name === "node_modules") continue;
+      const abs = path.join(dir, e.name);
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(abs, r);
+      else if (e.isFile() && e.name.endsWith(".md")) files.set(r, readFileSync(abs, "utf8"));
+      else if (e.isFile()) assets.push(r);
+    }
+  };
+  walk(bundleDir, "");
+  return { files, assets };
+}
+
+/**
+ * `anima-mesh prompt <agent>` (v3.0.1): the exact prompt an agent would get,
+ * for checking what agents see after a change (an upgrade, a focus edit)
+ * without a real run. Offline by construction: the fake provider answers,
+ * no credentials are loaded, network calls fail (sources say so honestly),
+ * and every write lands in an in-memory overlay. The capability lines
+ * describe the fake harness, not the agent's real one.
+ */
+async function cmdPrompt(args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {
+  const agentName = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--instance" && args[i - 1] !== "--section");
+  if (!agentName) {
+    io.error("prompt: agent name required");
+    return 2;
+  }
+  const instanceRoot = path.resolve(flag(args, "instance") ?? ".");
+  const store = new OverlayStore(new FsInstanceStore(instanceRoot));
+  const provider = new FakeProvider(() => ({ text: "(prompt render - no model was called)" }));
+  const offline = (async () => {
+    throw new Error("offline: anima-mesh prompt makes no network calls");
+  }) as typeof fetch;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = offline;
+  try {
+    await runAgentCore({
+      store,
+      agentName,
+      provider,
+      providerCtx: { env: {}, fetchImpl: offline },
+      sourceFs: nodeSourceFs,
+      openLocalBrain: localBrainOpener(instanceRoot),
+      runId: "prompt-render",
+    });
+  } catch (err) {
+    // A verifier may object to the fake answer; the prompt is what we came for.
+    if (!provider.calls.length) throw err;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const prompt = provider.calls[0]?.prompt;
+  if (!prompt) {
+    io.error("prompt: the harness built no prompt");
+    return 1;
+  }
+  const section = flag(args, "section");
+  if (!section) {
+    io.log(prompt);
+    return 0;
+  }
+  const lines = prompt.split("\n");
+  const start = lines.findIndex((l) => /^#{1,6}\s/.test(l) && l.toLowerCase().includes(section.toLowerCase()));
+  if (start < 0) {
+    io.error(`prompt: no heading containing "${section}"`);
+    return 1;
+  }
+  const level = /^#+/.exec(lines[start]!)![0].length;
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    const m = /^(#+)\s/.exec(lines[i]!);
+    if (m && m[1]!.length <= level) {
+      end = i;
+      break;
+    }
+  }
+  io.log(lines.slice(start, end).join("\n").trimEnd());
+  return 0;
 }
 
 async function cmdConnect(args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {

@@ -81,7 +81,9 @@ src/
                 v0.1/v0.2→v0.3, never edits trust or frozen
                 files, holds the version while a path is ambiguous) ·
                 lineage.ts (`okf lineage`: typed backward edges via
-                x-animamesh-role, per-edge snapshots) · schema.ts
+                x-animamesh-role, per-edge snapshots) · upgrade-check.ts
+                (`okf upgrade-check --since <rev>`: the upgrade gates
+                against a git baseline, v3.0.1) · schema.ts
                 (concept-type schemas: the ontology contract; `status` is
                 reserved for lifecycle) · ontology.ts (derived type catalog
                 + link graph)

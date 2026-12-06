@@ -180,5 +180,7 @@ export function draftCapabilityLines(draftsDir: string): string[] {
     "  ```",
     "  The harness applies each through your whitelist gate, commits it with this run, and",
     "  records it in the ledger. Reference the draft's path in your report so readers find it.",
+    "  A draft meant to become a bundle record or a deliverable carries frontmatter `sources:` with",
+    "  `x-animamesh-role` on each entry, so it can be promoted with its lineage.",
   ];
 }

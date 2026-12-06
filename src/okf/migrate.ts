@@ -345,6 +345,20 @@ function migrateText(
     });
   }
 
+  // A descriptor that looks like a store path (spaces, a folder, an
+  // extension): valid v0.3, so validate is silent, but a scheme would let a
+  // reader follow it. A hint, never blocking.
+  for (const src of asList(fm.sources)) {
+    const r = typeof src === "object" && src !== null ? (src as Record<string, unknown>).resource : undefined;
+    if (typeof r !== "string") continue;
+    const v = r.trim();
+    if (SCHEME_RE.test(v) || !/\s/.test(v) || !/\//.test(v) || !/\.[A-Za-z0-9]{2,5}$/.test(v)) continue;
+    leftovers.push({
+      rule: "descriptor-path",
+      detail: `sources resource ${JSON.stringify(v)} reads as words, not a path - if it names a store file, write <store>:${v.replace(/^[^:/]*:\s*/, "").replace(/ /g, "%20")} so it can be followed (optional)`,
+    });
+  }
+
   // Trust: report, never repair.
   const outdated = outdatedVerifications(fm);
   if (outdated.length) {

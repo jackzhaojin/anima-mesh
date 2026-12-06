@@ -1,0 +1,163 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import * as path from "node:path";
+import { main } from "../src/cli.js";
+import { loadBundle } from "../src/okf/bundle.js";
+import { checkUpgrade } from "../src/okf/upgrade-check.js";
+import { checkConformance } from "../src/okf/conformance.js";
+import { migrateBundle } from "../src/okf/migrate.js";
+import { knowledgeTrustSection } from "../src/harness/run-core.js";
+import { makeTree, cleanup, minimalAnimaMeshFiles } from "./helpers.js";
+
+const roots: string[] = [];
+async function tree(files: Record<string, string>): Promise<string> {
+  const root = await makeTree(files);
+  roots.push(root);
+  return root;
+}
+afterEach(async () => {
+  while (roots.length) await cleanup(roots.pop()!);
+});
+
+const fm = (lines: string[], body = "Body.") => `---\n${lines.join("\n")}\n---\n\n${body}\n`;
+const V2_INDEX = '---\nokf_version: "0.2"\n---\n\n# I\n';
+
+async function run(beforeFiles: Record<string, string>, afterFiles: Record<string, string>) {
+  const before = await loadBundle(await tree(beforeFiles));
+  const after = await loadBundle(await tree(afterFiles));
+  const files = new Map(Object.entries(afterFiles));
+  return checkUpgrade(before, after, { migrate: migrateBundle(files), conformance: checkConformance(after, "animamesh") });
+}
+const status = (checks: Awaited<ReturnType<typeof run>>) => Object.fromEntries(checks.map((c) => [c.id, c.status]));
+
+describe("okf upgrade-check (v3.0.1)", () => {
+  const fact = fm([
+    "type: fact",
+    'generated: { by: a/b, at: "2026-07-02T00:00:00Z" }',
+    'verified: { by: human:ada, at: "2026-07-01T00:00:00Z" }',
+    "sources: [{ id: s, resource: facts/b.md }]",
+  ]);
+  const base: Record<string, string> = { ...minimalAnimaMeshFiles(), "index.md": V2_INDEX, "facts/a.md": fact, "facts/b.md": fm(["type: fact"]) };
+
+  it("passes a clean upgrade and surfaces the v0.3 tier drop as a judgment", async () => {
+    const after = { ...base, "index.md": '---\nokf_version: "0.3"\n---\n\n# I\n', "facts/a.md": fact.replace("resource: facts/b.md", "resource: /facts/b.md") };
+    const checks = await run(base, after);
+    expect(status(checks)).toMatchObject({ U1: "pass", U2: "pass", U3: "pass", U4: "pass", U5: "pass", U6: "pass", U7: "warn", U8: "pass", U9: "pass" });
+    expect(checks.find((c) => c.id === "U7")!.details.join()).toMatch(/facts\/a\.md: human-reviewed -> unverified/);
+  });
+
+  it("fails the things the runbook forbids: a frozen file edited, a concept lost, a replacement that does not resolve", async () => {
+    const v3 = '---\nokf_version: "0.3"\n---\n\n# I\n';
+    const fixed = fact.replace("resource: facts/b.md", "resource: /facts/b.md");
+    const edited = await run(base, {
+      ...base,
+      "index.md": v3,
+      "facts/a.md": fixed,
+      "constitution.md": base["constitution.md"]!.replace("# Constitution", "# Constitution, edited"),
+      "facts/b.md": fm(["type: fact", "status: deprecated", "superseded_by: /facts/nowhere.md"]),
+    });
+    expect(status(edited)).toMatchObject({ U8: "fail", U9: "fail" });
+    const { "facts/b.md": _gone, ...withoutB } = base;
+    const lost = await run(base, { ...withoutB, "index.md": v3, "facts/a.md": fixed });
+    expect(status(lost).U4).toBe("fail");
+  });
+
+  it("catches generated.at moved by a trivial edit and a check rewritten to restore a tier", async () => {
+    const moved = fact
+      .replace("resource: facts/b.md", "resource: /facts/b.md")
+      .replace('at: "2026-07-02T00:00:00Z"', 'at: "2026-12-06T00:00:00Z"');
+    const s1 = status(await run(base, { ...base, "index.md": '---\nokf_version: "0.3"\n---\n\n# I\n', "facts/a.md": moved }));
+    expect(s1.U6).toBe("fail");
+    const forged = fact.replace('verified: { by: human:ada, at: "2026-07-01T00:00:00Z" }', 'verified: { by: human:ada, at: "2026-07-03T00:00:00Z" }');
+    const s2 = status(await run(base, { ...base, "index.md": '---\nokf_version: "0.3"\n---\n\n# I\n', "facts/a.md": forged }));
+    expect(s2.U5).toBe("fail");
+  });
+
+  it("closes the forgeries an unattended run could hide", async () => {
+    const v3 = '---\nokf_version: "0.3"\n---\n\n# I\n';
+    const up = (files: Record<string, string>) => run(base, { ...base, "index.md": v3, ...files });
+    const fixed = fact.replace("resource: facts/b.md", "resource: /facts/b.md");
+    // generated.at moved backward (plus a whitespace change) makes the old check current again
+    const back = fixed.replace('at: "2026-07-02T00:00:00Z"', 'at: "2026-06-01T00:00:00Z"').replace("Body.", "Body. ");
+    expect(status(await up({ "facts/a.md": back })).U6).toBe("fail");
+    // generated removed entirely
+    const removed = fixed.replace('generated: { by: a/b, at: "2026-07-02T00:00:00Z" }\n', "").replace("Body.", "Body. More.");
+    expect(status(await up({ "facts/a.md": removed })).U6).toBe("fail");
+    // content rewritten without moving generated: a judgment, surfaced
+    const silent = await up({ "facts/a.md": fixed.replace("Body.", "Body. A new claim.") });
+    expect(status(silent).U6).toBe("warn");
+    // a new verification is always listed
+    const added = await up({ "facts/a.md": fixed.replace("verified: {", 'verified:\n  - { by: human:ada, at: "2026-12-06T00:00:00Z" }\n  - {') });
+    expect(added.find((c) => c.id === "U5")!.details.join()).toMatch(/new verification/);
+    // a new concept carrying verification is listed
+    const moved = await up({ "facts/a.md": fixed, "facts/copy.md": fm(["type: fact", 'verified: { by: a/b, at: "2026-07-01T00:00:00Z" }']) });
+    expect(moved.find((c) => c.id === "U5")!.details.join()).toMatch(/new concept that carries verification/);
+    // key order is not a change
+    const reordered = fixed.replace('verified: { by: human:ada, at: "2026-07-01T00:00:00Z" }', 'verified: { at: "2026-07-01T00:00:00Z", by: human:ada }');
+    expect(status(await up({ "facts/a.md": reordered })).U5).toBe("pass");
+    // a baseline that is already upgraded proves nothing
+    const after = { ...base, "index.md": v3, "facts/a.md": fixed };
+    expect(status(await run(after, after)).U0).toBe("fail");
+  });
+
+  it("the CLI reads the baseline from git and leaves the working tree alone", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "animamesh-upgrade-"));
+    roots.push(root);
+    const git = (...a: string[]) => execFileSync("git", ["-C", root, ...a], { stdio: "pipe" });
+    await writeFile(path.join(root, "animamesh.config.json"), JSON.stringify({ bundle: "bundle" }));
+    const files = { ...base };
+    for (const [rel, text] of Object.entries(files)) {
+      await (await import("node:fs/promises")).mkdir(path.dirname(path.join(root, "bundle", rel)), { recursive: true });
+      await writeFile(path.join(root, "bundle", rel), text);
+    }
+    git("init", "-q");
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "add", ".");
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base");
+    const out: string[] = [];
+    const io = { log: (s: string) => out.push(s), error: (s: string) => out.push(s) };
+    // Before any upgrade: the version and migrate gates fail.
+    expect(await main(["okf", "upgrade-check", "--since", "HEAD", "--instance", root], io)).toBe(1);
+    expect(out.join("\n")).toMatch(/FAIL U1/);
+    expect(await main(["okf", "migrate", root, "--write"], { log: () => {}, error: () => {} })).toBe(0);
+    out.length = 0;
+    expect(await main(["okf", "upgrade-check", "--since", "HEAD", "--instance", root], io)).toBe(0);
+    expect(out.join("\n")).toMatch(/PASS with \d+ check\(s\) to review/);
+    expect(execFileSync("git", ["-C", root, "status", "--short"]).toString()).toMatch(/bundle\//);
+    // --since takes a commit, never an option
+    expect(await main(["okf", "upgrade-check", "--since", "-o/tmp/x", "--instance", root], io)).toBe(2);
+    expect(await main(["okf", "upgrade-check", "--since", "no-such-rev", "--instance", root], io)).toBe(2);
+  });
+});
+
+describe("anima-mesh prompt (v3.0.1)", () => {
+  it("renders an agent's prompt offline and writes nothing", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "animamesh-prompt-"));
+    roots.push(root);
+    const answers = path.join(root, "answers.json");
+    await writeFile(answers, JSON.stringify({ orgName: "Prompt Org", principalName: "Pat", personaName: "Vesper", agents: ["chief-of-staff"] }));
+    const dir = path.join(root, "brain");
+    expect(await main(["init", dir, "--answers", answers], { log: () => {}, error: () => {} })).toBe(0);
+    const ledgerBefore = await readFile(path.join(dir, "ledger/actions.jsonl"), "utf8").catch(() => "");
+    const out: string[] = [];
+    const code = await main(["prompt", "chief-of-staff", "--instance", dir], { log: (s) => out.push(s), error: (s) => out.push(s) });
+    expect(code).toBe(0);
+    expect(out.join("\n")).toContain("## Operating rules");
+    expect(out.join("\n")).toContain("x-animamesh-role");
+    expect(await readFile(path.join(dir, "ledger/actions.jsonl"), "utf8").catch(() => "")).toBe(ledgerBefore);
+  });
+});
+
+describe("Knowledge trust shows replacements as bundle paths", () => {
+  it("resolves a folder-relative superseded_by", async () => {
+    const bundle = await loadBundle(
+      await tree({
+        ...minimalAnimaMeshFiles(),
+        "work/old.md": fm(["type: fact", "status: deprecated", "superseded_by: new.md"]),
+        "work/new.md": fm(["type: fact"]),
+      }),
+    );
+    expect(knowledgeTrustSection(bundle, new Date())).toContain("work/old.md -> replaced by /work/new.md");
+  });
+});

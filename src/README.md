@@ -49,6 +49,8 @@ ones above it).
   path is ambiguous; never edits trust, timestamps or frozen files;
   everything needing judgment (who verified, verifications v0.3 no longer
   counts, store paths, domain `status`) is reported, never guessed.
+- `upgrade-check.ts` - `okf upgrade-check` (v3.0.1), pure: ten gates comparing
+  the bundle at a baseline revision with the bundle now (FAIL exits 1).
 - `lineage.ts` - `okf lineage` (v3.0.0), Workers-safe: v0.3 path-field
   resolution, typed backward edges (`x-animamesh-role` on `sources`),
   computed downstream, "upstream changed" against the edge's
@@ -102,8 +104,10 @@ assertions verifiers build on.
   by name and nothing logs them.
 - **`instance/store.ts` — the storage seam.** Everything the harness touches
   at run time (`loadConfig`/`loadBundle`/reports/ledger/approvals/`flush`)
-  behind one async interface, with read-your-writes semantics. Two
+  behind one async interface, with read-your-writes semantics. The
   implementations:
+  - `store-overlay.ts` - v3.0.1: wraps any store and keeps every write in
+    memory (`anima-mesh prompt` renders a real prompt through it, writing nothing);
   - `store-fs.ts` — the local-directory behavior, extracted verbatim;
     `flush()` is a no-op (writes were immediate).
   - `store-github.ts` — the instance over HTTPS: one tarball snapshot at a

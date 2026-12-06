@@ -1,14 +1,19 @@
-# Upgrading a brain to OKF v0.3 (engine v3.0.0)
+# Upgrading a brain to OKF v0.3 (engine v3.0)
 
 This is the runbook for moving an existing brain, built on OKF v0.2 under
-engine v2.x, to OKF v0.3 under engine v3.0.0. It is written for a deep,
+engine v2.x, to OKF v0.3 under engine v3.0.1 or later. It is written for a deep,
 long-lived brain: hundreds of concepts, several writers committing on the
 same day, records that are immutable by house rule, and trust that people
 rely on. The conventions themselves are in [okf-v0.3.md](okf-v0.3.md).
 
 The upgrade never rewrites what a brain knows. The engine reads v0.2
 bundles best-effort, `okf migrate` changes only what has one right answer,
-and everything else comes back to you as a list.
+and everything else comes back to you as a list. Since v3.0.1 the proof is
+built in too: `okf upgrade-check` runs the validation gates against the
+commit before the upgrade, and `prompt` shows what an agent will read,
+with no model and no writes. An AI session can run the whole upgrade and
+prove it without anyone relaying results back: see
+[Running it with an AI agent](#running-it-with-an-ai-agent).
 
 ## What changes for an existing brain
 
@@ -25,20 +30,31 @@ and everything else comes back to you as a list.
 
 ## Before you start
 
-1. **Pin every writer first.** A brain has more than one writer: a cloud
-   Worker, a laptop beat, interactive sessions, other tools. An older
-   engine warns on the new root-index keys and its `okf migrate` would
-   rewrite the root frontmatter. Move every `engine.ref` (instance config,
-   cloud deploy, laptop checkout) to `v3.0.0` before you migrate the
-   bundle, and redeploy the Workers ([deploying-cloud.md](deploying-cloud.md)).
-2. **Start from a clean, current `main`.** Pull (rebase) first. Do the
-   upgrade in one sitting so no writer lands half-way through.
-3. **Take the baseline.** Save the output of both commands; you compare
-   against them at the end.
+1. **Run the engine at v3.0.1 or later.** Check out the engine tag, run
+   `pnpm install` and `pnpm verify`. v3.0.0 lacks `okf upgrade-check` and
+   `prompt`.
+2. **Know every writer.** A brain has more than one: a cloud Worker, a
+   laptop beat, interactive sessions, other tools. The upgrade bumps the
+   brain's `engine.ref` (Step 3), and each writer should follow it soon
+   after. Until a writer is redeployed it runs the old engine against a
+   v0.3 bundle: it only warns on the new root-index keys, which is safe,
+   but never run an older engine's `okf migrate` on the upgraded bundle.
+   Redeploying a cloud tier is its owner's call (Step 4).
+3. **Start from a clean, current `main`.** Pull (rebase) first. Do the
+   upgrade in one sitting. If the remote moves while you work (cloud
+   writers commit on their own), pull with rebase and run the Step 4
+   gates again before you push.
+4. **Take the baseline.** Write down the brain's commit before you change
+   anything (`git -C ../my-brain rev-parse HEAD`). It goes in the upgrade
+   record before any commit, because `okf upgrade-check --since <it>` needs
+   it at the end; `--since HEAD` after committing compares the upgrade with
+   itself, and the check fails on purpose. Keep these outputs with the
+   upgrade record (they are evidence; keep them out of public places):
 
    ```bash
-   pnpm cli validate ../my-brain > /tmp/before-validate.txt
-   pnpm cli okf trust --instance ../my-brain > /tmp/before-trust.txt
+   pnpm cli validate ../my-brain
+   pnpm cli okf trust --instance ../my-brain
+   pnpm cli okf migrate --instance ../my-brain
    ```
 
 ## Step 1 - dry run
@@ -133,6 +149,13 @@ Something the v0.1 steps would change (a `status: active`, an agent's
 `sources:`) sits in a frozen file. Change it by hand only if that file's
 rules allow it.
 
+### `descriptor-path` (optional)
+
+A source written in words that looks like a store path
+(`"Google Drive: Area/My Folder/file.pdf"`). It is valid v0.3 and raises
+no warning; giving it a scheme (`google-drive:Area/My%20Folder/file.pdf`)
+lets a reader follow it. Do it when you are sure of the store, or leave it.
+
 ### `status`, `superseded-by`, the rest
 
 An unknown `status` moves to `stage:` (or another domain key). A
@@ -148,6 +171,7 @@ pnpm cli validate ../my-brain
 pnpm cli okf trust --instance ../my-brain
 ```
 
+Set `animamesh.config.json` `engine.ref` to the engine tag you run.
 Repeat Step 1 to 3 until `migrate --check` exits 0 and `validate` passes
 with the warnings you have decided to live with (ideally none). `--check`
 blocks only on pending rewrites and unsettled paths; trust and lifecycle
@@ -156,14 +180,93 @@ list as judgments you have made, without failing the gate. Then:
 
 - add the root `description`, one sentence an agent can use to pick this
   brain among several;
-- compare `okf trust` with the baseline: every tier change should be one
-  you saw in `verified-before-change`;
+- update the brain's own `CLAUDE.md` / `AGENTS.md` wherever they teach
+  v0.2 rules (root index frontmatter, `okf_version: "0.2"`, path forms),
+  or the next session writes v0.2 again;
 - record the upgrade in `bundle/log.md`, newest first: the engine version,
-  what migrate changed, how many tier drops you accepted or re-checked;
-- commit and push as one change, then let the next scheduled beat run and
-  read its *Knowledge trust* section.
+  what migrate changed, how many tier drops you accepted or re-checked.
 
-## Step 4 - adopt lineage where it pays
+## Step 4 - prove it
+
+Do not ship on "validate passed". Run the gates, read what agents will see,
+and have someone who did not do the upgrade check it.
+
+### The gates, in one command
+
+```bash
+pnpm cli okf upgrade-check --since <baseline commit> --instance ../my-brain
+```
+
+It compares the bundle now with the bundle at the baseline (read from git;
+the working tree is not touched) and exits 1 on any FAIL:
+
+| Check | FAIL when | WARN when |
+|---|---|---|
+| U0 baseline | the baseline already declares 0.3 (it is not the commit before the upgrade) | |
+| U1 version | the root index does not declare `0.3` | |
+| U2 migrate | a rewrite or a path leftover is still pending | |
+| U3 validate | any error | any warning (fix it, or record why it stays) |
+| U4 nothing lost | a concept at the baseline is gone | |
+| U5 trust history | a `verified` event was changed or removed | `stale_after` or `date` moved; any new `verified` event; a new concept that carries verification |
+| U6 `generated` | it moved backward, was removed, or moved on an edit that touched only paths, lineage or lifecycle | content changed and `generated` did not |
+| U7 tiers | a tier went up with no new verification | a tier went down (the baseline is read by its own version's rule, so v0.3 drops show) |
+| U8 frozen | a constitution or `immutable: true` record changed | a `mirror-of:` record changed (change its twin too) |
+| U9 replacements | a `superseded_by` does not resolve | a newly deprecated concept names no replacement |
+| U10 lineage | | a new decision has no typed source |
+| U11 log | | a line of `bundle/log.md` changed or disappeared |
+
+PASS with warnings is normal: each WARN is a judgment you make once and
+write down (in the log entry or the upgrade record). A new `verified`
+event is always listed: confirm the check happened, and that a `human:`
+entry was made by that person. The gates cover concepts and the root log;
+sub-indexes, assets and files without a `type` are not compared, so look
+at those in the diff yourself.
+
+### What agents will read
+
+```bash
+pnpm cli prompt <agent> --instance ../my-brain --section "Knowledge trust"
+```
+
+renders the agent's exact prompt with a fake model, no credentials and no
+network, and writes nothing (drop `--section` for the whole prompt). It is
+not a trust check (the counts come from the same code as `okf trust`); it
+shows what agents will read. Check that each deprecated concept shows its
+replacement as a bundle path, that nothing listed as stale, draft or of
+unknown status surprises you, and (whole prompt) that the operating rules
+mention `x-animamesh-role`, which proves the rendering engine is v3.0.1 or
+later. Capability lines describe the fake harness, not the agent's real
+one.
+
+### An independent review
+
+Before you commit, have a second reviewer that did not do the upgrade (a
+person, or a separate read-only AI session) check it. Give it only the
+diff, the baseline outputs, the `upgrade-check` output and this runbook,
+and ask it to:
+
+- re-run `upgrade-check` and `validate` itself;
+- read at least five changed concepts in full;
+- confirm each `store-path` and `path-outside` decision points at a file
+  that exists (the store, the repository and ref it names);
+- confirm no `verified`, `generated` or timestamp line moved on a link
+  repair;
+- report what is wrong, ranked.
+
+Fix what it finds and run the gates again. If no separate reviewer can be
+started, do not ship: record the upgrade as unreviewed and leave the
+commit for the owner.
+
+### Ship, then watch one real run
+
+Commit and push as one change. Then each cloud tier follows the new pin
+and is redeployed by whoever owns it (your deploy runbook; record it where
+you record infrastructure changes). An unattended session does not deploy:
+it records the redeploy as left for the owner. After the next scheduled beat: it ran with no
+failures, its commit and reports look normal, and the agents' *Knowledge
+trust* section reads as `prompt` showed.
+
+## Step 5 - adopt lineage where it pays
 
 Nothing forces lineage onto old records, and no migration adds it. Start
 with what leaves the brain or commits its principal: the next deliverable
@@ -176,6 +279,51 @@ and read the result with `okf lineage <path>`. See
 For a deep brain the useful order is: a principal's open deliverables
 first, then decisions as they are made, then evergreen facts when they are
 next edited for content anyway.
+
+## Running it with an AI agent
+
+The runbook is written so an AI coding session can do the whole upgrade
+and prove it, including on a machine where nobody can relay its results
+back. Paste this into a session opened in the brain, after replacing the
+three placeholders `<brain path>`, `<engine path>` and `<owner>`:
+
+```text
+Upgrade this AnimaMesh brain (<brain path>) from OKF v0.2 / engine v2.x to
+OKF v0.3 / engine v3.0.1 or later. The engine checkout is <engine path>.
+Read the brain's own CLAUDE.md / AGENTS.md first and follow its rules on
+commits, pushes, privacy and approvals; they win over this prompt.
+
+Follow the engine's docs/upgrading-to-okf-v0.3.md exactly: "Before you
+start", then Steps 1 to 4 (Step 5, adopting lineage, is not part of this
+task). Use docs/okf-v0.3.md for the conventions. Rules:
+- Before any change, write the brain's current commit (BASELINE) into an
+  upgrade record in the brain. Never use HEAD as the baseline after you
+  commit.
+- Never move generated.at, a verified entry or any timestamp to keep or
+  restore a trust tier; never add a verified entry for a check you did not
+  make, and never a human: one. Never edit a constitution, an immutable
+  record or one side of a mirror-of pair; list what they need.
+- Never guess which document store a file is in: list it for <owner>.
+- Do not back-fill lineage onto old records.
+- If the remote moves, pull with rebase and run the gates again.
+Prove it before committing:
+- okf migrate --check exits 0; validate passes with 0 errors, and every
+  warning is fixed or explained;
+- okf upgrade-check --since BASELINE exits 0, and every WARN is explained
+  in the upgrade record;
+- prompt <the hub agent named by deliverAgent in animamesh.config.json>
+  --section "Knowledge trust" shows each deprecated concept's replacement
+  as a bundle path;
+- a separate read-only reviewer (an agent that did not do the work)
+  re-runs those commands, reads at least five changed concepts and
+  reports; fix what it finds and repeat. If you cannot start a separate
+  reviewer, stop before committing and say so in the record.
+Then commit (one change) and push per the brain's rules. Do not deploy any
+cloud tier: record the redeploy as left for <owner>. The upgrade record
+(baseline, gate outputs, each WARN and its decision, the reviewer's
+findings, what is left for <owner>) must stand on its own without this
+conversation.
+```
 
 ## Rolling back
 

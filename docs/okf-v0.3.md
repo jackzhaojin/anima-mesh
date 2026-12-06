@@ -59,6 +59,9 @@ community agrees on one form. AnimaMesh's answer for lineage is
 - **Migration** (`anima-mesh okf migrate [--write | --check]`): v0.1 and
   v0.2 bundles to v0.3 in one pass, mechanical changes only. See the
   [upgrade guide](upgrading-to-okf-v0.3.md).
+- **Proof** (v3.0.1): `anima-mesh okf upgrade-check --since <rev>` runs the
+  upgrade's gates against a baseline commit; `anima-mesh prompt <agent>`
+  shows the exact prompt an agent reads, offline and without writing.
 - **Writers** keep extension keys: `brains sync` keeps `x-*` keys on a
   materialized constitution; focus and schedule updates spread the existing
   frontmatter. `init` writes `okf_version: "0.3"` plus a `title` and

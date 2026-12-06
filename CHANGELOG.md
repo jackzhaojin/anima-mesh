@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.0.0**.
+one. The latest tag is **v3.0.1**.
 
 ## Upgrade procedure
 
@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.0.x] - OKF v0.3, and lineage a brain can follow
 
-**Latest tag: v3.0.0 · 2026-12-06**
+**Latest tag: v3.0.1 · 2026-12-06**
 
 A major, chosen with the operator. OKF moved to its own organization
 ([open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format);
@@ -119,12 +119,42 @@ repositories, repository-root paths, home folders), and deprecated
 concepts without a replacement. `--check` exits 1 while a rewrite or a
 path is pending; trust judgments never block it.
 
+**v3.0.1 - an upgrade proves itself.** The first brain upgraded on v3.0.0
+needed hand-made scripts to show its gates held and what agents would read.
+Both are commands now, so an upgrade can be run and proved by an AI
+session nobody watches:
+
+- `anima-mesh okf upgrade-check --since <rev>` compares the bundle with
+  the bundle at the baseline commit (read from git, working tree
+  untouched) and runs twelve gates (U0-U11): a real pre-upgrade baseline,
+  version, nothing pending in migrate, validate, no concept lost,
+  verification history append-only (every new check listed), `generated`
+  never removed, moved backward or moved on a trivial edit (and content
+  changed without it flagged), tiers moving only for a reason (the
+  baseline read by its own version's rule, so v0.3 drops show), frozen
+  records untouched, replacements resolving, typed lineage on new
+  decisions, a log that only grows. Key order never reads as a change.
+  FAIL exits 1; WARN is a judgment to record.
+- `anima-mesh prompt <agent> [--section <heading>]` renders an agent's
+  exact prompt offline: a fake model, no credentials, no network, every
+  write held in memory (`OverlayStore`).
+- The *Knowledge trust* section resolves `superseded_by`, so a
+  folder-relative value reaches the agent as a bundle path.
+- Agents are told the lineage roles: one operating rule for proposed
+  records and deliverables, and one line for agents that write drafts.
+- `okf migrate` adds an optional `descriptor-path` hint for a source
+  written in words that looks like a store path, so it can get a scheme.
+- The runbook gains Step 4, *prove it* (the gates, the prompt check, an
+  independent review, one watched beat), and a copy-paste prompt for
+  running the upgrade with an AI agent.
+
 ### Upgrade from v2.4
 
 Read [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md). In
-short: move every writer's `engine.ref` to `v3.0.0` (cloud Workers too, then
+short: move every writer's `engine.ref` to `v3.0.1` (cloud Workers too, then
 redeploy), run `okf migrate` as a dry run, work the needs-judgment list,
-`--write`, validate, and record the upgrade in the bundle log. Tier drops
+`--write`, validate, prove it with `okf upgrade-check --since <baseline>`
+and `prompt`, and record the upgrade in the bundle log. Tier drops
 are re-checked or accepted, never repaired by editing timestamps. No
 Worker binding, secret or ledger change.
 
