@@ -6,6 +6,14 @@ This file is the story of the company's operating system.
 
 ## 2026-12-06
 
+### A three-bucket chain for the Harborlight follow-up
+
+Two records join the Harborlight workspace to show work that leaves the
+brain in three layers: the audit claims (2026-07-29, `type: claims`), each
+citing the records about Copperline and about Harborlight, and the
+follow-up draft (2026-07-30, stage drafted) written only from them. Nothing
+already sent changed; `okf lineage` on the draft shows the layers.
+
 ### OKF v0.3 (engine v3.0.0)
 
 The bundle now declares OKF v0.3, after `anima-mesh okf migrate --write`,

@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.0.3**.
+one. The latest tag is **v3.0.4**.
 
 ## Upgrade procedure
 
@@ -30,18 +30,11 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-- **Docs: [lineage](docs/lineage.md).** Why a brain shows its work, and the
-  shape that works for anything that leaves it: sources of truth, then
-  claims, then the output, recorded with the v0.3 lineage convention (no
-  new field). With a still and a 22-second animation of one sentence
-  traced back and one source changing.
-- **Sample brain: a three-bucket chain.** The Harborlight follow-up draft
-  (output) is written only from new audit claims (`type: claims`), which
-  cite the records about both sides; `okf lineage` shows the three layers.
+- Nothing yet.
 
 ## [v3.0.x] - OKF v0.3, and lineage a brain can follow
 
-**Latest tag: v3.0.3 · 2026-12-06**
+**Latest tag: v3.0.4 · 2026-12-06**
 
 A major, chosen with the operator. OKF moved to its own organization
 ([open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format);
@@ -184,6 +177,16 @@ run `pnpm verify`; the one test that needs git now skips there instead of
 failing. The synced-folder rollback replaces `bundle/` instead of copying
 over it, so files the upgrade added go too (rehearsed). Tests and docs
 only.
+
+**v3.0.4 - lineage, written down.** [docs/lineage.md](docs/lineage.md):
+why a brain shows its work, and the shape that works for anything that
+leaves it: sources of truth, then claims, then the output, recorded with
+the v0.3 lineage convention as it stands (no new field). It leads with a
+still and carries a 22-second animation of one sentence traced back and
+one source changing. The sample brain gains the chain it is drawn from:
+the Harborlight follow-up draft (the output), written only from new audit
+claims (`type: claims`), which cite the records about both sides. Docs
+and sample brain only.
 
 ### Upgrade from v2.4
 

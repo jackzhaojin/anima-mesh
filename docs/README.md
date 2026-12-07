@@ -49,7 +49,9 @@ specifics (those live in each instance's own repo — see the boundary doc).
 13. [okf-v0.3.md](okf-v0.3.md) - OKF v0.3 (v3.0): provenance, trust tiers,
     lifecycle, staleness, lineage; **the conventions every AI session follows
     when it writes a memory file**. Moving an existing brain:
-    [upgrading-to-okf-v0.3.md](upgrading-to-okf-v0.3.md)
+    [upgrading-to-okf-v0.3.md](upgrading-to-okf-v0.3.md). Why a brain shows its
+    work, and the shape that works (sources of truth, then claims, then the
+    output), with a worked chain and an animation: [lineage.md](lineage.md)
 14. [learnings/](learnings/README.md) - hard-won platform knowledge with
     evidence; **check here first when a vendor edge misbehaves**
 

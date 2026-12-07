@@ -2,6 +2,10 @@
 
 ![One sentence of a drafted client note, traced back to the one claim that says it, and from the claim to the two sources of truth under it](lineage-map.png)
 
+*The last frame of [the animation](#a-worked-chain): one sentence of a
+drafted client note, traced back through the claim that says it to the two
+sources of truth under it, after one of them was rewritten and re-read.*
+
 An agent writes most of a brain, and some of what it writes leaves: a note
 to a client, a proposal, a filing, a decision someone acts on. For every
 sentence that leaves, a reader should be able to ask *where did this come

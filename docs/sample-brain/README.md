@@ -112,7 +112,12 @@ The regression suite exercises filing with a mocked GitHub API.
   the engagement and the call (`evidence`), the boundary (`guidance`), and
   the deprecated first draft (`prior`, with `superseded_by` pointing back).
   `pnpm cli okf lineage crm/engagements/2026-harborlight-content-audit/2026-07-17-audit-outline-sent.md --instance docs/sample-brain`
-  draws it.
+  draws it. The
+  [follow-up draft](bundle/crm/engagements/2026-harborlight-content-audit/2026-07-30-follow-up-draft.md)
+  shows the three buckets: it is written only from the
+  [audit claims](bundle/crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md)
+  (`type: claims`), and each claim cites the records about both sides
+  ([docs/lineage.md](../lineage.md)).
 - **Writes are propose → dispose.** An L3 agent ends its report with a fenced
   request block; the harness applies it through a whitelist gate and ledgers
   it. See the end of
