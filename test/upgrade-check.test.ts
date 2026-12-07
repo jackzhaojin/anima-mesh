@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { main } from "../src/cli.js";
@@ -22,6 +22,7 @@ afterEach(async () => {
 });
 
 const fm = (lines: string[], body = "Body.") => `---\n${lines.join("\n")}\n---\n\n${body}\n`;
+const hasGit = spawnSync("git", ["--version"]).status === 0;
 const V2_INDEX = '---\nokf_version: "0.2"\n---\n\n# I\n';
 
 async function run(beforeFiles: Record<string, string>, afterFiles: Record<string, string>) {
@@ -102,7 +103,8 @@ describe("okf upgrade-check (v3.0.1)", () => {
     expect(status(await run(after, after)).U0).toBe("fail");
   });
 
-  it("the CLI reads the baseline from git and leaves the working tree alone", async () => {
+  // A machine without git (a brain in a synced folder) still runs `pnpm verify`.
+  it.skipIf(!hasGit)("the CLI reads the baseline from git and leaves the working tree alone", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "animamesh-upgrade-"));
     roots.push(root);
     const git = (...a: string[]) => execFileSync("git", ["-C", root, ...a], { stdio: "pipe" });

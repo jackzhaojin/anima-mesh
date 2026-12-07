@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.0.2**.
+one. The latest tag is **v3.0.3**.
 
 ## Upgrade procedure
 
@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.0.x] - OKF v0.3, and lineage a brain can follow
 
-**Latest tag: v3.0.2 · 2026-12-06**
+**Latest tag: v3.0.3 · 2026-12-06**
 
 A major, chosen with the operator. OKF moved to its own organization
 ([open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format);
@@ -168,8 +168,15 @@ upgrade, and the runbook assumed a repository at every step.
   the upgrade record goes (not `events/`, which every prompt carries) and
   how to prove a redeploy.
 
-No runtime change: Workers, the hub and agents behave as on v3.0.1. A
-brain pinned to v3.0.1 needs no new pin and no redeploy.
+No runtime change: Workers, the hub and agents behave as on v3.0.1 (the
+heartbeat Worker's bundle builds byte for byte the same). A brain pinned
+to v3.0.1 needs no new pin and no redeploy.
+
+**v3.0.3 - verify without git.** The runbook asks a machine with no git to
+run `pnpm verify`; the one test that needs git now skips there instead of
+failing. The synced-folder rollback replaces `bundle/` instead of copying
+over it, so files the upgrade added go too (rehearsed). Tests and docs
+only.
 
 ### Upgrade from v2.4
 

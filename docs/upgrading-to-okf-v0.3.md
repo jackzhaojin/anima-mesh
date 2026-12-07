@@ -446,10 +446,12 @@ Engine v3.0.0 reads a v0.2 bundle best-effort, so you can upgrade the
 engine and leave the bundle at 0.2 for as long as you need. To undo a
 migrated bundle, revert the migrate commit; to undo the engine, move
 `engine.ref` back to the last v2.4 tag. Neither touches the ledger. In a
-synced folder, copy back from the baseline what the upgrade changed
-(`bundle/`, `animamesh.config.json`, the brain's `CLAUDE.md` and
-`AGENTS.md`) before syncing resumes; after that, the drive's version
-history restores a file at a time. Leave the ledger as it is.
+synced folder, before syncing resumes, replace the brain's `bundle/`
+folder with the baseline copy's (delete it, then copy the copy's in, so
+files the upgrade added go too), and copy back `animamesh.config.json`
+and the brain's `CLAUDE.md` and `AGENTS.md`. After syncing resumes, the
+drive's version history restores a file at a time. Leave the ledger as it
+is.
 
 ## Appendix: v0.1-era mappings (for a brain that skipped v2.2)
 
