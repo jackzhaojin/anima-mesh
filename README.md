@@ -385,6 +385,7 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 | [docs/engine-vs-instance.md](docs/engine-vs-instance.md) | The sorting rule: what belongs in this public engine vs a private brain |
 | [docs/okf-v0.3.md](docs/okf-v0.3.md) | OKF v0.3 in AnimaMesh: provenance, trust, lifecycle, lineage; how AI writes a memory file |
 | [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md) | Upgrading an existing brain from OKF v0.2 (engine 2.x) to v0.3 (engine 3.0) |
+| [docs/lineage.md](docs/lineage.md) | Lineage: why a brain shows its work, the three buckets (sources of truth, claims, output), and a worked chain with an animation |
 | [docs/storage.md](docs/storage.md) | Where a brain lives: git, or a synced OneDrive / Google Drive / Dropbox folder, and `doctor` |
 | [docs/local-only.md](docs/local-only.md) | Local mode: a brain for proprietary knowledge that never leaves the machine |
 | [docs/focus.md](docs/focus.md) | The focus file (what matters right now) and the three-line brief |

@@ -30,7 +30,14 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-- Nothing yet.
+- **Docs: [lineage](docs/lineage.md).** Why a brain shows its work, and the
+  shape that works for anything that leaves it: sources of truth, then
+  claims, then the output, recorded with the v0.3 lineage convention (no
+  new field). With a still and a 22-second animation of one sentence
+  traced back and one source changing.
+- **Sample brain: a three-bucket chain.** The Harborlight follow-up draft
+  (output) is written only from new audit claims (`type: claims`), which
+  cite the records about both sides; `okf lineage` shows the three layers.
 
 ## [v3.0.x] - OKF v0.3, and lineage a brain can follow
 

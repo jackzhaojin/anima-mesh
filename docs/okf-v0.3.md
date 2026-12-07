@@ -185,6 +185,9 @@ resolve from the bundle root, then the instance root.
 
 ## Lineage: medium, and opinionated
 
+Why it matters, and the shape that works (sources of truth, then claims,
+then the output): [lineage.md](lineage.md). The rules are here.
+
 A brain is written by agents over weeks. A reader needs to answer: *what
 was this made from, what did the principal actually ask for, which earlier
 version did it replace, and did any of that change since?* OKF v0.3 has no
