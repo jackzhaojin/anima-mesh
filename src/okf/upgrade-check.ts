@@ -24,6 +24,8 @@ import {
  * session nobody can watch - proves an upgrade instead of describing it.
  * Pure: compares the bundle at a baseline revision with the bundle now,
  * given the current migrate dry run and conformance report. Gates U0-U11.
+ * A brain without git passes `--baseline <folder>` instead (v3.0.2): a copy
+ * of itself taken before the upgrade, read the same way.
  *
  * FAIL is something the runbook says must never happen (a check rewritten
  * or lost, a timestamp moved by a link repair, a frozen file edited, a tier
@@ -129,7 +131,9 @@ export function checkUpgrade(
   add(
     "U0",
     "the baseline is the bundle before the upgrade",
-    isPreV03(baseDeclared) ? [] : [`the baseline already declares okf_version ${JSON.stringify(baseDeclared)} - pass the commit from before the upgrade`],
+    isPreV03(baseDeclared)
+      ? []
+      : [`the baseline already declares okf_version ${JSON.stringify(baseDeclared)} - pass the commit, or the copy of the brain, from before the upgrade`],
     [],
     `${opts.baselineLabel ? `${opts.baselineLabel}, ` : ""}declares ${JSON.stringify(baseDeclared ?? null)}; ${changed} concept(s) differ`,
   );
@@ -317,8 +321,9 @@ export function checkUpgrade(
   return out;
 }
 
-export function formatUpgradeChecks(checks: UpgradeCheck[], since: string): string {
-  const lines = [`upgrade-check since ${since}`];
+/** `since` names the git baseline; with `folder` (v3.0.2) it is the path of a baseline copy. */
+export function formatUpgradeChecks(checks: UpgradeCheck[], since: string, opts: { folder?: boolean } = {}): string {
+  const lines = [opts.folder ? `upgrade-check against the copy in ${since}` : `upgrade-check since ${since}`];
   for (const c of checks) {
     lines.push(`${c.status.toUpperCase().padEnd(4)} ${c.id} ${c.title}`);
     for (const d of c.details) lines.push(`       ${d}`);

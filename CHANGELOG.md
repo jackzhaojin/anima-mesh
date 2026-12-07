@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.0.1**.
+one. The latest tag is **v3.0.2**.
 
 ## Upgrade procedure
 
@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.0.x] - OKF v0.3, and lineage a brain can follow
 
-**Latest tag: v3.0.1 · 2026-12-06**
+**Latest tag: v3.0.2 · 2026-12-06**
 
 A major, chosen with the operator. OKF moved to its own organization
 ([open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format);
@@ -148,15 +148,39 @@ session nobody watches:
   independent review, one watched beat), and a copy-paste prompt for
   running the upgrade with an AI agent.
 
+**v3.0.2 - an upgrade without git.** A brain in a synced folder has no
+commit to compare with, so `okf upgrade-check` could not prove its
+upgrade, and the runbook assumed a repository at every step.
+
+- `anima-mesh okf upgrade-check --baseline <folder>` runs the same twelve
+  gates against a copy of the brain (or of its bundle) taken before the
+  upgrade, with no git and no tar. It refuses the live brain, a folder
+  inside it and a folder around it. `--since` in a folder outside any git
+  repository now says to use `--baseline`.
+- `okf migrate --write` and `okf iso-dates --write` write each file
+  atomically (a temp file, then a rename), like every other engine write
+  since v2.3.7, so a sync client never uploads half a file.
+- The runbook gains *Brains in a synced folder (no git)*: hold the other
+  machines and pause syncing, copy the folder as the baseline, prove the
+  upgrade, then resume, with a way back at each point. The prompt for an
+  AI session branches on `storage.kind`, the rebase advice names the new
+  baseline, and a short list of lessons from the first upgrades says where
+  the upgrade record goes (not `events/`, which every prompt carries) and
+  how to prove a redeploy.
+
+No runtime change: Workers, the hub and agents behave as on v3.0.1. A
+brain pinned to v3.0.1 needs no new pin and no redeploy.
+
 ### Upgrade from v2.4
 
 Read [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md). In
-short: move every writer's `engine.ref` to `v3.0.1` (cloud Workers too, then
-redeploy), run `okf migrate` as a dry run, work the needs-judgment list,
-`--write`, validate, prove it with `okf upgrade-check --since <baseline>`
-and `prompt`, and record the upgrade in the bundle log. Tier drops
-are re-checked or accepted, never repaired by editing timestamps. No
-Worker binding, secret or ledger change.
+short: move every writer's `engine.ref` to `v3.0.2` (cloud Workers too,
+then redeploy; a git brain may stay on v3.0.1), run `okf migrate` as a dry
+run, work the needs-judgment list, `--write`, validate, prove it with
+`okf upgrade-check --since <baseline commit>` (a brain without git:
+`--baseline <copy of the folder>`) and `prompt`, and record the upgrade in
+the bundle log. Tier drops are re-checked or accepted, never repaired by
+editing timestamps. No Worker binding, secret or ledger change.
 
 ## [v2.4.x] - Brains anywhere: git, OneDrive, Google Drive
 

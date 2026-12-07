@@ -49,8 +49,9 @@ ones above it).
   path is ambiguous; never edits trust, timestamps or frozen files;
   everything needing judgment (who verified, verifications v0.3 no longer
   counts, store paths, domain `status`) is reported, never guessed.
-- `upgrade-check.ts` - `okf upgrade-check` (v3.0.1), pure: ten gates comparing
-  the bundle at a baseline revision with the bundle now (FAIL exits 1).
+- `upgrade-check.ts` - `okf upgrade-check` (v3.0.1), pure: twelve gates (U0-U11)
+  comparing the bundle at a baseline (a git revision, or since v3.0.2 a copy of
+  the brain's folder) with the bundle now (FAIL exits 1).
 - `lineage.ts` - `okf lineage` (v3.0.0), Workers-safe: v0.3 path-field
   resolution, typed backward edges (`x-animamesh-role` on `sources`),
   computed downstream, "upstream changed" against the edge's

@@ -5,14 +5,18 @@ engine v2.x, to OKF v0.3 under engine v3.0.1 or later. It is written for a deep,
 long-lived brain: hundreds of concepts, several writers committing on the
 same day, records that are immutable by house rule, and trust that people
 rely on. The conventions themselves are in [okf-v0.3.md](okf-v0.3.md).
+A brain in a synced folder (OneDrive, SharePoint, Google Drive, Dropbox)
+with no git takes the same steps in its own order, with engine v3.0.2 or
+later: see [Brains in a synced folder](#brains-in-a-synced-folder-no-git).
 
 The upgrade never rewrites what a brain knows. The engine reads v0.2
 bundles best-effort, `okf migrate` changes only what has one right answer,
 and everything else comes back to you as a list. Since v3.0.1 the proof is
 built in too: `okf upgrade-check` runs the validation gates against the
-commit before the upgrade, and `prompt` shows what an agent will read,
-with no model and no writes. An AI session can run the whole upgrade and
-prove it without anyone relaying results back: see
+commit before the upgrade (since v3.0.2, or against a copy of the folder
+taken before it), and `prompt` shows what an agent will read, with no
+model and no writes. An AI session can run the whole upgrade and prove it
+without anyone relaying results back: see
 [Running it with an AI agent](#running-it-with-an-ai-agent).
 
 ## What changes for an existing brain
@@ -30,9 +34,11 @@ prove it without anyone relaying results back: see
 
 ## Before you start
 
-1. **Run the engine at v3.0.1 or later.** Check out the engine tag, run
-   `pnpm install` and `pnpm verify`. v3.0.0 lacks `okf upgrade-check` and
-   `prompt`.
+1. **Run the engine at v3.0.1 or later** (v3.0.2 or later for a brain
+   without git). Check out the engine tag, or download its source archive
+   from GitHub, outside the brain's folder; run `pnpm install` and
+   `pnpm verify`. v3.0.0 lacks `okf upgrade-check` and `prompt`; v3.0.1
+   compares only with a git commit.
 2. **Know every writer.** A brain has more than one: a cloud Worker, a
    laptop beat, interactive sessions, other tools. The upgrade bumps the
    brain's `engine.ref` (Step 3), and each writer should follow it soon
@@ -43,7 +49,11 @@ prove it without anyone relaying results back: see
 3. **Start from a clean, current `main`.** Pull (rebase) first. Do the
    upgrade in one sitting. If the remote moves while you work (cloud
    writers commit on their own), pull with rebase and run the Step 4
-   gates again before you push.
+   gates again before you push, with the commit you rebased onto as the
+   baseline (`git merge-base HEAD origin/main`): against the old one,
+   the other writers' changes read as part of the upgrade.
+   A brain in a synced folder has no `main`; it replaces items 3 and 4
+   with [its own](#brains-in-a-synced-folder-no-git).
 4. **Take the baseline.** Write down the brain's commit before you change
    anything (`git -C ../my-brain rev-parse HEAD`). It goes in the upgrade
    record before any commit, because `okf upgrade-check --since <it>` needs
@@ -185,6 +195,9 @@ list as judgments you have made, without failing the gate. Then:
   or the next session writes v0.2 again;
 - record the upgrade in `bundle/log.md`, newest first: the engine version,
   what migrate changed, how many tier drops you accepted or re-checked.
+  The full upgrade record (baseline, judgments, proof) goes in a decision
+  that adopts v0.3, never as a file in `bundle/events/`: see
+  [Lessons](#lessons-from-the-first-upgrades).
 
 ## Step 4 - prove it
 
@@ -195,10 +208,12 @@ and have someone who did not do the upgrade check it.
 
 ```bash
 pnpm cli okf upgrade-check --since <baseline commit> --instance ../my-brain
+# a brain without git (v3.0.2): the copy of the folder taken before the upgrade
+pnpm cli okf upgrade-check --baseline "<the copy>" --instance "<the brain>"
 ```
 
-It compares the bundle now with the bundle at the baseline (read from git;
-the working tree is not touched) and exits 1 on any FAIL:
+It compares the bundle now with the bundle at the baseline (read from git,
+or from the copy; the brain is not touched) and exits 1 on any FAIL:
 
 | Check | FAIL when | WARN when |
 |---|---|---|
@@ -264,7 +279,9 @@ and is redeployed by whoever owns it (your deploy runbook; record it where
 you record infrastructure changes). An unattended session does not deploy:
 it records the redeploy as left for the owner. After the next scheduled beat: it ran with no
 failures, its commit and reports look normal, and the agents' *Knowledge
-trust* section reads as `prompt` showed.
+trust* section reads as `prompt` showed. A brain in a synced folder ships
+by resuming its sync client instead:
+[see below](#brains-in-a-synced-folder-no-git).
 
 ## Step 5 - adopt lineage where it pays
 
@@ -280,6 +297,94 @@ For a deep brain the useful order is: a principal's open deliverables
 first, then decisions as they are made, then evergreen facts when they are
 next edited for content anyway.
 
+## Brains in a synced folder (no git)
+
+A brain in OneDrive, SharePoint, Google Drive or Dropbox
+(`"storage": { "kind": "synced" }` in `animamesh.config.json`, see
+[storage.md](storage.md)) takes Steps 1 to 5 and the same gates, with
+engine v3.0.2 or later. Three things differ: there is no commit to hold
+the work back until it is proved, the baseline is a copy of the folder,
+and there is usually no cloud tier or scheduled runner to redeploy or
+watch. Every save reaches every machine as it is written, so the order
+changes:
+
+1. **Hold the other writers.** Close the brain on every other machine
+   (assistant sessions, editors) and wait until the sync client shows the
+   folder up to date. Then pause syncing on this machine for the length
+   of the upgrade (OneDrive, Google Drive for desktop and Dropbox each
+   have *Pause syncing*): your edits stay on this machine until they are
+   proved. If the client or your organization does not allow a pause,
+   keep the other machines closed until you finish; the copy is your way
+   back. Do the whole upgrade on one machine.
+2. **Check the folder.** `pnpm cli doctor --instance "<the brain>"`: no
+   conflict copy, every file readable (the folder kept on this device).
+3. **Take the baseline: copy the whole brain folder** to a folder of its
+   own beside it, named so nobody mistakes it for the brain
+   (`my-brain - before OKF v0.3`). Never inside the brain's folder, and
+   never outside the drive your organization approves: the copy holds
+   everything the brain holds. Write its path into the upgrade record.
+4. **Steps 1 to 3** as above. A path outside the bundle gets the store's
+   scheme (`onedrive:Legal/letter.pdf`) or words, not a repository URL.
+5. **Prove it (Step 4)** against the copy:
+
+   ```bash
+   pnpm cli okf upgrade-check --baseline "<the copy>" --instance "<the brain>"
+   pnpm cli prompt <hub agent> --instance "<the brain>" --section "Knowledge trust"
+   ```
+
+   The independent reviewer gets no diff: give it the brain, the copy,
+   the gate output and the list of files you changed.
+6. **Resume syncing** only when the gates pass and the review is done.
+   Wait until the client shows the folder up to date, then run `doctor`
+   again: no conflict copy may appear.
+7. **If anything fails before you resume,** copy back what the upgrade
+   changed (see [Rolling back](#rolling-back)), then resume: nothing else
+   has seen the change. After you resume, the drive's version history
+   restores a file at a time. Delete the copy once the upgrade is
+   accepted.
+
+There is no pull request and no commit message, so the upgrade record (in
+the decision that adopts v0.3) carries what they would: the copy's path
+and time, the gate results, each WARN and what you decided, the
+reviewer's findings.
+
+With no cloud tier and no scheduled runner there is nothing to redeploy
+and no beat to watch. Watch the next real use instead: the next agent run
+or assistant session reads the *Knowledge trust* section `prompt` showed.
+For such a brain most of the upgrade's value is Step 5: its work is
+interactive (proposals, applications, documents), and typed sources are
+how a reader follows each piece back to what it rests on.
+
+## Lessons from the first upgrades
+
+- **The upgrade record is not an event.** Every agent prompt carries the
+  five newest files under `bundle/events/` (up to 3,000 characters each),
+  so an upgrade record there pushes real news out of what agents read.
+  Put it in a decision that adopts v0.3; if the brain recorded its v0.2
+  conventions as a decision, the new one replaces it (mark the old one
+  `status: deprecated` with `superseded_by`). Keep raw command output out
+  of the bundle: summarize it in the record, and keep the output with the
+  pull request or beside the baseline copy.
+- **"Decisions are never edited" needs one exception.** Deprecating the
+  old decision, and repairing a path in its `sources`, are lifecycle and
+  link edits that leave `generated.at` where it was. Say so in the
+  brain's own instructions in the same change.
+- **Words can hide an old path.** A source with a space in it is a
+  descriptor, so `validate` does not check
+  `"../other-repo/notes.md, section 3"`, yet a reader following it still
+  lands nowhere. Repair the path inside and keep the words; new sources
+  put the path in `resource` and the words in `title`.
+- **A file that left its repository** is cited at the last commit that
+  had it (`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), not
+  at `main`.
+- **Write `generated.at` from the real clock.** A time ahead of the clock
+  makes the next real check of that text look older than the text.
+- **Proving a redeploy.** The agent card's `version` is the brain's
+  `engine.ref`, not the code a Worker runs: check the Worker's new version
+  id. An authenticated `POST /beat` on a day the agents already ran is a
+  safe smoke test (they are skipped; nothing is committed or delivered);
+  after midnight in the beat's time zone it runs them for real.
+
 ## Running it with an AI agent
 
 The runbook is written so an AI coding session can do the whole upgrade
@@ -289,40 +394,50 @@ three placeholders `<brain path>`, `<engine path>` and `<owner>`:
 
 ```text
 Upgrade this AnimaMesh brain (<brain path>) from OKF v0.2 / engine v2.x to
-OKF v0.3 / engine v3.0.1 or later. The engine checkout is <engine path>.
+OKF v0.3 / engine v3.0.2 or later. The engine checkout is <engine path>.
 Read the brain's own CLAUDE.md / AGENTS.md first and follow its rules on
 commits, pushes, privacy and approvals; they win over this prompt.
 
 Follow the engine's docs/upgrading-to-okf-v0.3.md exactly: "Before you
 start", then Steps 1 to 4 (Step 5, adopting lineage, is not part of this
-task). Use docs/okf-v0.3.md for the conventions. Rules:
-- Before any change, write the brain's current commit (BASELINE) into an
-  upgrade record in the brain. Never use HEAD as the baseline after you
-  commit.
+task). Use docs/okf-v0.3.md for the conventions. If animamesh.config.json
+has "storage": { "kind": "synced" }, the brain is a synced folder with no
+git: follow "Brains in a synced folder (no git)" for the order, and skip
+every line below that starts "In git". Rules:
+- Before any change, take the BASELINE and write it into an upgrade record
+  in the brain. In git: the brain's current commit (never HEAD after you
+  commit). In a synced folder: ask <owner> to close the brain on every
+  other machine and pause syncing, then copy the whole brain folder to a
+  folder of its own beside it; the BASELINE is that copy's path.
 - Never move generated.at, a verified entry or any timestamp to keep or
   restore a trust tier; never add a verified entry for a check you did not
   make, and never a human: one. Never edit a constitution, an immutable
   record or one side of a mirror-of pair; list what they need.
 - Never guess which document store a file is in: list it for <owner>.
-- Do not back-fill lineage onto old records.
-- If the remote moves, pull with rebase and run the gates again.
-Prove it before committing:
+- Do not back-fill lineage onto old records, and do not write the upgrade
+  record as a file in bundle/events/.
+- In git: if the remote moves, pull with rebase and run the gates again
+  with the commit you rebased onto as the BASELINE.
+Prove it before you commit (in a synced folder: before syncing resumes):
 - okf migrate --check exits 0; validate passes with 0 errors, and every
   warning is fixed or explained;
-- okf upgrade-check --since BASELINE exits 0, and every WARN is explained
-  in the upgrade record;
+- okf upgrade-check exits 0 (in git: --since BASELINE; in a synced folder:
+  --baseline BASELINE), and every WARN is explained in the upgrade record;
 - prompt <the hub agent named by deliverAgent in animamesh.config.json>
   --section "Knowledge trust" shows each deprecated concept's replacement
   as a bundle path;
 - a separate read-only reviewer (an agent that did not do the work)
   re-runs those commands, reads at least five changed concepts and
   reports; fix what it finds and repeat. If you cannot start a separate
-  reviewer, stop before committing and say so in the record.
-Then commit (one change) and push per the brain's rules. Do not deploy any
-cloud tier: record the redeploy as left for <owner>. The upgrade record
-(baseline, gate outputs, each WARN and its decision, the reviewer's
-findings, what is left for <owner>) must stand on its own without this
-conversation.
+  reviewer, stop before you commit (or before syncing resumes) and say so
+  in the record.
+In git: commit (one change) and push per the brain's rules. In a synced
+folder: tell <owner> it is safe to resume syncing, and once the client
+shows the folder up to date, run doctor and confirm no conflict copy
+appeared. Do not deploy any cloud tier: record the redeploy as left for
+<owner>. The upgrade record (baseline, gate outputs, each WARN and its
+decision, the reviewer's findings, what is left for <owner>) must stand on
+its own without this conversation.
 ```
 
 ## Rolling back
@@ -330,7 +445,11 @@ conversation.
 Engine v3.0.0 reads a v0.2 bundle best-effort, so you can upgrade the
 engine and leave the bundle at 0.2 for as long as you need. To undo a
 migrated bundle, revert the migrate commit; to undo the engine, move
-`engine.ref` back to the last v2.4 tag. Neither touches the ledger.
+`engine.ref` back to the last v2.4 tag. Neither touches the ledger. In a
+synced folder, copy back from the baseline what the upgrade changed
+(`bundle/`, `animamesh.config.json`, the brain's `CLAUDE.md` and
+`AGENTS.md`) before syncing resumes; after that, the drive's version
+history restores a file at a time. Leave the ledger as it is.
 
 ## Appendix: v0.1-era mappings (for a brain that skipped v2.2)
 

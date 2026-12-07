@@ -94,6 +94,14 @@ this; its `CLAUDE.md` says how.
   `storage.kind: "git"` (or remove `storage`); keep the shards, which merge
   the same way.
 
+## Upgrading the bundle
+
+An OKF upgrade (v0.2 to v0.3) in a synced folder follows the runbook's
+[synced section](upgrading-to-okf-v0.3.md#brains-in-a-synced-folder-no-git):
+hold the other machines and pause syncing, copy the folder as the
+baseline, prove the upgrade with `okf upgrade-check --baseline <the copy>`
+(engine v3.0.2 or later), then resume.
+
 ## Tested
 
 On 2026-10-27, on macOS with Google Drive for desktop and OneDrive (both on

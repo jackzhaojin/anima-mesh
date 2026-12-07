@@ -37,7 +37,8 @@ import { runAgentCore } from "./harness/run-core.js";
 import { FakeProvider } from "./providers/index.js";
 import { nodeSourceFs } from "./sources/local-files.js";
 import { localBrainOpener } from "./brains/local.js";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, realpathSync, statSync } from "node:fs";
+import { writeFileAtomic } from "./instance/atomic.js";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { formatLineage } from "./okf/lineage.js";
@@ -144,8 +145,9 @@ function usage(): string {
     `  anima-mesh okf trust [--instance dir]       OKF v${OKF_VERSION} trust tiers, lifecycle, stale + unattributed concepts`,
     "  anima-mesh okf migrate [--instance dir] [--write | --check]",
     `                        OKF v0.1/v0.2 -> v${OKF_VERSION} mechanical rewrite (dry run unless --write); lists what needs judgment`,
-    "  anima-mesh okf upgrade-check --since <git rev> [--instance dir]",
-    "                        an upgrade's validation gates: this bundle vs the bundle at <rev> (exit 1 on FAIL)",
+    "  anima-mesh okf upgrade-check --since <git rev> | --baseline <folder> [--instance dir]",
+    "                        an upgrade's validation gates: this bundle vs the bundle at <rev>, or vs a copy",
+    "                        of the brain taken before the upgrade (no git needed) (exit 1 on FAIL)",
     "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n]",
     "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
@@ -578,16 +580,78 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
   }
   if (sub === "upgrade-check") {
     const since = flag(args, "since");
+    const baseline = flag(args, "baseline");
+    const root = instance?.root ?? target;
+    const bundleRel = path.relative(root, bundleDir).split(path.sep).join("/") || ".";
+    const gates = async (before: Awaited<ReturnType<typeof loadBundle>>, label: string) => {
+      const after = await loadBundle(bundleDir);
+      const { files, assets } = readBundleFiles(bundleDir);
+      return checkUpgrade(before, after, {
+        migrate: migrateBundle(files, assets),
+        conformance: checkConformance(after, "animamesh", { linkExists: diskLinkChecker }),
+        baselineLabel: label,
+      });
+    };
+    if (since !== undefined && baseline !== undefined) {
+      io.error("okf upgrade-check: pass --since <git rev> or --baseline <folder>, not both");
+      return 2;
+    }
+    if (baseline !== undefined) {
+      // v3.0.2: a brain without git (a synced folder) is compared with a copy
+      // of itself taken before the upgrade. Two folders: no git, no tar.
+      if (!baseline || baseline.startsWith("-")) {
+        io.error("okf upgrade-check: --baseline takes a folder: the copy of the brain (or of its bundle) taken before the upgrade");
+        return 2;
+      }
+      const baseAbs = path.resolve(baseline);
+      if (!existsSync(baseAbs) || !statSync(baseAbs).isDirectory()) {
+        io.error(`okf upgrade-check: ${baseAbs} is not a folder`);
+        return 2;
+      }
+      const within = (child: string, parent: string) => {
+        const r = path.relative(parent, child);
+        return r === "" || (!r.startsWith("..") && !path.isAbsolute(r));
+      };
+      const live = realpathSync(root);
+      const base = realpathSync(baseAbs);
+      if (within(base, live) || within(live, base)) {
+        io.error(
+          `okf upgrade-check: ${baseAbs} is the brain itself, a folder inside it or a folder around it - ` +
+            `pass the copy taken before the upgrade, in a folder of its own beside the brain`,
+        );
+        return 2;
+      }
+      const baseBundle = [path.join(baseAbs, bundleRel), baseAbs].find((d) => existsSync(path.join(d, "index.md")));
+      if (!baseBundle) {
+        io.error(
+          `okf upgrade-check: no bundle in ${baseAbs} - pass a copy of the brain folder (with ${bundleRel}/index.md) ` +
+            `or of its bundle (with index.md)`,
+        );
+        return 2;
+      }
+      const checks = await gates(await loadBundle(baseBundle), `the copy in ${baseAbs}`);
+      io.log(formatUpgradeChecks(checks, baseAbs, { folder: true }));
+      return checks.some((c) => c.status === "fail") ? 1 : 0;
+    }
     if (!since) {
-      io.error("okf upgrade-check: name the baseline with --since <git rev> (the commit before the upgrade)");
+      io.error(
+        "okf upgrade-check: name the baseline with --since <git rev> (the commit before the upgrade) or, " +
+          "for a brain without git, --baseline <folder> (a copy of the brain taken before the upgrade)",
+      );
       return 2;
     }
     if (since.startsWith("-")) {
       io.error("okf upgrade-check: --since takes a commit (a sha, tag or branch), not an option");
       return 2;
     }
-    const root = instance?.root ?? target;
-    const bundleRel = path.relative(root, bundleDir).split(path.sep).join("/") || ".";
+    const repo = spawnSync("git", ["-C", root, "rev-parse", "--git-dir"]);
+    if (repo.error || repo.status !== 0) {
+      io.error(
+        `okf upgrade-check: ${root} is not in a git repository - for a brain without git (a synced folder), ` +
+          `compare with a copy of the brain taken before the upgrade: --baseline <folder>`,
+      );
+      return 2;
+    }
     const resolved = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{commit}`]);
     if (resolved.status !== 0) {
       io.error(`okf upgrade-check: ${since} is not a commit in ${root}`);
@@ -607,14 +671,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
         io.error(`okf upgrade-check: cannot unpack the baseline: ${untar.stderr.toString().trim()}`);
         return 2;
       }
-      const before = await loadBundle(path.join(tmp, bundleRel));
-      const after = await loadBundle(bundleDir);
-      const { files, assets } = readBundleFiles(bundleDir);
-      const checks = checkUpgrade(before, after, {
-        migrate: migrateBundle(files, assets),
-        conformance: checkConformance(after, "animamesh", { linkExists: diskLinkChecker }),
-        baselineLabel: `${since} = ${sha.slice(0, 12)}`,
-      });
+      const checks = await gates(await loadBundle(path.join(tmp, bundleRel)), `${since} = ${sha.slice(0, 12)}`);
       io.log(formatUpgradeChecks(checks, `${since} (${sha.slice(0, 12)})`));
       return checks.some((c) => c.status === "fail") ? 1 : 0;
     } finally {
@@ -626,7 +683,8 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     const result = migrateBundle(files, assets);
     const write = hasFlag(args, "write");
     for (const c of result.changes) io.log(`${write ? "changed" : "would change"} ${c.path}: ${c.what}`);
-    if (write) for (const [rel, text] of result.files) writeFileSync(path.join(bundleDir, rel), text, "utf8");
+    // Atomic, like every other engine write: a sync client sees the old file or the new one.
+    if (write) for (const [rel, text] of result.files) writeFileAtomic(path.join(bundleDir, rel), text);
     if (result.leftovers.length) {
       io.log(`\nneeds judgment (${result.leftovers.length}) - the mechanical pass never guesses trust or provenance:`);
       for (const l of result.leftovers) io.log(`  [${l.rule}] ${l.path}: ${l.detail}`);
@@ -680,7 +738,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
         mkdirSync(path.dirname(path.join(root, r.to)), { recursive: true });
         renameSync(path.join(root, r.from), path.join(root, r.to));
       }
-      for (const [p, text] of plan.rewrites) writeFileSync(path.join(root, isoDatePath(p)), text, "utf8");
+      for (const [p, text] of plan.rewrites) writeFileAtomic(path.join(root, isoDatePath(p)), text);
       // Old dated folders are empty now; remove them deepest first.
       const oldDirs = new Set<string>();
       for (const r of plan.renames) {
@@ -706,7 +764,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
           if (last >= 0 && wrapped[last]!.length + word.length < 76) wrapped[last] += ` ${word}`;
           else wrapped.push(word);
         }
-        writeFileSync(logPath, addLogEntry(readFileSync(logPath, "utf8"), dateStampFor(new Date()), `${heading}\n\n${wrapped.join("\n")}`), "utf8");
+        writeFileAtomic(logPath, addLogEntry(readFileSync(logPath, "utf8"), dateStampFor(new Date()), `${heading}\n\n${wrapped.join("\n")}`));
       }
     }
     if (plan.unresolved.length) {

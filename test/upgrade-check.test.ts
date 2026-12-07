@@ -129,6 +129,65 @@ describe("okf upgrade-check (v3.0.1)", () => {
     expect(await main(["okf", "upgrade-check", "--since", "-o/tmp/x", "--instance", root], io)).toBe(2);
     expect(await main(["okf", "upgrade-check", "--since", "no-such-rev", "--instance", root], io)).toBe(2);
   });
+
+  it("the CLI compares a brain without git with a copy taken before the upgrade (v3.0.2)", async () => {
+    const { mkdir, cp, readdir } = await import("node:fs/promises");
+    const parent = await mkdtemp(path.join(tmpdir(), "animamesh-synced-"));
+    roots.push(parent);
+    // A synced folder, spaces and all; git must not find a repository above it.
+    const ceiling = process.env.GIT_CEILING_DIRECTORIES;
+    process.env.GIT_CEILING_DIRECTORIES = path.dirname(parent);
+    try {
+      const drive = path.join(parent, "OneDrive - Acme");
+      const root = path.join(drive, "my brain");
+      const copy = path.join(drive, "my brain - before upgrade");
+      await mkdir(path.join(root, "bundle"), { recursive: true });
+      await writeFile(path.join(root, "animamesh.config.json"), JSON.stringify({ bundle: "bundle" }));
+      for (const [rel, text] of Object.entries(base)) {
+        await mkdir(path.dirname(path.join(root, "bundle", rel)), { recursive: true });
+        await writeFile(path.join(root, "bundle", rel), text);
+      }
+      await cp(root, copy, { recursive: true });
+      const out: string[] = [];
+      const io = { log: (s: string) => out.push(s), error: (s: string) => out.push(s) };
+      const quiet = { log: () => {}, error: () => {} };
+      // --since needs git; the error points at --baseline.
+      expect(await main(["okf", "upgrade-check", "--since", "HEAD", "--instance", root], io)).toBe(2);
+      expect(out.join("\n")).toMatch(/--baseline <folder>/);
+      // The live brain, a folder inside it, or one around it is no baseline.
+      for (const bad of [root, path.join(root, "bundle"), drive]) {
+        out.length = 0;
+        expect(await main(["okf", "upgrade-check", "--baseline", bad, "--instance", root], io)).toBe(2);
+        expect(out.join("\n")).toMatch(/the brain itself/);
+      }
+      expect(await main(["okf", "upgrade-check", "--since", "HEAD", "--baseline", copy, "--instance", root], quiet)).toBe(2);
+      expect(await main(["okf", "upgrade-check", "--baseline", path.join(parent, "nowhere"), "--instance", root], quiet)).toBe(2);
+      // Before the upgrade the version and migrate gates fail.
+      out.length = 0;
+      expect(await main(["okf", "upgrade-check", "--baseline", copy, "--instance", root], io)).toBe(1);
+      expect(out.join("\n")).toMatch(/FAIL U1/);
+      expect(await main(["okf", "migrate", root, "--write"], quiet)).toBe(0);
+      // migrate writes atomically: no temp file is left for a sync client to upload.
+      const names = (await readdir(path.join(root, "bundle"), { recursive: true })).map(String);
+      expect(names.filter((n) => n.endsWith(".tmp"))).toEqual([]);
+      expect(await readFile(path.join(root, "bundle", "index.md"), "utf8")).toMatch(/okf_version: "0\.3"/);
+      out.length = 0;
+      expect(await main(["okf", "upgrade-check", "--baseline", copy, "--instance", root], io)).toBe(0);
+      expect(out.join("\n")).toMatch(/^upgrade-check against the copy in /);
+      expect(out.join("\n")).toMatch(/PASS with \d+ check\(s\) to review/);
+      // A copy of the bundle alone works too.
+      expect(await main(["okf", "upgrade-check", "--baseline", path.join(copy, "bundle"), "--instance", root], quiet)).toBe(0);
+      // A copy taken after the upgrade proves nothing.
+      const late = path.join(drive, "my brain - after upgrade");
+      await cp(root, late, { recursive: true });
+      out.length = 0;
+      expect(await main(["okf", "upgrade-check", "--baseline", late, "--instance", root], io)).toBe(1);
+      expect(out.join("\n")).toMatch(/FAIL U0[\s\S]*the copy of the brain, from before the upgrade/);
+    } finally {
+      if (ceiling === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
+      else process.env.GIT_CEILING_DIRECTORIES = ceiling;
+    }
+  });
 });
 
 describe("anima-mesh prompt (v3.0.1)", () => {
