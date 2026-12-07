@@ -141,7 +141,9 @@ made from (intent, evidence, prior versions, guidance) and what was built on
 it. `anima-mesh okf migrate` upgrades an older brain
 ([docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md)). The
 writing conventions for AI sessions are in
-[docs/okf-v0.3.md](docs/okf-v0.3.md). The checker is
+[docs/okf-v0.3.md](docs/okf-v0.3.md), and since v3.1 `anima-mesh okf hook
+install` checks each concept a Claude Code session edits as it edits it
+([checked as you write](docs/okf-v0.3.md#checked-as-you-write-v310)). The checker is
 deliberately type-agnostic beyond that: a new operational domain is a folder
 of new concept types under the same validator, and every agent can read it
 the moment it exists — no schema migration, no plugin, no vendor API.
@@ -412,7 +414,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.0.4 (2026-12-06). Package name on npm to be confirmed; pinned consumers
+v3.1.0 (2026-12-06). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a
@@ -420,6 +422,9 @@ medium-level lineage convention (`x-animamesh-role` on `sources`, read with
 `okf lineage`). It is a major version because it changes what the engine
 reports about existing brains; the upgrade is a pin bump plus `okf migrate`
 ([docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md)).
+**v3.1** checks concepts as they are written: `okf hook install` puts the
+validator in a Claude Code hook on the machine that edits the brain, so a
+session hears about a broken concept right after the edit that broke it.
 
 **2.0 is the mesh of brains**: person, org, team,
 and group brains linked by mutual consent, owner-decided `share:` grants,

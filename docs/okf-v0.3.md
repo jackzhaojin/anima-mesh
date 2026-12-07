@@ -66,6 +66,10 @@ community agrees on one form. AnimaMesh's answer for lineage is
   materialized constitution; focus and schedule updates spread the existing
   frontmatter. `init` writes `okf_version: "0.3"` plus a `title` and
   `description` on the root index.
+- **Edit check** (v3.1.0): `anima-mesh okf hook install` runs the
+  validator after each Edit or Write in a Claude Code session and hands the
+  problems in the file just written back to the session. See
+  [Checked as you write](#checked-as-you-write-v310).
 
 ## Writing a memory file - the conventions
 
@@ -182,6 +186,50 @@ names with another meaning, that is a planned major release.
 
 `reads:` on an agent is an engine key, not an OKF path field: its entries
 resolve from the bundle root, then the instance root.
+
+## Checked as you write (v3.1.0)
+
+A session learns these conventions from its instructions, usually as a
+short form with a link here; the validator is what holds everyone to them.
+Since v3.1.0 the validator also runs while a Claude Code session writes.
+`okf hook install` adds a `PostToolUse` hook to the brain's
+`.claude/settings.local.json`. After every Edit or Write it checks the
+bundle, and when the file just written has problems it hands them to the
+session: the rule, the message and a pointer to this page. The session
+fixes the file while it still has it in hand. A clean file, a file outside
+the bundle and anything else get no message.
+
+```bash
+pnpm cli okf hook install --instance ../my-brain   # from the engine checkout; ends with a smoke test
+pnpm cli okf hook remove --instance ../my-brain
+```
+
+- **Per machine.** The command names this machine's node and this engine
+  checkout by absolute path, so it lives in `settings.local.json` (keep it
+  git-ignored; never commit it) and does not depend on the PATH a desktop
+  app gives its hooks. Install it on each machine that edits the brain with
+  Claude Code, and again after you move the engine or change node versions:
+  install replaces its own entry and leaves the rest of the file alone. In
+  a synced folder the file syncs with the brain; on a machine where those
+  paths do not exist the hook fails as a non-blocking error until you run
+  install there (the last install wins) or remove it.
+- **Only the file just written.** Problems elsewhere in the bundle, such as
+  another writer's work in progress, are not reported. `validate` before
+  you commit is still the gate.
+- **What it does not see.** Edits made through a shell (`sed`, a script,
+  `okf migrate`) and other tools' sessions (the engine wires no Codex
+  equivalent). Cloud agents never write concepts, so they never need it.
+- **Exit codes.** 2 with the findings when the file just written has
+  problems (Claude Code shows them to the model), 0 otherwise, and 1 when
+  the check itself cannot run, which Claude Code reports as a non-blocking
+  hook error and never as a finding. An engine checkout older than v3.1.0
+  has no `okf-hook` entry, so a hook pointing at one fails the same
+  non-blocking way.
+- **Cost.** One bundle load and validation per edit: about 0.2 to 0.5
+  seconds for a brain of a few hundred concepts.
+- **Windows.** The command is written for both shells Claude Code uses
+  there, Git Bash and PowerShell (`node` from PATH, single-quoted
+  forward-slash paths); the smoke test runs only on macOS and Linux.
 
 ## Lineage: medium, and opinionated
 

@@ -1,0 +1,256 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import * as path from "node:path";
+import {
+  EDIT_HOOK_MATCHER,
+  EDIT_HOOK_TIMEOUT_S,
+  editHookCommand,
+  editHookCommands,
+  findInstanceRoot,
+  hookCommandLine,
+  isEditHookCommand,
+  runEditHook,
+  withEditHook,
+  withoutEditHook,
+} from "../src/okf/edit-hook.js";
+import { main } from "../src/cli.js";
+import { makeTree, cleanup, concept, minimalAnimaMeshFiles } from "./helpers.js";
+
+const ENGINE = path.resolve(__dirname, "..");
+const posix = process.platform !== "win32";
+
+const roots: string[] = [];
+async function brain(extra: Record<string, string> = {}): Promise<string> {
+  const files: Record<string, string> = { "animamesh.config.json": "{}\n", "README.md": "# A brain\n" };
+  for (const [rel, content] of Object.entries(minimalAnimaMeshFiles())) files[`bundle/${rel}`] = content;
+  files["bundle/facts/good.md"] = concept("fact", { title: "Good", description: "A clean concept." }, "# Good\n");
+  for (const [rel, content] of Object.entries(extra)) files[rel] = content;
+  const root = await makeTree(files);
+  roots.push(root);
+  return root;
+}
+afterEach(async () => {
+  while (roots.length) await cleanup(roots.pop()!);
+});
+
+const event = (filePath: string, cwd?: string) =>
+  JSON.stringify({ hook_event_name: "PostToolUse", tool_name: "Edit", ...(cwd ? { cwd } : {}), tool_input: { file_path: filePath } });
+
+async function run(stdin: string) {
+  const err: string[] = [];
+  const code = await runEditHook(stdin, { error: (s) => err.push(s) }, { engineVersion: "9.9.9", docsPath: "/engine/docs/okf-v0.3.md" });
+  return { code, err: err.join("\n") };
+}
+
+const UNTYPED = "---\ntitle: No type\n---\n\n# No type\n";
+
+describe("the OKF edit check (runEditHook)", () => {
+  it("says nothing about a clean concept", async () => {
+    const root = await brain();
+    expect(await run(event(path.join(root, "bundle/facts/good.md")))).toEqual({ code: 0, err: "" });
+  });
+
+  it("reports the edited concept's problems, errors first, and exits 2", async () => {
+    const root = await brain({ "bundle/facts/bad.md": UNTYPED });
+    const { code, err } = await run(event(path.join(root, "bundle/facts/bad.md")));
+    expect(code).toBe(2);
+    expect(err).toContain("OKF check (anima-mesh v9.9.9): facts/bad.md has 1 error and 1 warning:");
+    expect(err.indexOf("[error] animamesh/untyped-md")).toBeGreaterThan(0);
+    expect(err.indexOf("[error]")).toBeLessThan(err.indexOf("[warning]"));
+    expect(err).toContain("Fix facts/bad.md now");
+    expect(err).toContain("/engine/docs/okf-v0.3.md");
+  });
+
+  it("reports only the edited file, never problems elsewhere in the bundle", async () => {
+    const root = await brain({ "bundle/facts/bad.md": UNTYPED });
+    expect(await run(event(path.join(root, "bundle/facts/good.md")))).toEqual({ code: 0, err: "" });
+  });
+
+  it("reads a relative file_path from the event's cwd", async () => {
+    const root = await brain({ "bundle/facts/bad.md": UNTYPED });
+    expect((await run(event("bundle/facts/bad.md", root))).code).toBe(2);
+  });
+
+  it("reports a broken link in the edited concept", async () => {
+    const root = await brain({ "bundle/facts/linky.md": concept("fact", { title: "Linky" }, "See [gone](gone.md).") });
+    const { code, err } = await run(event(path.join(root, "bundle/facts/linky.md")));
+    expect(code).toBe(2);
+    expect(err).toContain("okf/broken-link");
+  });
+
+  it("stays silent outside a bundle, on other file types, outside any brain, and on input it cannot read", async () => {
+    const root = await brain({ "bundle/facts/notes.txt": "not markdown", "drafts/x.md": UNTYPED });
+    for (const stdin of [
+      event(path.join(root, "README.md")),
+      event(path.join(root, "drafts/x.md")),
+      event(path.join(root, "bundle/facts/notes.txt")),
+      event(path.join(path.dirname(root), "nowhere", "x.md")),
+      "not json",
+      "",
+      JSON.stringify({ tool_input: {} }),
+      JSON.stringify({ tool_input: { file_path: 42 } }),
+    ]) {
+      expect(await run(stdin), stdin).toEqual({ code: 0, err: "" });
+    }
+  });
+
+  it("exits 1, never 2, when the check itself cannot run", async () => {
+    const root = await brain({ "bundle/facts/bad.md": UNTYPED });
+    writeFileSync(path.join(root, "animamesh.config.json"), "{ not json");
+    const { code, err } = await run(event(path.join(root, "bundle/facts/bad.md")));
+    expect(code).toBe(1);
+    expect(err).toContain("could not run");
+  });
+
+  it("finds the brain from the file, so one session can edit several brains", async () => {
+    const root = await brain();
+    expect(findInstanceRoot(path.join(root, "bundle/facts/deep/x.md"))).toBe(root);
+    expect(findInstanceRoot(path.join(path.dirname(root), "x.md"))).toBeNull();
+  });
+});
+
+describe("the hook's command line", () => {
+  it("quotes absolute paths for sh, spaces and quotes included", () => {
+    expect(hookCommandLine("/opt/node/bin/node", ["/My Drive/engine/x.mjs", "/it's/okf-hook.ts"], "darwin")).toBe(
+      `'/opt/node/bin/node' '/My Drive/engine/x.mjs' '/it'\\''s/okf-hook.ts'`,
+    );
+  });
+
+  it("on Windows runs a bare node with forward-slash, single-quoted paths (Git Bash and PowerShell read it alike)", () => {
+    expect(hookCommandLine("C:\\Program Files\\nodejs\\node.exe", ["C:\\dev\\anima mesh\\okf-hook.ts"], "win32")).toBe(
+      "node 'C:/dev/anima mesh/okf-hook.ts'",
+    );
+    expect(() => hookCommandLine("node", ["C:\\it's\\okf-hook.ts"], "win32")).toThrow(/single quote/);
+  });
+
+  it("runs this checkout's TypeScript entry through its own tsx", () => {
+    const cmd = editHookCommand(ENGINE, "linux", "/usr/bin/node");
+    expect(cmd.startsWith("'/usr/bin/node' ")).toBe(true);
+    expect(cmd).toContain(`${path.join(ENGINE, "src", "okf-hook.ts")}'`);
+    expect(isEditHookCommand(cmd)).toBe(true);
+  });
+
+  it("refuses an engine without the entry (an older checkout)", async () => {
+    const old = await makeTree({ "package.json": "{}" });
+    roots.push(old);
+    expect(() => editHookCommand(old, "linux", "/usr/bin/node")).toThrow(/v3\.1\.0 or later/);
+  });
+});
+
+describe("settings.local.json", () => {
+  const CMD = "'/n/node' '/e/node_modules/tsx/dist/cli.mjs' '/e/src/okf-hook.ts'";
+
+  it("installs one PostToolUse entry for Edit and Write with a timeout", () => {
+    const parsed = JSON.parse(withEditHook(undefined, CMD));
+    expect(parsed).toEqual({
+      hooks: { PostToolUse: [{ matcher: EDIT_HOOK_MATCHER, hooks: [{ type: "command", command: CMD, timeout: EDIT_HOOK_TIMEOUT_S }] }] },
+    });
+  });
+
+  it("keeps everything else and replaces an earlier install instead of adding a second", () => {
+    const existing = JSON.stringify({
+      permissions: { additionalDirectories: ["/somewhere"] },
+      hooks: {
+        PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "guard" }] }],
+        PostToolUse: [
+          { matcher: "Edit", hooks: [{ type: "command", command: "prettier" }, { type: "command", command: "'/old' '/old/src/okf-hook.ts'" }] },
+        ],
+      },
+    });
+    const once = withEditHook(existing, CMD);
+    const twice = withEditHook(once, CMD);
+    expect(twice).toBe(once);
+    const parsed = JSON.parse(twice);
+    expect(parsed.permissions).toEqual({ additionalDirectories: ["/somewhere"] });
+    expect(parsed.hooks.PreToolUse).toEqual([{ matcher: "Bash", hooks: [{ type: "command", command: "guard" }] }]);
+    expect(parsed.hooks.PostToolUse[0]).toEqual({ matcher: "Edit", hooks: [{ type: "command", command: "prettier" }] });
+    expect(editHookCommands(twice)).toEqual([CMD]);
+  });
+
+  it("removes only its own entry", () => {
+    const installed = withEditHook(JSON.stringify({ permissions: { allow: ["Read"] } }), CMD);
+    const { text, removed } = withoutEditHook(installed);
+    expect(removed).toBe(1);
+    expect(JSON.parse(text)).toEqual({ permissions: { allow: ["Read"] } });
+    expect(withoutEditHook(withEditHook(undefined, CMD)).text).toBe("{}\n");
+  });
+
+  it("refuses settings it cannot read rather than overwrite them", () => {
+    expect(() => withEditHook("{ not json", CMD)).toThrow();
+    expect(() => withEditHook("[]", CMD)).toThrow(/JSON object/);
+    expect(() => withEditHook(JSON.stringify({ hooks: [] }), CMD)).toThrow(/hooks/);
+  });
+});
+
+describe("anima-mesh okf hook install / remove", () => {
+  function capture() {
+    const out: string[] = [];
+    const err: string[] = [];
+    return { io: { log: (s: string) => out.push(s), error: (s: string) => err.push(s) }, out: () => out.join("\n"), err: () => err.join("\n") };
+  }
+  const settingsOf = (root: string) => path.join(root, ".claude", "settings.local.json");
+
+  it.skipIf(!posix)("installs into the brain's settings.local.json, keeps what was there, and proves it with a smoke test", async () => {
+    const root = await brain({ ".claude/settings.local.json": JSON.stringify({ permissions: { additionalDirectories: ["/x"] } }) });
+    const c = capture();
+    expect(await main(["okf", "hook", "install", "--instance", root], c.io)).toBe(0);
+    expect(c.out()).toContain("installed the OKF edit check");
+    expect(c.out()).toMatch(/smoke test: OK \(an edit of bundle\/index\.md checked in \d+ ms\)/);
+    const settings = JSON.parse(readFileSync(settingsOf(root), "utf8"));
+    expect(settings.permissions).toEqual({ additionalDirectories: ["/x"] });
+    expect(editHookCommands(readFileSync(settingsOf(root), "utf8"))).toHaveLength(1);
+
+    const again = capture();
+    expect(await main(["okf", "hook", "install", "--instance", root], again.io)).toBe(0);
+    expect(editHookCommands(readFileSync(settingsOf(root), "utf8"))).toHaveLength(1);
+
+    const rm = capture();
+    expect(await main(["okf", "hook", "remove", "--instance", root], rm.io)).toBe(0);
+    expect(JSON.parse(readFileSync(settingsOf(root), "utf8"))).toEqual({ permissions: { additionalDirectories: ["/x"] } });
+  }, 60_000);
+
+  it("--dry-run writes nothing", async () => {
+    const root = await brain();
+    const c = capture();
+    expect(await main(["okf", "hook", "install", "--instance", root, "--dry-run"], c.io)).toBe(0);
+    expect(c.out()).toContain("would write");
+    expect(existsSync(settingsOf(root))).toBe(false);
+  });
+
+  it("leaves unreadable settings alone and says so", async () => {
+    const root = await brain({ ".claude/settings.local.json": "{ broken" });
+    const c = capture();
+    expect(await main(["okf", "hook", "install", "--instance", root], c.io)).toBe(1);
+    expect(c.err()).toContain("nothing changed");
+    expect(readFileSync(settingsOf(root), "utf8")).toBe("{ broken");
+  });
+
+  it("needs a brain and an action", async () => {
+    const notBrain = await makeTree({ "x.md": "x" });
+    roots.push(notBrain);
+    const c = capture();
+    expect(await main(["okf", "hook", "install", "--instance", notBrain], c.io)).toBe(2);
+    expect(c.err()).toContain("animamesh.config.json");
+    expect(await main(["okf", "hook", "--instance", notBrain], capture().io)).toBe(2);
+  });
+
+  it.skipIf(!posix)("the installed command, run as Claude Code runs it with a bare PATH, reports a broken concept", async () => {
+    const root = await brain({ "bundle/facts/bad.md": UNTYPED });
+    expect(await main(["okf", "hook", "install", "--instance", root], capture().io)).toBe(0);
+    const [command] = editHookCommands(readFileSync(settingsOf(root), "utf8"));
+    const r = spawnSync("/bin/sh", ["-c", command!], {
+      input: event(path.join(root, "bundle/facts/bad.md"), root),
+      encoding: "utf8",
+      env: { PATH: "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
+    });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("facts/bad.md has 1 error");
+    const clean = spawnSync("/bin/sh", ["-c", command!], {
+      input: event(path.join(root, "bundle/facts/good.md"), root),
+      encoding: "utf8",
+      env: { PATH: "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
+    });
+    expect([clean.status, clean.stderr]).toEqual([0, ""]);
+  }, 60_000);
+});

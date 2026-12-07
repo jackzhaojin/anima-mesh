@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.0.4**.
+one. The latest tag is **v3.1.0**.
 
 ## Upgrade procedure
 
@@ -31,6 +31,56 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 ## [Unreleased]
 
 - Nothing yet.
+
+## [v3.1.x] - checked as you write
+
+**Latest tag: v3.1.0 · 2026-12-06**
+
+A session learned the OKF conventions from its instructions, a short form
+with a link to [docs/okf-v0.3.md](docs/okf-v0.3.md), and heard about a
+mistake only when someone ran `validate`, often at commit time and long
+after the edit. v3.1 moves the validator to the moment of the edit.
+
+**The edit check.** `anima-mesh okf hook install --instance <brain>` adds a
+Claude Code `PostToolUse` hook (Edit, MultiEdit, Write) to the brain's
+`.claude/settings.local.json`. After each edit it finds the brain from the
+file's own path, validates the bundle and, when the file just written has
+problems, hands the session the rule, the message and a pointer to the
+conventions (exit 2). Everything else stays silent: a clean file, a file
+outside a bundle, input it cannot read. A failure of the check itself exits
+1, a non-blocking hook error, never a finding. It reports only the file
+just written, so another writer's work in progress elsewhere in the bundle
+does not interrupt the session; `validate` remains the gate before a
+commit.
+
+**Per machine, by design.** The hook command names this machine's node and
+this engine checkout by absolute path, so it lives in the git-ignored local
+settings file, never in a committed one, and does not depend on the PATH a
+desktop app gives its hooks. Install merges into the existing file
+(permissions and other hooks stay), replaces its own earlier entry, refuses
+settings it cannot read, warns when the file is not git-ignored, and ends
+with a smoke test that runs the installed command the way Claude Code does.
+`okf hook remove` takes out only its own entry. The hook runs a dedicated
+entry, `src/okf-hook.ts`, rather than a `cli.ts` command: it loads only
+what the check needs (about 0.2 s on a 200-concept brain), and a hook left
+pointing at an older checkout fails as a plain non-blocking error instead
+of answering every edit with usage text. On Windows the command is written
+for Git Bash and PowerShell alike (untested there; the smoke test runs on
+macOS and Linux).
+
+Laptop-only: the check is outside the Worker import graph, so the
+heartbeat Worker's bundle is the same as v3.0.x and a pin bump to v3.1.0
+redeploys identical code. Cloud agents write reports and drafts, never
+concepts.
+
+### Upgrade from v3.0
+
+A pin bump: move `engine.ref` to `v3.1.0`. No bundle, ledger, binding or
+secret change. Then, on each machine that edits the brain with Claude Code,
+run `pnpm cli okf hook install --instance <brain>` from the engine checkout
+and check that `.claude/settings.local.json` is git-ignored. A brain in a
+synced folder installs it after the upgrade's gates pass
+([docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md#brains-in-a-synced-folder-no-git)).
 
 ## [v3.0.x] - OKF v0.3, and lineage a brain can follow
 

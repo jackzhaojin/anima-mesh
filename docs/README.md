@@ -51,7 +51,9 @@ specifics (those live in each instance's own repo — see the boundary doc).
     when it writes a memory file**. Moving an existing brain:
     [upgrading-to-okf-v0.3.md](upgrading-to-okf-v0.3.md). Why a brain shows its
     work, and the shape that works (sources of truth, then claims, then the
-    output), with a worked chain and an animation: [lineage.md](lineage.md)
+    output), with a worked chain and an animation: [lineage.md](lineage.md).
+    Checking each concept as a Claude Code session writes it (v3.1):
+    [okf-v0.3.md#checked-as-you-write-v310](okf-v0.3.md#checked-as-you-write-v310)
 14. [learnings/](learnings/README.md) - hard-won platform knowledge with
     evidence; **check here first when a vendor edge misbehaves**
 

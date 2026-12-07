@@ -53,6 +53,11 @@ import { assertNotLocal, localModeIssues } from "./instance/local-mode.js";
 import { machineId } from "./instance/config.js";
 import { sanitizeWriter } from "./instance/storage-core.js";
 import { doctor, formatDoctor } from "./instance/doctor.js";
+import { fileURLToPath } from "node:url";
+import { EDIT_HOOK_MATCHER, editHookCommand, smokeTestEditHook, withEditHook, withoutEditHook } from "./okf/edit-hook.js";
+
+/** This engine checkout (or built package): the folder above src/ or dist/. */
+const ENGINE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * anima-mesh CLI — init / validate / run / gate / report.
@@ -152,6 +157,9 @@ function usage(): string {
     "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
     "                        dated names yyyymmdd-slug -> yyyy-mm-dd-slug, links follow (dry run unless --write)",
+    "  anima-mesh okf hook install|remove [--instance dir] [--dry-run]",
+    "                        the OKF edit check: a Claude Code hook (this machine's .claude/settings.local.json)",
+    "                        that reports problems in each concept Claude edits, to the session, as it edits",
     "  anima-mesh connect google [--instance dir] [--port N] [--no-open]",
     "                        one-time READ-ONLY Gmail + Calendar + Drive consent for the principal",
     "  anima-mesh slack listen [--instance dir] [--once] [--interval SECONDS] [--lookback MINUTES]",
@@ -544,6 +552,7 @@ async function cmdOntology(args: string[], io: { log: (s: string) => void }): Pr
 async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {
   const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--instance" && args[i - 1] !== "--depth");
   const sub = positional[0];
+  if (sub === "hook") return cmdOkfHook(positional[1], args, io);
   const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" ? undefined : positional[1]) ?? ".");
   const instance = existsSync(path.join(target, CONFIG_FILENAME)) ? loadInstance(target) : undefined;
   const bundleDir = instance?.bundleDir ?? target;
@@ -894,6 +903,79 @@ if (invokedDirectly) {
       process.exit(1);
     },
   );
+}
+
+/**
+ * `okf hook install|remove` (v3.1.0): the OKF edit check, a Claude Code hook
+ * in the brain's `.claude/settings.local.json` that names this machine's node
+ * and this engine checkout. Per machine by design; see src/okf/edit-hook.ts.
+ */
+async function cmdOkfHook(action: string | undefined, args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {
+  if (action !== "install" && action !== "remove") {
+    io.error("okf hook: say `install` or `remove`, e.g. `okf hook install --instance <the brain>`");
+    return 2;
+  }
+  const root = path.resolve(flag(args, "instance") || ".");
+  if (!existsSync(path.join(root, CONFIG_FILENAME))) {
+    io.error(`okf hook: no ${CONFIG_FILENAME} in ${root}: pass --instance <the brain's folder>`);
+    return 2;
+  }
+  const settingsPath = path.join(root, ".claude", "settings.local.json");
+  const before = existsSync(settingsPath) ? readFileSync(settingsPath, "utf8") : undefined;
+  if (action === "remove") {
+    if (before === undefined) {
+      io.log(`no ${settingsPath}: nothing to remove`);
+      return 0;
+    }
+    let result;
+    try {
+      result = withoutEditHook(before);
+    } catch (err) {
+      io.error(`okf hook: ${settingsPath} is not settings JSON Claude Code can read (${err instanceof Error ? err.message : String(err)}); nothing changed`);
+      return 1;
+    }
+    if (result.removed === 0) {
+      io.log(`no OKF edit check in ${settingsPath}: nothing to remove`);
+      return 0;
+    }
+    writeFileAtomic(settingsPath, result.text);
+    io.log(`removed the OKF edit check from ${settingsPath}`);
+    return 0;
+  }
+  let command: string;
+  let next: string;
+  try {
+    command = editHookCommand(ENGINE_DIR);
+    next = withEditHook(before, command);
+  } catch (err) {
+    io.error(`okf hook: ${err instanceof Error ? err.message : String(err)}; nothing changed`);
+    return 1;
+  }
+  if (hasFlag(args, "dry-run")) {
+    io.log(`would write ${settingsPath}:\n${next}`);
+    return 0;
+  }
+  writeFileAtomic(settingsPath, next);
+  io.log(`installed the OKF edit check for this machine in ${settingsPath}`);
+  io.log(`  after Claude Code's ${EDIT_HOOK_MATCHER.split("|").join(", ")} tools it runs: ${command}`);
+  io.log("  it reports problems in the concept just edited to the session; Claude Code reloads settings files, so open sessions pick it up");
+  if (existsSync(path.join(root, ".git"))) {
+    const ignored = spawnSync("git", ["-C", root, "check-ignore", "-q", ".claude/settings.local.json"]);
+    if (ignored.status === 1) io.log("  WARN: .claude/settings.local.json is not git-ignored here; add it to .gitignore (it names this machine's paths)");
+  }
+  const instance = loadInstance(root);
+  const probe = path.join(instance.bundleDir, "index.md");
+  if (existsSync(probe)) {
+    const smoke = smokeTestEditHook(command, probe, root);
+    if (!smoke.ran) io.log(`  smoke test: ${smoke.note}`);
+    else if (smoke.status === 0) io.log(`  smoke test: OK (an edit of ${path.relative(root, probe).split(path.sep).join("/")} checked in ${smoke.ms} ms)`);
+    else if (smoke.status === 2) io.log(`  smoke test: the hook ran and found problems in the root index:\n${smoke.stderr}`);
+    else {
+      io.error(`  smoke test FAILED (exit ${smoke.status ?? "none"}${smoke.note ? `, ${smoke.note}` : ""}):\n${smoke.stderr}`);
+      return 1;
+    }
+  }
+  return 0;
 }
 
 async function cmdDoctor(args: string[], io: { log: (s: string) => void }): Promise<number> {

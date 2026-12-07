@@ -33,6 +33,8 @@ const BANNED_FILES = [
   "src/brains/local.ts",
   "src/brains/inspect.ts",
   "src/connect/google.ts",
+  "src/okf/edit-hook.ts",
+  "src/okf-hook.ts",
 ].map((p) => path.join(ROOT, p));
 
 /** Matches runtime imports/re-exports; skips pure `import type`. */

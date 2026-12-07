@@ -35,7 +35,8 @@ without anyone relaying results back: see
 ## Before you start
 
 1. **Run the engine at v3.0.1 or later** (v3.0.2 or later for a brain
-   without git). Check out the engine tag, or download its source archive
+   without git; v3.1.0 or later to check concepts as they are written
+   afterwards). Check out the engine tag, or download its source archive
    from GitHub, outside the brain's folder; run `pnpm install` and
    `pnpm verify`. v3.0.0 lacks `okf upgrade-check` and `prompt`; v3.0.1
    compares only with a git commit.
@@ -283,6 +284,14 @@ trust* section reads as `prompt` showed. A brain in a synced folder ships
 by resuming its sync client instead:
 [see below](#brains-in-a-synced-folder-no-git).
 
+On engine v3.1.0 or later, install the edit check on each machine that
+edits the brain with Claude Code, so a session hears about a broken
+concept right after the edit that broke it:
+`pnpm cli okf hook install --instance ../my-brain`. It writes the brain's
+`.claude/settings.local.json` (keep it git-ignored) and ends with a smoke
+test, which must say OK. See
+[okf-v0.3.md](okf-v0.3.md#checked-as-you-write-v310).
+
 ## Step 5 - adopt lineage where it pays
 
 Nothing forces lineage onto old records, and no migration adds it. Start
@@ -342,6 +351,19 @@ changes:
    has seen the change. After you resume, the drive's version history
    restores a file at a time. Delete the copy once the upgrade is
    accepted.
+8. **Install the edit check** (engine v3.1.0 or later) once `doctor` is
+   clean after resuming, if the brain is edited with Claude Code:
+
+   ```bash
+   pnpm cli okf hook install --instance "<the brain>"
+   ```
+
+   It writes `.claude/settings.local.json` inside the brain folder with
+   this machine's node and engine paths, then runs a smoke test that must
+   say OK. The file syncs like the rest of the brain: on another machine
+   whose paths differ, the hook fails as a non-blocking error until you
+   run install there too (the last install wins). See
+   [okf-v0.3.md](okf-v0.3.md#checked-as-you-write-v310).
 
 There is no pull request and no commit message, so the upgrade record (in
 the decision that adopts v0.3) carries what they would: the copy's path
@@ -434,7 +456,10 @@ Prove it before you commit (in a synced folder: before syncing resumes):
 In git: commit (one change) and push per the brain's rules. In a synced
 folder: tell <owner> it is safe to resume syncing, and once the client
 shows the folder up to date, run doctor and confirm no conflict copy
-appeared. Do not deploy any cloud tier: record the redeploy as left for
+appeared. Then, if the engine is v3.1.0 or later, install the edit check
+(okf hook install --instance <brain path>) and confirm its smoke test says
+OK; in git, confirm .claude/settings.local.json is git-ignored and never
+commit it. Do not deploy any cloud tier: record the redeploy as left for
 <owner>. The upgrade record (baseline, gate outputs, each WARN and its
 decision, the reviewer's findings, what is left for <owner>) must stand on
 its own without this conversation.
@@ -451,7 +476,9 @@ folder with the baseline copy's (delete it, then copy the copy's in, so
 files the upgrade added go too), and copy back `animamesh.config.json`
 and the brain's `CLAUDE.md` and `AGENTS.md`. After syncing resumes, the
 drive's version history restores a file at a time. Leave the ledger as it
-is.
+is. The edit check comes off with
+`pnpm cli okf hook remove --instance <the brain>`, which takes out only
+its own entry in `.claude/settings.local.json`.
 
 ## Appendix: v0.1-era mappings (for a brain that skipped v2.2)
 
