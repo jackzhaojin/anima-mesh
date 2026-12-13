@@ -112,6 +112,8 @@ export interface LinkedBrains {
   /** This brain's own id: a `brain://<self>/...` reference met in a linked brain's concept comes home. */
   self: string;
   views: ReadonlyMap<string, LinkedBrainView>;
+  /** Why no link at all was read (this brain's own link map is invalid). */
+  problem?: string;
 }
 
 /** Where a `brain://` edge ended. */
@@ -129,8 +131,6 @@ export interface LinkedTarget {
    */
   state: "shared" | "home" | "not-shared" | "unread" | "missing";
   reason?: string;
-  /** The shared concept was replaced there, and no replacement is shared with this brain. */
-  replacementNotShared?: boolean;
 }
 
 export interface LineageEdge {
@@ -144,6 +144,12 @@ export interface LineageEdge {
   target: string | null;
   /** A `brain://` edge, when linked brains were read (v3.2.3): where it ended. Absent on every other edge. */
   linked?: LinkedTarget;
+  /**
+   * The cited concept lives in a linked brain, was replaced there, and no
+   * replacement is shared with this brain (v3.2.3). Such an edge is quiet,
+   * and reads "replaced there", never "retired".
+   */
+  replacementNotShared?: boolean;
   /** The edge's `x-animamesh-as-of` (v3.2), when it is a real date. */
   asOf?: string;
   /** The edge's `x-animamesh-read-at` (v3.2), as written. */
@@ -211,7 +217,7 @@ function resolveLinked(home: Bundle, linked: LinkedBrains, ref: { id: string; pa
     return usable(home, ref.path) ? { target: { ...at, state: "home" }, scope: { brain: null, bundle: home } } : { target: { ...at, state: "missing" } };
   }
   const view = linked.views.get(ref.id);
-  if (!view) return { target: { ...at, state: "unread", reason: `this brain declares no link to '${ref.id}'` } };
+  if (!view) return { target: { ...at, state: "unread", reason: linked.problem ?? `this brain declares no link to '${ref.id}'` } };
   if (!view.bundle) return { target: { ...at, state: "unread", reason: view.problem ?? "not read" } };
   return usable(view.bundle, ref.path) ? { target: { ...at, state: "shared" }, scope: { brain: ref.id, bundle: view.bundle } } : { target: { ...at, state: "not-shared" } };
 }
@@ -222,7 +228,9 @@ function resolveLinked(home: Bundle, linked: LinkedBrains, ref: { id: string; pa
  * that brain (this one, for its own id).
  */
 function locate(from: Scope, ref: string, home: Bundle, linked: LinkedBrains | undefined): { scope: Scope; path: string } | null {
-  const b = linked ? parseBrainResource(ref) : null;
+  // `ref` was written by this module (keyOf), so it is read exactly: no fragment is cut from it.
+  const m = linked ? BRAIN_RESOURCE_RE.exec(ref) : null;
+  const b = m ? { id: m[1]!, path: m[2]! } : null;
   if (!b) return { scope: from, path: ref };
   if (b.id === linked!.self) return { scope: { brain: null, bundle: home }, path: b.path };
   const view = linked!.views.get(b.id)?.bundle;
@@ -268,7 +276,8 @@ function baseEdges(scope: Scope, concept: Concept, home: Bundle = scope.bundle, 
     // A deprecated target: its knowledge lives in its live successors. A
     // draft whose only successor is the citing file is this file's own past.
     const others = succ ? succ.live.filter((p) => !(sameScope && p === concept.relPath)) : [];
-    if (far?.scope && succ && succ.live.length === 0 && succ.unresolved.length > 0) far.target.replacementNotShared = true;
+    // Replaced in a linked brain by something this brain was not given: say so, never "retired".
+    const outOfSight = srcScope !== null && srcScope.brain !== null && succ !== null && succ.live.length === 0 && succ.unresolved.length > 0;
     // Compare with the cited concept itself, live or absorbed; never with a
     // successor (a dream page's fresh dates would flag every dependent). An
     // absorbed note is frozen (retiring changes only lifecycle keys), so this
@@ -287,6 +296,7 @@ function baseEdges(scope: Scope, concept: Concept, home: Bundle = scope.bundle, 
       role,
       target,
       ...(far ? { linked: far.target } : {}),
+      ...(outOfSight ? { replacementNotShared: true } : {}),
       ...(asOf ? { asOf } : {}),
       ...(asText(e[READ_AT_KEY]) ? { readAt: asText(e[READ_AT_KEY])! } : {}),
       ...(asText(e.last_modified) ? { lastModified: asText(e.last_modified)! } : {}),
@@ -310,6 +320,8 @@ export interface LineageIndex {
   linked?: LinkedBrains;
   /** v3.2.3: the edges of the concepts linked brains share, keyed `brain://<id>/<path>`. */
   linkedEdges?: Map<string, LineageEdge[]>;
+  /** v3.2.3: the same entries with their brain and path, so neither is ever parsed back out of a key. */
+  linkedConcepts?: Array<{ brain: string; relPath: string; edges: LineageEdge[] }>;
 }
 
 /** The edges of a concept in any bundle the index covers. */
@@ -332,7 +344,8 @@ export function lineageIndex(bundle: Bundle, linked?: LinkedBrains): LineageInde
   const home: Scope = { brain: null, bundle };
   const edges = new Map<string, LineageEdge[]>();
   const linkedEdges = new Map<string, LineageEdge[]>();
-  const index: LineageIndex = linked ? { edges, linked, linkedEdges } : { edges };
+  const linkedConcepts: NonNullable<LineageIndex["linkedConcepts"]> = [];
+  const index: LineageIndex = linked ? { edges, linked, linkedEdges, linkedConcepts } : { edges };
   const quiet = new Set<string>();
   const all: Array<{ scope: Scope; relPath: string; edges: LineageEdge[] }> = [];
   const scopes: Scope[] = [home];
@@ -343,6 +356,7 @@ export function lineageIndex(bundle: Bundle, linked?: LinkedBrains): LineageInde
       const es = baseEdges(scope, c, bundle, linked);
       const key = keyOf(scope.brain, c.relPath);
       (scope.brain === null ? edges : linkedEdges).set(key, es);
+      if (scope.brain !== null) linkedConcepts.push({ brain: scope.brain, relPath: c.relPath, edges: es });
       all.push({ scope, relPath: c.relPath, edges: es });
       if (quietCiter(c)) quiet.add(key);
     }
@@ -392,12 +406,26 @@ export function downstream(bundle: Bundle, relPath: string): Array<{ relPath: st
  */
 export function linkedDownstream(index: LineageIndex, relPath: string): Array<{ brain: string; relPath: string; role: LineageRole | null }> {
   const out: Array<{ brain: string; relPath: string; role: LineageRole | null }> = [];
-  if (!index.linked) return out;
-  for (const [key, es] of index.linkedEdges ?? []) {
-    const at = parseBrainResource(key)!;
-    for (const e of es) {
-      if (e.linked?.state === "home" && e.linked.path === relPath) out.push({ brain: at.id, relPath: at.path, role: e.role });
+  for (const c of index.linkedConcepts ?? []) {
+    for (const e of c.edges) {
+      if (e.linked?.state === "home" && e.linked.path === relPath) out.push({ brain: c.brain, relPath: c.relPath, role: e.role });
     }
+  }
+  return out;
+}
+
+/**
+ * `downstream`, plus the concepts of this bundle that cite `relPath` the
+ * long way (`brain://<this brain>/...`): with linked brains read, upstream
+ * treats those as local edges, so downstream lists them too.
+ */
+function downstreamWith(bundle: Bundle, relPath: string, index: LineageIndex): Array<{ relPath: string; role: LineageRole | null }> {
+  const out = downstream(bundle, relPath);
+  if (!index.linked) return out;
+  for (const [p, es] of index.edges) {
+    if (p === relPath || out.some((d) => d.relPath === p)) continue;
+    const e = es.find((x) => x.target === relPath && parseBrainResource(x.resource) !== null);
+    if (e) out.push({ relPath: p, role: e.role });
   }
   return out;
 }
@@ -468,12 +496,17 @@ function linkedNote(l: LinkedTarget): string {
   if (l.state === "missing") return "no concept at this path in this brain";
   if (l.state === "home") return "in this brain";
   if (l.state === "not-shared") return "not shared with this brain (or does not exist)";
-  return l.replacementNotShared ? `shared by ${l.brain}; replaced there, and the replacement is not shared with this brain` : `shared by ${l.brain}`;
+  return `shared by ${l.brain}`;
 }
 
-/** The bracketed notes of one edge, in reading order. */
-export function edgeNotes(e: LineageEdge & { cycle?: boolean }): string[] {
+/**
+ * The bracketed notes of one edge, in reading order. `brain` is the linked
+ * brain the citing concept lives in (null: this brain); a successor named
+ * by a bare path is in that brain, and is printed with it.
+ */
+export function edgeNotes(e: LineageEdge & { cycle?: boolean }, brain: string | null = null): string[] {
   const notes: string[] = [];
+  const named = (p: string) => (BRAIN_RESOURCE_RE.test(p) ? p : keyOf(brain, p));
   if (e.upstreamChanged) notes.push("upstream changed since");
   if (e.factChanged) {
     const f = e.factChanged;
@@ -482,10 +515,11 @@ export function edgeNotes(e: LineageEdge & { cycle?: boolean }): string[] {
         (f.was !== null ? `was ${JSON.stringify(f.was)}` : "the cited value predates the recorded history"),
     );
   }
-  if (e.absorbedInto) notes.push(`absorbed into ${e.absorbedInto.join(", ")}`);
-  if (e.via) notes.push(`upstream changed via ${e.via}`);
-  if (e.retired && !e.linked?.replacementNotShared) notes.push("retired");
+  if (e.absorbedInto) notes.push(`absorbed into ${e.absorbedInto.map(named).join(", ")}`);
+  if (e.via) notes.push(`upstream changed via ${named(e.via)}`);
+  if (e.retired && !e.replacementNotShared) notes.push("retired");
   if (e.cycle) notes.push("cycle");
+  if (e.replacementNotShared) notes.push("replaced there, and the replacement is not shared with this brain");
   if (e.linked) notes.push(linkedNote(e.linked));
   else if (!e.target) notes.push(/\s/.test(e.resource.trim()) ? "described, not a path" : "outside the bundle");
   return notes;
@@ -493,7 +527,7 @@ export function edgeNotes(e: LineageEdge & { cycle?: boolean }): string[] {
 
 /** One edge as a line; `brain` is the linked brain the citing concept lives in (null: this brain). */
 function edgeLine(e: LineageEdge & { cycle?: boolean }, indent: string, brain: string | null = null): string {
-  const notes = edgeNotes(e);
+  const notes = edgeNotes(e, brain);
   const where = e.target ? keyOf(brain, e.target) : e.resource;
   return `${indent}<- ${e.role ?? "source"}: ${where}${e.title && !e.target ? ` (${e.title})` : ""}${notes.length ? `  [${notes.join("; ")}]` : ""}`;
 }
@@ -514,7 +548,7 @@ export function formatLineage(bundle: Bundle, relPath: string, depth = 3, index:
     }
   };
   walk(root, "  ");
-  const down = downstream(bundle, relPath);
+  const down = downstreamWith(bundle, relPath, index);
   const far = linkedDownstream(index, relPath);
   if (down.length || far.length) {
     lines.push("", "built on it:");
@@ -561,9 +595,9 @@ export interface FlaggedReport {
     inferredDates: number;
     /**
      * v3.2.3, only when linked brains were read: the brain:// edges of live
-     * concepts. `followed` reached a shared concept; `undated` of those carry
-     * neither an as-of nor a snapshot nor a `generated.at` of their own, so
-     * they can never flag.
+     * concepts. `followed` reached a shared concept; `undated` of those have
+     * nothing to compare (no as-of, no snapshot, and a citing concept with
+     * no `generated.at`), so they stay quiet whatever changes.
      */
     crossBrain?: { followed: number; unfollowed: number; undated: number };
   };
@@ -594,11 +628,14 @@ export function flaggedReport(bundle: Bundle, index: LineageIndex = lineageIndex
     if (lifecycle(c.frontmatter) === "deprecated") continue;
     for (const e of es) {
       if (e.role !== "prior" && e.absorbedInto) absorbedEdges++;
-      if (e.linked) {
+      if (e.linked?.state === "missing") {
+        // a broken reference to this brain itself: the tree says so; it is no edge into a linked brain
+      } else if (e.linked) {
         if (e.linked.state !== "shared") unfollowed.push({ path: p, edge: e });
         else {
           followed++;
-          if (e.role !== "prior" && c.frontmatter.immutable !== true && !e.asOf && !e.lastModified && generatedAt(c.frontmatter) === null) undated++;
+          const comparable = !e.retired && !e.absorbedInto && e.role !== "prior" && c.frontmatter.immutable !== true;
+          if (comparable && !isFlagged(e) && !e.asOf && !e.lastModified && generatedAt(c.frontmatter) === null) undated++;
         }
       } else if (e.target === null && e.role === "evidence" && isExternalResource(e.resource) && !e.readAt && !e.lastModified) unreadExternalEvidence++;
       if (e.role === "prior" || e.target === null) continue;
@@ -669,7 +706,7 @@ export function formatFlagged(report: FlaggedReport): string {
       `${k.inferredDates} inferred date(s) to confirm` +
       (x && x.followed + x.unfollowed > 0
         ? `; ${x.followed + x.unfollowed} edge(s) into linked brains: ${x.followed} followed, ${x.unfollowed} ended at the border` +
-          (x.undated ? ` (${x.undated} followed with no as-of or snapshot, so they cannot flag)` : "")
+          (x.undated ? ` (${x.undated} followed with no date to compare, so they stay quiet)` : "")
         : ""),
   );
   return lines.join("\n");
@@ -683,7 +720,7 @@ export function lineageJson(bundle: Bundle, relPath: string, depth = 3, index: L
   return {
     schema: LINEAGE_SCHEMA,
     concept: lineageTree(bundle, relPath, depth, new Set(), index),
-    builtOnIt: downstream(bundle, relPath),
+    builtOnIt: downstreamWith(bundle, relPath, index),
     ...(far.length ? { builtOnItInLinkedBrains: far } : {}),
   };
 }

@@ -156,6 +156,14 @@ What that leaves open, for later patches:
   edges that carry neither and so can never flag.
 - **Requests between brains** (`contribute` and `ask`) are still open, and
   are what would give cross-brain lineage more to carry than citations.
+- **Reasons in the `brains` source.** A review of v3.2.3 found that the
+  reason a link was not read can carry text from the other side: a failed
+  file read names its path, and an invalid link map on the other side is
+  quoted. Lineage now sorts every reason into a fixed sentence
+  (`unreadReason`). The `brains` context source and the `brains` command
+  still pass the original text through, into a prompt or the terminal;
+  they should use the same sentences. Same-owner links only today, so the
+  exposure is one's own other brain.
 
 From this build:
 

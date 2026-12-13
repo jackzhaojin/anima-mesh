@@ -147,8 +147,10 @@ ones that ended at the border; `--no-links` reads one bundle, as before.
 and treats a reference to the brain's own id as local. The docs gain a
 second fictional sample, a person's brain linked to the sample company
 (`docs/sample-brain-person/`), with one edge in each direction. No brain
-needs to change: an edge with no as-of and no snapshot is followed and
-stays quiet until someone records them.
+needs an edit. A `brain://` edge is compared the way a local one is (its
+snapshot, or without one its own concept's `generated.at`), so `okf
+lineage --flagged` may show drift across a link that it could not see
+before; an edge with nothing to compare is followed, counted and quiet.
 
 ### Upgrade from v3.1
 

@@ -205,9 +205,9 @@ describe("cross-brain lineage: the tree, successors and the report", () => {
     // The page is not shared: the note reads as replaced out of sight, quiet, never "retired".
     const hidden = lineageIndex(bundle, linkedTo(dreamed(false)));
     const [cut] = upstream(bundle, getConcept(bundle, "work/quote.md")!, hidden);
-    expect(cut).toMatchObject({ absorbedInto: null, via: null, linked: { state: "shared", replacementNotShared: true } });
+    expect(cut).toMatchObject({ absorbedInto: null, via: null, replacementNotShared: true, linked: { state: "shared" } });
     expect(isFlagged(cut!)).toBe(false);
-    expect(formatLineage(bundle, "work/quote.md", 4, hidden)).toMatch(/\[shared by acme; replaced there, and the replacement is not shared with this brain\]/);
+    expect(formatLineage(bundle, "work/quote.md", 4, hidden)).toMatch(/\[replaced there, and the replacement is not shared with this brain; shared by acme\]/);
   });
 
   it("the whole-brain report lists cross-brain flags, counts what was followed and names what ended at the border", async () => {
@@ -224,7 +224,7 @@ describe("cross-brain lineage: the tree, successors and the report", () => {
     expect(report.unfollowed!.map((u) => [u.path, u.edge.resource])).toEqual([["work/plan.md", "brain://acme/facts/secret.md"]]);
     const text = formatFlagged(report);
     expect(text).toMatch(/edges into linked brains that end at the border \(not flags\):\n {2}work\/plan\.md <- brain:\/\/acme\/facts\/secret\.md {2}\[not shared with this brain \(or does not exist\)\]/);
-    expect(text).toMatch(/; 3 edge\(s\) into linked brains: 2 followed, 1 ended at the border \(1 followed with no as-of or snapshot, so they cannot flag\)$/);
+    expect(text).toMatch(/; 3 edge\(s\) into linked brains: 2 followed, 1 ended at the border \(1 followed with no date to compare, so they stay quiet\)$/);
   });
 });
 
@@ -291,9 +291,11 @@ describe("okf lineage across a live link (CLI)", () => {
     const root = await pair();
     for (const args of [["work/plan.md"], ["work/plan.md", "--json"], ["work/quote.md", "--json", "--depth", "9"], ["--flagged", "--json"]]) {
       const r = await lineage(root, ...args);
-      expect(r.out).not.toContain(SECRET_TITLE);
-      expect(r.out).not.toContain(SECRET_BODY);
-      expect(r.out).not.toContain("2026-12-10");
+      for (const text of [r.out, r.err]) {
+        expect(text).not.toContain(SECRET_TITLE);
+        expect(text).not.toContain(SECRET_BODY);
+        expect(text).not.toContain("2026-12-10");
+      }
     }
     // The edge to the unshared fact carries an as-of older than its date, and still cannot flag.
     const strict = await lineage(root, "work/plan.md", "--strict");
@@ -354,6 +356,155 @@ describe("cross-brain lineage: path rules inside a shared view", () => {
       "facts/rate.md": fm(["type: fact", "sources:", "  - { id: policy, resource: policy.md, x-animamesh-role: guidance }"]),
       "policy.md": fm(["type: fact", "title: Root policy"]),
     });
+    const bundle = await home({ "work/quote.md": quote("{ id: rate, resource: brain://acme/facts/rate.md, x-animamesh-role: evidence }") });
+    const text = formatLineage(bundle, "work/quote.md", 4, lineageIndex(bundle, linkedTo(view)));
+    expect(text).toMatch(/<- guidance: policy\.md {2}\[not shared with this brain \(or does not exist\)\]/);
+    expect(text).not.toContain("Root policy");
+  });
+});
+
+describe("cross-brain lineage: what the review of v3.2.3 found", () => {
+  it("an unshared concept and a missing one print the same, byte for byte, in text and JSON", async () => {
+    const root = await pair();
+    const plan = path.join(root, "brain-me/bundle/work/plan.md");
+    const edge = (name: string) => quote(`{ id: x, resource: brain://acme/facts/${name}.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-01-01 }`);
+    const outputs: string[] = [];
+    for (const name of ["secret", "absent"]) {
+      await writeFile(plan, edge(name));
+      for (const args of [["work/plan.md"], ["work/plan.md", "--json"], ["--flagged"], ["--flagged", "--json"]]) {
+        const r = await lineage(root, ...args);
+        outputs.push((r.out + r.err).replaceAll(name, "NAME"));
+      }
+    }
+    expect(outputs.slice(0, 4)).toEqual(outputs.slice(4));
+  });
+
+  it("a link that cannot be read is named in fixed words: no error text, no path, nothing from the other side's config", async () => {
+    const root = await pair();
+    const cfg = path.join(root, "brain-acme/animamesh.config.json");
+    // the other side's link map is invalid, and names a brain this one was never told about
+    const config = JSON.parse(await readFile(cfg, "utf8"));
+    config.links = [{ id: "hidden-partner", relation: "peer-of" }, { id: "hidden-partner", relation: "peer-of" }];
+    await writeFile(cfg, JSON.stringify(config));
+    const invalid = await lineage(root, "work/quote.md", "--json");
+    expect(invalid.code).toBe(0);
+    expect(invalid.out + invalid.err).not.toContain("hidden-partner");
+    expect(invalid.out).toContain("that brain's link config is invalid");
+    // the other checkout's config does not even parse: lineage of this brain still works
+    await writeFile(cfg, "{ not json");
+    const broken = await lineage(root, "work/quote.md");
+    expect(broken.code).toBe(0);
+    expect(broken.out).toMatch(/\[acme not read: (that brain could not be read this run|not reachable on this tier - no brain found at \.\.\/brain-acme)\]/);
+    expect(broken.out + broken.err).not.toMatch(/JSON|Expected|brain-acme\/bundle/);
+  });
+
+  it("an invalid link map in this brain reads no link, says so, and never breaks a local trace", async () => {
+    const root = await pair();
+    const cfg = path.join(root, "brain-me/animamesh.config.json");
+    for (const links of [[null], {}, [{ id: 42, repo: "a/b" }]]) {
+      const config = JSON.parse(await readFile(cfg, "utf8"));
+      config.links = links;
+      await writeFile(cfg, JSON.stringify(config));
+      const r = await lineage(root, "work/quote.md");
+      expect(r.code, r.err).toBe(0);
+      expect(r.out).toMatch(/\[acme not read: this brain's link config is invalid - run `anima-mesh validate`\]/);
+    }
+  });
+
+  it("a materialized parent constitution is followed, and neither brains nor --flagged reports it", async () => {
+    const root = await makeTree({
+      ...instance(
+        "brain-team",
+        { brain: { id: "team", kind: "team", name: "Team" }, links: [{ id: "org", relation: "child-of", localPath: "../brain-org" }] },
+        { "constitution.md": concept("constitution", { immutable: true }, "# Team law\n") },
+      ),
+      ...instance(
+        "brain-org",
+        { brain: { id: "org", kind: "org", name: "Org" }, links: [{ id: "team", relation: "parent-of", localPath: "../brain-team" }] },
+        { "constitution.md": concept("constitution", { immutable: true, "gated-actions": ["wire-transfer"] }, "# Org law\n") },
+      ),
+    });
+    roots.push(root);
+    const team = path.join(root, "brain-team");
+    const sync = capture();
+    expect(await main(["brains", "sync", "--instance", team], sync.io), sync.err()).toBe(0);
+    const brains = capture();
+    await main(["brains", "--instance", team], brains.io);
+    expect(brains.out()).not.toMatch(/ref-not-shared|ref-unlinked/);
+    const one = capture();
+    expect(await main(["okf", "lineage", "inherited/org/constitution.md", "--instance", team], one.io)).toBe(0);
+    expect(one.out()).toMatch(/brain:\/\/org\/constitution\.md.*\[shared by org\]/);
+    const all = capture();
+    await main(["okf", "lineage", "--flagged", "--instance", team], all.io);
+    expect(all.out()).not.toMatch(/end at the border/);
+    expect(all.out()).toMatch(/1 edge\(s\) into linked brains: 1 followed, 0 ended at the border/);
+  });
+
+  it("a shared file whose name holds '#' is named whole in 'built on it', and never crashes the trace", async () => {
+    const bundle = await home({ "work/local.md": fm(["type: fact", "title: Local"]) });
+    const view = shared({ "notes/c#-tips.md": fm(["type: reference", "sources:", "  - { id: l, resource: brain://me/work/local.md, x-animamesh-role: evidence }"]) });
+    const index = lineageIndex(bundle, linkedTo(view));
+    expect(linkedDownstream(index, "work/local.md")).toEqual([{ brain: "acme", relPath: "notes/c#-tips.md", role: "evidence" }]);
+    expect(formatLineage(bundle, "work/local.md", 3, index)).toContain("-> brain://acme/notes/c#-tips.md (as evidence)");
+  });
+
+  it("inside a linked brain's node, a successor is named with its brain, and a note replaced out of sight never reads 'retired'", async () => {
+    const view = shared({
+      "facts/rate.md": fm(["type: fact", "title: Rate", "sources:", "  - { id: old, resource: ../notes/old.md, x-animamesh-role: evidence }", "  - { id: gone, resource: ../notes/gone.md, x-animamesh-role: evidence }"]),
+      "notes/old.md": fm(["type: reference", "status: deprecated", "superseded_by: ../topics/pricing.md"]),
+      "notes/gone.md": fm(["type: reference", "status: deprecated", "superseded_by: ../topics/hidden.md"]),
+      "topics/pricing.md": fm(["type: reference", "title: Pricing"]),
+    });
+    // this brain has a topics/pricing.md of its own: the names must not be confused
+    const bundle = await home({
+      "topics/pricing.md": fm(["type: reference", "title: Mine"]),
+      "work/quote.md": quote("{ id: rate, resource: brain://acme/facts/rate.md, x-animamesh-role: evidence }"),
+    });
+    const text = formatLineage(bundle, "work/quote.md", 4, lineageIndex(bundle, linkedTo(view)));
+    expect(text).toContain("<- evidence: brain://acme/notes/old.md  [absorbed into brain://acme/topics/pricing.md]");
+    expect(text).toContain("=> brain://acme/topics/pricing.md - Pricing");
+    expect(text).toContain("<- evidence: brain://acme/notes/gone.md  [replaced there, and the replacement is not shared with this brain]");
+    expect(text).not.toMatch(/retired/);
+    expect(text).not.toContain("Mine");
+  });
+
+  it("a retired concept of this brain reached from a linked one still reads 'retired'", async () => {
+    const view = shared({ "facts/rate.md": fm(["type: fact", "sources:", "  - { id: ask, resource: brain://me/asks/old.md, x-animamesh-role: evidence }"]) });
+    const bundle = await home({
+      "asks/old.md": fm(["type: reference", "status: deprecated", "superseded_by: nowhere.md"]),
+      "work/quote.md": quote("{ id: rate, resource: brain://acme/facts/rate.md, x-animamesh-role: evidence }"),
+    });
+    expect(formatLineage(bundle, "work/quote.md", 4, lineageIndex(bundle, linkedTo(view)))).toContain("<- evidence: brain://me/asks/old.md  [retired; in this brain]");
+  });
+
+  it("counts: a flagged edge is never also 'no date to compare', and a broken reference to this brain is not an edge into a linked one", async () => {
+    const view = shared({
+      "notes/call.md": fm(["type: reference", "date: 2026-09-01", "status: deprecated", "superseded_by: ../topics/pricing.md"]),
+      "facts/rate.md": rate(),
+      "topics/pricing.md": fm(["type: reference", "sources:", '  - { id: rate, resource: ../facts/rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01, last_modified: "2026-10-01T10:00:00Z" }']),
+    });
+    const bundle = await home({
+      // no generated.at, no as-of, no snapshot: flagged all the same, through the page that absorbed the note
+      "work/a.md": fm(["type: proposal", "sources:", "  - { id: call, resource: brain://acme/notes/call.md, x-animamesh-role: evidence }"]),
+      "work/b.md": fm(["type: proposal", "sources:", "  - { id: gone, resource: brain://me/facts/gone.md, x-animamesh-role: evidence }"]),
+      "work/c.md": fm(["type: proposal", "sources:", "  - { id: a, resource: brain://me/work/a.md, x-animamesh-role: evidence }"]),
+    });
+    const index = lineageIndex(bundle, linkedTo(view));
+    const report = flaggedReport(bundle, index);
+    expect(report.flagged.map((f) => f.path)).toEqual(["work/a.md"]);
+    expect(report.counts.crossBrain).toEqual({ followed: 1, unfollowed: 0, undated: 0 });
+    expect(report.unfollowed).toEqual([]);
+    // the long way of writing a local path is a local edge both ways: upstream and "built on it"
+    expect(report.builtOn.map((b) => b.path)).toEqual(["work/c.md"]);
+    expect(formatLineage(bundle, "work/a.md", 2, index)).toMatch(/built on it:\n {2}-> work\/c\.md \(as evidence\)/);
+  });
+
+  it("a shared root index that declares an old version does not bring the root fallback back", async () => {
+    const view = sharedBundle("acme", [
+      { relPath: "index.md", type: "", content: `---\nokf_version: "0.2"\n---\n\n# Index\n` },
+      { relPath: "facts/rate.md", type: "fact", content: fm(["type: fact", "sources:", "  - { id: policy, resource: policy.md, x-animamesh-role: guidance }"]) },
+      { relPath: "policy.md", type: "fact", content: fm(["type: fact", "title: Root policy"]) },
+    ]);
     const bundle = await home({ "work/quote.md": quote("{ id: rate, resource: brain://acme/facts/rate.md, x-animamesh-role: evidence }") });
     const text = formatLineage(bundle, "work/quote.md", 4, lineageIndex(bundle, linkedTo(view)));
     expect(text).toMatch(/<- guidance: policy\.md {2}\[not shared with this brain \(or does not exist\)\]/);

@@ -153,6 +153,10 @@ export async function inspectBrains(instanceRoot: string, env: Record<string, st
   // other value): a lineage edge is a reference too. One per file and target.
   const refs: Array<{ from: string; id: string; target: string }> = [];
   for (const c of bundle.concepts) {
+    // A materialized parent constitution names its origin as a source the
+    // engine wrote; law crosses as a constitution, not as a shared concept,
+    // and its freshness is checked above.
+    if (c.frontmatter.type === INHERITED_CONSTITUTION_TYPE) continue;
     const seen = new Set<string>();
     for (const text of [c.body, ...frontmatterStrings(c.frontmatter)]) {
       for (const m of text.matchAll(BRAIN_REF_RE)) {

@@ -246,7 +246,8 @@ old one, is flagged with the value it relied on.
   the edge's `last_modified` snapshot (without one, the citing concept's
   own `generated.at`) with the shared concept's `generated.at`. "Fact
   changed since cited" compares `x-animamesh-as-of` with its `date` and
-  names the old value from its history. An edge that carries neither is
+  names the old value from its history. An edge with no as-of and no
+  snapshot, in a concept that records no `generated.at` of its own, is
   followed and can never flag; `--flagged` counts those.
 - **The tree continues on the other side**, through shared concepts only.
   A shared concept's own sources that were not shared end there. A
@@ -255,7 +256,7 @@ old one, is flagged with the value it relied on.
   follows its page when the page is shared too ("absorbed into
   brain://..."), and flags "upstream changed via" it. When the page is not
   shared the edge says so: "replaced there, and the replacement is not
-  shared with this brain".
+  shared with this brain". It is quiet, and never reads "retired".
 - **Built on it, across the link.** `okf lineage <path>` also lists the
   concepts linked brains share that cite the path
   (`-> brain://copperline/facts/proof-points.md (as evidence)`). It is a
@@ -263,7 +264,14 @@ old one, is flagged with the value it relied on.
   never shows. In the sample pair the company cannot see that Casey's
   income plan, marked `finance`, rests on its day rate.
 - **A link that cannot be read** (declared on one side only, no checkout,
-  no token) is named on the edge with the reason, and nothing flags.
+  no token) is named on the edge with the reason, and nothing flags. The
+  reason is one of a few fixed sentences: the text of a failed read is
+  never passed through, because it can name a path or an id the other
+  brain did not share. An invalid link map in this brain reads no link at
+  all, and a broken checkout next door never breaks a trace of this brain.
+- **Inherited law is followed too.** A child brain's materialized parent
+  constitution cites `brain://<parent>/constitution.md`; law crosses a
+  containment link as a constitution, and lineage reads it from there.
   `--no-links` reads this bundle only, as v3.2.2 did.
 - **`--flagged`** lists cross-brain flags with the rest, then the edges
   that ended at the border. Those are information: `--strict` ignores
@@ -312,7 +320,8 @@ built on flagged concepts:
   `builtOn` (`path`, `through`) and `counts`. v3.2.3 adds, only when
   linked brains were read: `linked` on a `brain://` edge (`brain`, `path`,
   `state`: `shared`, `home`, `not-shared`, `unread` or `missing`, with a
-  `reason` when unread), `brain` on a tree node that lives in a linked
+  `reason` when unread), `replacementNotShared` on an edge whose target
+  was replaced out of sight, `brain` on a tree node that lives in a linked
   brain, `builtOnItInLinkedBrains` beside `builtOnIt`, and on the bundle
   report `unfollowed` and `counts.crossBrain` (`followed`, `unfollowed`,
   `undated`).
