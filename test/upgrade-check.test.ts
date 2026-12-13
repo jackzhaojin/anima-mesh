@@ -36,11 +36,12 @@ const status = (checks: Awaited<ReturnType<typeof run>>) => Object.fromEntries(c
 describe("okf upgrade-check (v3.0.1)", () => {
   const fact = fm([
     "type: fact",
+    "date: 2026-07-01",
     'generated: { by: a/b, at: "2026-07-02T00:00:00Z" }',
     'verified: { by: human:ada, at: "2026-07-01T00:00:00Z" }',
     "sources: [{ id: s, resource: facts/b.md }]",
   ]);
-  const base: Record<string, string> = { ...minimalAnimaMeshFiles(), "index.md": V2_INDEX, "facts/a.md": fact, "facts/b.md": fm(["type: fact"]) };
+  const base: Record<string, string> = { ...minimalAnimaMeshFiles(), "index.md": V2_INDEX, "facts/a.md": fact, "facts/b.md": fm(["type: fact", "date: 2026-07-01"]) };
 
   it("passes a clean upgrade and surfaces the v0.3 tier drop as a judgment", async () => {
     const after = { ...base, "index.md": '---\nokf_version: "0.3"\n---\n\n# I\n', "facts/a.md": fact.replace("resource: facts/b.md", "resource: /facts/b.md") };

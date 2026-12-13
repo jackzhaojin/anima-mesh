@@ -1,4 +1,4 @@
-import { checkConformance, type ConformanceProfile, type ConformanceReport, type LinkChecker } from "../okf/conformance.js";
+import { checkConformance, V32_RULES, type ConformanceProfile, type ConformanceReport, type LinkChecker } from "../okf/conformance.js";
 import type { Bundle } from "../okf/bundle-core.js";
 import type { LedgerEntry } from "../ledger/ledger.js";
 import type { ApprovalRecord } from "../gates/approvals.js";
@@ -28,7 +28,11 @@ export function verifyConformanceBundle(
   profile: ConformanceProfile = "animamesh",
   opts: { linkExists?: LinkChecker } = {},
 ): VerifierResult & { report: ConformanceReport } {
-  const report = checkConformance(bundle, profile, opts);
+  const checked = checkConformance(bundle, profile, opts);
+  // v3.2.0: a run, beat or direction never fails on a v3.2 rule. Its error
+  // shows in `validate`, the edit hook of a marked brain and upgrade-check.
+  const issues = checked.issues.map((i) => (i.level === "error" && V32_RULES.has(i.rule) ? { ...i, level: "warning" as const } : i));
+  const report: ConformanceReport = { ...checked, issues, ok: !issues.some((i) => i.level === "error") };
   const errors = report.issues.filter((i) => i.level === "error");
   return {
     name: "bundle-conformance",

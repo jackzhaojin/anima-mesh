@@ -2,7 +2,8 @@ import * as path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { loadBundle } from "./bundle.js";
-import { checkConformance, type ConformanceIssue } from "./conformance.js";
+import { checkConformance, V32_RULES, type ConformanceIssue } from "./conformance.js";
+import { isMarked32 } from "./facts.js";
 import { diskLinkChecker } from "./conformance-fs.js";
 import { loadInstance, CONFIG_FILENAME } from "../instance/config.js";
 import { brainIssues } from "../brains/core.js";
@@ -82,9 +83,17 @@ export async function runEditHook(stdinText: string, io: EditHookIo, opts: EditH
     if (!existsSync(fileAbs)) return 0;
     const relPath = rel.split(path.sep).join("/");
     const bundle = await loadBundle(instance.bundleDir);
-    const report = checkConformance(bundle, "animamesh", { linkExists: diskLinkChecker });
+    const report = checkConformance(bundle, "animamesh", {
+      linkExists: diskLinkChecker,
+      ...(instance.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
+    });
+    // v3.2.0: a brain that has not opted in (no 3.2 marker on its root
+    // index) never hears a v3.2 rule here, so an engine commit leaves its
+    // hook output exactly as it was. `validate` still shows them.
+    const marked = isMarked32(bundle);
     const issues: ConformanceIssue[] = [...report.issues, ...brainIssues(bundle, instance.config), ...localModeIssues(instance.config)]
       .filter((i) => (i as { path?: string }).path === relPath)
+      .filter((i) => marked || !V32_RULES.has(i.rule))
       .sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1));
     if (issues.length === 0) return 0;
     io.error(formatEditHookFindings(relPath, issues, opts));

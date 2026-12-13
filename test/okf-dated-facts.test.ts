@@ -22,7 +22,8 @@ import {
   MAX_SUCCESSOR_HOPS,
   V32_RULES,
 } from "../src/okf/facts.js";
-import { makeTree, cleanup, minimalOkfFiles } from "./helpers.js";
+import { checkConformance } from "../src/okf/conformance.js";
+import { makeTree, cleanup, minimalAnimaMeshFiles, minimalOkfFiles } from "./helpers.js";
 
 const roots: string[] = [];
 async function bundleOf(files: Record<string, string>) {
@@ -213,5 +214,82 @@ describe("successors (02, R5)", () => {
 describe("V32_RULES", () => {
   it("names only animamesh/ rules", () => {
     for (const r of V32_RULES) expect(r).toMatch(/^animamesh\//);
+  });
+});
+
+describe("conformance: dated sources of truth (02, R1, R7, R19, R21)", () => {
+  const MARKED_INDEX = '---\nokf_version: "0.3"\nx-animamesh-okf-profile: "3.2"\n---\n\n# I\n';
+  const base = {
+    ...minimalAnimaMeshFiles(),
+    "facts/undated.md": fm(["type: fact"]),
+    "facts/month.md": fm(["type: fact", "date: 2026-12"]),
+    "facts/dated.md": fm(["type: fact", "date: 2026-12-01"]),
+    "facts/frozen.md": fm(["type: fact", "immutable: true"]),
+    "notes/working.md": fm(["type: reference", "memory-layer: working"]),
+    "notes/cited.md": fm(["type: reference", "memory-layer: working"]),
+    "decisions/2026/d.md": fm(["type: decision", "date: 2026-12-01", "status: accepted"]),
+    "work/claims.md": fm([
+      "type: claims",
+      "sources:",
+      "  - { id: c, resource: ../notes/cited.md, x-animamesh-role: evidence }",
+      "  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence }",
+      "  - { id: p, resource: ../facts/dated.md, x-animamesh-role: prior }",
+    ]),
+  };
+  const rules = (issues: { rule: string; level: string; path?: string }[], rule: string) =>
+    issues.filter((i) => i.rule === rule).map((i) => `${i.level} ${i.path}`).sort();
+
+  it("warns on every undated source of truth in an unmarked brain, never in the plain okf profile", async () => {
+    const b = await bundleOf(base);
+    const r = checkConformance(b, "animamesh");
+    expect(r.ok).toBe(true);
+    expect(rules(r.issues, "animamesh/undated-truth")).toEqual([
+      "warning facts/frozen.md",
+      "warning facts/month.md",
+      "warning facts/undated.md",
+      "warning notes/cited.md",
+    ]);
+    expect(r.issues.find((i) => i.path === "notes/cited.md")!.message).toMatch(/cites it as evidence/);
+    expect(rules(r.issues, "animamesh/edge-as-of")).toEqual([]); // only after the marker
+    expect(rules(checkConformance(b, "okf").issues, "animamesh/undated-truth")).toEqual([]);
+  });
+
+  it("errors once the brain carries the marker, except on a frozen record; edge-as-of warns", async () => {
+    const b = await bundleOf({ ...base, "index.md": MARKED_INDEX });
+    const r = checkConformance(b, "animamesh");
+    expect(r.ok).toBe(false);
+    expect(rules(r.issues, "animamesh/undated-truth")).toEqual([
+      "error facts/month.md",
+      "error facts/undated.md",
+      "error notes/cited.md",
+      "warning facts/frozen.md",
+    ]);
+    // the evidence edge to the dated fact has no as-of; the prior edge never needs one
+    expect(rules(r.issues, "animamesh/edge-as-of")).toEqual(["warning work/claims.md"]);
+  });
+
+  it("uses the brain's own type list", async () => {
+    const b = await bundleOf({ ...base, "notes/cited.md": fm(["type: reference", "memory-layer: working", "date: 2026-11-01"]) });
+    const r = checkConformance(b, "animamesh", { sourceOfTruthTypes: ["claims"] });
+    expect(rules(r.issues, "animamesh/undated-truth")).toEqual(["warning work/claims.md"]);
+  });
+
+  it("checks the shape of the history and of edge dates, as warnings in both profiles", async () => {
+    const b = await bundleOf({
+      ...minimalOkfFiles(),
+      "facts/h.md": fm(["type: fact", "date: 2026-12-01", "x-animamesh-history: [{ as_of: 2026-12-02, was: x }]"]),
+      "work/e.md": fm([
+        "type: claims",
+        "sources:",
+        "  - { id: a, resource: ../facts/h.md, x-animamesh-as-of: 2026-12 }",
+        "  - { id: b, resource: https://example.org, x-animamesh-read-at: yesterday }",
+        '  - { id: c, resource: https://example.org/c, x-animamesh-read-at: "2026-12-01T09:00:00-05:00" }',
+      ]),
+    });
+    for (const profile of ["okf", "animamesh"] as const) {
+      const r = checkConformance(b, profile);
+      expect(rules(r.issues, "animamesh/history")).toEqual(["warning facts/h.md"]);
+      expect(rules(r.issues, "animamesh/edge-date")).toEqual(["warning work/e.md", "warning work/e.md"]);
+    }
   });
 });

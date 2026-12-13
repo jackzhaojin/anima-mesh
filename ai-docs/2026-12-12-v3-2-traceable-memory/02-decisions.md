@@ -575,6 +575,15 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP1, conformance): `animamesh/undated-truth` and
+  `animamesh/edge-as-of` run in the `animamesh` profile only (they need the
+  brain's rules; the plain `okf` profile stays the OKF spec), while the
+  shape checks `animamesh/history` and `animamesh/edge-date` (one id for a
+  malformed `x-animamesh-as-of` or `x-animamesh-read-at`) run in both, as
+  every family check does. `edge-as-of` skips deprecated and frozen citers.
+  Two existing test fixtures gained a `date` on an undated fact. The
+  operator's two real brains and the sample brain still validate with 0
+  warnings.
 - 2026-12-12 (WP1, lineage): decisions the docs left to the build.
   `--strict` on one concept counts only that concept's own edges (a flag
   deeper in the tree belongs to another concept, which is the ripple; the

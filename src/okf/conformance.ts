@@ -1,7 +1,24 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { conceptsByType, getConcept, isConcept } from "./bundle-core.js";
 import { checkSchemas } from "./schema.js";
-import { asList, checkFamilies, isAbsent, isPreV03, isReservedFile, OKF_VERSION } from "./trust.js";
+import { asList, checkFamilies, isAbsent, isDateOnly, isPreV03, isReservedFile, lifecycle, LINEAGE_ROLE_KEY, OKF_VERSION } from "./trust.js";
+import {
+  AS_OF_KEY,
+  checkHistory,
+  DEFAULT_SOURCE_OF_TRUTH_TYPES,
+  edgeAsOf,
+  evidenceTargets,
+  isDated,
+  isFrozen,
+  isLayered,
+  isMarked32,
+  READ_AT_KEY,
+  resolvePathField,
+  sourcesOfTruth,
+  V32_RULES,
+} from "./facts.js";
+
+export { V32_RULES };
 import { checkLog } from "./log.js";
 import { isoDatePath } from "./iso-dates.js";
 import { conflictCopies, portabilityIssues } from "../instance/storage-core.js";
@@ -113,11 +130,13 @@ function membershipChecker(bundle: Bundle): LinkChecker {
   };
 }
 
-export function checkConformance(
-  bundle: Bundle,
-  profile: ConformanceProfile = "okf",
-  opts: { linkExists?: LinkChecker } = {},
-): ConformanceReport {
+export interface ConformanceOptions {
+  linkExists?: LinkChecker;
+  /** The brain's `okf.sourceOfTruthTypes` (v3.2); absent means the default list. */
+  sourceOfTruthTypes?: readonly string[];
+}
+
+export function checkConformance(bundle: Bundle, profile: ConformanceProfile = "okf", opts: ConformanceOptions = {}): ConformanceReport {
   const linkExists = opts.linkExists ?? membershipChecker(bundle);
   const issues: ConformanceIssue[] = [];
   const err = (rule: string, message: string, p?: string) =>
@@ -211,6 +230,20 @@ export function checkConformance(
   for (const c of bundle.concepts) {
     if (!isConcept(c)) continue;
     for (const i of checkFamilies(c)) warn(i.rule, i.message, i.path);
+    // v3.2 shapes (docs/okf-v0.3.md section 7): the history of a fact that
+    // changed in place, and the dates on its edges. Warnings, as every
+    // family is.
+    for (const m of checkHistory(c)) warn("animamesh/history", m, c.relPath);
+    for (const s of asList(c.frontmatter.sources)) {
+      if (typeof s !== "object" || s === null || Array.isArray(s)) continue;
+      const e = s as Record<string, unknown>;
+      if (!isAbsent(e[AS_OF_KEY]) && !isDateOnly(e[AS_OF_KEY])) {
+        warn("animamesh/edge-date", `\`sources[].${AS_OF_KEY}\` is the cited concept's as-of, a YYYY-MM-DD date; got ${JSON.stringify(e[AS_OF_KEY])}`, c.relPath);
+      }
+      if (!isAbsent(e[READ_AT_KEY]) && !isDated(e[READ_AT_KEY])) {
+        warn("animamesh/edge-date", `\`sources[].${READ_AT_KEY}\` is when the record was read, a YYYY-MM-DD date (or a date-time with an offset); got ${JSON.stringify(e[READ_AT_KEY])}`, c.relPath);
+      }
+    }
   }
 
   // R7 - path fields (SPEC §6.2, v0.3): a value without a leading `/`
@@ -303,6 +336,50 @@ export function checkConformance(
     // A2 — decisions and events are dated; decisions carry a status.
     for (const c of [...conceptsByType(bundle, "decision"), ...conceptsByType(bundle, "event")]) {
       if (!hasDate(c)) err("animamesh/dated", `${c.frontmatter.type} concepts must carry a date`, c.relPath);
+    }
+
+    // A11 - every source of truth is dated (v3.2.0, docs/lineage.md#dated-facts-v32).
+    // A warning until the brain opts in (the 3.2 marker on the root index,
+    // set by `okf migrate --to 3.2 --write` or by init); then an error,
+    // except on a frozen record, which only its owner may amend. Decisions
+    // and events are A2's. The post-run verifier never fails on it.
+    const marked = isMarked32(bundle);
+    const types = opts.sourceOfTruthTypes ?? DEFAULT_SOURCE_OF_TRUTH_TYPES;
+    const evidence = evidenceTargets(bundle);
+    const truths = sourcesOfTruth(bundle, types);
+    for (const p of [...truths].sort()) {
+      const c = getConcept(bundle, p)!;
+      const t = c.frontmatter.type;
+      if (t === "decision" || t === "event" || isDated(c.frontmatter.date)) continue;
+      const why = evidence.has(p) && (isLayered(c.frontmatter) || !types.includes(String(t))) ? "another concept cites it as evidence" : `type \`${String(t)}\` is a source of truth`;
+      const message =
+        `a source of truth carries its as-of as \`date\` (YYYY-MM-DD: when it was true or observed) - ${why}` +
+        (isAbsent(c.frontmatter.date) ? "" : `; got ${JSON.stringify(c.frontmatter.date)}`) +
+        (marked ? "" : " (`okf migrate --to 3.2` dates what it can)");
+      if (marked && !isFrozen(c.frontmatter)) err("animamesh/undated-truth", message, p);
+      else warn("animamesh/undated-truth", message, p);
+    }
+
+    // A12 - once a brain opts in, an evidence edge to a dated source of
+    // truth records the as-of it relied on, so "fact changed since cited"
+    // can fire (v3.2.0). Never an error; history and frozen citers are left
+    // alone.
+    if (marked) {
+      for (const c of bundle.concepts) {
+        if (!isConcept(c) || lifecycle(c.frontmatter) === "deprecated" || isFrozen(c.frontmatter)) continue;
+        for (const s of asList(c.frontmatter.sources)) {
+          if (typeof s !== "object" || s === null || Array.isArray(s)) continue;
+          const e = s as Record<string, unknown>;
+          if (e[LINEAGE_ROLE_KEY] !== "evidence" || typeof e.resource !== "string" || edgeAsOf(e) !== null) continue;
+          const target = resolvePathField(bundle, c.relPath, e.resource);
+          if (!target || !truths.has(target) || !isDated(getConcept(bundle, target)!.frontmatter.date)) continue;
+          warn(
+            "animamesh/edge-as-of",
+            `evidence edge to ${target} has no \`${AS_OF_KEY}\`: record the as-of you relied on (its \`date\`) so a later change flags this edge`,
+            c.relPath,
+          );
+        }
+      }
     }
 
     // A6 - the memory layout default (docs/memory-layout.md): an area, then a

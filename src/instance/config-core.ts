@@ -94,7 +94,19 @@ export interface InstanceConfig {
   reports: string;
   /** Relative path where L2+ drafts land. */
   drafts: string;
-  engine?: { repo?: string; ref?: string };
+  engine?: {
+    repo?: string;
+    ref?: string;
+    /** An engine checkout on this machine, relative to the brain (v3.2: engine skills' scripts find the CLI here). */
+    localPath?: string;
+  };
+  /** OKF conventions this brain chooses (v3.2.0, docs/lineage.md). */
+  okf?: {
+    /** Concept types that are sources of truth and carry an as-of `date` (default fact, reference, event, decision). */
+    sourceOfTruthTypes?: string[];
+    /** Outward output types the claims checks cover (v3.2, WP4). */
+    outwardTypes?: string[];
+  };
   identity?: {
     principal: { name: string; email?: string };
     persona?: { name: string; emails?: string[] };

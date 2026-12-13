@@ -250,7 +250,10 @@ async function cmdValidate(args: string[], io: { log: (s: string) => void }): Pr
   // Instance dir (has config) → validate its bundle; otherwise treat as a bundle dir.
   const instance = existsSync(path.join(root, CONFIG_FILENAME)) ? loadInstance(root) : undefined;
   const bundle = await loadBundle(instance?.bundleDir ?? root);
-  const report = checkConformance(bundle, profile, { linkExists: diskLinkChecker });
+  const report = checkConformance(bundle, profile, {
+    linkExists: diskLinkChecker,
+    ...(instance?.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
+  });
   if (instance) {
     // Config-aware checks (v2.0.0): the link map, members, and share
     // markings only make sense against the instance config.

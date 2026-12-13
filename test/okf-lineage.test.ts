@@ -230,7 +230,7 @@ describe("okf migrate v0.2 -> v0.3", () => {
 
   it("a brain gets an error for untyped files and a warning for store paths", async () => {
     const bundle = await loadBundle(
-      await tree({ ...minimalAnimaMeshFiles(), "facts/x.md": concept("fact", { sources: [{ id: "l", resource: "Legal/letter.pdf" }] }, "X") }),
+      await tree({ ...minimalAnimaMeshFiles(), "facts/x.md": concept("fact", { date: "2026-07-01", sources: [{ id: "l", resource: "Legal/letter.pdf" }] }, "X") }),
     );
     const rules = checkConformance(bundle, "animamesh", { linkExists: diskLinkChecker }).issues.map((i) => i.rule);
     expect(rules).toEqual(["animamesh/store-path"]);

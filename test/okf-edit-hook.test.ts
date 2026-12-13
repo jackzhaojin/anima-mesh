@@ -46,6 +46,38 @@ async function run(stdin: string) {
 const UNTYPED = "---\ntitle: No type\n---\n\n# No type\n";
 
 describe("the OKF edit check (runEditHook)", () => {
+  // 02, R3: a brain whose hook runs this working tree hears no v3.2 rule
+  // until it opts in. Every package that lands a v3.2 rule adds a file here
+  // that trips it; the unmarked brain must stay exactly as v3.1.0 left it.
+  const V32_TRIPS: Record<string, string> = {
+    "bundle/facts/undated.md": concept("fact", { title: "Undated" }, "# Undated\n"), // animamesh/undated-truth
+    "bundle/facts/dated.md": concept("fact", { title: "Dated", date: "2026-10-01" }, "# Dated\n"),
+    "bundle/facts/history.md": // animamesh/history
+      "---\ntype: fact\ntitle: History\ndate: 2026-12-01\nx-animamesh-history:\n  - { as_of: 2026-12-05, was: later than the date }\n---\n\n# History\n",
+    "bundle/work/edges.md": // animamesh/edge-date, animamesh/edge-as-of
+      "---\ntype: proposal\ntitle: Edges\nsources:\n  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence }\n  - { id: x, resource: https://example.org/x, x-animamesh-role: evidence, x-animamesh-read-at: last week }\n---\n\n# Edges\n",
+  };
+  const TRIPPED = ["bundle/facts/undated.md", "bundle/facts/history.md", "bundle/work/edges.md"];
+
+  it("keeps an unmarked brain's hook output unchanged from v3.1.0, whatever v3.2 rules its files trip", async () => {
+    const root = await brain(V32_TRIPS);
+    for (const rel of TRIPPED) expect(await run(event(path.join(root, rel)))).toEqual({ code: 0, err: "" });
+  });
+
+  it("reports the v3.2 rules once the brain carries the 3.2 marker", async () => {
+    const root = await brain({
+      ...V32_TRIPS,
+      "bundle/index.md": '---\nokf_version: "0.3"\nx-animamesh-okf-profile: "3.2"\n---\n\n# Index\n',
+    });
+    const undated = await run(event(path.join(root, "bundle/facts/undated.md")));
+    expect(undated.code).toBe(2);
+    expect(undated.err).toContain("[error] animamesh/undated-truth");
+    expect((await run(event(path.join(root, "bundle/facts/history.md")))).err).toContain("[warning] animamesh/history");
+    const edges = (await run(event(path.join(root, "bundle/work/edges.md")))).err;
+    expect(edges).toContain("[warning] animamesh/edge-as-of");
+    expect(edges).toContain("[warning] animamesh/edge-date");
+  });
+
   it("says nothing about a clean concept", async () => {
     const root = await brain();
     expect(await run(event(path.join(root, "bundle/facts/good.md")))).toEqual({ code: 0, err: "" });

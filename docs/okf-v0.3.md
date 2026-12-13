@@ -232,6 +232,13 @@ pnpm cli okf hook remove --instance ../my-brain
 - **Only the file just written.** Problems elsewhere in the bundle, such as
   another writer's work in progress, are not reported. `validate` before
   you commit is still the gate.
+- **v3.2 rules wait for the opt-in.** The hook runs the engine checkout it
+  was installed from, so a new engine rule would reach the brain before
+  its pin moves. In a brain whose root `index.md` does not carry
+  `x-animamesh-okf-profile: "3.2"`, the hook drops every v3.2 rule
+  (dated sources of truth, history and edge dates); `validate` still shows
+  them as warnings. After `okf migrate --to 3.2 --write` the hook reports
+  them, and an undated source of truth is an error.
 - **What it does not see.** Edits made through a shell (`sed`, a script,
   `okf migrate`) and other tools' sessions (the engine wires no Codex
   equivalent). Cloud agents never write concepts, so they never need it.

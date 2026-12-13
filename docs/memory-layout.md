@@ -109,6 +109,14 @@ existing factual type, sources, verification, dates, markings and sharing.
 Adding a metadata envelope must not rewrite frozen drafts or dictated prose.
 No new verification is implied by packaging old text as a concept.
 
+Since v3.2.0 sources of truth carry an as-of `date` (when the fact was true
+or observed). A note with a `memory-layer` is never a source of truth by its
+type, even though it is typed `reference`: working and episodic notes are
+raw memory that a dream folds into fewer pages, and a dreamed page carries
+`memory-layer: semantic`. A note becomes a source of truth, and needs a
+`date`, only when another concept cites it as `evidence`. See
+[lineage.md](lineage.md#dated-facts-v32).
+
 Keep current summaries authoritative and index the supporting history
 separately. Declare specific summary files under agent `reads:` when a
 workspace is large; recursively inlining every draft consumes bounded

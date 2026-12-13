@@ -8,6 +8,9 @@ import { FakeProvider } from "../src/providers/fake.js";
 import { resolveProvider, registerProvider } from "../src/providers/index.js";
 import { ActivationGateError } from "../src/agents/concept.js";
 import { Ledger } from "../src/ledger/ledger.js";
+import { main } from "../src/cli.js";
+import type { VerifierResult } from "../src/harness/verifiers-core.js";
+import type { ConformanceReport } from "../src/okf/conformance.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -165,6 +168,23 @@ describe("runAgent — the one seam, end to end", () => {
     );
     const report = await runAgent({ instanceRoot: rootOpen, agentName: "closer", provider: new FakeProvider() });
     expect(report.ok).toBe(true);
+  });
+
+  it("a v3.2 rule never fails a run: validate errors in a marked brain, the verifier keeps it a warning (02, R7)", async () => {
+    // Built directly with the marker and an undated fact: migration would
+    // hold the marker until every source of truth is dated (02, R8).
+    const root = await makeInstance({
+      "bundle/index.md": '---\nokf_version: "0.3"\nx-animamesh-okf-profile: "3.2"\n---\n\n# Index\n',
+      "bundle/facts/rate.md": concept("fact", { title: "Rate" }, "Rate 150 per hour."),
+    });
+    const out: string[] = [];
+    expect(await main(["validate", root], { log: (s) => out.push(s), error: (s) => out.push(s) })).toBe(1);
+    expect(out.join("\n")).toMatch(/\[error\] animamesh\/undated-truth @ facts\/rate.md/);
+    const report = await runAgent({ instanceRoot: root, agentName: "scout", provider: new FakeProvider() });
+    const conformance = report.verifierResults.find((v) => v.name === "bundle-conformance") as VerifierResult & { report: ConformanceReport };
+    expect(conformance.ok).toBe(true);
+    expect(report.ok).toBe(true);
+    expect(conformance.report.issues).toContainEqual(expect.objectContaining({ rule: "animamesh/undated-truth", level: "warning", path: "facts/rate.md" }));
   });
 
   it("keeps verifiers honest: a conformance break in the bundle fails the run", async () => {
