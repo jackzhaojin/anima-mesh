@@ -344,6 +344,15 @@ describe("v3.2: dated facts and dream-safe lineage", () => {
     expect(upstream(bundle, getConcept(bundle, "work/quote.md")!)[0]!.via).toBe("topics/pricing.md");
   });
 
+  it("carries a successor's 'fact changed' when only the date moved (the R39 path)", async () => {
+    const dateOnly = original(["x-animamesh-history:", '  - { as_of: 2026-09-01, was: "Rate 140 per hour" }']).replace("date: 2026-09-01", "date: 2026-12-01");
+    const bundle = await loadBundle(await tree(dreamed({ "facts/rate.md": dateOnly })));
+    const rate = upstream(bundle, getConcept(bundle, "topics/pricing.md")!).find((e) => e.id === "rate")!;
+    expect(rate.upstreamChanged).toBe(false);
+    expect(rate.factChanged?.was).toBe("Rate 140 per hour");
+    expect(upstream(bundle, getConcept(bundle, "work/quote.md")!).every((e) => e.via === "topics/pricing.md")).toBe(true);
+  });
+
   it("names the old value from history, or says it predates the recorded history", async () => {
     const bundle = await loadBundle(
       await tree({
@@ -490,6 +499,8 @@ describe("v3.2: dated facts and dream-safe lineage", () => {
     expect(tj.schema).toBe("anima-mesh/lineage@1");
     expect(tj.concept.edges[0].successors[0].relPath).toBe("topics/pricing.md");
     expect((await run(["okf", "lineage", "--instance", dirty])).code).toBe(2);
+    expect((await run(["okf", "lineage", "work/typo.md", "--instance", dirty, "--strict"])).code).toBe(2);
+    expect((await run(["okf", "lineage", "work/typo.md", "--instance", dirty, "--json"])).code).toBe(2);
     expect((await run(["okf", "lineage", "work/quote.md", "--flagged", "--instance", dirty])).code).toBe(2);
   });
 });

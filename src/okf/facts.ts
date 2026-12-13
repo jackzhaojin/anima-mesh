@@ -198,6 +198,20 @@ export function evidenceTargets(bundle: Bundle): Set<string> {
 }
 
 /**
+ * Sources of truth by type alone (no `memory-layer`, not deprecated): what
+ * `okf dream plan` never offers. Evidence-cited working notes are NOT in it:
+ * a dream may absorb them, and lineage follows the successor (02, R16).
+ */
+export function typedSourcesOfTruth(bundle: Bundle, types: readonly string[] = DEFAULT_SOURCE_OF_TRUTH_TYPES): Set<string> {
+  const out = new Set<string>();
+  for (const c of bundle.concepts) {
+    if (!isConcept(c) || isLayered(c.frontmatter) || lifecycle(c.frontmatter) === "deprecated") continue;
+    if (types.includes(String(c.frontmatter.type))) out.add(c.relPath);
+  }
+  return out;
+}
+
+/**
  * The sources of truth (02, R1): non-layered concepts of the configured
  * types, plus every evidence target. `types` replaces the default list. A
  * deprecated concept is history, not a current source of truth: it is left

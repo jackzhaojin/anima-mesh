@@ -6,6 +6,7 @@ import { FakeProvider } from "../src/providers/fake.js";
 import { agentFromConcept } from "../src/agents/concept.js";
 import { parseConcept } from "../src/okf/frontmatter.js";
 import { FsInstanceStore } from "../src/instance/store-fs.js";
+import { focusRecordsSection, loadFocus } from "../src/harness/focus.js";
 
 /**
  * The issue #5 regression suite.
@@ -244,5 +245,24 @@ describe("reads skip what a dream absorbed (v3.2, 02 R23)", () => {
   it("never skips instance-root reads (drafts are not concepts)", async () => {
     const root = await makeInstance({ reads: ["drafts/x.md"] }, { "drafts/x.md": "---\nstatus: deprecated\nsuperseded_by: y.md\n---\n\nDraft text.\n" });
     expect(await promptFor(root)).toContain("Draft text.");
+  });
+});
+
+describe("focus records follow successors (v3.2)", () => {
+  it("shows the page a dream absorbed a Top-of-mind note into", async () => {
+    const root = await makeTree({
+      "animamesh.config.json": JSON.stringify({ bundle: "bundle" }),
+      "bundle/ops/focus.md": concept("focus", { title: "Focus", date: "2026-12-01" }, "# Focus\n\n## Top of mind\n- [Pricing call](../notes/call.md)\n"),
+      "bundle/notes/call.md": concept("reference", { "memory-layer": "working", status: "deprecated", superseded_by: "../topics/pricing.md" }, "Old working note text."),
+      "bundle/topics/pricing.md": concept("reference", { "memory-layer": "semantic" }, "The dreamed page text."),
+    });
+    roots.push(root);
+    const store = new FsInstanceStore(root);
+    const config = { bundle: "bundle" } as Parameters<typeof loadFocus>[1];
+    const focus = (await loadFocus(store, config))!;
+    const section = await focusRecordsSection(store, config, focus);
+    expect(section).toContain("#### notes/call.md (absorbed into topics/pricing.md; showing topics/pricing.md)");
+    expect(section).toContain("The dreamed page text.");
+    expect(section).not.toContain("Old working note text.");
   });
 });

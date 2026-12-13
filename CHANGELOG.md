@@ -30,7 +30,21 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-- Nothing yet.
+v3.2.0 "traceable memory" is in progress (planning and progress:
+`ai-docs/2026-12-12-v3-2-traceable-memory/`). Landed on `main` so far:
+
+- **Dated sources of truth.** A source of truth (a non-layered `fact`,
+  `reference`, `event` or `decision`, or anything cited as evidence) carries
+  its as-of as `date`; a changed fact keeps its old value in
+  `x-animamesh-history`; an edge records `x-animamesh-as-of`.
+  `animamesh/undated-truth` warns, and errors only after the opt-in.
+- **Dream-safe lineage.** `okf lineage` follows a deprecated note's
+  successors ("absorbed into"), flags "fact changed since cited" and
+  "upstream changed via" a successor, and `--flagged`, `--json`, `--strict`
+  report the whole brain. Agents read the successor, not the absorbed note.
+- **`okf migrate --to 3.2`** dates what it can, adds edge as-of dates and
+  sets the opt-in marker; `okf upgrade-check` proves it. A plain pin bump
+  changes nothing, and an unmarked brain's edit hook hears no v3.2 rule.
 
 ## [v3.1.x] - checked as you write
 

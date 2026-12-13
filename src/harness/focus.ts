@@ -1,3 +1,4 @@
+import { successors } from "../okf/facts.js";
 import type { InstanceStore } from "../instance/store.js";
 import type { InstanceConfig } from "../instance/config-core.js";
 import { parseConcept, serializeConcept } from "../okf/frontmatter.js";
@@ -126,14 +127,25 @@ export async function focusRecordsSection(store: InstanceStore, config: Instance
   const links = topOfMindLinks(focus);
   if (links.length === 0) return "";
   const parts = ["\n### Records linked from Top of mind (inlined because they are in focus)"];
+  // v3.2: a linked note a dream absorbed is shown as its successor, the same
+  // way declared reads show it (the trust section only counts absorbed notes).
+  const bundle = await store.loadBundle();
   for (const rel of links.slice(0, MAX_FOCUS_RECORDS)) {
     const raw = await store.readOptional(`${config.bundle}/${rel}`);
     if (raw === null) {
       parts.push(`\n#### ${rel} - LINKED FROM THE FOCUS BUT NOT FOUND (say so; the focus may need fixing)`);
       continue;
     }
-    const clipped = raw.length > MAX_FOCUS_RECORD_CHARS ? raw.slice(0, MAX_FOCUS_RECORD_CHARS) + "\n…(truncated by the harness)" : raw;
-    parts.push(`\n#### ${rel}\n\n${clipped.trim()}`);
+    const live = successors(bundle, rel)?.live ?? [];
+    const clip = (t: string) => (t.length > MAX_FOCUS_RECORD_CHARS ? t.slice(0, MAX_FOCUS_RECORD_CHARS) + "\n…(truncated by the harness)" : t);
+    if (live.length) {
+      for (const s of live) {
+        const text = (await store.readOptional(`${config.bundle}/${s}`)) ?? "";
+        parts.push(`\n#### ${rel} (absorbed into ${live.join(", ")}; showing ${s})\n\n${clip(text).trim()}`);
+      }
+      continue;
+    }
+    parts.push(`\n#### ${rel}\n\n${clip(raw).trim()}`);
   }
   if (links.length > MAX_FOCUS_RECORDS) {
     parts.push(`\n(${links.length - MAX_FOCUS_RECORDS} more Top-of-mind link(s) not inlined: ${links.slice(MAX_FOCUS_RECORDS).join(", ")}. A focus with this many top items is not focused.)`);

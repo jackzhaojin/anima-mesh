@@ -64,6 +64,19 @@ describe("the OKF edit check (runEditHook)", () => {
     for (const rel of TRIPPED) expect(await run(event(path.join(root, rel)))).toEqual({ code: 0, err: "" });
   });
 
+  it("tells the file that cites an undated note as evidence, not only the note (marked brains)", async () => {
+    const files = {
+      "bundle/notes/transcript.md": concept("reference", { title: "Call transcript", "memory-layer": "working" }, "# Transcript\n"),
+      "bundle/work/page.md": "---\ntype: reference\ntitle: Page\nmemory-layer: semantic\ndate: 2026-12-01\nsources:\n  - { id: t, resource: ../notes/transcript.md, x-animamesh-role: evidence }\n---\n\n# Page\n",
+    };
+    const unmarked = await brain(files);
+    expect(await run(event(path.join(unmarked, "bundle/work/page.md")))).toEqual({ code: 0, err: "" });
+    const marked = await brain({ ...files, "bundle/index.md": '---\nokf_version: "0.3"\nx-animamesh-okf-profile: "3.2"\n---\n\n# Index\n' });
+    const { code, err } = await run(event(path.join(marked, "bundle/work/page.md")));
+    expect(code).toBe(2);
+    expect(err).toContain("[error] animamesh/undated-truth: notes/transcript.md, which this file cites as evidence, has no as-of");
+  });
+
   it("reports the v3.2 rules once the brain carries the 3.2 marker", async () => {
     const root = await brain({
       ...V32_TRIPS,

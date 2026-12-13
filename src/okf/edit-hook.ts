@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { loadBundle } from "./bundle.js";
 import { checkConformance, V32_RULES, type ConformanceIssue } from "./conformance.js";
-import { isMarked32 } from "./facts.js";
+import { isMarked32, resolvePathField } from "./facts.js";
+import { asList, LINEAGE_ROLE_KEY } from "./trust.js";
 import { diskLinkChecker } from "./conformance-fs.js";
 import { loadInstance, CONFIG_FILENAME } from "../instance/config.js";
 import { brainIssues } from "../brains/core.js";
@@ -91,7 +92,21 @@ export async function runEditHook(stdinText: string, io: EditHookIo, opts: EditH
     // index) never hears a v3.2 rule here, so an engine commit leaves its
     // hook output exactly as it was. `validate` still shows them.
     const marked = isMarked32(bundle);
-    const issues: ConformanceIssue[] = [...report.issues, ...brainIssues(bundle, instance.config), ...localModeIssues(instance.config)]
+    // Citing a note as `evidence` makes it a source of truth that needs a
+    // date: say so here, on the file that just made it one, not only on the
+    // cited file nobody is editing.
+    const edited = bundle.concepts.find((c) => c.relPath === relPath);
+    const cited = new Set<string>();
+    for (const s of asList(edited?.frontmatter.sources)) {
+      const e = typeof s === "object" && s !== null ? (s as Record<string, unknown>) : null;
+      if (!e || e[LINEAGE_ROLE_KEY] !== "evidence" || typeof e.resource !== "string") continue;
+      const t = resolvePathField(bundle, relPath, e.resource);
+      if (t && t !== relPath) cited.add(t);
+    }
+    const viaCitation: ConformanceIssue[] = report.issues
+      .filter((i) => i.rule === "animamesh/undated-truth" && i.path !== undefined && cited.has(i.path))
+      .map((i) => ({ ...i, path: relPath, message: `${i.path}, which this file cites as evidence, has no as-of: ${i.message}` }));
+    const issues: ConformanceIssue[] = [...report.issues, ...viaCitation, ...brainIssues(bundle, instance.config), ...localModeIssues(instance.config)]
       .filter((i) => (i as { path?: string }).path === relPath)
       .filter((i) => marked || !V32_RULES.has(i.rule))
       .sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1));

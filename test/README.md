@@ -23,7 +23,24 @@ everything builds in temp dirs via `helpers.ts` and runs against
 - **okf-lineage.test.ts** - lineage (v3.0.0): typed edges, computed
   downstream, per-edge snapshots, frozen records quiet, cycles; `okf migrate`
   v0.2→v0.3 (root metadata kept, root-only paths prefixed, version held while
-  ambiguous, frozen files reported, CRLF kept, store paths).
+  ambiguous, frozen files reported, CRLF kept, store paths). v3.2: "fact
+  changed since cited" with the old value from history, edges into absorbed
+  notes labelled and never date-compared with the successor (the named
+  false-flag test), "upstream changed via" a successor (from its upstream
+  change or its fact change), splits, chains, retired notes, `prior` edges
+  quiet, the transitive and cycle-safe ripple, and the `okf lineage
+  --flagged/--json/--strict` CLI contract.
+- **okf-dated-facts.test.ts** - v3.2: "dated", the marker, sources of truth
+  (a layered note never by type, an evidence target always, the brain's own
+  type list), `x-animamesh-history` shapes, successors (list form, chains,
+  cycles, the 8-hop cap); conformance: `undated-truth` warns, then errors in
+  a marked brain except on frozen records, `edge-as-of`, the shape checks in
+  both profiles.
+- **okf-migrate-3-2.test.ts** - v3.2: `okf migrate --to 3.2` (dates from the
+  file name or `generated.at` as written, flow and block edge as-of, the
+  marker held until a person dates what only they can, frozen files
+  reported, CRLF and BOM kept, a no-op on an unmarked brain without `--to`,
+  included once a brain is marked).
 - **okf-v03.test.ts** - OKF v0.3 (v2.2.0, v0.3 since v3.0.0): actor parsing
   (other schemes non-human), date-only timestamps, current-only trust tiers,
   root bundle metadata, path fields, `x-` keys tolerated, trust tiers (a malformed `verified` never forges one),

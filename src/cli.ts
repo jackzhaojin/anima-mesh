@@ -592,6 +592,10 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     const depth = Number(flag(args, "depth") ?? 3);
     const d = Number.isFinite(depth) && depth > 0 ? depth : 3;
     const concept = bundle.concepts.find((c) => c.relPath === rel);
+    if (!concept && (strict || json)) {
+      io.error(`okf lineage: no concept at ${rel} - check the bundle path`);
+      return 2;
+    }
     io.log(json ? JSON.stringify(lineageJson(bundle, rel!, d, index), null, 2) : formatLineage(bundle, rel!, d, index));
     if (!concept) return 0;
     return strict && upstream(bundle, concept, index).some(isFlagged) ? 1 : 0;

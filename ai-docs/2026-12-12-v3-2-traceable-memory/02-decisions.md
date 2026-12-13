@@ -575,13 +575,27 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (end of WP1, advisor review): citing a note as `evidence`
+  makes it a source of truth, so an evidence edge can turn a file nobody
+  edited into an `undated-truth` error in a marked brain. So: the edit hook
+  also reports it on the citing file (tested); `okf dream check` (WP2)
+  fails on any new error anywhere in the bundle, not only in touched
+  files; the dream skill (WP3) dates a cited original with
+  `x-animamesh-date-inferred: true` (which upgrade-check treats as
+  non-content, and confirming it by deleting the flag is trivial too); the
+  `talk-prep` fixture holds an undated in-bundle transcript. `okf dream
+  plan` excludes sources of truth by type only (`typedSourcesOfTruth()`),
+  so evidence-cited working notes stay candidates (R16). Focus records
+  follow successors like declared reads. `okf lineage <path>` with
+  `--strict` or `--json` exits 2 on a missing concept.
 - 2026-12-12 (WP1, scratch-copy check): both real brains' copies migrated
   with `okf migrate --to 3.2 --write`: no source of truth needed dating by
   hand, the marker was set, no new errors, no new findings under the plain
   `okf` profile, and `okf upgrade-check` passed U0 to U11 with no FAIL. The
-  only new warning is one `animamesh/edge-as-of` on an edge to a
-  future-dated event (a named v3.2 rule). Migration added no lineage flag.
-  Numbers in `local-only/`.
+  only new warning is an `animamesh/edge-as-of` where the citing file
+  predates the date of what it cites (a named v3.2 rule; the rollout adds
+  that as-of by hand). Migration added no lineage flag. Numbers in
+  `local-only/`.
 - 2026-12-12 (WP1, migrate and upgrade-check): `okf migrate --to 3.2` on a
   brain still before v0.3 runs the v0.3 step first, in the same pass, and
   the marker waits for `okf_version` 0.3. Deprecated concepts are history,

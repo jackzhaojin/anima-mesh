@@ -86,10 +86,11 @@ function generatedAtOf(c: Concept): number | null {
 }
 
 /** Frontmatter with path values, lineage annotations and lifecycle removed: what a trivial edit must leave alone. */
-function substance(c: Concept): string {
+function substance(c: Concept, ignoreDate = false): string {
   const fm: Record<string, unknown> = {};
-  // v3.2: a `date` migration inferred (with its flag) is not content either.
-  const inferred = c.frontmatter[DATE_INFERRED_KEY] === true;
+  // v3.2: a `date` migration inferred (with its flag) is not content either,
+  // and neither is confirming it (deleting the flag).
+  const inferred = ignoreDate || c.frontmatter[DATE_INFERRED_KEY] === true;
   for (const [k, v] of Object.entries(c.frontmatter)) {
     if (TRIVIAL_KEYS.has(k) || k === "generated" || k === DATE_INFERRED_KEY) continue;
     if (k === "resource" || k === "computation") continue;
@@ -273,7 +274,8 @@ export function checkUpgrade(
     const a = afterConcepts.get(p);
     if (!a) continue;
     const sameGen = json(b.frontmatter.generated) === json(a.frontmatter.generated);
-    const sameSubstance = substance(b) === substance(a);
+    const confirming = b.frontmatter[DATE_INFERRED_KEY] === true || a.frontmatter[DATE_INFERRED_KEY] === true;
+    const sameSubstance = substance(b, confirming) === substance(a, confirming);
     if (sameGen) {
       // Content changed but nobody said so: old checks keep counting for new text.
       if (!sameSubstance) genWarns.push(`${p}: content changed but \`generated\` did not - if the change is meaningful, set generated to the writer and now`);

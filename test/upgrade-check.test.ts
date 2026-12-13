@@ -295,6 +295,14 @@ describe("okf upgrade-check 3.2 mode (02, R2)", () => {
     expect((await run32(edited, lost)).find((c) => c.id === "U5")!.status).toBe("fail");
   });
 
+  it("confirming an inferred date (deleting the flag) is not a content change", async () => {
+    const base = migrated(v31());
+    const confirmed = { ...base, "facts/2026-10-05-rate.md": base["facts/2026-10-05-rate.md"]!.replace("x-animamesh-date-inferred: true\n", "") };
+    const checks = await run32(base, confirmed);
+    expect(checks.find((c) => c.id === "U6")!.status).toBe("pass");
+    expect(checks.find((c) => c.id === "U5")!.details.join()).not.toMatch(/`date` changed/);
+  });
+
   it("U9 resolves the list form of successors; a prune with a reason is not a warning", async () => {
     const base = migrated(v31());
     const after = {
