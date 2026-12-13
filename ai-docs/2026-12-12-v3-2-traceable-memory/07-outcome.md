@@ -15,8 +15,8 @@ extended sample brain, the docs, and a story film. The operator's personal
 brain runs v3.2.0, and its heartbeat Worker was redeployed from the tag.
 Its first dream folded the working notes on one event into one page at
 about half their words, with no invented facts, and is committed and
-pushed. The first scheduled beat on v3.2.0, at 08:00 ET on 2026-12-13,
-had not run when this was written (see the open boxes).
+pushed. The first scheduled beat on v3.2.0 ran at 08:01 ET on
+2026-12-13: every due run ran, none failed, and the brief was delivered.
 
 ## What shipped
 
@@ -43,7 +43,9 @@ had not run when this was written (see the open boxes).
 - **Rollout** (WP7): the operator's personal brain moved to v3.2.0 (pin,
   migration, its CLAUDE.md conventions, the dream skill), its heartbeat
   Worker redeployed from the tag (health ok, agent card v3.2.0; recorded
-  in the operator's Cloudflare history with the rollback version).
+  in the operator's Cloudflare history with the rollback version). The
+  first scheduled beat on v3.2.0 (08:01 ET, 2026-12-13) ran every due
+  agent with no failure, delivered the brief and committed its reports.
   Its first dream is committed and pushed (below).
 - **The film** (WP8): a 65-second silent motion graphic, rendered locally
   with HyperFrames from the sample brain and real CLI output. In the repo:
@@ -111,14 +113,6 @@ first follow-up below).
   line stays in `cf37fae`. What the operator must do: nothing, unless
   they want `main`'s history rewritten, which needs a force-push only
   they can ask for.
-- **The heartbeat Worker's beat evidence** (F1). The Worker is
-  redeployed from the tag, its health check passes and its agent card
-  reports v3.2.0, but the evidence of a working beat is the next
-  scheduled one, 2026-12-13 at 08:00 ET, after this was written (the
-  session never reads the beat token, so it fires no beat). What the
-  operator must do: after 08:00 ET, check that the Worker's `/healthz`
-  shows a 2026-12-13 beat with `ok: true` (or its commit in the brain);
-  if it failed, roll back as the Cloudflare history entry says.
 
 ## Departures from the plan
 
@@ -171,3 +165,7 @@ From this build:
 - **The personal brain's claims warnings from before the upgrade**
   (uncited sources, intent-only claims) are fixed as each file is next
   edited for content; the edit hook now reports them on that file.
+- **The engine version in the run prompt.** In the first beat on v3.2.0,
+  an agent that tracks the brain's engine pin said it could not tell
+  whether the running engine matched the pin. The run prompt names the
+  OKF version but not the engine's; it could name both.

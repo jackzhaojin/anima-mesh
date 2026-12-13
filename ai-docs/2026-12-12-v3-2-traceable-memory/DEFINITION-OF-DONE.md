@@ -543,13 +543,14 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
       `export-local` run (the dream skill installed with its stamp), and
       `validate` clean.
       Evidence: the private rollout file, "WP7 rollout (2026-12-13)": pin moved to `v3.2.0`, `okf migrate --to 3.2 --write` (23 files, the marker set; the one edge it could not date added by hand), the v3.2 lines in its CLAUDE.md in the same commit, `export-local` installed the dream skill with its 3.2.0 stamp, `validate` 0 errors (the pre-upgrade claims warnings remain, by design), `okf upgrade-check --since HEAD` no FAIL. Committed and pushed in the brain.
-- [ ] **The heartbeat Worker** (F1; 02, R3, R35, R36). The operator was
+- [x] **The heartbeat Worker** (F1; 02, R3, R35, R36). The operator was
       told before the redeploy, and the session went ahead unless they
       said otherwise. The Worker is deployed from a clean checkout at the
       `v3.2.0` tag, its health check passes, and the beat evidence is the
       next scheduled beat in the ledger or a beat the operator fires. The
       session never reads the beat token. The deploy is recorded in the
       operator's Cloudflare history with the rollback version id.
+      Evidence: the operator's Cloudflare history, 2026-12-13 entry: the operator was told in the session before the deploy; deployed from the brain's cloud folder beside the engine checkout clean at `v3.2.0`; after it the health check passed and the agent card reported v3.2.0; the rollback version id is recorded. The beat: the first scheduled beat on v3.2.0 ran at 08:01 ET on 2026-12-13 with `ok: true`, every due run ran and none failed, the brief was delivered, and the beat's commit (ledger and reports) is in the brain (private rollout file, "Beat (F1), 2026-12-13"). The session never read the beat token and fired no beat.
 - [x] **The first backlog dream** (F2; 02, R4, R36) runs on the personal
       brain with every marked note excluded. The operator was told first,
       and the session went ahead unless they said otherwise. It needs
