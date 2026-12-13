@@ -160,7 +160,11 @@ deterministic gate. Claims are footnoted sentences with derived tiers
 contributed, and opt-in traces record which session or run wrote a concept
 ([docs/dreaming.md](docs/dreaming.md), [docs/lineage.md](docs/lineage.md),
 [docs/telemetry.md](docs/telemetry.md)). The opt-in is `okf migrate --to
-3.2` ([docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md)).
+3.2` ([docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md)). From v3.2.3
+lineage crosses a link between brains: a source written
+`brain://<id>/<path>` is followed through what that brain shares, so a
+person's brain hears when a fact its company owns has changed
+([docs/lineage.md](docs/lineage.md#across-brains-v323)).
 
 **The first domain shelf is CRM** ([docs/okf-crm-domain.md](docs/okf-crm-domain.md)):
 `crm-org`, `crm-person`, `crm-engagement`, and append-only `crm-interaction`
@@ -401,7 +405,7 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 | [docs/engine-vs-instance.md](docs/engine-vs-instance.md) | The sorting rule: what belongs in this public engine vs a private brain |
 | [docs/okf-v0.3.md](docs/okf-v0.3.md) | OKF v0.3 in AnimaMesh: provenance, trust, lifecycle, lineage; how AI writes a memory file |
 | [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md) | Upgrading an existing brain from OKF v0.2 (engine 2.x) to v0.3 (engine 3.0) |
-| [docs/lineage.md](docs/lineage.md) | Lineage: why a brain shows its work, the three buckets (sources of truth, claims, output), a worked chain with an animation; dated facts, claim tiers and credit (v3.2) |
+| [docs/lineage.md](docs/lineage.md) | Lineage: why a brain shows its work, the three buckets (sources of truth, claims, output), a worked chain with an animation; dated facts, claim tiers and credit (v3.2); lineage across linked brains (v3.2.3) |
 | [docs/dreaming.md](docs/dreaming.md) | Dreaming (v3.2): folding working notes into fewer pages without losing lineage; the skill, the plan and the check |
 | [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md) | Upgrading a brain to v3.2: the opt-in migration, the conventions, skills, the hook, the first dream |
 | [docs/telemetry.md](docs/telemetry.md) | Traces as files (v3.2, opt-in): OTLP JSON next to the ledger, `okf trace` |
@@ -431,7 +435,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.2.2 (2026-12-13). Package name on npm to be confirmed; pinned consumers
+v3.2.3 (2026-12-13). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

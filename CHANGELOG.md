@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.2.0**.
+one. The latest tag is **v3.2.3**.
 
 ## Upgrade procedure
 
@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.2.x] - traceable memory
 
-**Latest tag: v3.2.2 · 2026-12-13**
+**Latest tag: v3.2.3 · 2026-12-13**
 
 A brain is written by agents over months, and its facts change. v3.1 could
 say what a concept was made from; it could not say *when* the fact under a
@@ -129,11 +129,32 @@ over, with the reason in the log. On the first beat of each month the
 hub's prompt lists the finished topics, and the hub gives them one line in
 its brief. The check still gates lineage, not timing.
 
+**v3.2.3 - lineage crosses a link.** A source written
+`brain://<id>/<path>` used to end at "outside the bundle": a person's
+brain could cite a fact its company owns and never hear that the fact had
+changed. `okf lineage` now follows such an edge through what the linked
+brain **shares** with this one, with the flags a local edge gets
+("upstream changed since", "fact changed since cited" with the old value,
+"absorbed into" and "upstream changed via" after a dream there), a tree
+that continues on the other side, and "built on it" entries from linked
+brains. It reads only the exporter's own export view, the one an agent's
+run reads: the link must be declared on both sides, markings win over
+`share:`, and an unshared concept reads the same as a missing one and
+never flags (tested, with a test that nothing unshared reaches the
+output). `--flagged` counts the edges into linked brains and lists the
+ones that ended at the border; `--no-links` reads one bundle, as before.
+`brains` now finds `brain://` references in frontmatter as well as bodies,
+and treats a reference to the brain's own id as local. The docs gain a
+second fictional sample, a person's brain linked to the sample company
+(`docs/sample-brain-person/`), with one edge in each direction. No brain
+needs to change: an edge with no as-of and no snapshot is followed and
+stays quiet until someone records them.
+
 ### Upgrade from v3.1
 
 The full procedure is [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md):
 
-1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.2`). Nothing changes yet.
+1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.3`). Nothing changes yet.
 2. `okf migrate --to 3.2` (dry run), then `--write`: dates what it can from
    file names or `generated.at` (marked inferred), adds edge as-of dates,
    sets the marker; holds the marker while anything needs a person.

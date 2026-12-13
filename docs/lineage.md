@@ -210,6 +210,81 @@ lineage follows the successor instead of going quiet:
   naming its successors as bundle paths, so the next request can name
   the page.
 
+## Across brains (v3.2.3)
+
+A brain rarely stands alone. A person's brain rests on facts their company
+owns, and a company's brain cites records its members keep
+([layered-brains.md](layered-brains.md)). A source written
+`brain://<id>/<path>` is a derivation edge into a linked brain, and
+`okf lineage` follows it. The [sample pair](sample-brain-person/README.md)
+carries one in each direction:
+
+```yaml
+# finance/2026-income-plan.md, in Casey's own brain
+sources:
+  - { id: rate, resource: brain://copperline/facts/advisory-day-rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-07-01, last_modified: "2026-06-30T17:00:00-04:00" }
+```
+
+```text
+$ anima-mesh okf lineage finance/2026-income-plan.md --instance docs/sample-brain-person
+finance/2026-income-plan.md - 2026 income plan
+  <- evidence: brain://copperline/facts/advisory-day-rate.md  [upstream changed since; fact changed since cited: as of 2026-07-01, now 2026-08-15; was "The advisory day rate is 1,200."; shared by copperline]
+     <- source: Casey's rate review, 2026-08-15  [described, not a path]
+  <- evidence: Casey's planning note, 2026-07-01  [described, not a path]
+```
+
+The company raised its rate; the plan in Casey's own brain, built on the
+old one, is flagged with the value it relied on.
+
+- **Only what is shared is read.** Lineage asks the linked brain what an
+  agent's run asks it: what do you give this brain? The exporter's `share:`
+  grants and `markings:` decide, the link must be declared on both sides,
+  and the other brain's bundle is never opened directly. An edge to a
+  concept that is not shared reads "not shared with this brain (or does
+  not exist)", one answer for both cases, and never flags.
+- **The same flags as a local edge.** "Upstream changed since" compares
+  the edge's `last_modified` snapshot (without one, the citing concept's
+  own `generated.at`) with the shared concept's `generated.at`. "Fact
+  changed since cited" compares `x-animamesh-as-of` with its `date` and
+  names the old value from its history. An edge that carries neither is
+  followed and can never flag; `--flagged` counts those.
+- **The tree continues on the other side**, through shared concepts only.
+  A shared concept's own sources that were not shared end there. A
+  reference back to this brain (`brain://<this brain>/...`) comes home.
+- **After a dream over there**, an edge to a shared note that was absorbed
+  follows its page when the page is shared too ("absorbed into
+  brain://..."), and flags "upstream changed via" it. When the page is not
+  shared the edge says so: "replaced there, and the replacement is not
+  shared with this brain".
+- **Built on it, across the link.** `okf lineage <path>` also lists the
+  concepts linked brains share that cite the path
+  (`-> brain://copperline/facts/proof-points.md (as evidence)`). It is a
+  floor, not the whole answer: a concept the other brain keeps to itself
+  never shows. In the sample pair the company cannot see that Casey's
+  income plan, marked `finance`, rests on its day rate.
+- **A link that cannot be read** (declared on one side only, no checkout,
+  no token) is named on the edge with the reason, and nothing flags.
+  `--no-links` reads this bundle only, as v3.2.2 did.
+- **`--flagged`** lists cross-brain flags with the rest, then the edges
+  that ended at the border. Those are information: `--strict` ignores
+  them.
+
+To record such an edge, write the as-of you relied on
+(`x-animamesh-as-of`: the shared concept's `date` when you read it) and
+the snapshot (`last_modified`: its `generated.at`). `okf migrate --to 3.2`
+does not add them across a link; it reads one bundle. When a flag appears,
+re-read the shared concept: if yours still holds, move the as-of and the
+snapshot; if not, rewrite it.
+
+The link's own transports are used, through the same read an agent's run
+makes: a sibling checkout (`localPath`) on a laptop, or the linked repo
+with that link's read token. Nothing is stored; the shared views are held
+for the length of one command.
+
+Not across a link yet: claim tiers read a `brain://` source as a record
+(sourced), `okf credit` stays inside one bundle, and `okf dream check`
+compares flags inside one bundle.
+
 ## The whole brain at once
 
 `okf lineage --flagged` lists every flagged edge in the bundle, then
@@ -234,7 +309,13 @@ built on flagged concepts:
   `lastModified`, `upstreamChanged`, `factChanged` (`citedAsOf`,
   `currentAsOf`, `was`), `absorbedInto`, `retired` and `via`; in a tree,
   `node`, `successors` and `cycle`. The bundle report has `flagged`,
-  `builtOn` (`path`, `through`) and `counts`.
+  `builtOn` (`path`, `through`) and `counts`. v3.2.3 adds, only when
+  linked brains were read: `linked` on a `brain://` edge (`brain`, `path`,
+  `state`: `shared`, `home`, `not-shared`, `unread` or `missing`, with a
+  `reason` when unread), `brain` on a tree node that lives in a linked
+  brain, `builtOnItInLinkedBrains` beside `builtOnIt`, and on the bundle
+  report `unfollowed` and `counts.crossBrain` (`followed`, `unfollowed`,
+  `undated`).
 
 ## Claims, tiers and credit (v3.2)
 

@@ -24,7 +24,10 @@ specifics (those live in each instance's own repo — see the boundary doc).
    a complete scrubbed brain that validates and runs credential-free
    (`pnpm cli run chief-of-staff --instance docs/sample-brain`); its
    [bundle/index.md](sample-brain/bundle/index.md) explains how every
-   piece ties into the daily loop
+   piece ties into the daily loop. Next to it,
+   [sample-brain-person/](sample-brain-person/README.md) is the founder's
+   own brain, linked to that company: who can see what, and lineage
+   across the link (v3.2.3)
 7. [starting-a-company.md](starting-a-company.md) — empty directory → a
    mesh running a real company; opens with the two-repo topology diagram
    (what's in the engine vs. what's in your brain); the
@@ -55,7 +58,8 @@ specifics (those live in each instance's own repo — see the boundary doc).
     Checking each concept as a Claude Code session writes it (v3.1):
     [okf-v0.3.md#checked-as-you-write-v310](okf-v0.3.md#checked-as-you-write-v310)
     Dated facts, claims and tiers, and lineage after a dream (v3.2):
-    [lineage.md](lineage.md); folding working notes into fewer pages
+    [lineage.md](lineage.md); lineage across linked brains (v3.2.3):
+    [lineage.md#across-brains-v323](lineage.md#across-brains-v323); folding working notes into fewer pages
     without losing lineage: [dreaming.md](dreaming.md); traces as files:
     [telemetry.md](telemetry.md); moving a brain to v3.2:
     [upgrading-to-v3.2.md](upgrading-to-v3.2.md)

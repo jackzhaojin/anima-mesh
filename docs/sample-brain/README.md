@@ -141,6 +141,16 @@ The regression suite exercises filing with a mocked GitHub API.
   `pnpm cli okf credit <that file> --instance docs/sample-brain` shows two
   people and two agents. The config declares both members (with aliases)
   and the agent patterns the actor check allows.
+- **A linked pair (v3.2.3).** This brain has an identity (`copperline`,
+  an org) and a link to [sample-brain-person](../sample-brain-person/README.md),
+  the founder's own brain. The day rate, the proof points, nags and the
+  calendar carry `share: [casey]`; nothing else crosses.
+  [The proof points](bundle/facts/proof-points.md), written by Dana, rest
+  on a talk record in Casey's brain:
+  `pnpm cli okf lineage facts/proof-points.md --instance docs/sample-brain`
+  follows the edge across the link, and
+  `pnpm cli brains --instance docs/sample-brain` shows who can see what
+  ([docs/lineage.md](../lineage.md#across-brains-v323)).
 - **Traces as files (v3.2).** Telemetry is on (`"telemetry": { "traces":
   "files" }`): [ledger/traces/](ledger/traces/) holds the July runs and
   the session that wrote the agenda. `pnpm cli okf trace 5f0c --instance

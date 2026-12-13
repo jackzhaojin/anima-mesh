@@ -39,6 +39,14 @@ export interface BrainsInspection {
   ok: boolean;
 }
 
+/** Every string held anywhere in a frontmatter block (values, list items, nested maps). */
+function frontmatterStrings(v: unknown, out: string[] = [], depth = 0): string[] {
+  if (typeof v === "string") out.push(v);
+  else if (depth < 8 && Array.isArray(v)) for (const x of v) frontmatterStrings(x, out, depth + 1);
+  else if (depth < 8 && typeof v === "object" && v !== null && !(v instanceof Date)) for (const x of Object.values(v)) frontmatterStrings(x, out, depth + 1);
+  return out;
+}
+
 function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -140,15 +148,34 @@ export async function inspectBrains(instanceRoot: string, env: Record<string, st
     }
   }
 
-  // Cross-brain references: brain://<id>/<path> in this bundle's bodies.
+  // Cross-brain references: brain://<id>/<path> in this bundle's bodies and,
+  // since v3.2.3, in frontmatter (a `sources` resource, `mirror-of`, any
+  // other value): a lineage edge is a reference too. One per file and target.
   const refs: Array<{ from: string; id: string; target: string }> = [];
   for (const c of bundle.concepts) {
-    for (const m of c.body.matchAll(BRAIN_REF_RE)) refs.push({ from: c.relPath, id: m[1]!, target: m[2]!.replace(/[.,;:]+$/, "") });
+    const seen = new Set<string>();
+    for (const text of [c.body, ...frontmatterStrings(c.frontmatter)]) {
+      for (const m of text.matchAll(BRAIN_REF_RE)) {
+        const ref = { from: c.relPath, id: m[1]!, target: m[2]!.replace(/[.,;:]+$/, "").replace(/[#?].*$/, "") };
+        // `brain://acme/...` or `brain://acme/<path>` in prose names no concept: a way of writing, not a reference.
+        if (!ref.target || seen.has(`${ref.id}/${ref.target}`)) continue;
+        seen.add(`${ref.id}/${ref.target}`);
+        refs.push(ref);
+      }
+    }
   }
   if (refs.length > 0) {
     const cache = new Map<string, LinkedRead>();
     let broken = 0;
     for (const ref of refs) {
+      // A reference to this brain's own id is a local path written the long way.
+      if (config.brain && ref.id === config.brain.id) {
+        if (!bundle.concepts.some((c) => c.relPath === ref.target)) {
+          broken++;
+          issues.push({ level: "warning", rule: "brains/ref-missing", path: ref.from, message: `brain://${ref.id}/${ref.target} names this brain, and no concept is at that path` });
+        }
+        continue;
+      }
       const link = links.find((l) => l.id === ref.id);
       if (!link || !config.brain) {
         broken++;

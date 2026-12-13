@@ -28,7 +28,8 @@
         "role": "owner",
         "aliases": [
           "casey-l"
-        ]
+        ],
+        "brain": "casey"
       },
       {
         "id": "dana",
@@ -42,6 +43,22 @@
       "codex/*"
     ]
   },
+  "brain": {
+    "id": "copperline",
+    "kind": "org",
+    "name": "Copperline Labs"
+  },
+  "links": [
+    {
+      "id": "casey",
+      "relation": "has-member",
+      "role": "owner",
+      "localPath": "../sample-brain-person",
+      "grants": {
+        "brief": true
+      }
+    }
+  ],
   "activation": {
     "boundaryMapVerified": false,
     "optionTrigger": null,

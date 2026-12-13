@@ -23,9 +23,14 @@ import { writtenIn } from "../src/telemetry/otlp-core.js";
  * a dreamed workspace, an output with all three claim tiers and a
  * confirmed inference, an `okf credit` table with two people and two
  * agents, and a trace. It must stay at 0 errors and 0 warnings (R38).
+ *
+ * v3.2.3 adds a second sample next to it (docs/sample-brain-person, the
+ * founder's own brain) and a live link between the two, so the docs can
+ * show lineage across brains with nothing private in it.
  */
 
 const SAMPLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/sample-brain");
+const PERSON = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/sample-brain-person");
 const W = "crm/engagements/2026-harborlight-content-audit/";
 const temps: string[] = [];
 afterEach(() => {
@@ -123,5 +128,73 @@ describe("the sample brain shows v3.2 (02, R30)", () => {
     const b = await bundle();
     const agenda = getConcept(b, `${W}2026-08-20-readout-agenda-draft.md`)!;
     expect(upstream(b, agenda, lineageIndex(b)).find((e) => e.target === `${W}audit-prep.md`)!.upstreamChanged).toBe(false);
+  });
+});
+
+describe("the sample pair: a person's brain linked to the sample company (v3.2.3)", () => {
+  async function cli(...args: string[]): Promise<{ code: number; out: string }> {
+    const out: string[] = [];
+    const code = await main(args, { log: (x: string) => out.push(x), error: (x: string) => out.push(x) });
+    return { code, out: out.join("\n") };
+  }
+
+  it("the person's brain validates clean too, under both profiles", async () => {
+    expect(await validate(PERSON)).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
+    expect(await validate(path.join(PERSON, "bundle"), "okf")).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
+  });
+
+  it("the link is live from both sides, and each brain shows exactly what it shares", async () => {
+    const person = (await cli("brains", "--instance", PERSON)).out;
+    expect(person).toContain("mutual: ✓ copperline declares itself has-member this brain");
+    expect(person).toMatch(/copperline → casey: 4 of \d+ concept\(s\) \+ latest brief/);
+    expect(person).toMatch(/casey → copperline: 1 of \d+ concept\(s\)\n\s+professional\/2026\/2026-08-04-riverbend-makers-night\.md/);
+    expect(person).not.toMatch(/finance\/2026-income-plan\.md/);
+    expect(person).toContain("0 unresolvable from here");
+    expect(person).not.toContain("Issues (");
+    const org = (await cli("brains", "--instance", SAMPLE)).out;
+    expect(org).toContain("Members: casey (owner), dana (approver)");
+    expect(org).toContain("mutual: ✓ casey declares itself member-of this brain");
+    expect(org).not.toContain("Issues (");
+  });
+
+  it("person to company: the income plan is flagged when the company's rate changes, with the old value", async () => {
+    const one = await cli("okf", "lineage", "finance/2026-income-plan.md", "--instance", PERSON, "--strict");
+    expect(one.code).toBe(1);
+    expect(one.out).toContain(
+      '<- evidence: brain://copperline/facts/advisory-day-rate.md  [upstream changed since; fact changed since cited: as of 2026-07-01, now 2026-08-15; was "The advisory day rate is 1,200."; shared by copperline]',
+    );
+    const all = await cli("okf", "lineage", "--flagged", "--instance", PERSON);
+    expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); .*; 2 edge\(s\) into linked brains: 2 followed, 0 ended at the border$/m);
+  });
+
+  it("company to person: the proof points follow the talk record, which lists them as built on it", async () => {
+    const org = await cli("okf", "lineage", "facts/proof-points.md", "--instance", SAMPLE, "--strict");
+    expect(org.code).toBe(0);
+    expect(org.out).toContain("<- evidence: brain://casey/professional/2026/2026-08-04-riverbend-makers-night.md  [shared by casey]");
+    const talk = await cli("okf", "lineage", "professional/2026/2026-08-04-riverbend-makers-night.md", "--instance", PERSON);
+    expect(talk.out).toMatch(/built on it:\n {2}-> brain:\/\/copperline\/facts\/proof-points\.md \(as evidence\)/);
+    // the company never learns that the plan, marked finance and unshared, rests on its rate
+    const rate = await cli("okf", "lineage", "facts/advisory-day-rate.md", "--instance", SAMPLE);
+    expect(rate.out).not.toContain("income-plan");
+  });
+
+  it("a marking on the company's rate cuts the plan's edge, and the flag with it", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sample-pair-"));
+    temps.push(dir);
+    cpSync(SAMPLE, path.join(dir, "sample-brain"), { recursive: true });
+    cpSync(PERSON, path.join(dir, "sample-brain-person"), { recursive: true });
+    const rate = path.join(dir, "sample-brain/bundle/facts/advisory-day-rate.md");
+    writeFileSync(rate, readFileSync(rate, "utf8").replace("share: [casey]", "share: [casey]\nmarkings: [finance]"));
+    const cut = await cli("okf", "lineage", "finance/2026-income-plan.md", "--instance", path.join(dir, "sample-brain-person"), "--strict");
+    expect(cut.code).toBe(0);
+    expect(cut.out).toContain("brain://copperline/facts/advisory-day-rate.md  [not shared with this brain (or does not exist)]");
+    expect(cut.out).not.toContain("1,200");
+  });
+
+  it("the person's agent is handed the company's shared records, cited as brain://", async () => {
+    const r = await cli("prompt", "chief-of-staff", "--instance", PERSON);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("##### brain://copperline/facts/advisory-day-rate.md");
+    expect(r.out).toContain("Shared with this brain: 4 of ");
   });
 });

@@ -320,8 +320,10 @@ for, never stored. There is still no per-claim derivation graph:
      sources `okf lineage` flags first: your new `generated.at` clears
      every edge without a snapshot.
    - On an external source (a URL, a store file) `last_modified` keeps its
-     spec meaning, when that source last changed. `brain://` and external
-     edges are never drift-checked by the engine.
+     spec meaning, when that source last changed. External edges are never
+     drift-checked by the engine. A `brain://` edge is, from v3.2.3,
+     against what the linked brain shares
+     ([lineage.md](lineage.md#across-brains-v323)).
 4. **Replacements use `superseded_by`.** When a final replaces a draft, the
    draft becomes `status: deprecated` with `superseded_by: <final>`, and the
    final lists the draft as a `prior` source. The draft keeps its own

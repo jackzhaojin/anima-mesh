@@ -50,6 +50,20 @@ everything builds in temp dirs via `helpers.ts` and runs against
   `okf dream check`, one failing test per rule (D1 to D15, D12a), plus the
   skill's deterministic grader `grade.mjs` writing skill-creator's
   `grading.json`.
+- **okf-lineage-linked.test.ts** - v3.2.3, lineage across linked brains:
+  a `brain://` source is followed through what the linked brain shares
+  and nowhere else. Without linked brains it reads as before ("outside
+  the bundle"); with them it flags "upstream changed" and "fact changed
+  since cited", stays quiet for `prior` edges and frozen citers,
+  continues the tree on the other side, comes home on a reference to this
+  brain, follows a note a dream absorbed there, and lists what linked
+  brains built on a concept. Safety, as behavior: an unshared concept
+  reads the same as a missing one and never flags, and no title, body or
+  date of an unshared concept reaches any output (text or JSON); a
+  marking the link does not clear cuts the edge; a one-sided link reads
+  nothing; the 61st shared concept is still followed (no export cap);
+  the pre-0.3 root fallback is never applied inside a shared view;
+  `brains` counts frontmatter references.
 - **sample-brain.test.ts** - v3.2: `docs/sample-brain` (fictional) shows
   every example the docs point at and stays at 0 errors and 0 warnings in
   both profiles: the 3.2 marker with every source of truth dated, members
@@ -58,7 +72,12 @@ everything builds in temp dirs via `helpers.ts` and runs against
   the dreamed prep workspace (the dream undone in a temp copy passes
   `okf dream check`), an output with stated, sourced and inferred claims
   (the inference confirmed), `okf credit` with two people and two agents,
-  and the trace files ("written in session").
+  and the trace files ("written in session"). v3.2.3: the pair with
+  `docs/sample-brain-person` (the founder's own brain, also 0 and 0): the
+  link live from both sides, the income plan flagged across the link with
+  the old rate, the company's proof points following the talk record
+  (which lists them as built on it), a marking cutting the edge in a temp
+  copy, and the person's agent prompt carrying the shared records.
 - **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
   writes `invoke_agent` with a child per ledger action; an edit appends one
   `execute_tool` span with no file text; a failing trace write leaves the

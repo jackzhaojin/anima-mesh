@@ -1,0 +1,56 @@
+{
+  "bundle": "bundle",
+  "ledger": "ledger/actions.jsonl",
+  "approvals": "approvals",
+  "reports": "reports",
+  "drafts": "drafts",
+  "engine": {
+    "repo": "github.com/jackzhaojin/anima-mesh",
+    "ref": "v3.2.3",
+    "localPath": "../.."
+  },
+  "identity": {
+    "principal": {
+      "name": "Casey Lund",
+      "email": "casey@copperline.example"
+    },
+    "persona": {
+      "name": "Mira Solen"
+    }
+  },
+  "brain": {
+    "id": "casey",
+    "kind": "person",
+    "name": "Casey Lund"
+  },
+  "links": [
+    {
+      "id": "copperline",
+      "relation": "member-of",
+      "role": "owner",
+      "localPath": "../sample-brain"
+    }
+  ],
+  "delivery": {
+    "channels": [
+      "console"
+    ],
+    "deliverAgent": "chief-of-staff"
+  },
+  "cognition": {
+    "overrides": {
+      "anthropic-api": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "opencode": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "claude-code": {
+        "harness": "fake",
+        "model": "fake"
+      }
+    }
+  }
+}

@@ -74,6 +74,14 @@ Evergreen facts keep stable names; new dated filenames use ISO dates, YYYY-MM-DD
 Frontmatter dates and log headings retain YYYY-MM-DD. This is an AnimaMesh
 authoring convention; OKF supports other layouts too.
 
+## Linked brains
+
+| Brain | Relationship | What crosses |
+|---|---|---|
+| `casey`, the founder's own brain | this brain `has-member` it (owner) | to `casey`: [the advisory day rate](facts/advisory-day-rate.md), [the proof points](facts/proof-points.md), [nags](ops/nags.md), [the calendar](ops/calendar.md) and the hub's latest brief; from `casey`: its talk records |
+
+A linked brain is read-only. Cite its concepts as `brain://casey/<path>`.
+
 ## Outside the bundle
 
 - [Sample README](../README.md) - How to validate and run this fictional instance.

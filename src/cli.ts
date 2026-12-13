@@ -43,6 +43,7 @@ import { runAgentCore } from "./harness/run-core.js";
 import { FakeProvider } from "./providers/index.js";
 import { nodeSourceFs } from "./sources/local-files.js";
 import { localBrainOpener } from "./brains/local.js";
+import { linkedBrains } from "./brains/linked-core.js";
 import { cpSync, mkdtempSync, rmSync, realpathSync, statSync } from "node:fs";
 import { writeFileAtomic } from "./instance/atomic.js";
 import { tmpdir } from "node:os";
@@ -166,10 +167,11 @@ function usage(): string {
     "  anima-mesh okf upgrade-check --since <git rev> | --baseline <folder> [--instance dir]",
     "                        an upgrade's validation gates: this bundle vs the bundle at <rev>, or vs a copy",
     "                        of the brain taken before the upgrade (no git needed) (exit 1 on FAIL)",
-    "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n] [--json] [--strict]",
+    "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n] [--json] [--strict] [--no-links]",
     "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it;",
-    "                        flags \"upstream changed\", \"fact changed since cited\" and \"upstream changed via\" a successor",
-    "  anima-mesh okf lineage --flagged [--instance dir] [--json] [--strict]",
+    "                        flags \"upstream changed\", \"fact changed since cited\" and \"upstream changed via\" a successor;",
+    "                        follows a brain://<id>/<path> source into what that linked brain shares (--no-links: this brain only)",
+    "  anima-mesh okf lineage --flagged [--instance dir] [--json] [--strict] [--no-links]",
     "                        every flagged edge in the bundle, then what was built on them (--strict: exit 1 on a flag)",
     "  anima-mesh okf lineage --claims <bundle path> [--instance dir] [--json]",
     "                        each footnoted claim with its derived tier: stated, sourced, inferred (advisory)",
@@ -626,7 +628,14 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
       return 2;
     }
     const bundle = await loadBundle(bundleDir);
-    const index = lineageIndex(bundle);
+    // v3.2.3: read what each linked brain shares with this one, so a
+    // brain:// source is followed like a local one. Only the exporter's own
+    // export view is read (brains/linked-core.ts); --no-links skips it.
+    const linked =
+      instance && !hasFlag(args, "no-links")
+        ? await linkedBrains(instance.config, { env: loadInstanceEnv(instance.root), config: instance.config, openLocalBrain: localBrainOpener(instance.root) })
+        : undefined;
+    const index = lineageIndex(bundle, linked);
     const json = hasFlag(args, "json");
     const strict = hasFlag(args, "strict");
     if (all) {

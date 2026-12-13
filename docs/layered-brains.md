@@ -177,8 +177,15 @@ on exactly that repo, or the link is not read in the cloud. On Workers, any
 
 Concepts can point into a linked brain with `brain://<id>/<path>`. The
 conformance pass skips these (it cannot see other repos);
-`anima-mesh brains` resolves them and warns when a target is not shared
-with this brain.
+`anima-mesh brains` resolves them, in bodies and (v3.2.3) in frontmatter,
+and warns when a target is not shared with this brain.
+
+Written as a `sources` resource, such a reference is a lineage edge, and
+`okf lineage` follows it through what the linked brain shares (v3.2.3):
+the same "upstream changed" and "fact changed since cited" flags a local
+edge gets, a tree that continues on the other side, and "not shared with
+this brain (or does not exist)" where the exporter's markings end it. See
+[lineage.md](lineage.md#across-brains-v323).
 
 ## 5. Containment inherits law
 
@@ -376,6 +383,7 @@ scope or credential is required beyond the existing `drive.readonly`.
 anima-mesh brains   --instance <brain>   # identity, members, links, WHO CAN SEE WHAT
 anima-mesh validate <brain>              # + link map, markings, share tokens
 anima-mesh ontology --instance <brain>   # types, schemas, link types, brain:// refs
+anima-mesh okf lineage <path> --instance <brain>   # v3.2.3: follows brain:// sources across live links
 ```
 
 `brains` computes both directions with the same function the harness
@@ -408,7 +416,12 @@ brain would share with it. Read it before you mark anything sensitive.
 
 - **Export endpoint** for cross-owner links (above).
 - **Marking propagation**: a report written after reading marked input
-  carries those markings, so it cannot be granted onward by accident.
+  carries those markings, so it cannot be granted onward by accident. The
+  static half comes first: a concept's markings should cover the markings
+  of what it cites, across a link too.
+- **Requests between brains** (`contribute` and `ask`), answered with
+  `brain://` sources back, so the lineage v3.2.3 follows has something to
+  carry in both directions without either brain writing to the other.
 - **Typed action types** as concepts (parameters, submission criteria,
   per-action autonomy), generalizing today's `schedule-request`,
   `draft-request`, `defect-report`, and `read-request` blocks.

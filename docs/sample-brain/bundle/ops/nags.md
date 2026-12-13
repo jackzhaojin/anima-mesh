@@ -2,6 +2,7 @@
 type: nags
 title: "Active nags — surfaced every heartbeat until done"
 date: 2026-07-02
+share: [casey]
 generated: { by: codex/gpt-6, at: 2026-10-26T20:26:17-04:00 }
 ---
 

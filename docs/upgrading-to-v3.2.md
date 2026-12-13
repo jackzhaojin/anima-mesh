@@ -16,12 +16,13 @@ What is new, and where it is explained:
 | Dreaming: `okf dream plan`, the `dream` skill, `okf dream check` | [dreaming.md](dreaming.md) |
 | Claims coverage, claim tiers, `okf credit`, the actor check | [lineage.md](lineage.md#claims-tiers-and-credit-v32) |
 | Engine skills in every brain (`export-local`) | [local-agents.md](local-agents.md#engine-skills-in-every-brain-v32) |
+| Lineage across linked brains (v3.2.3): `okf lineage` follows `brain://` sources | [lineage.md](lineage.md#across-brains-v323) |
 | Traces as files (opt-in) | [telemetry.md](telemetry.md) |
 
 ## 1. Move the pin
 
-Point the brain at the latest v3.2.x tag, `"engine": { "ref": "v3.2.2" }` in
-`animamesh.config.json` (and check out `v3.2.2` in the engine checkout the
+Point the brain at the latest v3.2.x tag, `"engine": { "ref": "v3.2.3" }` in
+`animamesh.config.json` (and check out `v3.2.3` in the engine checkout the
 brain runs from). Nothing changes yet. `anima-mesh validate <brain>` may
 now show new **warnings** (claims coverage, dated sources of truth); they
 are advice, and the edit hook does not report them until step 2.
@@ -112,7 +113,7 @@ rules on the file just written.
 
 The heartbeat Worker builds from the engine working tree, so deploy it only
 from a **clean checkout at the tag** (`git status` empty, `git describe`
-says `v3.2.2`). Then confirm the next beat in the ledger. Cloud runs write
+says `v3.2.3`). Then confirm the next beat in the ledger. Cloud runs write
 no traces; the ledger stays their record.
 
 ## 7. Before the first dream: tag the supporting notes

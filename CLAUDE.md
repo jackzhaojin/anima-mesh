@@ -99,8 +99,10 @@ src/
                 checks, derived claim tiers, okf credit) · dream.ts (`okf
                 dream plan` and `okf dream check`, rules D1-D16; the
                 skill does the dreaming) · lineage.ts adds "fact changed
-                since cited", "absorbed into" and "upstream changed via";
-                migrate.ts adds `--to 3.2` (opt-in marker)
+                since cited", "absorbed into" and "upstream changed via",
+                and (v3.2.3) follows `brain://` sources through what a
+                linked brain shares, where unshared reads the same as
+                missing; migrate.ts adds `--to 3.2` (opt-in marker)
   ledger/       append-only JSONL ledger + integrity/completeness assertions;
                 synced brains (v2.4) append per-machine shards, reads merge
                 every shard and conflict copy, dedup exact lines, order by ts
@@ -152,7 +154,11 @@ src/
                 mandatory `markings:`, computeExport (the EXPORTER decides),
                 read-only linked stores, members/roles, inherited gates;
                 local.ts/inspect.ts (Node) = sibling checkouts, `brains`
-                view, `brains sync` (materialized parent constitutions)
+                view, `brains sync` (materialized parent constitutions) ·
+                linked-core.ts (v3.2.3, Workers-safe) = what each linked
+                brain SHARES, as bundles of shared concepts only, for
+                cross-brain lineage (reads the export view, never a
+                linked bundle)
   connect/      Node-only one-time consents: google.ts = loopback PKCE for
                 the principal's gmail.readonly + calendar.readonly
   sources/      READ-ONLY external context (agents opt in via `sources:`

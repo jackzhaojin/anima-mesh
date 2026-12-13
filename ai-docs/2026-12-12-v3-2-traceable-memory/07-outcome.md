@@ -135,6 +135,28 @@ the markings coverage rule; `okf size` with budgets; later, direction
 intent edges in the Worker, scheduled cloud dreaming and signed
 identities.
 
+**v3.2.3 shipped the first half of the third item: cross-brain lineage.**
+`okf lineage` follows a `brain://` source through what the linked brain
+shares (flags, the tree on the other side, "built on it" from linked
+brains), and `brains` reads frontmatter references. It reads the
+exporter's export view only, through the same call the `brains` context
+source makes, so it uses the link's own transports. It was tested over
+sibling checkouts; over a linked repo it has not been run yet.
+What that leaves open, for later patches:
+
+- **The markings coverage rule** (a concept's markings cover the markings
+  of what it cites, across a link too). Not built.
+- **Across a link, not yet:** claim tiers read a `brain://` source as a
+  record (sourced) without walking into it; `okf credit` stays inside one
+  bundle; `okf dream check` D12b ("a dream never clears a flag") looks at
+  in-bundle edges only, and `okf dream plan` counts in-bundle flags.
+- **Recording the edge.** `okf migrate --to 3.2` adds as-of dates inside
+  one bundle. A `brain://` edge gets its `x-animamesh-as-of` and
+  `last_modified` by hand; `okf lineage --flagged` counts the followed
+  edges that carry neither and so can never flag.
+- **Requests between brains** (`contribute` and `ask`) are still open, and
+  are what would give cross-brain lineage more to carry than citations.
+
 From this build:
 
 - **Topics bigger than one page.** Real workspaces run to tens of
