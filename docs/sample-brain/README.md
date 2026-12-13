@@ -118,6 +118,34 @@ The regression suite exercises filing with a mocked GitHub API.
   [audit claims](bundle/crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md)
   (`type: claims`), and each claim cites the records about both sides
   ([docs/lineage.md](../lineage.md)).
+- **Facts carry dates, and change in place (v3.2).** The bundle carries
+  the 3.2 marker. The
+  [advisory day rate](bundle/facts/advisory-day-rate.md) went from 1,200
+  to 1,400 on 2026-08-15, the old value kept in `x-animamesh-history`.
+  Claim 5 of the audit claims cites it as of 2026-07-01, so
+  `pnpm cli okf lineage --flagged --instance docs/sample-brain` shows it
+  as "fact changed since cited", with the old value, and lists the
+  follow-up draft built on it.
+- **A dreamed workspace (v3.2).** Four prep notes in the Harborlight
+  workspace were folded into
+  [one page](bundle/crm/engagements/2026-harborlight-content-audit/audit-prep.md)
+  (`memory-layer: semantic`); each note is retired with
+  `superseded_by` and stays in place. Every sentence on the page cites a
+  note (`prior`) or a record (`evidence`); the log has the dream's entry
+  with words before and after ([docs/dreaming.md](../dreaming.md)).
+- **Claim tiers and credit (v3.2).** The
+  [readout agenda](bundle/crm/engagements/2026-harborlight-content-audit/2026-08-20-readout-agenda-draft.md)
+  has one stated claim (Dana logged Sam's email), one sourced (records in
+  the brain) and one inferred that Casey confirmed:
+  `pnpm cli okf lineage --claims <that file> --instance docs/sample-brain`.
+  `pnpm cli okf credit <that file> --instance docs/sample-brain` shows two
+  people and two agents. The config declares both members (with aliases)
+  and the agent patterns the actor check allows.
+- **Traces as files (v3.2).** Telemetry is on (`"telemetry": { "traces":
+  "files" }`): [ledger/traces/](ledger/traces/) holds the July runs and
+  the session that wrote the agenda. `pnpm cli okf trace 5f0c --instance
+  docs/sample-brain` prints it, and `okf lineage` on the agenda says
+  "written in session ..." ([docs/telemetry.md](../telemetry.md)).
 - **Writes are propose → dispose.** An L3 agent ends its report with a fenced
   request block; the harness applies it through a whitelist gate and ledgers
   it. See the end of

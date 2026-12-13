@@ -3,7 +3,7 @@ type: fact
 title: "Corporate identity"
 date: 2026-03-18
 sources:
-  - { id: certificate, resource: /organization/documents/2025-09-15-certificate-of-incorporation.md, title: Certificate of Incorporation }
+  - { id: certificate, resource: /organization/documents/2025-09-15-certificate-of-incorporation.md, title: Certificate of Incorporation, x-animamesh-as-of: 2025-09-15 }
 verified: { by: claude-code/claude-sonnet-5, at: 2026-03-18T00:00:00-04:00, note: librarian read of the cabinet original }
 generated: { by: codex/gpt-6, at: 2026-10-26T20:26:17-04:00 }
 ---

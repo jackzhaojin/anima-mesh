@@ -20,11 +20,11 @@ written, so that note's edge is flagged.
 type: fact
 title: Community hall hire
 date: 2026-11-15
-generated: { by: human:mira, at: "2026-11-15T09:30:00-05:00" }
+generated: { by: human:nell, at: "2026-11-15T09:30:00-05:00" }
 x-animamesh-history:
   - { as_of: 2026-09-01, was: "Hall hire is 180 for the day." }
 sources:
-  - { id: notice, resource: "hall committee price notice, 2026-11-15", author: human:mira }
+  - { id: notice, resource: "hall committee price notice, 2026-11-15", author: human:nell }
 ---
 
 # Community hall hire
@@ -40,7 +40,7 @@ type: reference
 title: Open day budget
 memory-layer: working
 date: 2026-10-04
-generated: { by: human:mira, at: "2026-10-04T18:00:00-04:00" }
+generated: { by: human:nell, at: "2026-10-04T18:00:00-04:00" }
 sources:
   - { id: hall, resource: ../../facts/hall-hire.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
 ---
@@ -68,7 +68,7 @@ type: reference
 title: Open day volunteers
 memory-layer: working
 date: 2026-10-18
-generated: { by: human:mira, at: "2026-10-18T20:10:00-04:00" }
+generated: { by: human:nell, at: "2026-10-18T20:10:00-04:00" }
 ---
 
 # Open day volunteers
@@ -88,7 +88,7 @@ type: reference
 title: Open day plan
 memory-layer: working
 date: 2026-11-20
-generated: { by: human:mira, at: "2026-11-20T09:15:00-05:00" }
+generated: { by: human:nell, at: "2026-11-20T09:15:00-05:00" }
 sources:
   - { id: hall, resource: ../../facts/hall-hire.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-11-15 }
 ---
@@ -191,7 +191,7 @@ Still open: nobody has offered to make the tea.[^volunteers][^plan]
 
 ## Budget
 
-The budget is 400, under the 500 that needs Mira's yes.[^budget] The hall
+The budget is 400, under the 500 that needs Nell's yes.[^budget] The hall
 was 180 for the day when it was set[^budget][^hall-sep] and is 240
 now.[^plan][^hall] To stay at 400, flyers went from 60 to 30 and the spare
 of 30 was dropped.[^plan] Clay and glaze for the demo wheel are about 90,
@@ -223,7 +223,7 @@ memory-layer: working
 status: deprecated
 superseded_by: ../../topics/open-day.md
 date: 2026-10-04
-generated: { by: human:mira, at: "2026-10-04T18:00:00-04:00" }
+generated: { by: human:nell, at: "2026-10-04T18:00:00-04:00" }
 sources:
   - { id: hall, resource: ../../facts/hall-hire.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
 ---

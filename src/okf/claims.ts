@@ -60,10 +60,12 @@ export interface Claim {
 function proseUnits(body: string): string[] {
   const units: string[] = [];
   let cur = "";
+  let kind: "text" | "quote" | "one" = "text";
   let fence = false;
   const flush = () => {
     if (cur.trim()) units.push(cur);
     cur = "";
+    kind = "text";
   };
   for (const line of body.split("\n")) {
     if (/^\s*(```|~~~)/.test(line)) {
@@ -76,11 +78,32 @@ function proseUnits(body: string): string[] {
       flush();
       continue;
     }
-    if (/^\s*([-*+]\s|\d+[.)]\s|#{1,6}\s|>|\|)/.test(line)) {
+    const quote = /^\s*>\s?(.*)$/.exec(line);
+    if (quote) {
+      // a quoted paragraph: its `>` lines join; a bare `>` breaks it
+      if (!quote[1]!.trim()) flush();
+      else if (kind === "quote") cur = `${cur} ${quote[1]!.trim()}`;
+      else {
+        flush();
+        cur = quote[1]!;
+        kind = "quote";
+      }
+      continue;
+    }
+    if (/^\s*(#{1,6}\s|\|)/.test(line)) {
+      // a heading or a table row stands alone
+      flush();
+      cur = line;
+      kind = "one";
+      flush();
+      continue;
+    }
+    if (/^\s*([-*+]\s|\d+[.)]\s)/.test(line)) {
       flush();
       cur = line;
       continue;
     }
+    if (kind === "quote") flush();
     cur = cur ? `${cur} ${line.trim()}` : line;
   }
   flush();

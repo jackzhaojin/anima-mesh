@@ -4,6 +4,31 @@ Grouped by date, newest first (OKF §9). New entries go at the top of
 today's group; history is never rewritten, and corrections are new entries.
 This file is the story of the company's operating system.
 
+## 2026-12-12
+
+### Dream: Harborlight audit prep
+
+Folded the 4 prep notes (`2026-*-prep-*`) in
+`crm/engagements/2026-harborlight-content-audit/` into
+[Harborlight audit - prep](crm/engagements/2026-harborlight-content-audit/audit-prep.md),
+dreamed 2026-08-19 by codex/gpt-6.
+Before: 4 files, 306 words. After: 1 file, 200 words.
+Kept: every number, name and plan in the notes; no history or markings to
+carry; no flagged edges. Open: whether the managing editor joins the
+readout, and where the backlog sits.
+
+### Dated facts, claims and traces (engine v3.2.0)
+
+The bundle now carries the 3.2 marker (`okf migrate --to 3.2 --write`:
+edge as-of dates on six files, nothing to date by hand). New, all
+fictional: the advisory day rate changed in place on 2026-08-15 (1,200 to
+1,400, the old value in `x-animamesh-history`), so claim 5 of the audit
+claims reads "fact changed since cited" and the follow-up draft built on
+it is listed under it; a readout agenda whose three claims are stated,
+sourced and inferred (the inference confirmed by Casey); members with
+aliases and agent patterns in the config; and trace files in
+`ledger/traces/` for the July runs and the session that wrote the agenda.
+
 ## 2026-12-06
 
 ### A three-bucket chain for the Harborlight follow-up

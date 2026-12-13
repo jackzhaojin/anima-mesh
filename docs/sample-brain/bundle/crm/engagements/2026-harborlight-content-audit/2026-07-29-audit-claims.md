@@ -6,11 +6,12 @@ date: 2026-07-29
 generated: { by: claude-code/claude-opus-5-5, at: 2026-07-29T09:30:00-04:00 }
 sources:
   - { id: ask, resource: "founder direction in chat, 2026-07-28", author: human:casey, x-animamesh-role: intent }
-  - { id: org, resource: /crm/orgs/harborlight-media.md, x-animamesh-role: evidence }
-  - { id: engagement, resource: ../2026-harborlight-content-audit.md, x-animamesh-role: evidence }
-  - { id: outline, resource: 2026-07-17-audit-outline-sent.md, x-animamesh-role: evidence, last_modified: 2026-07-17T16:40:00-04:00 }
+  - { id: org, resource: /crm/orgs/harborlight-media.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-06-01 }
+  - { id: engagement, resource: ../2026-harborlight-content-audit.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-06-01 }
+  - { id: outline, resource: 2026-07-17-audit-outline-sent.md, x-animamesh-role: evidence, last_modified: 2026-07-17T16:40:00-04:00, x-animamesh-as-of: 2026-07-17 }
   - { id: call, resource: "call with Sam Tran, 2026-06-28", author: human:casey, x-animamesh-role: guidance }
-  - { id: boundary, resource: /facts/founder-boundary.md, x-animamesh-role: guidance }
+  - { id: boundary, resource: /facts/founder-boundary.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-03-10 }
+  - { id: rate, resource: /facts/advisory-day-rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-07-01 }
 ---
 
 # Harborlight audit - the claims we make
@@ -30,9 +31,12 @@ says nothing that is not here.
    outline offered.[^outline]
 4. **Research and recommendations only: we never touch production.** The
    founder's boundary rules out client delivery.[^boundary]
+5. **Five advisory days, 6,000 in all.** Two weeks of research at the
+   advisory day rate of 1,200.[^rate]
 
 [^org]: Harborlight Media org record
 [^engagement]: Engagement record, research note of 2026-07-14
 [^call]: Casey's call with Sam, 2026-06-28
 [^outline]: Audit outline as sent, 2026-07-17
 [^boundary]: Founder day-job boundary
+[^rate]: Advisory day rate, as of 2026-07-01

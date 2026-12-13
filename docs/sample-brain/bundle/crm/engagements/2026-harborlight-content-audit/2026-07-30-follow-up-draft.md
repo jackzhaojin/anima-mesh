@@ -7,8 +7,8 @@ stage: drafted
 generated: { by: claude-code/claude-opus-5-5, at: 2026-07-30T10:15:00-04:00 }
 sources:
   - { id: ask, resource: "founder direction in chat, 2026-07-28", author: human:casey, x-animamesh-role: intent }
-  - { id: claims, resource: 2026-07-29-audit-claims.md, x-animamesh-role: evidence, last_modified: 2026-07-29T09:30:00-04:00 }
-  - { id: rules, resource: /crm/taxonomy.md, x-animamesh-role: guidance }
+  - { id: claims, resource: 2026-07-29-audit-claims.md, x-animamesh-role: evidence, last_modified: 2026-07-29T09:30:00-04:00, x-animamesh-as-of: 2026-07-29 }
+  - { id: rules, resource: /crm/taxonomy.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-06-01 }
 ---
 
 # Follow-up to Sam - draft

@@ -130,6 +130,14 @@ describe("okf dream plan (02, R16)", () => {
     expect(readdirSync(root).sort()).toEqual(before);
     expect(await main(["okf", "dream", "plan", "--instance", root, "--baseline-out", path.join(root, "inside")], io)).toBe(2);
     expect(await main(["okf", "dream", "plan", "--instance", root, "--baseline-out", path.dirname(root)], io)).toBe(2);
+    // run from inside the brain with no --instance: "plan" is the subcommand, not a path
+    const cwd = process.cwd();
+    try {
+      process.chdir(root);
+      expect(await main(["okf", "dream", "plan", "--baseline-out", path.join(dest, "from-inside")], io)).toBe(0);
+    } finally {
+      process.chdir(cwd);
+    }
     const j = JSON.parse((await (async () => { out.length = 0; await main(["okf", "dream", "plan", "--json", "--instance", root, "--baseline-out", path.join(dest, "copy2")], io); return out.join("\n"); })()));
     expect(j.schema).toBe("anima-mesh/dream-plan@1");
     expect(j.candidates).toHaveLength(3);

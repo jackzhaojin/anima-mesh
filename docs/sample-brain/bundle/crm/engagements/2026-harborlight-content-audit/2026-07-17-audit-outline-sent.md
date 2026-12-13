@@ -7,9 +7,9 @@ stage: sent
 generated: { by: human:casey, at: 2026-07-17T16:40:00-04:00 }
 sources:
   - { id: ask, resource: "founder direction in chat, 2026-07-14", author: human:casey, x-animamesh-role: intent }
-  - { id: engagement, resource: ../2026-harborlight-content-audit.md, x-animamesh-role: evidence }
+  - { id: engagement, resource: ../2026-harborlight-content-audit.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-06-01 }
   - { id: call, resource: "call with Sam Tran, 2026-06-28", author: human:casey, x-animamesh-role: evidence }
-  - { id: boundary, resource: /facts/founder-boundary.md, x-animamesh-role: guidance }
+  - { id: boundary, resource: /facts/founder-boundary.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-03-10 }
   - { id: draft, resource: 2026-07-15-audit-outline-draft.md, x-animamesh-role: prior, last_modified: 2026-07-15T10:20:00-04:00 }
 ---
 

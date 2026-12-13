@@ -584,7 +584,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
   const positional = args.filter((a, i) => !a.startsWith("--") && !OKF_VALUE_FLAGS.has(args[i - 1] ?? ""));
   const sub = positional[0];
   if (sub === "hook") return cmdOkfHook(positional[1], args, io);
-  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" || sub === "credit" || sub === "trace" ? undefined : positional[1]) ?? ".");
+  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" || sub === "credit" || sub === "trace" || sub === "dream" ? undefined : positional[1]) ?? ".");
   const instance = existsSync(path.join(target, CONFIG_FILENAME)) ? loadInstance(target) : undefined;
   const bundleDir = instance?.bundleDir ?? target;
   if (sub === "lineage") {

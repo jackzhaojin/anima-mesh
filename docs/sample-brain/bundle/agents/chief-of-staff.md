@@ -18,7 +18,7 @@ commercial: false
 date: 2026-03-10
 generated: { by: codex/gpt-6, at: 2026-10-26T20:29:17-04:00 }
 sources:
-  - { id: feedback-contract, resource: "../ops/engine-feedback.md", title: Core engine feedback runbook }
+  - { id: feedback-contract, resource: "../ops/engine-feedback.md", title: Core engine feedback runbook, x-animamesh-as-of: 2026-10-18 }
 ---
 
 # Mira Solen — Chief of Staff (the hub)

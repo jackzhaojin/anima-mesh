@@ -19,7 +19,28 @@
       "emails": [
         "mira.solen@copperline.example"
       ]
-    }
+    },
+    "members": [
+      {
+        "id": "casey",
+        "name": "Casey Lund",
+        "email": "casey@copperline.example",
+        "role": "owner",
+        "aliases": [
+          "casey-l"
+        ]
+      },
+      {
+        "id": "dana",
+        "name": "Dana Reyes",
+        "email": "dana@copperline.example",
+        "role": "approver"
+      }
+    ],
+    "agents": [
+      "claude-code/*",
+      "codex/*"
+    ]
   },
   "activation": {
     "boundaryMapVerified": false,
@@ -34,9 +55,26 @@
   },
   "cognition": {
     "overrides": {
-      "anthropic-api": { "harness": "fake", "model": "fake" },
-      "opencode": { "harness": "fake", "model": "fake" },
-      "claude-code": { "harness": "fake", "model": "fake" }
+      "anthropic-api": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "opencode": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "claude-code": {
+        "harness": "fake",
+        "model": "fake"
+      }
     }
+  },
+  "okf": {
+    "outwardTypes": [
+      "crm-outreach"
+    ]
+  },
+  "telemetry": {
+    "traces": "files"
   }
 }
