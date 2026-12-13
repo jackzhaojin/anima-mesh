@@ -610,11 +610,13 @@ super long".
 - [x] `02-decisions.md` lists every departure from the spec under
       "Changes during the build", newest first, with the reason.
       Evidence: `02-decisions.md` "Changes during the build", newest first: from the WP1 scratch check to the 2026-12-13 entries (the fourth eval iteration, D17, the fix forward, where and on what the first dream ran, the film's D17 rows), each with its reason; `07-outcome.md` "Departures from the plan" names the ones the operator sees.
-- [ ] `README.md` in this folder shows every work package (WP1 to WP8)
+- [x] `README.md` in this folder shows every work package (WP1 to WP8)
       done, or blocked with a pointer to `07-outcome.md`, in a progress
       table whose commit column is "Last commit" (02, R37).
-- [ ] `07-outcome.md` says what shipped, what did not and why, every
+      Evidence: `README.md` "Progress": WP0 to WP8 all done, none blocked, in a table whose last column is "Last commit"; its status line says built and tagged.
+- [x] `07-outcome.md` says what shipped, what did not and why, every
       blocked box with the reason and what the operator must do, the eval
       numbers (fictional fixtures), the first dream's result in plain words
       (its real numbers stay in `local-only/`), links to the film, and the
       follow-ups (the v3.2.x patch list from the spec).
+      Evidence: `07-outcome.md`: "In one paragraph" and "What shipped" (including the first beat on v3.2.0); "Open boxes, with the reason and what the operator must do" (the two open boxes, none blocked); "The eval numbers (fictional fixtures)"; "The first real dream" in plain words, with the report sent and its numbers in `local-only/`; the film linked (GIF and still; the master in the operator's video folder); "Follow-ups (v3.2.x)" from the spec's section 5 and from this build.

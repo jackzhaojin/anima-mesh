@@ -4,7 +4,7 @@ title: "v3.2.0 traceable memory: planning docs and progress"
 date: 2026-12-12
 relates-to: [../../CHANGELOG.md, ../../docs/lineage.md, ../../docs/okf-v0.3.md]
 author: claude-code (Opus 5.5), operator-directed
-status: planned 2026-12-12; revised the same day with the review fixes (02-decisions.md, R1 to R39); build in progress
+status: planned 2026-12-12; revised the same day with the review fixes (02-decisions.md, R1 to R39); built and tagged v3.2.0 on 2026-12-13 (07-outcome.md)
 ---
 
 # v3.2.0: traceable memory
@@ -57,5 +57,5 @@ hold its own hash (02, R37).
 | 4 | Claims and multiplayer | done 2026-12-12 | `edb962c` |
 | 5 | OpenTelemetry files | done 2026-12-12 (`docs/telemetry.md` finished in WP6) | `edb962c` |
 | 6 | Sample brain, docs, tag v3.2.0 | done 2026-12-13 (tagged v3.2.0 on the commit after the last one here) | `cf37fae` |
-| 7 | Rollout and the first dream | in progress: personal brain on v3.2.0, Worker redeployed from the tag (health ok), first dream committed; next: the 2026-12-13 08:00 ET beat (see `07-outcome.md`) | `637ccf7` |
+| 7 | Rollout and the first dream | done 2026-12-13 (personal brain on v3.2.0, Worker redeployed from the tag, first dream committed, the first beat on v3.2.0 ran clean at 08:01 ET) | `120128f` |
 | 8 | The story film (premium motion graphic) | done 2026-12-13 (GIF and still in `docs/`; master in the operator's video folder) | `dedd903` |
