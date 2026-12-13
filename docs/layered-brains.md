@@ -187,6 +187,32 @@ edge gets, a tree that continues on the other side, and "not shared with
 this brain (or does not exist)" where the exporter's markings end it. See
 [lineage.md](lineage.md#across-brains-v323).
 
+### Links go up, copies come down (v3.2.3)
+
+Reading across a link and **resting on** the other side are different
+things. A brain's own records may rest only on what every reader of that
+brain can open:
+
+- A **person's brain** has one reader, who holds its links. It may cite
+  any brain it is linked to: the company it belongs to, a group, a peer.
+- A **shared brain** (org, team, group) may cite only upward: the brain
+  it is a member of, or the brain that contains it. It never lists a
+  member's own brain, a brain it contains, or a peer as a source. Twenty
+  members do not have access to each other's brains, and the one who
+  wrote a record may leave.
+
+What a shared brain needs from a member, the member **contributes**: a
+concept in the shared brain that holds the facts themselves, with the
+member as `author` and evidence everyone there can open (a public URL, a
+file in a store the members share, never a file in one member's own
+store). The shared brain may still read a member's shared concepts as
+context for a run; it keeps nothing that depends on them.
+
+`validate` and the edit hook warn with `animamesh/source-not-open`, the
+`brains` section of a prompt tells the agent which linked brains it may
+cite and which are context only, and the
+[sample pair](sample-brain-person/README.md) shows a contributed copy.
+
 ## 5. Containment inherits law
 
 A `child-of` link makes the parent's constitution binding on the child:

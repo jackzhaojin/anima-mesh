@@ -1,6 +1,7 @@
 import type { Bundle, Concept } from "../okf/bundle-core.js";
 import { conceptsByType } from "../okf/bundle-core.js";
 import { okfConfigIssues } from "../okf/facts.js";
+import { parseBrainResource } from "../okf/lineage.js";
 import type { InstanceStore } from "../instance/store.js";
 import type {
   BrainIdentity,
@@ -280,6 +281,61 @@ function slugify(text: string): string {
 }
 
 /**
+ * May a concept of this brain REST on a concept of that linked brain
+ * (v3.2.3)? A brain's lineage has to be openable by everyone who can open
+ * the brain. A person's brain has one reader, who holds its links, so it
+ * may cite any brain it is linked to. A shared brain (org, team, group) may
+ * cite only upward: the brain it is a member of, or the brain that contains
+ * it. It never cites a member's own brain, a brain it contains, or a peer:
+ * its readers cannot be assumed to open those.
+ */
+export function mayCiteAcross(kind: BrainKind | undefined, relation: BrainRelation): boolean {
+  return kind === "person" || relation === "member-of" || relation === "child-of";
+}
+
+const NOT_OPEN: Partial<Record<BrainRelation, string>> = {
+  "has-member": "a member's own brain",
+  "parent-of": "a brain this one contains",
+  "peer-of": "a peer brain",
+};
+
+/**
+ * `animamesh/source-not-open` (v3.2.3, a warning): a concept of a shared brain
+ * lists a `brain://` source that not every reader of the brain can open.
+ * What the brain relies on belongs IN it: a concept here, with the
+ * contributor as `author`, and evidence everyone can open. Frozen and
+ * retired records are left alone, and so is a materialized constitution.
+ */
+export function sourceOpenIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[] {
+  const issues: BrainIssue[] = [];
+  const kind = config.brain?.kind;
+  if (!config.brain || kind === "person" || !Array.isArray(config.links)) return issues;
+  const relationOf = new Map<string, BrainRelation>();
+  for (const l of config.links) if (l && typeof l.id === "string") relationOf.set(l.id, l.relation);
+  for (const c of bundle.concepts) {
+    if (c.parseError || c.missingFrontmatter) continue;
+    const fm = c.frontmatter;
+    if (fm.immutable === true || fm.status === "deprecated" || fm.type === INHERITED_CONSTITUTION_TYPE) continue;
+    const sources = Array.isArray(fm.sources) ? fm.sources : fm.sources ? [fm.sources] : [];
+    for (const e of sources) {
+      const resource = typeof e === "object" && e !== null ? (e as Record<string, unknown>).resource : undefined;
+      const ref = typeof resource === "string" ? parseBrainResource(resource) : null;
+      const relation = ref ? relationOf.get(ref.id) : undefined;
+      if (!ref || !relation || mayCiteAcross(kind, relation)) continue;
+      issues.push({
+        level: "warning",
+        rule: "animamesh/source-not-open",
+        path: c.relPath,
+        message:
+          `a source rests on brain://${ref.id}/${ref.path}, in ${NOT_OPEN[relation] ?? "a linked brain"}: a reader of this ${kind} brain cannot be assumed to open it. ` +
+          "Keep what this file relies on in this brain instead - a concept here with the contributor as `author`, and evidence every reader can open (a public URL, a file in a store the members share) - and cite that",
+      });
+    }
+  }
+  return issues;
+}
+
+/**
  * The humans who act in this brain. Declared `identity.members` win;
  * otherwise the single-player default - the principal alone, as owner.
  */
@@ -464,6 +520,7 @@ export function brainIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
       });
     }
   }
+  issues.push(...sourceOpenIssues(bundle, config));
   // v3.2: who wrote, checked or stated something here (only when members or agents are declared).
   issues.push(...actorIssues(bundle, config));
   for (const message of okfConfigIssues(config.okf)) issues.push({ level: "warning", rule: "animamesh/okf-config", message });

@@ -78,9 +78,9 @@ authoring convention; OKF supports other layouts too.
 
 | Brain | Relationship | What crosses |
 |---|---|---|
-| `casey`, the founder's own brain | this brain `has-member` it (owner) | to `casey`: [the advisory day rate](facts/advisory-day-rate.md), [the proof points](facts/proof-points.md), [nags](ops/nags.md), [the calendar](ops/calendar.md) and the hub's latest brief; from `casey`: its talk records |
+| `casey`, the founder's own brain | this brain `has-member` it (owner) | to `casey`: [the advisory day rate](facts/advisory-day-rate.md), [the founder's talks](facts/founder-talks.md), [nags](ops/nags.md), [the calendar](ops/calendar.md) and the hub's latest brief; from `casey`: its talk records, as context only |
 
-A linked brain is read-only. Cite its concepts as `brain://casey/<path>`.
+A linked brain is read-only, and this brain never cites `casey` as a source: not every member here can open a member's own brain. What this brain relies on, it keeps: Casey contributes the facts, they are written down here with Casey as author, and the evidence is something every member can open.
 
 ## Outside the bundle
 

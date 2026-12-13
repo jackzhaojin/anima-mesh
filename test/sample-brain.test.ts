@@ -167,15 +167,59 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); .*; 2 edge\(s\) into linked brains: 2 followed, 0 ended at the border$/m);
   });
 
-  it("company to person: the proof points follow the talk record, which lists them as built on it", async () => {
-    const org = await cli("okf", "lineage", "facts/proof-points.md", "--instance", SAMPLE, "--strict");
-    expect(org.code).toBe(0);
-    expect(org.out).toContain("<- evidence: brain://casey/professional/2026/2026-08-04-riverbend-makers-night.md  [shared by casey]");
-    const talk = await cli("okf", "lineage", "professional/2026/2026-08-04-riverbend-makers-night.md", "--instance", PERSON);
-    expect(talk.out).toMatch(/built on it:\n {2}-> brain:\/\/copperline\/facts\/proof-points\.md \(as evidence\)/);
+  it("the company keeps a contributed copy: its claims rest on its own evidence, never on a member's brain", async () => {
+    const claims = await cli("okf", "lineage", "crm/proof-points.md", "--instance", SAMPLE, "--strict");
+    expect(claims.code).toBe(0);
+    expect(claims.out).toContain("<- evidence: facts/founder-talks.md");
+    expect(claims.out).toMatch(/<- evidence: Casey's account of the talk.*\[described, not a path\]/);
+    expect(claims.out).toContain("https://riverbendmakers.example/nights/2026-08");
+    expect(claims.out).not.toContain("brain://");
+    // claim, argument, evidence: both sentences of claim 1 cite the same reusable fact, which a person stated
+    const b = await bundle();
+    const tiers = claimTiers(b, "crm/proof-points.md")!;
+    expect(tiers.map((t) => t.tier)).toEqual(["stated", "stated", "sourced"]);
+    expect(actorIssues(b, loadInstance(SAMPLE).config)).toEqual([]);
+    // nothing in the company brain crosses the link for lineage; the person's brain points up at the copy
+    const org = await cli("okf", "lineage", "--flagged", "--instance", SAMPLE);
+    expect(org.out).not.toMatch(/into linked brains/);
+    const person = await cli("brains", "--instance", PERSON);
+    expect(person.out).toContain("Cross-brain references: 3 found, 0 unresolvable from here");
     // the company never learns that the plan, marked finance and unshared, rests on its rate
     const rate = await cli("okf", "lineage", "facts/advisory-day-rate.md", "--instance", SAMPLE);
     expect(rate.out).not.toContain("income-plan");
+  });
+
+  it("with the member's brain gone, the company's lineage reads exactly the same", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sample-pair-"));
+    temps.push(dir);
+    cpSync(SAMPLE, path.join(dir, "sample-brain"), { recursive: true });
+    const alone = path.join(dir, "sample-brain");
+    for (const args of [["okf", "lineage", "crm/proof-points.md"], ["okf", "lineage", "--claims", "crm/proof-points.md"], ["okf", "lineage", "--flagged"], ["okf", "credit", "crm/proof-points.md"]]) {
+      const here = await cli(...args, "--instance", SAMPLE);
+      const there = await cli(...args, "--instance", alone);
+      expect(there.out).toBe(here.out);
+      expect(there.code).toBe(here.code);
+    }
+  });
+
+  it("a shared brain that cites a member's brain is warned: its readers cannot be assumed to open it", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sample-pair-"));
+    temps.push(dir);
+    cpSync(SAMPLE, path.join(dir, "sample-brain"), { recursive: true });
+    cpSync(PERSON, path.join(dir, "sample-brain-person"), { recursive: true });
+    const file = path.join(dir, "sample-brain/bundle/crm/proof-points.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace(
+        "  - { id: boundary,",
+        "  - { id: note, resource: brain://casey/professional/2026/2026-08-04-riverbend-makers-night.md, x-animamesh-role: guidance }\n  - { id: boundary,",
+      ),
+    );
+    const out = await validate(path.join(dir, "sample-brain"));
+    expect(out).toMatch(/\[warning\] animamesh\/source-not-open @ crm\/proof-points\.md — a source rests on brain:\/\/casey\/professional\/2026\/2026-08-04-riverbend-makers-night\.md, in a member's own brain/);
+    expect(out).toContain("Keep what this file relies on in this brain instead");
+    // the other direction is fine: the person's plan cites the company, and is not warned
+    expect(await validate(path.join(dir, "sample-brain-person"))).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
   });
 
   it("a marking on the company's rate cuts the plan's edge, and the flag with it", async () => {
@@ -196,5 +240,7 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     expect(r.code).toBe(0);
     expect(r.out).toContain("##### brain://copperline/facts/advisory-day-rate.md");
     expect(r.out).toContain("Shared with this brain: 4 of ");
+    // said in words, per link: a person's brain may cite the company it belongs to
+    expect(r.out).toContain("You may cite these as sources (`brain://copperline/<path>`)");
   });
 });

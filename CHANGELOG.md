@@ -129,7 +129,7 @@ over, with the reason in the log. On the first beat of each month the
 hub's prompt lists the finished topics, and the hub gives them one line in
 its brief. The check still gates lineage, not timing.
 
-**v3.2.3 - lineage crosses a link.** A source written
+**v3.2.3 - lineage crosses a link, upward.** A source written
 `brain://<id>/<path>` used to end at "outside the bundle": a person's
 brain could cite a fact its company owns and never hear that the fact had
 changed. `okf lineage` now follows such an edge through what the linked
@@ -141,16 +141,28 @@ brains. It reads only the exporter's own export view, the one an agent's
 run reads: the link must be declared on both sides, markings win over
 `share:`, and an unshared concept reads the same as a missing one and
 never flags (tested, with a test that nothing unshared reaches the
-output). `--flagged` counts the edges into linked brains and lists the
-ones that ended at the border; `--no-links` reads one bundle, as before.
-`brains` now finds `brain://` references in frontmatter as well as bodies,
-and treats a reference to the brain's own id as local. The docs gain a
-second fictional sample, a person's brain linked to the sample company
-(`docs/sample-brain-person/`), with one edge in each direction. No brain
-needs an edit. A `brain://` edge is compared the way a local one is (its
-snapshot, or without one its own concept's `generated.at`), so `okf
-lineage --flagged` may show drift across a link that it could not see
-before; an edge with nothing to compare is followed, counted and quiet.
+output). Why a link was not read is said in fixed words, never in the
+text of the failure. `--flagged` counts the edges into linked brains and
+lists the ones that ended at the border; `--no-links` reads one bundle,
+as before. `brains` now finds `brain://` references in frontmatter as
+well as bodies.
+
+With it comes a rule about direction: **a brain's lineage may rest only
+on what every reader of that brain can open.** A person's brain may cite
+the brains it is linked to. A shared brain (org, team, group) cites only
+upward and never a member's own brain: what it needs from a member is
+contributed as a copy, a concept in the shared brain with the member as
+`author` and evidence everyone there can open. `validate` and the edit
+hook warn (`animamesh/source-not-open`), and the `brains` section of a
+prompt tells an agent which linked brains it may cite and which are
+context only. The docs gain a second fictional sample, a founder's own
+brain linked to the sample company (`docs/sample-brain-person/`): the
+founder's plan is flagged across the link when the company's rate
+changes, and the company keeps the founder's talk as its own fact, with
+a claims file that names each claim's argument. No brain needs an edit.
+A `brain://` edge is compared the way a local one is (its snapshot, or
+without one its own concept's `generated.at`), so `okf lineage --flagged`
+may show drift across a link that it could not see before.
 
 ### Upgrade from v3.1
 

@@ -154,8 +154,16 @@ What that leaves open, for later patches:
   one bundle. A `brain://` edge gets its `x-animamesh-as-of` and
   `last_modified` by hand; `okf lineage --flagged` counts the followed
   edges that carry neither and so can never flag.
-- **Requests between brains** (`contribute` and `ask`) are still open, and
-  are what would give cross-brain lineage more to carry than citations.
+- **Requests between brains** (`contribute` and `ask`) are still open.
+  The spec had the receiving brain accept a contribution "with `brain://`
+  sources back". The operator ruled that out on 2026-12-13: a shared
+  brain never rests on a member's brain, because its readers cannot be
+  assumed to open it ("we cannot assume access"). A contribution is a
+  copy: a concept in the shared brain with the contributor as author and
+  evidence every reader can open. v3.2.3 ships that as a rule in words, a
+  warning (`animamesh/source-not-open`) and a sample; a `contribute` action
+  that writes the copy is the part still to build. He also ruled out a
+  receipt on the contributor's side for now.
 - **Reasons in the `brains` source.** A review of v3.2.3 found that the
   reason a link was not read can carry text from the other side: a failed
   file read names its path, and an invalid link map on the other side is

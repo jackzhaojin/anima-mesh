@@ -63,7 +63,11 @@ everything builds in temp dirs via `helpers.ts` and runs against
   marking the link does not clear cuts the edge; a one-sided link reads
   nothing; the 61st shared concept is still followed (no export cap);
   the pre-0.3 root fallback is never applied inside a shared view;
-  `brains` counts frontmatter references.
+  `brains` counts frontmatter references. Direction: a shared brain that
+  cites a member's brain or a brain it contains gets
+  `animamesh/source-not-open` (frozen records left alone), a person's brain
+  and a child brain citing upward get nothing, and the prompt says the
+  same per link in words.
 - **sample-brain.test.ts** - v3.2: `docs/sample-brain` (fictional) shows
   every example the docs point at and stays at 0 errors and 0 warnings in
   both profiles: the 3.2 marker with every source of truth dated, members
@@ -75,9 +79,11 @@ everything builds in temp dirs via `helpers.ts` and runs against
   and the trace files ("written in session"). v3.2.3: the pair with
   `docs/sample-brain-person` (the founder's own brain, also 0 and 0): the
   link live from both sides, the income plan flagged across the link with
-  the old rate, the company's proof points following the talk record
-  (which lists them as built on it), a marking cutting the edge in a temp
-  copy, and the person's agent prompt carrying the shared records.
+  the old rate, the company's claims resting on its own contributed copy
+  (never on the member's brain) and reading the same with that brain
+  deleted, a warning when the company cites the member's brain, a marking
+  cutting the edge in a temp copy, and the person's agent prompt carrying
+  the shared records and the words on citing them.
 - **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
   writes `invoke_agent` with a child per ledger action; an edit appends one
   `execute_tool` span with no file text; a failing trace write leaves the

@@ -75,6 +75,8 @@ export const V32_RULES: ReadonlySet<string> = new Set([
   "animamesh/intent-only-claim",
   "animamesh/actor-member",
   "animamesh/okf-config",
+  // v3.2.3: a shared brain citing a brain its readers cannot be assumed to open
+  "animamesh/source-not-open",
 ]);
 
 /**

@@ -116,6 +116,12 @@ sources:
   - a short descriptor in words when there is nothing to follow
     (`"founder report, 2026-10-11"`). Any value with whitespace reads as a
     descriptor, never a path.
+- **Another brain as a source, only upward** (v3.2.3). A person's brain
+  may cite the brains it is linked to. A shared brain (org, team, group)
+  never lists a member's own brain as a source: its readers cannot be
+  assumed to open it. Write what the shared brain relies on INTO it, with
+  the contributor as `author` and evidence every reader can open
+  ([lineage.md](lineage.md#which-way-a-source-may-point)).
 - **Files in another repository** (a sibling repo, a path written from the
   repository root such as `bundle/facts/x.md`, a home folder `~/...`) are
   not bundle paths. Cite another repository by URL

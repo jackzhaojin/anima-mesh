@@ -158,7 +158,9 @@ src/
                 linked-core.ts (v3.2.3, Workers-safe) = what each linked
                 brain SHARES, as bundles of shared concepts only, for
                 cross-brain lineage (reads the export view, never a
-                linked bundle)
+                linked bundle) · links go up, copies come down: a shared
+                brain never cites a member's brain (core.ts mayCiteAcross,
+                `animamesh/source-not-open`, and the prompt's words per link)
   connect/      Node-only one-time consents: google.ts = loopback PKCE for
                 the principal's gmail.readonly + calendar.readonly
   sources/      READ-ONLY external context (agents opt in via `sources:`

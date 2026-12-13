@@ -143,13 +143,15 @@ The regression suite exercises filing with a mocked GitHub API.
   and the agent patterns the actor check allows.
 - **A linked pair (v3.2.3).** This brain has an identity (`copperline`,
   an org) and a link to [sample-brain-person](../sample-brain-person/README.md),
-  the founder's own brain. The day rate, the proof points, nags and the
-  calendar carry `share: [casey]`; nothing else crosses.
-  [The proof points](bundle/facts/proof-points.md), written by Dana, rest
-  on a talk record in Casey's brain:
-  `pnpm cli okf lineage facts/proof-points.md --instance docs/sample-brain`
-  follows the edge across the link, and
-  `pnpm cli brains --instance docs/sample-brain` shows who can see what
+  the founder's own brain. The day rate, the founder's talks, nags and the
+  calendar carry `share: [casey]`; nothing else crosses, and Casey's brain
+  cites the rate across the link. This brain cites nothing in Casey's: a
+  shared brain rests only on what every member can open. Casey's talk is
+  kept here as [a fact](bundle/facts/founder-talks.md) that Casey
+  contributed and Dana wrote down, with the public event page beside it,
+  and [the proof points](bundle/crm/proof-points.md) are claims with their
+  arguments on top of it:
+  `pnpm cli okf lineage crm/proof-points.md --instance docs/sample-brain`
   ([docs/lineage.md](../lineage.md#across-brains-v323)).
 - **Traces as files (v3.2).** Telemetry is on (`"telemetry": { "traces":
   "files" }`): [ledger/traces/](ledger/traces/) holds the July runs and

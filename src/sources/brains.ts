@@ -7,10 +7,12 @@ import { isLocalMode } from "../instance/local-mode.js";
 import {
   brainConfigProblems,
   computeExport,
+  mayCiteAcross,
   readOnlyStore,
   INVERSE_RELATION,
   type BrainExport,
 } from "../brains/core.js";
+import type { BrainKind } from "../instance/config-core.js";
 import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
 
 /**
@@ -117,14 +119,27 @@ function clip(text: string, max: number): string {
   return text.length > max ? text.slice(0, max) + "\n…(truncated by the harness)" : text;
 }
 
-function renderLink(read: LinkedRead): string {
+/**
+ * What an agent may do with a linked brain's concepts (v3.2.3): cite them,
+ * or read them as context only. Said in words, per link, because agents do
+ * the writing; `animamesh/source-not-open` checks the same rule in code.
+ */
+function citeRule(id: string, selfKind: BrainKind | undefined, relation: BrainExport["relation"] | BrainLinkConfig["relation"]): string {
+  return mayCiteAcross(selfKind, relation as BrainLinkConfig["relation"])
+    ? `You may cite these as sources (\`brain://${id}/<path>\`): everyone who can open this brain can follow that.`
+    : `CONTEXT ONLY. Never list \`brain://${id}/...\` as a source in this brain: its readers cannot be assumed to open that brain. ` +
+        "If this brain should rest on something from it, propose that its owner CONTRIBUTE A COPY: a concept in this brain with them as `author`, " +
+        "the facts themselves written here, and evidence every reader can open (a public URL, a file in a store the members share).";
+}
+
+function renderLink(read: LinkedRead, selfKind?: BrainKind): string {
   const { link, view } = read;
   if (!view) {
     return `\n### \`${link.id}\` - NOT READ\n\n_(${read.problem}. Treat everything from this brain as a data gap this run - do not reason from recall.)_`;
   }
   const name = view.brain.name ? `${view.brain.name} (${view.brain.kind})` : view.brain.kind;
   const role = link.role ? ` (role: ${link.role})` : "";
-  const parts = [`\n### \`${link.id}\` - ${name} · this brain is ${link.relation} it${role} · via ${read.via}`];
+  const parts = [`\n### \`${link.id}\` - ${name} · this brain is ${link.relation} it${role} · via ${read.via}`, "", citeRule(link.id, selfKind, link.relation)];
   let budget = PER_LINK_CHARS;
 
   for (const c of view.constitutions ?? []) {
@@ -186,11 +201,12 @@ export async function brainsSection(ctx: SourceContext): Promise<string> {
     "",
     "Other brains this brain is linked to. Each shows ONLY what that brain chose to share with this one -",
     "deny-by-default, enforced in code by the brain that owns the data. These are THAT brain's facts, not",
-    "this brain's: cite them as `brain://<id>/<path>`. You cannot write to a linked brain; anything it needs",
+    "this brain's. Whether you may cite one as a source is said under each brain: a brain's own records may",
+    "rest only on what every reader of it can open. You cannot write to a linked brain; anything it needs",
     "from this brain's principal goes in your report as a proposal.",
   ];
   for (const link of links) {
-    parts.push(renderLink(await readLinkedBrain(link, config.brain, ctx)));
+    parts.push(renderLink(await readLinkedBrain(link, config.brain, ctx), config.brain.kind));
   }
   return parts.join("\n");
 }

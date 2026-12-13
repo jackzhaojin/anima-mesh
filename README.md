@@ -163,7 +163,9 @@ contributed, and opt-in traces record which session or run wrote a concept
 3.2` ([docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md)). From v3.2.3
 lineage crosses a link between brains: a source written
 `brain://<id>/<path>` is followed through what that brain shares, so a
-person's brain hears when a fact its company owns has changed
+person's brain hears when a fact its company owns has changed. Links go
+up and copies come down: a shared brain never rests on a member's own
+brain, and keeps a contributed copy of what it relies on
 ([docs/lineage.md](docs/lineage.md#across-brains-v323)).
 
 **The first domain shelf is CRM** ([docs/okf-crm-domain.md](docs/okf-crm-domain.md)):

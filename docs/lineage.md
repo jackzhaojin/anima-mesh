@@ -25,6 +25,21 @@ built only from the layer below it.
 | **Claims** | What this piece of work will say, picked from both sides. Each claim is true on its own and names the sources it rests on. | Does each claim follow from its sources? |
 | **Output** | The thing that leaves: the note, the proposal, the filing. Written only from the claims. | Does it say anything the claims do not? |
 
+**Evidence, claims and their arguments.** Read with the
+claims-arguments-evidence pattern in mind, the layers have plain jobs:
+
+- **Evidence is reusable.** A source of truth says what is so, with
+  nothing about why it matters. It is written for no purpose, so the next
+  piece of work, with a different purpose, can stand on the same fact.
+- **A claim is made for a purpose**, and a claim needs an **argument**:
+  why this evidence supports this statement, and how far it goes. The
+  argument is written in the claims file, right after the claim: the claim
+  in bold, then the sentences that argue it, each footnoted to its
+  evidence. "One talk shows it has been done once, not that it is
+  regular" is an argument. An argument that derives something new names
+  what it was derived from (the inferred tier, below).
+- **An output takes claims.** It argues nothing new.
+
 Why three, and not "the agent wrote it from the brain":
 
 - **Each step can be reviewed on its own.** Checking a finished document
@@ -212,12 +227,59 @@ lineage follows the successor instead of going quiet:
 
 ## Across brains (v3.2.3)
 
-A brain rarely stands alone. A person's brain rests on facts their company
-owns, and a company's brain cites records its members keep
-([layered-brains.md](layered-brains.md)). A source written
+A brain rarely stands alone: a person's brain rests on facts their company
+owns ([layered-brains.md](layered-brains.md)). A source written
 `brain://<id>/<path>` is a derivation edge into a linked brain, and
-`okf lineage` follows it. The [sample pair](sample-brain-person/README.md)
-carries one in each direction:
+`okf lineage` follows it.
+
+### Which way a source may point
+
+**A brain's lineage may rest only on what every reader of that brain can
+open.** A shared drive does not depend on files in one person's own
+drive, and a shared brain does not depend on one member's own brain.
+
+| This brain | May cite across a link | Never cites |
+|---|---|---|
+| a person's brain (one reader, who holds its links) | any brain it is linked to | |
+| a shared brain: org, team, group | the brain it is a member of, the brain that contains it | a member's own brain, a brain it contains, a peer |
+
+So links go up and copies come down. A person's brain points at the
+company ("I rest on this", "I gave this"). What the company needs from a
+person, the person **contributes**: the facts are written down in the
+company brain, with the contributor as `author`, and with evidence
+everyone there can open. `validate` and the edit hook warn
+(`animamesh/source-not-open`) when a shared brain cites a brain its readers
+cannot be assumed to open, and an agent that reads such a brain is told
+the same in its prompt: context only, never a source.
+
+Evidence every reader of a shared brain can open:
+
+- a concept in the same brain;
+- a public URL;
+- a file in a document store **the members share**. A store that belongs
+  to one member is that member's own space, whatever it is called: cite
+  it from a shared brain only when the others can open it;
+- a member's own statement, `author: human:<member>`. The member is
+  accountable for it, and nobody needs their brain to read it.
+
+The [sample pair](sample-brain-person/README.md) shows both halves. The
+company keeps the founder's talk as its own fact, contributed and written
+down by a second member, with the public page beside it:
+
+```yaml
+# facts/founder-talks.md, in the company brain
+generated: { by: human:dana, at: "2026-08-06T10:00:00-04:00" }
+sources:
+  - { id: casey, resource: "Casey's account of the talk, given to Dana on 2026-08-06 from Casey's own records", author: human:casey, x-animamesh-role: evidence, x-animamesh-read-at: 2026-08-06 }
+  - { id: page, resource: "https://riverbendmakers.example/nights/2026-08", x-animamesh-role: evidence, x-animamesh-read-at: 2026-08-06 }
+```
+
+Delete the founder's brain and the company's lineage reads exactly the
+same (the suite tests this).
+
+### Following a link upward
+
+The founder's own brain rests on a company fact, and says so:
 
 ```yaml
 # finance/2026-income-plan.md, in Casey's own brain
@@ -258,21 +320,22 @@ old one, is flagged with the value it relied on.
   shared the edge says so: "replaced there, and the replacement is not
   shared with this brain". It is quiet, and never reads "retired".
 - **Built on it, across the link.** `okf lineage <path>` also lists the
-  concepts linked brains share that cite the path
-  (`-> brain://copperline/facts/proof-points.md (as evidence)`). It is a
-  floor, not the whole answer: a concept the other brain keeps to itself
-  never shows. In the sample pair the company cannot see that Casey's
-  income plan, marked `finance`, rests on its day rate.
+  concepts linked brains share that cite the path, as
+  `-> brain://<id>/<path> (as evidence)`: a company sees which of a
+  member's shared records rest on its facts, a parent sees a team's. It
+  is a floor, not the whole answer: a concept the other brain keeps to
+  itself never shows. In the sample pair the company cannot see that
+  Casey's income plan, marked `finance`, rests on its day rate.
 - **A link that cannot be read** (declared on one side only, no checkout,
   no token) is named on the edge with the reason, and nothing flags. The
   reason is one of a few fixed sentences: the text of a failed read is
   never passed through, because it can name a path or an id the other
   brain did not share. An invalid link map in this brain reads no link at
   all, and a broken checkout next door never breaks a trace of this brain.
+  `--no-links` reads this bundle only, as v3.2.2 did.
 - **Inherited law is followed too.** A child brain's materialized parent
   constitution cites `brain://<parent>/constitution.md`; law crosses a
   containment link as a constitution, and lineage reads it from there.
-  `--no-links` reads this bundle only, as v3.2.2 did.
 - **`--flagged`** lists cross-brain flags with the rest, then the edges
   that ended at the border. Those are information: `--strict` ignores
   them.

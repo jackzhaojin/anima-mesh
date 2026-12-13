@@ -511,3 +511,90 @@ describe("cross-brain lineage: what the review of v3.2.3 found", () => {
     expect(text).not.toContain("Root policy");
   });
 });
+
+describe("a shared brain's lineage rests only on what every reader can open (v3.2.3)", () => {
+  const talk = fm(["type: event", "title: Talk", "share: [groups]", "date: 2026-08-04"]);
+  async function trio() {
+    const root = await makeTree({
+      ...instance(
+        "brain-me",
+        { identity: { principal: { name: "Me" } }, brain: { id: "me", kind: "person", name: "Me" }, links: [{ id: "acme", relation: "member-of", localPath: "../brain-acme" }] },
+        { "constitution.md": concept("constitution", { immutable: true }, "# C\n"), "talks/t.md": talk, "work/plan.md": quote(RATE_EDGE) },
+      ),
+      ...instance(
+        "brain-acme",
+        {
+          brain: { id: "acme", kind: "org", name: "Acme" },
+          links: [
+            { id: "me", relation: "has-member", localPath: "../brain-me" },
+            { id: "team", relation: "parent-of", localPath: "../brain-team" },
+          ],
+        },
+        {
+          "constitution.md": concept("constitution", { immutable: true }, "# C\n"),
+          "facts/rate.md": rate("2026-12-01", "2026-12-01T10:00:00Z", ["share: [me, team]"]),
+          "facts/down.md": fm(["type: fact", "date: 2026-08-06", "sources:", "  - { id: t, resource: brain://me/talks/t.md, x-animamesh-role: evidence }", "  - { id: u, resource: brain://team/notes/n.md }"]),
+          "decisions/old.md": fm(["type: decision", "immutable: true", "date: 2026-08-06", "sources:", "  - { id: t, resource: brain://me/talks/t.md }"]),
+        },
+      ),
+      ...instance(
+        "brain-team",
+        { brain: { id: "team", kind: "team", name: "Team" }, links: [{ id: "acme", relation: "child-of", localPath: "../brain-acme" }] },
+        { "constitution.md": concept("constitution", { immutable: true }, "# C\n"), "work/quote.md": quote(RATE_EDGE) },
+      ),
+    });
+    roots.push(root);
+    return root;
+  }
+  const validateOut = async (dir: string) => {
+    const c = capture();
+    await main(["validate", dir], c.io);
+    return c.out() + c.err();
+  };
+
+  it("warns a shared brain that cites a member's brain or a brain it contains; frozen records are left alone", async () => {
+    const root = await trio();
+    const out = await validateOut(path.join(root, "brain-acme"));
+    const hits = out.split("\n").filter((l) => l.includes("animamesh/source-not-open"));
+    expect(hits).toHaveLength(2);
+    expect(hits[0]).toMatch(/@ facts\/down\.md — a source rests on brain:\/\/me\/talks\/t\.md, in a member's own brain: a reader of this org brain cannot be assumed to open it/);
+    expect(hits[1]).toMatch(/brain:\/\/team\/notes\/n\.md, in a brain this one contains/);
+    expect(out).not.toMatch(/source-not-open @ decisions\/old\.md/);
+  });
+
+  it("says nothing to a person's brain or a child brain citing upward, and lineage still follows both", async () => {
+    const root = await trio();
+    for (const id of ["me", "team"]) {
+      expect(await validateOut(path.join(root, `brain-${id}`))).not.toContain("source-not-open");
+      const c = capture();
+      const file = id === "me" ? "work/plan.md" : "work/quote.md";
+      expect(await main(["okf", "lineage", file, "--instance", path.join(root, `brain-${id}`), "--strict"], c.io)).toBe(1);
+      expect(c.out()).toMatch(/brain:\/\/acme\/facts\/rate\.md {2}\[upstream changed since; fact changed since cited.*shared by acme\]/);
+    }
+  });
+
+  it("tells the agent the same in words: cite upward, read a member's brain as context only", async () => {
+    const root = await trio();
+    for (const dir of ["brain-acme", "brain-me"]) {
+      await writeFile(
+        path.join(root, dir, "bundle/agents/hub.md"),
+        concept("agent", { name: "hub", level: "L1", model: "fake", harness: "fake", heartbeat: "daily", whitelist: [], "context-sources": ["brains"], commercial: false }, "# Hub\n\nReport.\n"),
+      ).catch(async () => {
+        const { mkdir } = await import("node:fs/promises");
+        await mkdir(path.join(root, dir, "bundle/agents"), { recursive: true });
+        await writeFile(
+          path.join(root, dir, "bundle/agents/hub.md"),
+          concept("agent", { name: "hub", level: "L1", model: "fake", harness: "fake", heartbeat: "daily", whitelist: [], "context-sources": ["brains"], commercial: false }, "# Hub\n\nReport.\n"),
+        );
+      });
+    }
+    const org = capture();
+    expect(await main(["prompt", "hub", "--instance", path.join(root, "brain-acme")], org.io), org.err()).toBe(0);
+    expect(org.out()).toMatch(/### `me` - .*\n\nCONTEXT ONLY\. Never list `brain:\/\/me\/\.\.\.` as a source in this brain/);
+    expect(org.out()).toContain("propose that its owner CONTRIBUTE A COPY");
+    const me = capture();
+    expect(await main(["prompt", "hub", "--instance", path.join(root, "brain-me")], me.io), me.err()).toBe(0);
+    expect(me.out()).toMatch(/### `acme` - .*\n\nYou may cite these as sources \(`brain:\/\/acme\/<path>`\)/);
+  });
+});
+

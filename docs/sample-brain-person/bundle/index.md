@@ -28,7 +28,7 @@ paths stay stable.
 
 | Brain | Relationship | What crosses |
 |---|---|---|
-| `copperline`, Copperline Labs | this brain is `member-of` it (owner) | from `copperline`: its advisory day rate, proof points, nags, calendar and latest brief; to `copperline`: [the talk records](professional/index.md) marked `share: [groups]` |
+| `copperline`, Copperline Labs | this brain is `member-of` it (owner) | from `copperline`: its advisory day rate, founder's talks, nags, calendar and latest brief; to `copperline`: [the talk records](professional/index.md) marked `share: [groups]`, as context only |
 
-A linked brain is read-only. Cite its concepts as `brain://copperline/<path>`.
+A linked brain is read-only. This brain may cite the company's shared concepts as `brain://copperline/<path>`: its one reader can open them. The company never cites this brain back; what it needs from here, Casey contributes as a copy.
 [finance](finance/index.md) is marked and never crosses.

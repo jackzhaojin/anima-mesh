@@ -6,13 +6,25 @@ This file is the story of the company's operating system.
 
 ## 2026-12-13
 
+### The pair, reshaped: a shared brain keeps copies
+
+A correction to the entry below, the same day. The proof points no longer
+cite Casey's brain: not every member of a shared brain can open a member's
+own brain, so nothing here may rest on one. Casey's talk is now
+[a fact in this brain](facts/founder-talks.md), written down by Dana from
+Casey's account, with the public event page as evidence anyone can open;
+the old `facts/proof-points.md` is gone, and
+[the proof points](crm/proof-points.md) are a claims file in `crm/`, each
+claim with its argument, resting on that fact. `validate` warns
+(`animamesh/source-not-open`) if a file here ever cites a member's brain.
+
 ### A linked pair (engine v3.2.3)
 
 This brain gets an identity (`copperline`, an org) and a link to the
 founder's own brain, the second sample next to this one (`casey`, a
 person; `has-member`, role owner). Four records carry `share: [casey]`:
 the [advisory day rate](facts/advisory-day-rate.md), the new
-[proof points](facts/proof-points.md), [nags](ops/nags.md) and the
+proof points (`facts/proof-points.md`, since removed), [nags](ops/nags.md) and the
 [calendar](ops/calendar.md); the link also grants the hub's latest brief.
 The proof points, written by Dana on 2026-08-06, cite a talk record in
 Casey's brain as `brain://casey/...`, so `okf lineage` on them crosses
