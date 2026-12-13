@@ -534,8 +534,9 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
       `07-outcome.md` names the tagging step that brain needs before its
       first dream (02, R26).
       Evidence: private rollout file, same section: the personal brain's copy lists candidates; the company brain's lists none until its notes are tagged, which `07-outcome.md` names.
-- [ ] The company brain's real checkout is untouched until after the
+- [x] The company brain's real checkout is untouched until after the
       talk: it gets the scratch-copy check only (02, R36).
+      Evidence: on 2026-12-13 after the rollout its pin still reads `v3.1.0` and its root index has no 3.2 marker; this release made no change to it (its own commits since are its heartbeat and other sessions' work). Its scratch copy was the only one migrated (private rollout file).
 - [x] **The personal brain is on v3.2.0**: pin bumped to the tag,
       `okf migrate --to 3.2 --write` applied, the v3.2 working-agreement
       lines copied into its CLAUDE.md in the migration commit (02, R25),
@@ -602,7 +603,8 @@ super long".
 
 - [ ] No diff in the public repo names an instance, a person or a secret,
       or carries a count, brain name or marking name from a real brain.
-- [ ] No em dashes or other unicode dashes in anything written.
+- [x] No em dashes or other unicode dashes in anything written.
+      Evidence: a scan of every added line in `git diff v3.1.0..HEAD` finds two, both the v3.1.0 prompt string `(directory — N file(s))` that WP1 carried when it renamed a variable on that line (`src/harness/run-core.ts`, pinned by `test/declared-reads.test.ts`); it is prompt text agents already see, so it stays as v3.1.0 wrote it. Nothing new uses one.
 - [ ] `02-decisions.md` lists every departure from the spec under
       "Changes during the build", newest first, with the reason.
 - [ ] `README.md` in this folder shows every work package (WP1 to WP8)

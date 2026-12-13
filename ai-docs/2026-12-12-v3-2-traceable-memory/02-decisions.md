@@ -592,6 +592,36 @@ departs from the spec (a key renamed, a check moved, a scope cut).
   for each part. All 42 with-skill eval pages of iterations 1 and 2 meet
   it, so it moves no eval result. The type part applies when the notes
   share one type.
+- 2026-12-13 (WP8, after the tag): the v3.2.0 build prints D17 in
+  `okf dream check`, after D16. The film's check list now carries its
+  rows, so its source text equals the v3.2.0 output again. No frame
+  changed: the list's window holds D11 to D16 when its scroll stops, and
+  every row after D16 sits below it (as U4 to U9 always did); a snapshot
+  matches the master. The GIF and still in `docs/` are those frames.
+- 2026-12-13 (WP7, the first dream's scope): the first attempt, two
+  application workspaces whose notes were dense and mostly over the
+  6,000-character read cap, passed `okf dream check` but was not
+  committed. It split more than it folded (more pages than notes, most of
+  the words kept), against the brain's own "fewer, fuller files" rule; it
+  dropped links to fit, which the skill forbids; and a dream page is
+  permanent (D13), so a later rule could not re-dream those folders. It
+  was kept as a rehearsal in the brain's ignored `local-only/` with what
+  it found for the engine, and the first dream ran on one event whose
+  three notes fit one page. The rule for topics bigger than one page is a
+  v3.2.x follow-up and the operator's call (split an event into parts, or
+  a higher cap for dream pages).
+- 2026-12-13 (WP7, where the dream ran): 04 says to run the first dream
+  in a Claude Code session in the brain, so its edit hook checks each
+  write. `claude -p` in the brain could not sign in (the CLI's own login
+  had expired; signing in needs the operator), so the dream ran in a
+  subagent of this session, which ran the brain's edit hook by hand
+  (the same `src/okf-hook.ts`, the hook event on stdin) after every write
+  to the bundle.
+- 2026-12-13 (WP6, a fix forward): one evidence line in the release
+  commit `cf37fae` quoted a private section title that named a person.
+  The next commit, `12355f0` (the tag), replaced it with a pointer, as
+  R33 did; the line stays in `cf37fae`'s history, since rewriting `main`
+  needs a force-push only the operator can ask for.
 - 2026-12-13 (WP3, a fourth eval iteration): R4 says to tag anyway if
   the eval bar is still unmet after three iterations. Iteration 3 met the
   deterministic floor, but one run invented a fact (a reviewer's advice
