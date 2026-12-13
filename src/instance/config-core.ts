@@ -81,6 +81,8 @@ export interface MemberConfig {
   role: MemberRole;
   /** The member's own (person) brain, when linked via `has-member`. */
   brain?: string;
+  /** Other handles this person writes under (`human:<alias>`), for the actor check (v3.2). */
+  aliases?: string[];
 }
 
 export interface InstanceConfig {
@@ -107,6 +109,15 @@ export interface InstanceConfig {
     /** Outward output types the claims checks cover (v3.2, WP4). */
     outwardTypes?: string[];
   };
+  /**
+   * OpenTelemetry as files (v3.2, docs/telemetry.md). Off when absent.
+   * `traces: "files"` writes OTLP JSON Lines to `traces/` next to the
+   * ledger: each run's spans, and one span per Claude Code edit of a
+   * bundle file. Never sent anywhere.
+   */
+  telemetry?: {
+    traces?: "files";
+  };
   identity?: {
     principal: { name: string; email?: string };
     persona?: { name: string; emails?: string[] };
@@ -115,6 +126,12 @@ export interface InstanceConfig {
      * Absent ⇒ the principal alone, as owner (the single-player default).
      */
     members?: MemberConfig[];
+    /**
+     * Agent actors allowed to write here, as `<producer>/<version>` patterns
+     * with `*` (v3.2, the actor check): e.g. ["claude-code/*", "codex/*"].
+     * Absent: agents are not checked.
+     */
+    agents?: string[];
   };
   /** Who this brain is. Required before it may link to another brain. */
   brain?: BrainIdentity;

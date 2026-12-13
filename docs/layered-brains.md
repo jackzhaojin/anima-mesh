@@ -226,6 +226,16 @@ stores the member id (without `--by`, the principal's own member record
 decides). Without a `members` block a brain is single-player: the principal
 alone, as owner, exactly as before.
 
+**Who wrote it (v3.2).** A member may list `aliases`, other handles they
+write under (`"aliases": ["ada-l"]`). With members declared, `validate`
+warns (`animamesh/actor-member`) on a `human:` id in `generated.by`,
+`verified[].by` or `sources[].author` that is neither a member id nor an
+alias. An `identity.agents` list of patterns (`["claude-code/*"]`) does the
+same for agent actors; the engine and the roster's own cognition are always
+allowed. Each half runs only when its list is set, and it is advisory: a
+typed id proves nothing until identities are signed
+([lineage.md](lineage.md#claims-tiers-and-credit-v32)).
+
 What is enforced today is the approval decision. Direction senders and
 dashboard logins still come from the Workers' own allowlists
 (`DISCORD_DM_USER_ID`, `SLACK_ALLOWED_USER_IDS`, `DIRECTION_GMAIL_ALLOWED_FROM`,

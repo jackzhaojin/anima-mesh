@@ -575,6 +575,75 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP3, the check the skill is written against): writing
+  the references against the real check (each one assembled into a
+  fictional brain and run) found gaps between the spec and `dream.ts`,
+  fixed in code. D12a read only the last evidence entry per original, so
+  "one entry per as-of" passed only in one order: it now takes the
+  earliest as-of across the page's entries. D8 and D11 asked every page of
+  a split note to carry all of the note's evidence and history; the spec
+  says each page carries its part, so now the pages between them must
+  (D10 markings and D12 still hold on every page). D8 compares a relative
+  non-concept path (an asset) by its bundle path, so a page in another
+  folder can cite it. New rules: D2a (retiring changes only `status`,
+  `superseded_by`, `x-animamesh-superseded-by`,
+  `x-animamesh-retired-reason`), D12b (a dream never clears a flag: an
+  absorbed note's "upstream changed" or "fact changed since cited" edge
+  stays flagged on a page it went into, which needs the note's
+  `last_modified` snapshot carried), D16 (a page fits the 6000-character
+  read cap, whole file). D13 now also keeps the originals the notes cited
+  and every concept built on an absorbed note unchanged (an original may
+  gain only an inferred `date` with `x-animamesh-date-inferred: true`, so
+  a date without the flag fails), and fails retiring anything that is not
+  a working or episodic note. `animamesh/history` accepts two entries with
+  one `as_of` (two merged notes may each have recorded a value for one
+  date), and a source an `x-animamesh-history` entry names counts as cited
+  for `animamesh/uncited-source`. Known limit: a later dream on a topic
+  writes a new page; it never edits an earlier dream page (D13).
+- 2026-12-12 (WP4, claims): what real brains showed. Run on the
+  operator's brains, the checks as specified added a large number of
+  warnings where there had been none, and a sample showed two misfires.
+  (1) The split candidate, as written, fires on records: a fact file that
+  lists several facts with one document each is one topic with disjoint
+  sources, and most hits were such records; sources alone cannot tell a
+  topic. So `animamesh/split-candidate` applies only where the contract is
+  one topic per file: dream pages (`memory-layer: semantic`), outward
+  outputs and claims files. It groups claims over support sources only
+  (`evidence`, `prior`, untyped; an ask or a rule is never a lineage of
+  its own) and counts a group only when it holds an original, so a dream
+  page whose notes cite nothing in common stays quiet (tested both ways).
+  Splitting stays the dreamer's judgment, graded by the Split eval. (2) The
+  checks skip frozen and deprecated files, like A11 and A12: a retired or
+  immutable file can never be fixed. `animamesh/uncited-source` stays as
+  specified (untyped sources included; only `intent` and `guidance` are
+  exempt), and its message asks for a footnote or the `guidance` role,
+  never for dropping a source. Sentences are read per paragraph (wrapped
+  lines joined), with footnote markers either side of the stop. The
+  sample brain's sent outline gained one footnote to its draft, so it is
+  back to 0 warnings (R38). Under "Needs the operator's eye": once a brain
+  is marked, its hook reports `uncited-source` on any edit of an
+  already-footnoted file that lists untyped sources without footnotes.
+  Rule ids: `animamesh/footnote-no-sources`, `animamesh/uncited-source`,
+  `animamesh/split-candidate`, `animamesh/unsourced-output`,
+  `animamesh/intent-only-claim`, `animamesh/actor-member`, all in
+  `V32_RULES`. The actor check always allows the roster's own cognition as
+  `<harness>/<model>` of each agent concept and its configured override,
+  which is the actor a direction writes on a focus update.
+- 2026-12-12 (WP3, skills and evals): the build config emitted
+  `dist/src/cli.js` while `package.json`'s `bin` and the skill scripts
+  expect `dist/cli.js` (`rootDir` was the repo root); `tsconfig.build.json`
+  now sets `rootDir: "src"`, the layout `templatesDir()` already assumed.
+  The eval runner gives dreamers an engine copy (the built CLI,
+  `package.json`, the agent templates, `node_modules` linked) with no
+  skill, evals, keys or docs, each brain in its own temp folder, so no run
+  can read an answer key and the baseline never sees the skill. Its steps
+  are prepare, collect, the judgment grader, then `grade` (`grade.mjs`
+  merges into `grading.json` and recomputes the summary) and `summary`.
+  `okf dream check` D14 now needs a line containing "before" and one
+  containing "after", each with "<n> files" and then "<n> words" on the
+  same line; a stray "after" elsewhere in the entry no longer decides it.
+  `installEngineSkills` is shared by `export-local` and `init`, which
+  installs the skills whenever it composes a hub.
 - 2026-12-12 (WP2): how `okf dream check` finds the dream, which the docs
   left open. Dream pages: new or changed `memory-layer: semantic` pages,
   plus the live successors of notes newly deprecated since the baseline.

@@ -182,11 +182,83 @@ export function brainConfigProblems(config: InstanceConfig): string[] {
           problems.push(`${at}.email must be an email address`);
         }
         if (m.brain !== undefined && !isSlug(m.brain)) problems.push(`${at}.brain must be a brain id`);
+        if (m.aliases !== undefined && (!Array.isArray(m.aliases) || !m.aliases.every((x) => typeof x === "string" && x.trim()))) {
+          problems.push(`${at}.aliases must be a list of handles`);
+        }
       }
       if (owners === 0) problems.push("identity.members needs at least one owner");
     }
   }
+  const agents = config.identity?.agents;
+  if (agents !== undefined && (!Array.isArray(agents) || !agents.every((x) => typeof x === "string" && x.trim()))) {
+    problems.push("identity.agents must be a list of agent actor patterns, e.g. [\"claude-code/*\"]");
+  }
   return problems;
+}
+
+// ---- the actor check (v3.2) ---------------------------------------------------
+
+/**
+ * `animamesh/actor-member` (v3.2.0, docs/lineage.md): who wrote, checked or
+ * stated something here should be someone the brain knows. Two halves,
+ * each only when its config block is set, so a brain that declares
+ * neither hears nothing:
+ *  - members (`identity.members`): a `human:` actor in `generated.by`,
+ *    `verified[].by` or `sources[].author` must be a member id or alias;
+ *  - agents (`identity.agents`): an agent actor must match a pattern.
+ * Always allowed: the engine (`anima-mesh/*`, `process:anima-mesh-*`) and
+ * the roster's own cognition, `<harness>/<model>` of each agent concept
+ * and its config override (what a direction writes on a focus update).
+ * Advisory: a typed `human:` id proves nothing until identities are signed.
+ */
+export function actorIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[] {
+  const declared = config.identity?.members;
+  const members = Array.isArray(declared) && declared.length ? declared : null;
+  const patterns = Array.isArray(config.identity?.agents) ? config.identity!.agents! : null;
+  if (!members && !patterns) return [];
+  const humans = new Set<string>();
+  for (const m of members ?? []) {
+    humans.add(m.id.toLowerCase());
+    for (const a of m.aliases ?? []) humans.add(a.trim().toLowerCase());
+  }
+  const cognition = new Set<string>();
+  for (const c of bundle.concepts) {
+    if (c.frontmatter.type !== "agent") continue;
+    const h = String(c.frontmatter.harness ?? "");
+    const m = String(c.frontmatter.model ?? "");
+    if (!h || !m) continue;
+    cognition.add(`${h}/${m}`);
+    const o = config.cognition?.overrides?.[h];
+    if (o) cognition.add(`${o.harness ?? h}/${o.model ?? m}`);
+  }
+  const glob = (p: string) => new RegExp(`^${p.split("*").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
+  const agentOk = (raw: string) =>
+    raw.startsWith("anima-mesh/") || cognition.has(raw) || (patterns ?? []).some((p) => glob(p.trim()).test(raw));
+  const issues: BrainIssue[] = [];
+  for (const c of bundle.concepts) {
+    if (c.parseError || c.missingFrontmatter) continue;
+    const fm = c.frontmatter;
+    const actors: Array<[string, unknown]> = [];
+    const g = fm.generated;
+    if (typeof g === "object" && g !== null && !Array.isArray(g)) actors.push(["generated.by", (g as Record<string, unknown>).by]);
+    for (const v of Array.isArray(fm.verified) ? fm.verified : fm.verified ? [fm.verified] : []) {
+      if (typeof v === "object" && v !== null) actors.push(["verified[].by", (v as Record<string, unknown>).by]);
+    }
+    for (const s of Array.isArray(fm.sources) ? fm.sources : fm.sources ? [fm.sources] : []) {
+      if (typeof s === "object" && s !== null && (s as Record<string, unknown>).author !== undefined) actors.push(["sources[].author", (s as Record<string, unknown>).author]);
+    }
+    for (const [where, raw] of actors) {
+      if (typeof raw !== "string") continue;
+      const a = raw.trim();
+      const human = /^human:(.+)$/.exec(a);
+      if (human && members && !humans.has(human[1]!.toLowerCase())) {
+        issues.push({ level: "warning", rule: "animamesh/actor-member", path: c.relPath, message: `\`${where}\` names ${a}, who is not a member of this brain (identity.members; add the handle to a member's aliases if it is theirs)` });
+      } else if (!human && patterns && /^[^\s/:]+\/\S+$/.test(a) && !agentOk(a)) {
+        issues.push({ level: "warning", rule: "animamesh/actor-member", path: c.relPath, message: `\`${where}\` names the agent ${a}, which matches no pattern in identity.agents (${patterns.join(", ")})` });
+      }
+    }
+  }
+  return issues;
 }
 
 // ---- members (multi-player) ---------------------------------------------------
@@ -384,6 +456,8 @@ export function brainIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
       });
     }
   }
+  // v3.2: who wrote, checked or stated something here (only when members or agents are declared).
+  issues.push(...actorIssues(bundle, config));
   return issues;
 }
 

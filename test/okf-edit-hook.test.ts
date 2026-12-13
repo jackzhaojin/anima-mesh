@@ -58,8 +58,31 @@ describe("the OKF edit check (runEditHook)", () => {
       "---\ntype: proposal\ntitle: Edges\nsources:\n  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence }\n  - { id: x, resource: https://example.org/x, x-animamesh-role: evidence, x-animamesh-read-at: last week }\n---\n\n# Edges\n",
     "bundle/notes/successors.md": // animamesh/successors (v3.2 WP2)
       "---\ntype: reference\ntitle: Successors\nmemory-layer: working\nx-animamesh-superseded-by: [a.md]\nx-animamesh-retired-reason: 7\n---\n\n# Successors\n",
+    // v3.2 WP4: claims and multiplayer. The config declares outward types and members.
+    "animamesh.config.json": JSON.stringify({ okf: { outwardTypes: ["proposal"] }, identity: { principal: { name: "Ada Moss" }, members: [{ id: "ada", name: "Ada Moss", role: "owner" }] } }),
+    "bundle/claims/no-ids.md": "---\ntype: claims\ntitle: No ids\n---\n\n# No ids\n\nThe rate is 150.[^r]\n", // animamesh/footnote-no-sources
+    "bundle/claims/uncited.md": // animamesh/uncited-source
+      "---\ntype: claims\ntitle: Uncited\nsources:\n  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01 }\n  - { id: x, resource: https://example.org/x, x-animamesh-role: evidence }\n---\n\n# Uncited\n\nIt is dated.[^d]\n",
+    "bundle/claims/split.md": // animamesh/split-candidate
+      "---\ntype: claims\ntitle: Split\nsources:\n  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01 }\n  - { id: x, resource: https://example.org/x, x-animamesh-role: evidence }\n---\n\n# Split\n\nOne.[^d] Two.[^d] Three.[^x] Four.[^x]\n",
+    "bundle/out/bare.md": concept("proposal", { title: "Bare" }, "# Bare\n\nWe start Monday.\n"), // animamesh/unsourced-output
+    "bundle/claims/intent.md": // animamesh/intent-only-claim
+      '---\ntype: claims\ntitle: Intent\nsources:\n  - { id: ask, resource: "the ask, 2026-12-01", x-animamesh-role: intent }\n---\n\n# Intent\n\nWe cut the price.[^ask]\n',
+    "bundle/facts/stranger.md": // animamesh/actor-member
+      '---\ntype: fact\ntitle: Stranger\ndate: 2026-10-01\ngenerated: { by: human:mallory, at: "2026-10-01T10:00:00Z" }\n---\n\n# Stranger\n',
   };
-  const TRIPPED = ["bundle/facts/undated.md", "bundle/facts/history.md", "bundle/work/edges.md", "bundle/notes/successors.md"];
+  const TRIPPED = [
+    "bundle/facts/undated.md",
+    "bundle/facts/history.md",
+    "bundle/work/edges.md",
+    "bundle/notes/successors.md",
+    "bundle/claims/no-ids.md",
+    "bundle/claims/uncited.md",
+    "bundle/claims/split.md",
+    "bundle/out/bare.md",
+    "bundle/claims/intent.md",
+    "bundle/facts/stranger.md",
+  ];
 
   it("keeps an unmarked brain's hook output unchanged from v3.1.0, whatever v3.2 rules its files trip", async () => {
     const root = await brain(V32_TRIPS);
@@ -92,6 +115,15 @@ describe("the OKF edit check (runEditHook)", () => {
     expect(edges).toContain("[warning] animamesh/edge-as-of");
     expect(edges).toContain("[warning] animamesh/edge-date");
     expect((await run(event(path.join(root, "bundle/notes/successors.md")))).err).toContain("[warning] animamesh/successors");
+    const trips: Array<[string, string]> = [
+      ["bundle/claims/no-ids.md", "animamesh/footnote-no-sources"],
+      ["bundle/claims/uncited.md", "animamesh/uncited-source"],
+      ["bundle/claims/split.md", "animamesh/split-candidate"],
+      ["bundle/out/bare.md", "animamesh/unsourced-output"],
+      ["bundle/claims/intent.md", "animamesh/intent-only-claim"],
+      ["bundle/facts/stranger.md", "animamesh/actor-member"],
+    ];
+    for (const [rel, rule] of trips) expect((await run(event(path.join(root, rel)))).err).toContain(`[warning] ${rule}`);
   });
 
   it("says nothing about a clean concept", async () => {

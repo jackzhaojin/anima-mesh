@@ -5,6 +5,7 @@ import { nodeSourceFs } from "../sources/local-files.js";
 import { localMsGraphTokenManager } from "../sources/msgraph-auth-file.js";
 import { localBrainOpener } from "../brains/local.js";
 import { runAgentCore, type RunCoreOptions, type RunReport } from "./run-core.js";
+import { writeRunTraces } from "../telemetry/files.js";
 
 export type { RunReport } from "./run-core.js";
 
@@ -29,7 +30,7 @@ export async function runAgent(options: RunOptions): Promise<RunReport> {
       return new FsInstanceStore(instanceRoot);
     })();
   // Node tier: sources may read local working trees (caller can still override).
-  return runAgentCore({
+  const report = await runAgentCore({
     sourceFs: nodeSourceFs,
     ...(resolved instanceof FsInstanceStore ? {
       msGraphToken: localMsGraphTokenManager(resolved.root, {
@@ -42,4 +43,7 @@ export async function runAgent(options: RunOptions): Promise<RunReport> {
     ...rest,
     store: resolved,
   });
+  // v3.2: the run's spans as a trace file, when the brain opted in. Never fails the run.
+  await writeRunTraces(resolved, [report]).catch(() => []);
+  return report;
 }

@@ -93,6 +93,24 @@ A person brain's default roster is these two.
   designed capable, but `assertActivatable` refuses to run them until the
   instance's boundary map is verified AND a trigger/waiver is on file.
 
+## Skills (`templates/skills/`, v3.2)
+
+Engine skills that every brain gets: `export-local` (and `init`, for a hub
+roster) copies each `templates/skills/<name>/` folder's `SKILL.md`,
+`references/` and `scripts/` into the brain's `.claude/skills/<name>/`,
+with a `.anima-mesh-skill.json` stamp ([docs/local-agents.md](../docs/local-agents.md)).
+
+- **`dream/`** - folds working and episodic notes into fewer
+  `memory-layer: semantic` pages without losing lineage, gated by
+  `okf dream check` ([docs/dreaming.md](../docs/dreaming.md)). Built with
+  skill-creator. Its `evals/` (the eval prompts, fictional fixtures, answer
+  keys and the deterministic grader `grade.mjs`) stay in the engine; the
+  eval workspace `dream-workspace/` is git-ignored.
+
+Skill scripts are node with no dependencies, and are firm-agnostic like
+every template: they read the brain's config for the engine path and never
+write an absolute path into a brain.
+
 ## Frontmatter every agent template must carry
 
 `type: agent`, `name`, `title`, `level: L1` (always — promotion is earned in

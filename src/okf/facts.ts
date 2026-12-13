@@ -66,6 +66,12 @@ export const V32_RULES: ReadonlySet<string> = new Set([
   "animamesh/edge-date",
   "animamesh/edge-as-of",
   "animamesh/successors",
+  "animamesh/footnote-no-sources",
+  "animamesh/uncited-source",
+  "animamesh/split-candidate",
+  "animamesh/unsourced-output",
+  "animamesh/intent-only-claim",
+  "animamesh/actor-member",
 ]);
 
 // ── paths (SPEC §6) ────────────────────────────────────────────────────────
@@ -303,7 +309,8 @@ export function checkHistory(c: Concept): string[] {
       out.push(`\`${at}.recorded\` must be an RFC 3339 date-time with an offset, got ${JSON.stringify(r.recorded)}`);
     }
     if (asOf !== null) {
-      if (previous !== null && asOf <= previous) out.push(`\`${at}.as_of\` ${asOf} is not after the entry before it (${previous}): history is oldest first`);
+      // Equal is fine: two notes a dream merged may each have recorded a value for one date.
+      if (previous !== null && asOf < previous) out.push(`\`${at}.as_of\` ${asOf} is before the entry before it (${previous}): history is oldest first`);
       if (current !== null && asOf >= current) out.push(`\`${at}.as_of\` ${asOf} is not before the concept's \`date\` ${current}: the current value lives in the body and \`date\``);
       previous = asOf;
     }

@@ -5,6 +5,7 @@ import { nodeSourceFs } from "../sources/local-files.js";
 import { localMsGraphTokenManager } from "../sources/msgraph-auth-file.js";
 import { localBrainOpener } from "../brains/local.js";
 import { heartbeatCore, type HeartbeatCoreOptions, type HeartbeatResult } from "./heartbeat-core.js";
+import { writeRunTraces } from "../telemetry/files.js";
 
 export {
   PERIOD_HOURS,
@@ -34,7 +35,7 @@ export async function heartbeat(options: HeartbeatOptions): Promise<HeartbeatRes
       return new FsInstanceStore(instanceRoot);
     })();
   // Node tier: sources may read local working trees (caller can still override).
-  return heartbeatCore({
+  const result = await heartbeatCore({
     sourceFs: nodeSourceFs,
     ...(resolved instanceof FsInstanceStore ? {
       msGraphToken: localMsGraphTokenManager(resolved.root, {
@@ -47,4 +48,7 @@ export async function heartbeat(options: HeartbeatOptions): Promise<HeartbeatRes
     ...rest,
     store: resolved,
   });
+  // v3.2: each run's spans as a trace file, when the brain opted in. Never fails the beat.
+  await writeRunTraces(resolved, result.runs).catch(() => []);
+  return result;
 }

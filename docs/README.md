@@ -54,6 +54,10 @@ specifics (those live in each instance's own repo — see the boundary doc).
     output), with a worked chain and an animation: [lineage.md](lineage.md).
     Checking each concept as a Claude Code session writes it (v3.1):
     [okf-v0.3.md#checked-as-you-write-v310](okf-v0.3.md#checked-as-you-write-v310)
+    Dated facts, claims and tiers, and lineage after a dream (v3.2):
+    [lineage.md](lineage.md); folding working notes into fewer pages
+    without losing lineage: [dreaming.md](dreaming.md); traces as files:
+    [telemetry.md](telemetry.md)
 14. [learnings/](learnings/README.md) - hard-won platform knowledge with
     evidence; **check here first when a vendor edge misbehaves**
 

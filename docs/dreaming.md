@@ -1,7 +1,7 @@
 # Dreaming: compaction that keeps lineage (v3.2)
 
-A brain collects raw memory: drafts, call notes, feedback, rehearsal
-transcripts. Agents that read all of it every run spend their context on
+A brain collects raw memory: drafts, call notes, feedback, prep and
+running notes. Agents that read all of it every run spend their context on
 old drafts. A **dream** rereads that raw memory and rewrites it into fewer,
 better pages, one per topic, so agents read less and know more.
 
@@ -38,8 +38,10 @@ candidate: lineage follows the successor (see
 [lineage.md](lineage.md#after-a-dream)).
 
 A brain whose supporting notes carry no `memory-layer` tag has nothing to
-dream yet. Tag the drafts, notes and transcripts first, in their own
-commit, then plan.
+dream yet. Tag the drafts and working notes first (`working`, or
+`episodic` for records of what happened, such as meeting notes), in their
+own commit, then plan. Never tag an original: a transcript, a document, a
+fact or a decision stays a source the pages cite.
 
 ```bash
 pnpm cli okf dream plan --instance <brain>
@@ -95,20 +97,23 @@ absorbed. Then it fails on any of these, by rule id:
 |---|---|
 | D1 | anything was deleted |
 | D2 | an absorbed note is not deprecated with a successor that resolves |
+| D2a | retiring a note changed more than its lifecycle keys (`status`, `superseded_by`, `x-animamesh-superseded-by`, `x-animamesh-retired-reason`) |
 | D3 | a note split across pages does not list every page in `x-animamesh-superseded-by` |
 | D4 | a note retired with no successor does not say why |
 | D5 | a page's `generated.at` is not later than the notes it absorbed (copied) |
 | D6 | a page's `generated.by` is not an actor (or not `--dreamer <actor>`, which takes `*`) |
 | D7 | a page does not cite each absorbed note as `prior` |
-| D8 | a page does not cite, as `evidence`, the originals its notes cited |
+| D8 | a page does not cite, as `evidence`, the originals its notes cited (for a split note, at least one of its pages does) |
 | D9 | a footnote on a page matches none of its sources |
 | D10 | a page does not carry the union of its notes' markings |
-| D11 | a history entry of an absorbed note is missing from the page |
+| D11 | a history entry of an absorbed note is missing from the page (for a split note, from all of its pages) |
 | D12 | an absorbed note's `date` is not recorded as `x-animamesh-as-of` on its `prior` entry |
-| D12a | an evidence edge carries a later as-of than an absorbed note relied on, which would drop a "fact changed since cited" flag |
-| D13 | something the plan excludes was retired or edited (citing it is fine; dating a cited original as `x-animamesh-date-inferred` is fine) |
+| D12a | no evidence edge to an original carries an as-of as early as the one an absorbed note relied on, which would drop a "fact changed since cited" flag (one original may appear once per as-of; the earliest counts) |
+| D12b | an absorbed note's flagged edge ("upstream changed" or "fact changed since cited") is no longer flagged on any page it went into: a dream never clears a flag |
+| D13 | something the plan excludes, an original the notes cited, or a concept built on an absorbed note was edited, or anything but a working or episodic note was retired (citing is fine; dating a cited original with `x-animamesh-date-inferred: true` is the one allowed edit) |
 | D14 | the log has no entry with files and words before and after, or lost an old line |
 | D15 | `validate` shows a new error anywhere in the bundle (citing an undated note as evidence makes it a source of truth that needs a date) |
+| D16 | a page is longer than 6000 characters, the cap at which an agent's declared read is cut |
 
 It also runs the upgrade gates U4 to U9 (no concept lost, verification
 kept, `generated` moved only with content, trust tiers, frozen records

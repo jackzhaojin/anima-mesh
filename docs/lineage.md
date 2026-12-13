@@ -231,6 +231,81 @@ built on flagged concepts:
   `node`, `successors` and `cycle`. The bundle report has `flagged`,
   `builtOn` (`path`, `through`) and `counts`.
 
+## Claims, tiers and credit (v3.2)
+
+A claim is a footnoted sentence: `[^id]`, where the id is one of the
+file's own `sources[].id`. Claims usually live inside the output; a
+separate `type: claims` file is for claims several outputs reuse. One
+file, one lineage: a file's `sources` is its whole lineage, and its claims
+cite into it.
+
+**The checks** are warnings, never errors, and look only at claims files,
+outward outputs (the types listed in the brain's `okf.outwardTypes`) and
+files that already use footnotes. Older prose with sources and no
+footnotes is never flagged, and neither is a frozen or retired file.
+
+| Rule | Warns when |
+|---|---|
+| `okf/footnote-source` (v3.1, unchanged) | a footnote names no source id, in a file that has some |
+| `animamesh/footnote-no-sources` | a file has footnotes but declares no source ids |
+| `animamesh/uncited-source` | an `evidence`, `prior` or untyped source is cited by no footnote (`intent` and `guidance` are exempt) |
+| `animamesh/split-candidate` | a dream page, outward output or claims file has claims in two or more groups that share no lineage |
+| `animamesh/unsourced-output` | an outward output has no `sources`, or no footnotes |
+| `animamesh/intent-only-claim` | a claim cites only `intent` sources: an ask is not support |
+
+For an uncited source, footnote the sentence it supports, or give it
+`x-animamesh-role: guidance` if it only shaped the file. Never drop a
+source to quiet the warning: that loses lineage. The split check counts
+only groups that hold an original (an `evidence` or untyped source): a
+dream page whose absorbed notes cite nothing in common is still one topic.
+Records are left out of it, because a fact file that lists several facts
+with a document each is one topic with disjoint sources.
+
+**Tiers** are derived, never stored, the same way trust tiers are:
+
+| Tier | The claim cites |
+|---|---|
+| stated | a source with `author: human:<id>`: a person said it |
+| sourced | a record or a concept, or an external document |
+| inferred | a descriptor that names its premises: `{ id: length, resource: "inferred from slot and run sheet", x-animamesh-premises: [slot, run-sheet] }` |
+| unknown | only `intent` sources, or nothing that resolves |
+
+The weakest tier wins, through the graph: a claim that cites a concept
+whose own claims are inferred reads as inferred. A person who checks an
+inference adds `x-animamesh-confirmed: { by: human:<id>, at }` to that
+source entry; the origin stays inferred, and the report shows who
+confirmed it.
+
+```text
+$ anima-mesh okf lineage --claims out/2026-12-02-note.md --instance <brain>
+out/2026-12-02-note.md: 3 claim(s)
+  1. Bo wants the long version.
+     stated <- [^call] evidence: call with Bo Lin, 2026-11-28 (stated)
+  2. We charge 150 an hour.
+     sourced <- [^rate] evidence: ../facts/rate.md (sourced)
+  3. The talk runs 18 minutes.
+     inferred (confirmed by human:ada) <- [^len] source: inferred from slot and run sheet (inferred)
+
+weakest: inferred (1 sourced, 1 stated, 1 inferred, 0 unknown). Tiers are advisory: `author` is typed text.
+```
+
+**Credit.** `anima-mesh okf credit <path>` rolls up who contributed what
+to one output, from the bundle alone (never git): footnotes per source,
+credited to the source's `author` or to whoever wrote the cited concept;
+`generated.by` of the output and everything upstream of it; and
+`sources[].author` across that graph.
+
+**Who wrote it.** `animamesh/actor-member` warns on a `human:` id in
+`generated.by`, `verified[].by` or `sources[].author` that is not a member
+of the brain or one of a member's `aliases` (only when
+`identity.members` is set), and on an agent actor that matches no pattern
+in `identity.agents`, such as `["claude-code/*", "codex/*"]` (only when
+that list is set). The engine (`anima-mesh/*`, `process:anima-mesh-*`) and
+the roster's own cognition (`<harness>/<model>` of each agent concept, and
+its configured override) are always allowed. A brain that sets neither
+list hears nothing. All of it is advisory: an actor is typed text until
+identities are signed.
+
 ## Why the brains moved to OKF v0.3 for this
 
 - **Edges you can follow.** In v0.3 a path in `sources` resolves from its
@@ -244,6 +319,8 @@ built on flagged concepts:
 - **Room for opinion.** v0.3 leaves edge types to extension keys, which is
   where `x-animamesh-role` lives. Medium is the point: four role words and
   one optional timestamp per edge, not per-claim graphs or content hashes.
+  v3.2 checks how well the footnotes already in a file cover its sources;
+  it adds no claim graph.
 
 Upgrading a brain: [upgrading-to-okf-v0.3.md](upgrading-to-okf-v0.3.md).
 

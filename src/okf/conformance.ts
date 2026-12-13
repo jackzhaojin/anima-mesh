@@ -23,6 +23,7 @@ export { V32_RULES };
 import { checkLog } from "./log.js";
 import { isoDatePath } from "./iso-dates.js";
 import { conflictCopies, portabilityIssues } from "../instance/storage-core.js";
+import { checkClaims } from "./claims.js";
 
 /**
  * Conformance profiles:
@@ -135,6 +136,8 @@ export interface ConformanceOptions {
   linkExists?: LinkChecker;
   /** The brain's `okf.sourceOfTruthTypes` (v3.2); absent means the default list. */
   sourceOfTruthTypes?: readonly string[];
+  /** The brain's `okf.outwardTypes` (v3.2): outward outputs the claims checks cover. */
+  outwardTypes?: readonly string[];
 }
 
 export function checkConformance(bundle: Bundle, profile: ConformanceProfile = "okf", opts: ConformanceOptions = {}): ConformanceReport {
@@ -360,6 +363,13 @@ export function checkConformance(bundle: Bundle, profile: ConformanceProfile = "
         (marked ? "" : " (`okf migrate --to 3.2` dates what it can)");
       if (marked && !isFrozen(c.frontmatter)) err("animamesh/undated-truth", message, p);
       else warn("animamesh/undated-truth", message, p);
+    }
+
+    // A13 - one file, one lineage (v3.2.0, docs/lineage.md): claims files,
+    // outward outputs and already-footnoted files. Warnings only; older
+    // prose with sources and no footnotes is never flagged.
+    for (const c of bundle.concepts) {
+      for (const i of checkClaims(bundle, c, opts.outwardTypes ?? [])) warn(i.rule, i.message, c.relPath);
     }
 
     // A12 - once a brain opts in, an evidence edge to a dated source of

@@ -26,7 +26,7 @@ outreach ([CRM rule 1](../../taxonomy.md)); this record is what left.
 > do not touch production.[^call]
 
 What changed from the [first draft](2026-07-15-audit-outline-draft.md):
-Casey named the new vertical, which the research note on the
+Casey named the new vertical,[^draft] which the research note on the
 [engagement](../2026-harborlight-content-audit.md) had flagged.[^engagement]
 The scope stays research-only, inside the boundary.[^boundary]
 
@@ -41,3 +41,4 @@ the boundary is `guidance`, and the draft is `prior` (deprecated, with
 [^call]: Casey's call with Sam, 2026-06-28: the backlog problem in Sam's words
 [^engagement]: Harborlight engagement record, research note of 2026-07-14
 [^boundary]: Founder day-job boundary
+[^draft]: The first draft, 2026-07-15, which named the verticals in general

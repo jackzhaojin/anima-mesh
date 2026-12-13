@@ -57,6 +57,10 @@ describe("agentic init — the acceptance test from the PRD", () => {
     expect(report.issues.filter((i) => V32_RULES.has(i.rule))).toEqual([]);
     expect(checkConformance(bundle, "okf").issues).toEqual([]);
     expect(readFileSync(path.join(target, "CLAUDE.md"), "utf8")).toMatch(/x-animamesh-history[\s\S]*x-animamesh-as-of/);
+    // v3.2.0: a hub brain comes with the engine's skills, stamped, without their evals.
+    expect(existsSync(path.join(target, ".claude/skills/dream/SKILL.md"))).toBe(true);
+    expect(existsSync(path.join(target, ".claude/skills/dream/.anima-mesh-skill.json"))).toBe(true);
+    expect(existsSync(path.join(target, ".claude/skills/dream/evals"))).toBe(false);
     // v2.4.1: dated names are ISO with dashes from the first file on.
     expect(report.issues.filter((i) => i.rule === "animamesh/iso-date-name")).toEqual([]);
     expect(bundle.concepts.some((c) => c.relPath === "events/2026/2026-07-05-instance-created.md")).toBe(true);

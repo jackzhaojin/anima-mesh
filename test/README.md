@@ -36,6 +36,25 @@ everything builds in temp dirs via `helpers.ts` and runs against
   cycles, the 8-hop cap); conformance: `undated-truth` warns, then errors in
   a marked brain except on frozen records, `edge-as-of`, the shape checks in
   both profiles.
+- **okf-claims.test.ts** - v3.2 claims and multiplayer: each
+  one-file-one-lineage check with a passing and a failing case (scoped:
+  unfootnoted prose, frozen and retired files are never flagged; the split
+  check quiet on a one-topic dream page and warning on a merged two-topic
+  one, quiet on a multi-source record), derived tiers with weakest-tier
+  propagation and a confirmed inference, `okf credit` from the bundle
+  alone, and the actor check's two halves (silent without members or
+  agents, the roster's cognition always allowed, the hook warning only in
+  a marked brain).
+- **okf-dream.test.ts** - v3.2: `okf dream plan` (candidates, never
+  offered, the baseline copy refused inside or around the brain) and
+  `okf dream check`, one failing test per rule (D1 to D15, D12a), plus the
+  skill's deterministic grader `grade.mjs` writing skill-creator's
+  `grading.json`.
+- **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
+  writes `invoke_agent` with a child per ledger action; an edit appends one
+  `execute_tool` span with no file text; a failing trace write leaves the
+  hook's exit code and text unchanged; no network call in local mode;
+  `okf trace` and the "written in" lines of `okf lineage`.
 - **okf-migrate-3-2.test.ts** - v3.2: `okf migrate --to 3.2` (dates from the
   file name or `generated.at` as written, flow and block edge as-of, the
   marker held until a person dates what only they can, frozen files
@@ -127,7 +146,11 @@ everything builds in temp dirs via `helpers.ts` and runs against
   artifacts with identical persona bodies and surface-specific frontmatter,
   hub-under-persona naming, roster selection honoring D11 (dual-gated agents
   skipped by `--all`, loud on explicit request), `exportLocalAgents` + the
-  CLI command + scaffold writing artifacts out of the box.
+  CLI command + scaffold writing artifacts out of the box. v3.2: engine
+  skills in every brain (`SKILL.md`, `references/`, `scripts/` copied with
+  the `.anima-mesh-skill.json` stamp, never `evals/` or a workspace; a
+  stamped folder replaced, an unstamped one refused; `.agents/skills`
+  linked only when absent; `export-local` installs the dream skill).
 - **github-auth.test.ts** — `githubToken`: the PAT path with zero network,
   the App path minting an installation token with a verifiable RS256 JWT +
   User-Agent, near-expiry caching, App-over-PAT precedence, loud

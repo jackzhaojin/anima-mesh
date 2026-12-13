@@ -240,3 +240,154 @@ describe("okf dream check: one failing test per rule", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("the dream skill's deterministic grader (evals/grade.mjs)", () => {
+  it("grades a run against its fixture and writes skill-creator's grading.json", async () => {
+    const fixture = await tree(BEFORE);
+    await writeFile(path.join(fixture, "animamesh.config.json"), '{"bundle": "."}\n');
+    const run = await mkdtemp(path.join(tmpdir(), "dream-grade-run-"));
+    roots.push(run);
+    const outputs = path.join(run, "outputs");
+    for (const [rel, text] of Object.entries(after())) {
+      await (await import("node:fs/promises")).mkdir(path.dirname(path.join(outputs, "bundle", rel)), { recursive: true });
+      await writeFile(path.join(outputs, "bundle", rel), text);
+    }
+    await writeFile(path.join(outputs, "animamesh.config.json"), '{"bundle": "bundle"}\n');
+    const grader = path.resolve(__dirname, "../templates/skills/dream/evals/grade.mjs");
+    const r = spawnSync(process.execPath, [grader, run, "--fixture", fixture], { encoding: "utf8" });
+    expect(r.status).toBe(0);
+    const grading = JSON.parse(await (await import("node:fs/promises")).readFile(path.join(run, "grading.json"), "utf8"));
+    const by = Object.fromEntries(grading.expectations.map((e: { text: string; passed: boolean }) => [e.text, e.passed]));
+    expect(by["okf dream check passes"]).toBe(true);
+    expect(by["Nothing the plan excludes was retired or edited"]).toBe(true);
+    expect(by["Every dream page passes the plain okf profile"]).toBe(true);
+    // the test page is longer than its two tiny notes: compression is graded, and fails here
+    expect(by["Compression: at most a third as many files"]).toBe(false);
+    expect(grading.summary.total).toBe(grading.expectations.length);
+  }, 30_000);
+});
+
+describe("okf dream check: rules the build added (02, WP3 review)", () => {
+  // A fact that changed in place; note A relied on its old value (flagged),
+  // note B on the new one; a quote is built on A; an undated transcript and
+  // a non-concept asset are originals; note B's other edge is upstream-changed.
+  const S_BEFORE: Record<string, string> = {
+    ...minimalAnimaMeshFiles(),
+    "index.md": MARKED,
+    "log.md": LOG,
+    "facts/rate.md": fm(["type: fact", "title: Rate", "date: 2026-09-01", 'generated: { by: human:ada, at: "2026-09-01T10:00:00Z" }', "x-animamesh-history:", '  - { as_of: 2026-08-01, was: "Rate 130 per hour." }'], "Rate 140 per hour."),
+    "facts/venue.md": fm(["type: fact", "title: Venue", "date: 2026-10-01", 'generated: { by: human:ada, at: "2026-11-20T10:00:00Z" }'], "Hall B."),
+    "sources/dry-run.md": fm(["type: transcript", "title: Dry run"], "Word for word."),
+    "notes/talk/a.md": fm(
+      ["type: reference", "title: A", "memory-layer: working", "date: 2026-11-01", 'generated: { by: human:ada, at: "2026-11-01T10:00:00Z" }', "sources:", "  - { id: rate, resource: ../../facts/rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-08-01 }", "  - { id: chart, resource: ../../assets/chart.pdf, x-animamesh-role: evidence }"],
+      "Old rate 130.",
+    ),
+    "notes/talk/b.md": fm(
+      ["type: reference", "title: B", "memory-layer: working", "date: 2026-11-02", 'generated: { by: human:ada, at: "2026-11-02T10:00:00Z" }', "sources:", "  - { id: rate, resource: ../../facts/rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }", "  - { id: venue, resource: ../../facts/venue.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01, last_modified: 2026-10-01T10:00:00Z }"],
+      "New rate 140, Hall B.",
+    ),
+    "notes/talk/c.md": fm(["type: reference", "title: C", "memory-layer: working", "date: 2026-11-03", 'generated: { by: human:ada, at: "2026-11-03T10:00:00Z" }', "sources:", "  - { id: dry, resource: ../../sources/dry-run.md }"], "The dry run ran long."),
+    "offers/quote.md": fm(["type: proposal", "title: Quote", "date: 2026-11-04", "sources:", "  - { id: a, resource: ../notes/talk/a.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-11-01 }"], "We quote the old rate."),
+  };
+  const S_PAGE = [
+    "type: reference",
+    "title: Talk",
+    "memory-layer: semantic",
+    "date: 2026-11-03",
+    'generated: { by: claude-code/test, at: "2026-12-02T10:00:00Z" }',
+    "sources:",
+    "  - { id: a, resource: ../notes/talk/a.md, x-animamesh-role: prior, x-animamesh-as-of: 2026-11-01 }",
+    "  - { id: b, resource: ../notes/talk/b.md, x-animamesh-role: prior, x-animamesh-as-of: 2026-11-02 }",
+    "  - { id: c, resource: ../notes/talk/c.md, x-animamesh-role: prior, x-animamesh-as-of: 2026-11-03 }",
+    // one original, two as-ofs, the EARLIEST listed first
+    "  - { id: rate-old, resource: ../facts/rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-08-01 }",
+    "  - { id: rate, resource: ../facts/rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }",
+    "  - { id: venue, resource: ../facts/venue.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01, last_modified: 2026-10-01T10:00:00Z }",
+    "  - { id: chart, resource: ../assets/chart.pdf, x-animamesh-role: evidence }",
+  ];
+  const S_BODY = "The rate was 130.[^a][^rate-old] It is 140 now.[^b][^rate] Hall B.[^venue] See the chart.[^chart] The dry run ran long.[^c]";
+  const retireTo = (raw: string, to = "../../topics/talk.md") => raw.replace("memory-layer: working", `memory-layer: working\nstatus: deprecated\nsuperseded_by: ${to}`);
+  function sAfter(over: Record<string, string | null> = {}): Record<string, string> {
+    const files: Record<string, string> = {
+      ...S_BEFORE,
+      "log.md": LOG.replace("# Bundle log\n\n", "# Bundle log\n\n## 2026-12-02\n\n### Dream: talk\n\nBefore: 3 files, 12 words. After: 1 file, 14 words.\n\n"),
+      "notes/talk/a.md": retireTo(S_BEFORE["notes/talk/a.md"]!),
+      "notes/talk/b.md": retireTo(S_BEFORE["notes/talk/b.md"]!),
+      "notes/talk/c.md": retireTo(S_BEFORE["notes/talk/c.md"]!),
+      "topics/talk.md": fm(S_PAGE, S_BODY),
+    };
+    for (const [k, v] of Object.entries(over)) {
+      if (v === null) delete files[k];
+      else files[k] = v;
+    }
+    return files;
+  }
+  const sCheck = async (files: Record<string, string>) => dreamCheck(await loadBundle(await tree(S_BEFORE)), await loadBundle(await tree(files)));
+
+  it("passes: earliest as-of listed first, flags kept, a relative asset path rewritten for the page's folder", async () => {
+    const r = await sCheck(sAfter());
+    expect(failing(r)).toEqual([]);
+  });
+
+  it("D12a and D12b: dropping the old as-of loses the fact-changed flag", async () => {
+    const r = await sCheck(sAfter({ "topics/talk.md": fm(S_PAGE.filter((l) => !l.includes("rate-old")), S_BODY.replace("[^rate-old]", "[^rate]")) }));
+    expect(failing(r)).toEqual(expect.arrayContaining(["D12a", "D12b"]));
+  });
+
+  it("D12b: dropping the snapshot clears an upstream-changed flag", async () => {
+    const r = await sCheck(sAfter({ "topics/talk.md": fm(S_PAGE.map((l) => l.replace(", last_modified: 2026-10-01T10:00:00Z", "")), S_BODY) }));
+    expect(failing(r)).toEqual(["D12b"]);
+    expect(r.rules.find((x) => x.id === "D12b")!.fails[0]).toMatch(/notes\/talk\/b\.md's edge to facts\/venue\.md was flagged \(upstream changed\)/);
+  });
+
+  it("D13: a concept built on an absorbed note stays as it was", async () => {
+    const r = await sCheck(sAfter({ "offers/quote.md": S_BEFORE["offers/quote.md"]!.replace("old rate", "new rate") }));
+    expect(failing(r)).toEqual(["D13"]);
+    expect(r.rules.find((x) => x.id === "D13")!.fails[0]).toMatch(/built on notes\/talk\/a\.md/);
+  });
+
+  it("D13: an original may gain only an inferred date, flagged as inferred", async () => {
+    const dated = S_BEFORE["sources/dry-run.md"]!.replace("title: Dry run", "title: Dry run\ndate: 2026-11-08");
+    expect(failing(await sCheck(sAfter({ "sources/dry-run.md": dated })))).toEqual(["D13"]);
+    const inferred = S_BEFORE["sources/dry-run.md"]!.replace("title: Dry run", "title: Dry run\ndate: 2026-11-08\nx-animamesh-date-inferred: true");
+    expect(failing(await sCheck(sAfter({ "sources/dry-run.md": inferred })))).toEqual([]);
+    const reworded = S_BEFORE["facts/rate.md"]!.replace("Rate 140 per hour.", "Rate: 140.");
+    expect(failing(await sCheck(sAfter({ "facts/rate.md": reworded })))).toContain("D13");
+  });
+
+  it("D13: a dream retires only working and episodic notes", async () => {
+    const r = await sCheck(sAfter({ "offers/quote.md": S_BEFORE["offers/quote.md"]!.replace("type: proposal", "type: proposal\nstatus: deprecated\nx-animamesh-retired-reason: folded") }));
+    expect(r.rules.find((x) => x.id === "D13")!.fails.join("\n")).toMatch(/offers\/quote\.md .* was retired - a dream retires only the notes it absorbs/);
+  });
+
+  it("D2a: retiring changes only the lifecycle keys", async () => {
+    const r = await sCheck(sAfter({ "notes/talk/c.md": retireTo(S_BEFORE["notes/talk/c.md"]!).replace("ran long", "ran very long") }));
+    expect(failing(r)).toEqual(["D2a"]);
+  });
+
+  it("D16: a page past the read cap fails", async () => {
+    const long = `${S_BODY}\n\n${"Filler sentence that repeats.[^c] ".repeat(220)}`;
+    const r = await sCheck(sAfter({ "topics/talk.md": fm(S_PAGE, long) }));
+    expect(failing(r)).toEqual(["D16"]);
+  });
+
+  it("D8 and D11 on a split: each original and history entry on at least one of the pages", async () => {
+    const pageB = [
+      "type: reference",
+      "title: Venue",
+      "memory-layer: semantic",
+      "date: 2026-11-02",
+      'generated: { by: claude-code/test, at: "2026-12-02T10:00:00Z" }',
+      "sources:",
+      "  - { id: b, resource: ../notes/talk/b.md, x-animamesh-role: prior, x-animamesh-as-of: 2026-11-02 }",
+      "  - { id: venue, resource: ../facts/venue.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01, last_modified: 2026-10-01T10:00:00Z }",
+    ];
+    const split = (raw: string) => raw.replace("memory-layer: working", "memory-layer: working\nstatus: deprecated\nx-animamesh-superseded-by: [../../topics/talk.md, ../../topics/venue.md]");
+    const files = sAfter({
+      "notes/talk/b.md": split(S_BEFORE["notes/talk/b.md"]!),
+      "topics/talk.md": fm(S_PAGE.filter((l) => !l.includes("id: venue")), S_BODY.replace(" Hall B.[^venue]", "")),
+      "topics/venue.md": fm(pageB, "Hall B.[^b][^venue]"),
+    });
+    expect(failing(await sCheck(files))).toEqual([]);
+  });
+});

@@ -58,6 +58,7 @@ Each row is an edge case of sync clients, and the engine's answer in code:
 | An approval decided on one machine, pending on another | a conflict copy could bring "pending" back | approvals are one record per id, and a decision always outranks pending |
 | `node_modules`, `.git`, build output, symlinks in the folder | slow syncs, broken links, a corrupted repository | `doctor` flags each one |
 | Files saved with a byte-order mark or CRLF line endings | frontmatter not recognized | both are read correctly |
+| Trace files (v3.2, telemetry on) | two machines appending to one file would conflict | one file per run and per session in `traces/` next to the ledger (`ledger/traces/`), so no two machines write the same file ([telemetry.md](telemetry.md)) |
 
 ## `anima-mesh doctor`
 

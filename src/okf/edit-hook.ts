@@ -9,6 +9,7 @@ import { diskLinkChecker } from "./conformance-fs.js";
 import { loadInstance, CONFIG_FILENAME } from "../instance/config.js";
 import { brainIssues } from "../brains/core.js";
 import { localModeIssues } from "../instance/local-mode.js";
+import { appendEditSpan } from "../telemetry/files.js";
 
 /**
  * The OKF edit check (v3.1.0): a Claude Code `PostToolUse` hook that runs
@@ -65,7 +66,7 @@ export function findInstanceRoot(fileAbs: string): string | null {
  * the check itself failed.
  */
 export async function runEditHook(stdinText: string, io: EditHookIo, opts: EditHookOptions = {}): Promise<number> {
-  let input: { cwd?: unknown; tool_input?: { file_path?: unknown } };
+  let input: { cwd?: unknown; session_id?: unknown; tool_name?: unknown; tool_use_id?: unknown; tool_input?: { file_path?: unknown } };
   try {
     input = JSON.parse(stdinText) as typeof input;
   } catch {
@@ -83,10 +84,26 @@ export async function runEditHook(stdinText: string, io: EditHookIo, opts: EditH
     if (!rel || rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return 0;
     if (!existsSync(fileAbs)) return 0;
     const relPath = rel.split(path.sep).join("/");
+    // v3.2: with telemetry on, one span per edit (session, tool, file, time;
+    // never content). A failure here never blocks the edit or changes what
+    // the check says.
+    if (typeof input.session_id === "string" && input.session_id) {
+      try {
+        appendEditSpan(instance.root, instance.config, {
+          sessionId: input.session_id,
+          tool: typeof input.tool_name === "string" && input.tool_name ? input.tool_name : "Edit",
+          fileAbs,
+          ...(typeof input.tool_use_id === "string" ? { toolUseId: input.tool_use_id } : {}),
+        });
+      } catch {
+        /* telemetry is best effort */
+      }
+    }
     const bundle = await loadBundle(instance.bundleDir);
     const report = checkConformance(bundle, "animamesh", {
       linkExists: diskLinkChecker,
       ...(instance.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
+      ...(instance.config.okf?.outwardTypes ? { outwardTypes: instance.config.okf.outwardTypes } : {}),
     });
     // v3.2.0: a brain that has not opted in (no 3.2 marker on its root
     // index) never hears a v3.2 rule here, so an engine commit leaves its

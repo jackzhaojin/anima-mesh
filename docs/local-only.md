@@ -26,6 +26,10 @@ point each capability would act:
 `anima-mesh validate` reports a local-mode config that reaches out (a chat
 channel, a link without `localPath`, mail polling) as an error.
 
+Telemetry (v3.2, `"telemetry": { "traces": "files" }`) is files on this
+machine only, in `traces/` next to the ledger; it makes no network call
+and records no prompt or file text ([telemetry.md](telemetry.md)).
+
 What remains is the model call. The harness you choose (a local CLI such as
 Claude Code, or an API) is the one network path; use the assistant and
 account your organization approves for that material.

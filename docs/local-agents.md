@@ -70,6 +70,42 @@ map to their Anthropic ids). Override per instance in the config:
 The Claude Code artifact omits `model:` by default — it inherits whatever
 the session runs.
 
+## Engine skills in every brain (v3.2)
+
+`export-local` also installs the engine's skills, and `init` does the same
+for a new brain whose roster has a hub. The engine ships them in
+`templates/skills/<name>/`; the first is `dream`, which folds working and
+episodic notes into fewer pages without losing lineage
+([dreaming.md](dreaming.md)).
+
+```bash
+pnpm cli export-local --instance ../my-brain
+# installed skill .claude/skills/dream
+# linked .agents/skills -> ../.claude/skills (Codex finds the skills there)
+```
+
+- **What is copied.** `SKILL.md`, `references/` and `scripts/`, never the
+  skill's `evals/` (answer keys and fixtures stay in the engine).
+- **The stamp.** Each installed skill carries `.anima-mesh-skill.json`
+  (`{ "engine": "anima-mesh", "version": "<engine version>" }`, never a
+  path). A rerun replaces only stamped folders. A folder of the same name
+  without a stamp is the brain's own skill: it is left untouched, and
+  `export-local` says so.
+- **Codex.** `.agents/skills -> ../.claude/skills` is created only when
+  `.agents/skills` is absent.
+- **Wherever the brain runs.** The installed skill is plain files committed
+  with the brain: git or a synced folder, local mode, any machine with
+  Claude Code or Codex. Rerun `export-local` after each engine pin bump.
+- **How its scripts find the engine.** `engine.localPath` in
+  `animamesh.config.json`, relative to the brain (for example
+  `"engine": { "localPath": "../anima-mesh" }`), then the
+  `ANIMA_MESH_ENGINE` environment variable. They run the engine's built CLI,
+  else its tsx; otherwise they print the exact command to run by hand. No
+  committed file holds an absolute path.
+- **Without the scripts.** On a laptop that runs nothing new, the agent
+  follows the skill's references, which hold every rule the engine's check
+  enforces, and the check runs wherever the engine runs for that brain.
+
 ## Sharing agent workflows with Codex
 
 Claude remains the primary authoring surface for local assets. `export-local`

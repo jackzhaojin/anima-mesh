@@ -11,6 +11,7 @@ import { BRAIN_KINDS, isSlug, RESERVED_TOKENS } from "../brains/core.js";
 import { fillTemplate, loadAgentTemplate, templatesDir } from "./templates.js";
 import { agentsFromBundle } from "../agents/concept.js";
 import { composeLocalAgents, selectLocalAgents } from "../local/agents-core.js";
+import { installEngineSkills } from "../local/skills.js";
 import { machineId } from "../instance/config.js";
 
 /**
@@ -374,6 +375,8 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
         put(artifact.relPath, artifact.content);
       }
     }
+    // v3.2.0: the engine's skills (dream first) come with the local surfaces.
+    if (selection.agents.length) installEngineSkills(root);
   } catch {
     /* roster without a hub (e.g. compliance-ops only) — local surfaces are opt-in via export-local */
   }

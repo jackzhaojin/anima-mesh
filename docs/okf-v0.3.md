@@ -236,8 +236,8 @@ pnpm cli okf hook remove --instance ../my-brain
   was installed from, so a new engine rule would reach the brain before
   its pin moves. In a brain whose root `index.md` does not carry
   `x-animamesh-okf-profile: "3.2"`, the hook drops every v3.2 rule
-  (dated sources of truth, history and edge dates); `validate` still shows
-  them as warnings. After `okf migrate --to 3.2 --write` the hook reports
+  (dated sources of truth, history and edge dates, claims coverage, the
+  actor check); `validate` still shows them as warnings. After `okf migrate --to 3.2 --write` the hook reports
   them, and an undated source of truth is an error.
 - **What it does not see.** Edits made through a shell (`sed`, a script,
   `okf migrate`) and other tools' sessions (the engine wires no Codex
@@ -272,6 +272,14 @@ AnimaMesh picks a **medium** level:
 | Loose | Prose: "based on the call notes" | Not enough. No code can follow it; an agent rediscovers it by luck. |
 | **Medium** | **Typed backward edges on `sources`, a snapshot per edge, `superseded_by` for replacements** | **The convention.** Four role words and one optional timestamp per edge. |
 | Tight | Per-claim derivation graphs, content hashes, pinned commit SHAs, mandatory lineage on every file | Not adopted. Too costly for agents to keep true, and git already has the exact history. |
+
+v3.2 stays at medium. It adds coverage checks on the footnote convention a
+brain already uses (a footnote that names no source, a source no footnote
+cites, a claim that cites only the ask), all warnings, and only on claims
+files, outward outputs and files that already use footnotes. Claim tiers
+(stated, sourced, inferred) are derived from those footnotes when asked
+for, never stored. There is still no per-claim derivation graph:
+[lineage.md](lineage.md#claims-tiers-and-credit-v32).
 
 ### The rules
 

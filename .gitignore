@@ -185,3 +185,6 @@ temp/
 *.tmp
 *.bak
 *.orig
+
+# skill-creator eval workspaces (v3.2, the dream skill)
+templates/skills/dream-workspace/

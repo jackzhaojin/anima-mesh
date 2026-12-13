@@ -45,6 +45,20 @@ v3.2.0 "traceable memory" is in progress (planning and progress:
 - **`okf migrate --to 3.2`** dates what it can, adds edge as-of dates and
   sets the opt-in marker; `okf upgrade-check` proves it. A plain pin bump
   changes nothing, and an unmarked brain's edit hook hears no v3.2 rule.
+- **Dreaming.** `okf dream plan` lists what a dream may fold (working and
+  episodic notes) and what it never touches, and copies a baseline;
+  `okf dream check` is the gate after it (nothing deleted, every absorbed
+  note retired with a successor, history, dates, markings and footnotes
+  kept, the log entry written). The `dream` skill does the folding.
+- **Engine skills in every brain.** `export-local` (and `init`, for a hub
+  roster) installs the engine's skills into `.claude/skills/`, stamped, and
+  links `.agents/skills` for Codex. Skill scripts find the engine from
+  `engine.localPath` or `ANIMA_MESH_ENGINE`.
+- **Claims and multiplayer.** Footnote coverage checks on claims files,
+  outward outputs (`okf.outwardTypes`) and already-footnoted files;
+  derived claim tiers (`okf lineage --claims`); `okf credit`; and an
+  actor check against `identity.members` (with `aliases`) and
+  `identity.agents`. All warnings.
 
 ## [v3.1.x] - checked as you write
 

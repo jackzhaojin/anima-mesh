@@ -8,6 +8,7 @@ import {
   selectLocalAgents,
   type LocalAgentArtifact,
 } from "./agents-core.js";
+import { installEngineSkills, type SkillInstallResult } from "./skills.js";
 
 /** Disk half of the local-agent export — Node only (the CLI path). */
 
@@ -15,11 +16,13 @@ export interface ExportLocalResult {
   /** Instance-relative paths written. */
   written: string[];
   skipped: { name: string; reason: string }[];
+  /** v3.2.0: the engine's skills, installed into `.claude/skills/`. */
+  skills: SkillInstallResult;
 }
 
 export async function exportLocalAgents(
   instanceRoot: string,
-  opts: { names?: string[]; all?: boolean } = {},
+  opts: { names?: string[]; all?: boolean; skillsDir?: string } = {},
 ): Promise<ExportLocalResult> {
   const instance = loadInstance(instanceRoot);
   const bundle = await loadBundle(instance.bundleDir);
@@ -35,5 +38,5 @@ export async function exportLocalAgents(
     writeFileSync(abs, artifact.content, "utf8");
     written.push(artifact.relPath);
   }
-  return { written, skipped: selection.skipped };
+  return { written, skipped: selection.skipped, skills: installEngineSkills(instance.root, opts.skillsDir ? { skillsDir: opts.skillsDir } : {}) };
 }

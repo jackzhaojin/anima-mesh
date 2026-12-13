@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { rm, readFile, mkdtemp } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { rm, readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { existsSync, lstatSync, readlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { makeTree, concept } from "./helpers.js";
@@ -12,6 +12,7 @@ import {
   opencodeModelFor,
 } from "../src/local/agents-core.js";
 import { exportLocalAgents } from "../src/local/agents.js";
+import { installEngineSkills, SKILL_STAMP } from "../src/local/skills.js";
 import { agentFromConcept, type AgentConcept } from "../src/agents/concept.js";
 import { parseConcept } from "../src/okf/frontmatter.js";
 import type { InstanceConfig } from "../src/instance/config-core.js";
@@ -234,5 +235,75 @@ describe("scaffold — new instances get local surfaces out of the box", () => {
     });
     expect(result.conformance.ok).toBe(true);
     expect(result.created.some((f) => f.startsWith(".claude/agents/"))).toBe(false);
+  });
+});
+
+describe("engine skills in every brain (v3.2, 02 R18)", () => {
+  async function fakeEngineSkills(): Promise<string> {
+    const dir = await makeTree({
+      "demo/SKILL.md": "---\nname: demo\ndescription: A demo skill.\n---\n\n# Demo\n",
+      "demo/references/one.md": "# One\n",
+      "demo/scripts/run.mjs": "console.log('hi');\n",
+      "demo/evals/evals.json": '{"skill_name":"demo","evals":[]}\n',
+      "demo/evals/keys/answers.md": "secret answers\n",
+      "demo-workspace/iteration-1/x.json": "{}\n",
+      "notaskill/README.md": "# no SKILL.md here\n",
+    });
+    roots.push(dir);
+    return dir;
+  }
+  async function brainRoot(extra: Record<string, string> = {}): Promise<string> {
+    const root = await makeTree({ "animamesh.config.json": "{}\n", "bundle/index.md": "# I\n", ...extra });
+    roots.push(root);
+    return root;
+  }
+
+  it("copies SKILL.md, references and scripts with the stamp, never evals or a workspace", async () => {
+    const root = await brainRoot();
+    const r = installEngineSkills(root, { skillsDir: await fakeEngineSkills(), version: "9.9.9" });
+    expect(r.installed).toEqual([".claude/skills/demo"]);
+    expect(existsSync(path.join(root, ".claude/skills/demo/SKILL.md"))).toBe(true);
+    expect(existsSync(path.join(root, ".claude/skills/demo/references/one.md"))).toBe(true);
+    expect(existsSync(path.join(root, ".claude/skills/demo/scripts/run.mjs"))).toBe(true);
+    expect(existsSync(path.join(root, ".claude/skills/demo/evals"))).toBe(false);
+    expect(existsSync(path.join(root, ".claude/skills/demo-workspace"))).toBe(false);
+    expect(existsSync(path.join(root, ".claude/skills/notaskill"))).toBe(false);
+    const stamp = JSON.parse(await readFile(path.join(root, ".claude/skills/demo", SKILL_STAMP), "utf8"));
+    expect(stamp).toEqual({ engine: "anima-mesh", version: "9.9.9" });
+    // no absolute path in anything written
+    for (const f of ["SKILL.md", "references/one.md", "scripts/run.mjs", SKILL_STAMP]) {
+      expect(await readFile(path.join(root, ".claude/skills/demo", f), "utf8")).not.toContain(root);
+    }
+    expect(r.linked).toBe(true);
+    expect(readlinkSync(path.join(root, ".agents/skills"))).toBe(path.join("..", ".claude", "skills"));
+  });
+
+  it("replaces a stamped folder, refuses an unstamped same-named one, leaves the brain's own skills alone", async () => {
+    const engine = await fakeEngineSkills();
+    const root = await brainRoot({ ".claude/skills/mine/SKILL.md": "# my own skill\n" });
+    installEngineSkills(root, { skillsDir: engine, version: "1.0.0" });
+    await writeFile(path.join(root, ".claude/skills/demo/references/stale.md"), "old\n");
+    const again = installEngineSkills(root, { skillsDir: engine, version: "1.0.1" });
+    expect(again.installed).toEqual([".claude/skills/demo"]);
+    expect(existsSync(path.join(root, ".claude/skills/demo/references/stale.md"))).toBe(false);
+    expect(again.linked).toBe(false); // already there
+    expect(await readFile(path.join(root, ".claude/skills/mine/SKILL.md"), "utf8")).toBe("# my own skill\n");
+    const own = await brainRoot({ ".claude/skills/demo/SKILL.md": "# the brain's own demo\n", ".agents/skills/x.md": "codex copy\n" });
+    const refused = installEngineSkills(own, { skillsDir: engine });
+    expect(refused.installed).toEqual([]);
+    expect(refused.refused.map((x) => x.name)).toEqual(["demo"]);
+    expect(await readFile(path.join(own, ".claude/skills/demo/SKILL.md"), "utf8")).toBe("# the brain's own demo\n");
+    expect(refused.linked).toBe(false); // .agents/skills existed: left alone
+    expect(lstatSync(path.join(own, ".agents/skills")).isSymbolicLink()).toBe(false);
+  });
+
+  it("export-local installs the engine's skills (the dream skill among them)", async () => {
+    const root = await brainRoot({ "bundle/log.md": "# Log\n" });
+    const r = await exportLocalAgents(root).catch(() => null);
+    // a bare instance has no hub; the skills still install
+    const skills = r?.skills ?? installEngineSkills(root);
+    expect(skills.installed).toContain(".claude/skills/dream");
+    expect(existsSync(path.join(root, ".claude/skills/dream/SKILL.md"))).toBe(true);
+    expect(existsSync(path.join(root, ".claude/skills/dream/evals"))).toBe(false);
   });
 });

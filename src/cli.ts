@@ -31,6 +31,9 @@ import { buildOntology, formatOntology } from "./okf/ontology.js";
 import { trustDigest, OKF_VERSION } from "./okf/trust.js";
 import { BLOCKING_LEFTOVERS, migrateBundle } from "./okf/migrate.js";
 import { checkUpgrade, formatUpgradeChecks } from "./okf/upgrade-check.js";
+import { claimTiers, credit, formatClaimTiers, formatCredit } from "./okf/claims.js";
+import { formatTrace, portableId, writtenIn } from "./telemetry/otlp-core.js";
+import { listTraceFiles, readAllSpans, readTraceFile, telemetryOn } from "./telemetry/files.js";
 import { dreamCheck, dreamPlan, formatDreamCheck, formatDreamPlan } from "./okf/dream.js";
 import { OverlayStore } from "./instance/store-overlay.js";
 import { FsInstanceStore } from "./instance/store-fs.js";
@@ -160,6 +163,12 @@ function usage(): string {
     "                        flags \"upstream changed\", \"fact changed since cited\" and \"upstream changed via\" a successor",
     "  anima-mesh okf lineage --flagged [--instance dir] [--json] [--strict]",
     "                        every flagged edge in the bundle, then what was built on them (--strict: exit 1 on a flag)",
+    "  anima-mesh okf lineage --claims <bundle path> [--instance dir] [--json]",
+    "                        each footnoted claim with its derived tier: stated, sourced, inferred (advisory)",
+    "  anima-mesh okf trace <run or session id> | --list [--instance dir] [--json]",
+    "                        a run's or a Claude Code session's spans from traces/ (telemetry: { traces: \"files\" })",
+    "  anima-mesh okf credit <bundle path> [--instance dir] [--json]",
+    "                        who contributed what to one output: footnotes, sources[].author, generated.by (no git)",
     "  anima-mesh okf dream plan [--instance dir] [--json] [--baseline-out <folder>]",
     "                        what a dream may fold (working and episodic notes, by folder), what it never touches,",
     "                        sizes; copies the bundle as the baseline for the check (writes nothing in the brain)",
@@ -261,6 +270,7 @@ async function cmdValidate(args: string[], io: { log: (s: string) => void }): Pr
   const report = checkConformance(bundle, profile, {
     linkExists: diskLinkChecker,
     ...(instance?.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
+    ...(instance?.config.okf?.outwardTypes ? { outwardTypes: instance.config.okf.outwardTypes } : {}),
   });
   if (instance) {
     // Config-aware checks (v2.0.0): the link map, members, and share
@@ -478,6 +488,10 @@ async function cmdExportLocal(args: string[], io: { log: (s: string) => void }):
   });
   for (const rel of result.written) io.log(`wrote ${rel}`);
   for (const s of result.skipped) io.log(`skipped ${s.name}: ${s.reason}`);
+  for (const rel of result.skills.installed) io.log(`installed skill ${rel}`);
+  for (const r of result.skills.refused) io.log(`refused skill ${r.name}: ${r.reason}`);
+  if (result.skills.linked) io.log("linked .agents/skills -> ../.claude/skills (Codex finds the skills there)");
+  if (result.skills.linkError) io.log(`could not link .agents/skills (${result.skills.linkError}); Codex users can copy .claude/skills there`);
   io.log(
     result.written.length > 0
       ? "local agents exported — regenerate after editing bundle agent files or identity config"
@@ -570,7 +584,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
   const positional = args.filter((a, i) => !a.startsWith("--") && !OKF_VALUE_FLAGS.has(args[i - 1] ?? ""));
   const sub = positional[0];
   if (sub === "hook") return cmdOkfHook(positional[1], args, io);
-  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" ? undefined : positional[1]) ?? ".");
+  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" || sub === "credit" || sub === "trace" ? undefined : positional[1]) ?? ".");
   const instance = existsSync(path.join(target, CONFIG_FILENAME)) ? loadInstance(target) : undefined;
   const bundleDir = instance?.bundleDir ?? target;
   if (sub === "lineage") {
@@ -578,6 +592,22 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     // --strict exits 1 on a direct flag: on the named concept's own edges,
     // or anywhere in the bundle with --flagged; the ripple never counts.
     const rel = positional[1]?.replace(/^\/+/, "").replace(/^bundle\//, "");
+    if (hasFlag(args, "claims")) {
+      // v3.2: each claim of one file with its derived tier (advisory).
+      if (!rel || hasFlag(args, "flagged")) {
+        io.error("okf lineage --claims: name one concept by its bundle path, e.g. `okf lineage --claims offers/2026-12-quote.md`");
+        return 2;
+      }
+      const bundle = await loadBundle(bundleDir);
+      const results = claimTiers(bundle, rel);
+      if (!results) {
+        io.error(`okf lineage --claims: no concept at ${rel} - check the bundle path`);
+        return 2;
+      }
+      const title = bundle.concepts.find((c) => c.relPath === rel)?.frontmatter.title;
+      io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/claims@1", path: rel, claims: results }, null, 2) : formatClaimTiers(rel, typeof title === "string" ? title : undefined, results));
+      return 0;
+    }
     const all = hasFlag(args, "flagged");
     if (all === Boolean(rel)) {
       io.error(
@@ -603,7 +633,15 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
       io.error(`okf lineage: no concept at ${rel} - check the bundle path`);
       return 2;
     }
-    io.log(json ? JSON.stringify(lineageJson(bundle, rel!, d, index), null, 2) : formatLineage(bundle, rel!, d, index));
+    // v3.2: the sessions and runs that wrote it, from the brain's trace files (telemetry on).
+    const written = instance && concept ? writtenIn(readAllSpans(instance.root, instance.config), path.relative(instance.root, path.join(bundleDir, rel!)).split(path.sep).join("/")) : [];
+    if (json) io.log(JSON.stringify({ ...lineageJson(bundle, rel!, d, index), ...(written.length ? { writtenIn: written } : {}) }, null, 2));
+    else {
+      io.log(formatLineage(bundle, rel!, d, index));
+      if (written.length) {
+        io.log(["", "written in:", ...written.slice(0, 10).map((w) => `  ${w.at.slice(0, 16).replace("T", " ")}  ${w.kind} ${w.id} (${w.what})`), ...(written.length > 10 ? [`  ... and ${written.length - 10} more`] : [])].join("\n"));
+      }
+    }
     if (!concept) return 0;
     return strict && upstream(bundle, concept, index).some(isFlagged) ? 1 : 0;
   }
@@ -638,7 +676,11 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
         migrate: migrateBundle(files, assets, types ? { sourceOfTruthTypes: types } : {}),
         // v3.2: a `--to 3.2` dry run, so U0 can say why the marker is held.
         migrate32: migrateBundle(files, assets, { to: "3.2", ...(types ? { sourceOfTruthTypes: types } : {}) }),
-        conformance: checkConformance(after, "animamesh", { linkExists: diskLinkChecker, ...(types ? { sourceOfTruthTypes: types } : {}) }),
+        conformance: checkConformance(after, "animamesh", {
+          linkExists: diskLinkChecker,
+          ...(types ? { sourceOfTruthTypes: types } : {}),
+          ...(instance?.config.okf?.outwardTypes ? { outwardTypes: instance.config.okf.outwardTypes } : {}),
+        }),
         baselineLabel: label,
       });
     };
@@ -653,6 +695,48 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     }
   }
   if (sub === "dream") return cmdOkfDream(positional[1], args, instance, bundleDir, target, io);
+  if (sub === "trace") {
+    // v3.2: one run's or session's trace from `traces/` (telemetry on).
+    if (!instance) {
+      io.error("okf trace: no brain here - pass --instance <brain>");
+      return 2;
+    }
+    const files = listTraceFiles(instance.root, instance.config);
+    if (hasFlag(args, "list")) {
+      if (!files.length) io.log(telemetryOn(instance.config) ? "no traces yet" : 'telemetry is off: set "telemetry": { "traces": "files" } in animamesh.config.json');
+      for (const f of files) io.log(`${f.kind} ${f.id}`);
+      return 0;
+    }
+    const id = positional[1];
+    if (!id) {
+      io.error("okf trace: name a run id or a session id (`okf trace <id> --instance <brain>`), or pass --list");
+      return 2;
+    }
+    const want = portableId(id);
+    const match = files.filter((f) => f.id === want || f.id.startsWith(want));
+    if (match.length !== 1) {
+      io.error(match.length ? `okf trace: ${match.length} traces start with ${id}: ${match.map((m) => m.id).join(", ")}` : `okf trace: no trace for ${id}${telemetryOn(instance.config) ? "" : " (telemetry is off)"}`);
+      return 2;
+    }
+    const spans = readTraceFile(match[0]!.file);
+    io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/trace@1", kind: match[0]!.kind, id: match[0]!.id, spans }, null, 2) : formatTrace(`${match[0]!.kind} ${match[0]!.id}`, spans));
+    return 0;
+  }
+  if (sub === "credit") {
+    // v3.2: who contributed what to one output, from the bundle alone (never git).
+    const rel = positional[1]?.replace(/^\/+/, "").replace(/^bundle\//, "");
+    if (!rel) {
+      io.error("okf credit: name an output by its bundle path, e.g. `okf credit offers/2026-12-quote.md --instance <brain>`");
+      return 2;
+    }
+    const rows = credit(await loadBundle(bundleDir), rel);
+    if (!rows) {
+      io.error(`okf credit: no concept at ${rel} - check the bundle path`);
+      return 2;
+    }
+    io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/credit@1", path: rel, contributors: rows }, null, 2) : formatCredit(rel, rows));
+    return 0;
+  }
   if (sub === "migrate") {
     // v3.2: `--to 3.2` opts a brain into dated sources of truth (02, R8);
     // once it carries the marker, every migrate run includes that step.

@@ -166,10 +166,18 @@ describe("x-animamesh-history (02, R21)", () => {
     expect(msgs).toMatch(/\[1\]\.was` must name the old value/);
     expect(msgs).toMatch(/\[2\]\.sources` names "nope"/);
     expect(msgs).toMatch(/\[2\]\.recorded` must be an RFC 3339 date-time/);
-    expect(msgs).toMatch(/\[2\]\.as_of` 2026-10-01 is not after the entry before it/);
+    expect(msgs).toMatch(/\[2\]\.as_of` 2026-10-01 is before the entry before it/);
     expect(msgs).toMatch(/\[3\]\.as_of` 2026-12-05 is not before the concept's `date`/);
     expect(msgs).toMatch(/\[4\]` must be a/);
     expect(checkHistory(getConcept(b, "facts/undated.md")!).join()).toMatch(/needs the concept's current `date`/);
+  });
+
+  it("two entries may share an as_of: a dream keeps both notes' values for one date", async () => {
+    const b = await bundleOf({
+      ...minimalOkfFiles(),
+      "topics/page.md": fm(["type: reference", "memory-layer: semantic", "date: 2026-12-01", "x-animamesh-history:", "  - { as_of: 2026-10-01, was: from note A }", "  - { as_of: 2026-10-01, was: from note B }"]),
+    });
+    expect(checkHistory(getConcept(b, "topics/page.md")!)).toEqual([]);
   });
 });
 

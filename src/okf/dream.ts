@@ -19,7 +19,8 @@ import {
   successors,
   typedSourcesOfTruth,
 } from "./facts.js";
-import { flaggedReport } from "./lineage.js";
+import { flaggedReport, lineageIndex, upstream } from "./lineage.js";
+import { serializeConcept } from "./frontmatter.js";
 import { asList, generatedAt, isAbsent, lifecycle, LINEAGE_ROLE_KEY, parseActor } from "./trust.js";
 import { runBundleGates, type UpgradeCheck } from "./upgrade-check.js";
 import { markingsOf } from "../brains/core.js";
@@ -197,7 +198,7 @@ export function formatDreamPlan(plan: DreamPlan, baseline?: string): string {
       `${x.sourcesOfTruth} source(s) of truth with no memory-layer, ${x.dreamPages} dream page(s) (memory-layer: semantic), and log.md.`,
   );
   if (plan.undatedTruths.length) {
-    lines.push("", `Undated sources of truth (${plan.undatedTruths.length}) - never invent a date; cite them as they are:`, ...plan.undatedTruths.map((p) => `  ${p}`));
+    lines.push("", `Undated sources of truth (${plan.undatedTruths.length}) - a date only from the file name or \`generated.at\`, with \`${DATE_INFERRED_KEY}: true\`, when you cite one as evidence; never invent one:`, ...plan.undatedTruths.map((p) => `  ${p}`));
   }
   lines.push(
     "",
@@ -251,11 +252,47 @@ function actorMatches(actor: string, pattern: string): boolean {
 }
 
 const FOOTNOTE_REF_RE = /\[\^([^\]\s]+)\](?!:)/g;
-const COUNT_RE = (word: string) => new RegExp(`(\\d[\\d,]*)\\s+${word}`, "i");
+
+/** The cap at which an agent's declared read is cut (run-core MAX_READ_CHARS): a dream page fits under it. */
+export const DREAM_PAGE_MAX_CHARS = 6000;
+/** The keys retiring may change on an absorbed note. */
+const LIFECYCLE_KEYS = new Set(["status", "superseded_by", SUPERSEDED_BY_KEY, RETIRED_REASON_KEY]);
+
+/** Normalize a POSIX path (no `.`/`..` segments); null when it climbs out of the bundle. */
+function normalizePosix(p: string): string | null {
+  const out: string[] = [];
+  for (const seg of p.split("/")) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") {
+      if (!out.length) return null;
+      out.pop();
+    } else out.push(seg);
+  }
+  return out.join("/");
+}
+
+/**
+ * What a source entry points at, comparable across files in different
+ * folders: an in-bundle concept by its bundle path; a relative file that is
+ * not a concept (an asset, a PDF) by its bundle path too; anything else (a
+ * URL, a store scheme, words) by its text.
+ */
+function sourceKey(bundle: Bundle, fromRel: string, resource: string): string {
+  const t = resolvePathField(bundle, fromRel, resource);
+  if (t) return t;
+  const v = resource.trim().replace(/[#?].*$/, "");
+  if (v && !/\s/.test(v) && !/^[a-z][a-z0-9+.-]*:/i.test(v)) {
+    const dir = fromRel.includes("/") ? fromRel.slice(0, fromRel.lastIndexOf("/")) : "";
+    const n = normalizePosix(v.startsWith("/") ? v : `${dir}/${v}`);
+    if (n) return `file:${n}`;
+  }
+  return `external:${resource.trim()}`;
+}
 
 /**
  * `okf dream check`: the bundle now against the bundle before the dream.
- * Fails on any of the spec's rules (D1 to D15, D12a), and on any FAIL of
+ * Fails on any of the spec's rules (D1 to D15, D12a) or the ones the build
+ * added (D2a, D12b, D16; 02, "Changes during the build"), and on any FAIL of
  * the reused upgrade-check gates U4 to U9.
  */
 export function dreamCheck(
@@ -371,41 +408,44 @@ export function dreamCheck(
   }
   rule("D7", "absorbed notes are cited as prior", d7);
 
-  // D8, D12a - the originals the notes cited are cited as evidence, with an as-of no later than theirs.
+  // D8, D12a - every original an absorbed note cited as evidence is cited as
+  // evidence by the page(s) it went into (by at least one of them, for a
+  // split), with an as-of no later than the note's: keep the earliest, so a
+  // "fact changed since cited" flag survives. One original may sit on a
+  // page several times, one entry per as-of: the earliest counts.
   const d8: string[] = [];
   const d12a: string[] = [];
+  const pageEvidence = new Map<string, Map<string, Array<string | null>>>();
   for (const page of pages) {
-    const pc = a(page)!;
-    const pageEvidence = new Map<string, Entry>();
-    for (const e of entries(pc)) {
+    const m = new Map<string, Array<string | null>>();
+    for (const e of entries(a(page)!)) {
       if (e[LINEAGE_ROLE_KEY] !== "evidence") continue;
-      pageEvidence.set(resolvePathField(after, page, e.resource) ?? `external:${e.resource.trim()}`, e);
+      const k = sourceKey(after, page, e.resource);
+      m.set(k, [...(m.get(k) ?? []), edgeAsOf(e)]);
     }
-    const mine = [...absorbed].filter((n) => into.get(n)!.includes(page));
-    const originals = new Map<string, { label: string; asOf: string | null }>();
-    for (const n of mine) {
-      const old = b(n) ?? a(n)!;
-      for (const e of entries(old)) {
-        if (e[LINEAGE_ROLE_KEY] !== "evidence") continue;
-        const t = resolvePathField(before, n, e.resource);
-        if (t && mine.includes(t)) continue; // absorbed into the same page: its prior entry covers it
-        const key = t ?? `external:${e.resource.trim()}`;
-        const asOf = edgeAsOf(e);
-        const seen = originals.get(key);
-        originals.set(key, { label: t ?? e.resource.trim(), asOf: seen ? (seen.asOf === null ? asOf : asOf === null ? seen.asOf : asOf < seen.asOf ? asOf : seen.asOf) : asOf });
-      }
-    }
-    for (const [key, o] of originals) {
-      const e = pageEvidence.get(key);
-      if (!e) {
-        d8.push(`${page} does not cite ${o.label} as \`evidence\` (an absorbed note did)`);
+    pageEvidence.set(page, m);
+  }
+  for (const n of absorbed) {
+    const targets = into.get(n)!.filter((p) => pages.has(p));
+    if (!targets.length) continue;
+    const old = b(n) ?? a(n)!;
+    for (const e of entries(old)) {
+      if (e[LINEAGE_ROLE_KEY] !== "evidence") continue;
+      const t = resolvePathField(before, n, e.resource);
+      // absorbed into the same page: its prior entry covers it
+      if (t && absorbed.has(t) && into.get(t)!.some((p) => targets.includes(p))) continue;
+      const key = sourceKey(before, n, e.resource);
+      const label = t ?? e.resource.trim();
+      const carried = targets.flatMap((p) => pageEvidence.get(p)!.get(key) ?? []);
+      if (!targets.some((p) => pageEvidence.get(p)!.has(key))) {
+        d8.push(`${targets.join(" or ")} ${targets.length > 1 ? "do" : "does"} not cite ${label} as \`evidence\` (${n} did)`);
         continue;
       }
-      if (o.asOf !== null) {
-        const mineAsOf = edgeAsOf(e);
-        if (mineAsOf === null || mineAsOf > o.asOf) {
-          d12a.push(`${page}: the evidence edge to ${o.label} carries ${mineAsOf ?? "no as-of"}, but an absorbed note relied on ${o.asOf} - keep the earliest, so a "fact changed since cited" flag survives the dream`);
-        }
+      const relied = edgeAsOf(e);
+      if (relied === null) continue;
+      const dated = carried.filter((x): x is string => x !== null).sort();
+      if (!dated.length || dated[0]! > relied) {
+        d12a.push(`${targets.join(", ")}: the evidence edge to ${label} carries ${dated[0] ?? "no as-of"}, but ${n} relied on ${relied} - keep the earliest, so a "fact changed since cited" flag survives the dream`);
       }
     }
   }
@@ -423,13 +463,15 @@ export function dreamCheck(
   rule("D9", "every footnote on a dream page resolves", [...new Set(d9)]);
 
   // D10, D11, D12 - markings, history and dates survive.
+  const historyOf = (c: Concept) =>
+    new Set(asList(c.frontmatter[HISTORY_KEY]).map((h) => (typeof h === "object" && h !== null ? `${String((h as Record<string, unknown>).as_of)}|${String((h as Record<string, unknown>).was)}` : "")));
   const d10: string[] = [];
   const d11: string[] = [];
   const d12: string[] = [];
   for (const page of pages) {
     const pc = a(page)!;
     const pageMarks = new Set(markingsOf(pc));
-    const history = new Set(asList(pc.frontmatter[HISTORY_KEY]).map((h) => (typeof h === "object" && h !== null ? `${String((h as Record<string, unknown>).as_of)}|${String((h as Record<string, unknown>).was)}` : "")));
+    const history = historyOf(pc);
     const priorAsOf = new Map<string, string | null>();
     for (const e of entries(pc)) {
       if (e[LINEAGE_ROLE_KEY] !== "prior") continue;
@@ -439,10 +481,13 @@ export function dreamCheck(
     for (const n of [...absorbed].filter((x) => into.get(x)!.includes(page))) {
       const old = b(n) ?? a(n)!;
       for (const m of markingsOf(old)) if (!pageMarks.has(m)) d10.push(`${page} does not carry the marking ${m} of ${n}`);
+      // History: on this page, or (for a split) on another page the note went into.
+      const siblings = into.get(n)!.filter((p) => p !== page && pages.has(p)).map((p) => historyOf(a(p)!));
       for (const h of asList(old.frontmatter[HISTORY_KEY])) {
         if (typeof h !== "object" || h === null) continue;
         const r = h as Record<string, unknown>;
-        if (!history.has(`${String(r.as_of)}|${String(r.was)}`)) d11.push(`${page} lost ${n}'s history entry as_of ${String(r.as_of)} (was ${JSON.stringify(r.was)})`);
+        const key = `${String(r.as_of)}|${String(r.was)}`;
+        if (!history.has(key) && !siblings.some((s) => s.has(key))) d11.push(`${page} lost ${n}'s history entry as_of ${String(r.as_of)} (was ${JSON.stringify(r.was)})`);
       }
       const d = asOfDate(old.frontmatter);
       if (d && priorAsOf.has(n) && priorAsOf.get(n) !== d) d12.push(`${page}: the prior entry for ${n} must record its date as \`${AS_OF_KEY}: ${d}\``);
@@ -452,6 +497,30 @@ export function dreamCheck(
   rule("D11", "every history entry survives on the dream page", d11);
   rule("D12", "each absorbed note's date is recorded on its prior entry", d12);
   rule("D12a", "evidence edges keep the earliest as-of the notes relied on", d12a);
+
+  // D12b - a dream never clears a flag: an absorbed note's flagged edge
+  // ("upstream changed", "fact changed since cited") is still flagged on a
+  // page it went into. The page keeps the note's snapshot and as-of.
+  const d12b: string[] = [];
+  const beforeIndex = lineageIndex(before);
+  const afterIndex = lineageIndex(after);
+  for (const n of absorbed) {
+    const old = b(n);
+    if (!old) continue;
+    const targets = into.get(n)!.filter((p) => pages.has(p));
+    if (!targets.length) continue;
+    for (const e of upstream(before, old, beforeIndex)) {
+      if (e.role === "prior" || !e.target || !(e.upstreamChanged || e.factChanged)) continue;
+      if (absorbed.has(e.target)) continue;
+      const kept = targets.some((p) => upstream(after, a(p)!, afterIndex).some((x) => x.target === e.target && x.role !== "prior" && (x.upstreamChanged || x.factChanged !== null)));
+      if (!kept) {
+        d12b.push(
+          `${n}'s edge to ${e.target} was flagged (${e.factChanged ? "fact changed since cited" : "upstream changed"}); no page it went into keeps that flag - carry the note's \`x-animamesh-as-of\` and \`last_modified\` on the page's edge`,
+        );
+      }
+    }
+  }
+  rule("D12b", "a dream never clears a flag", d12b);
 
   // D13 - nothing the plan excludes was retired or edited.
   const typed = typedSourcesOfTruth(before, types);
@@ -465,16 +534,64 @@ export function dreamCheck(
     }
     return canon(fm) + "\n" + c.body;
   };
+  // What else a dream leaves alone: the originals its notes cited, and every
+  // concept built on a note it absorbed (lineage follows the successor).
+  const touchOnlyToDate = new Map<string, string>();
+  for (const n of absorbed) {
+    const old = b(n);
+    if (!old) continue;
+    for (const e of entries(old)) {
+      const t = resolvePathField(before, n, e.resource);
+      if (t && !absorbed.has(t) && !pages.has(t)) touchOnlyToDate.set(t, `an original ${n} cited`);
+    }
+  }
+  for (const c of before.concepts) {
+    if (!isConcept(c) || absorbed.has(c.relPath) || pages.has(c.relPath) || c.relPath === "log.md") continue;
+    for (const e of entries(c)) {
+      const t = resolvePathField(before, c.relPath, e.resource);
+      if (t && absorbed.has(t)) touchOnlyToDate.set(c.relPath, `built on ${t}, which this dream absorbed`);
+    }
+  }
   for (const old of before.concepts) {
     if (!isConcept(old) || lifecycle(old.frontmatter) === "deprecated") continue;
-    const why = neverOffered(old, typed);
-    if (why === null) continue;
     const now = a(old.relPath);
     if (!now) continue; // D1 reports it
-    if (lifecycle(now.frontmatter) === "deprecated") d13.push(`${old.relPath} (${why}) was retired - a dream never absorbs it`);
-    else if (contentOf(old) !== contentOf(now)) d13.push(`${old.relPath} (${why}) was edited - a dream only cites it`);
+    const why = neverOffered(old, typed) ?? touchOnlyToDate.get(old.relPath) ?? null;
+    const wasCandidate = CANDIDATE_LAYERS.has(String(old.frontmatter[MEMORY_LAYER_KEY] ?? ""));
+    if (lifecycle(now.frontmatter) === "deprecated" && !wasCandidate) {
+      d13.push(`${old.relPath} (${why ?? "not a working or episodic note"}) was retired - a dream retires only the notes it absorbs`);
+      continue;
+    }
+    if (why === null || absorbed.has(old.relPath)) continue;
+    if (contentOf(old) !== contentOf(now)) {
+      const datedWithoutFlag = !isAbsent(now.frontmatter.date) && isAbsent(old.frontmatter.date) && now.frontmatter[DATE_INFERRED_KEY] !== true;
+      d13.push(
+        datedWithoutFlag
+          ? `${old.relPath} (${why}) was dated without \`${DATE_INFERRED_KEY}: true\` - a date a dream infers is marked so a person can confirm it`
+          : `${old.relPath} (${why}) was edited - a dream only cites it (the one allowed edit is an inferred \`date\` with \`${DATE_INFERRED_KEY}: true\`)`,
+      );
+    }
   }
-  rule("D13", "nothing the plan excludes was retired or edited", d13);
+  rule("D13", "nothing the plan excludes, nothing the notes cited and nothing built on them was retired or edited", d13);
+
+  // D2a - retiring changes only the lifecycle keys: never the body, sources, generated or verified.
+  const d2a: string[] = [];
+  const lifecycleFree = (c: Concept) => canon(Object.fromEntries(Object.entries(c.frontmatter).filter(([k]) => !LIFECYCLE_KEYS.has(k)))) + "\n" + c.body;
+  for (const n of absorbed) {
+    const old = b(n);
+    const now = a(n);
+    if (old && now && lifecycleFree(old) !== lifecycleFree(now)) d2a.push(`${n} changed beyond its lifecycle keys while being retired - keep its body, sources, generated and verified as they were`);
+  }
+  rule("D2a", "retiring changes only status, superseded_by and the retirement keys", d2a);
+
+  // D16 - each dream page fits the read cap, or an agent reading it is cut short.
+  const d16: string[] = [];
+  for (const page of pages) {
+    const c = a(page)!;
+    const size = serializeConcept({ frontmatter: c.frontmatter, body: c.body }).length;
+    if (size > DREAM_PAGE_MAX_CHARS) d16.push(`${page} is ${size} characters; a declared read stops at ${DREAM_PAGE_MAX_CHARS} - split it by sub-topic, never drop facts to fit`);
+  }
+  rule("D16", "each dream page fits the read cap", d16);
 
   // D14 - the log gained an entry with files and words before and after, and kept every old line.
   const d14: string[] = [];
@@ -486,10 +603,9 @@ export function dreamCheck(
     if (lost.length) d14.push(`log.md lost or rewrote ${lost.length} line(s) - old entries are never edited`);
     const oldLines = new Set(oldLog.split("\n").map((l) => l.trimEnd()));
     const added = newLog.split("\n").filter((l) => !oldLines.has(l.trimEnd())).join("\n");
-    const before_ = /before\b[^\n]*/i.exec(added)?.[0] ?? "";
-    const after_ = /after\b[^\n]*/i.exec(added)?.[0] ?? "";
+    const counts = (word: string) => new RegExp(`\\b${word}\\b[^\\n]*?\\d[\\d,]*\\s+files?\\b[^\\n]*?\\d[\\d,]*\\s+words?\\b`, "i");
     if (!added.trim()) d14.push("log.md has no entry for this dream");
-    else if (!(COUNT_RE("files?").test(before_) && COUNT_RE("words?").test(before_) && COUNT_RE("files?").test(after_) && COUNT_RE("words?").test(after_))) {
+    else if (!(counts("before").test(added) && counts("after").test(added))) {
       d14.push('the log entry must say files and words before and after (for example "Before: 12 files, 9,800 words. After: 3 files, 4,100 words.")');
     }
   }
@@ -510,7 +626,12 @@ export function dreamCheck(
   return {
     pages: [...pages].sort(),
     absorbed: [...absorbed].sort(),
-    rules,
+    // D1, D2, D2a, D3 ... D12, D12a, D12b, D13 ...: number, then letter
+    rules: rules.sort((x, y) => {
+      const [, nx = "0", sx = ""] = /^D(\d+)([a-z]?)$/.exec(x.id) ?? [];
+      const [, ny = "0", sy = ""] = /^D(\d+)([a-z]?)$/.exec(y.id) ?? [];
+      return Number(nx) - Number(ny) || sx.localeCompare(sy);
+    }),
     gates,
     ok: rules.every((r) => r.fails.length === 0) && gates.every((g) => g.status !== "fail"),
   };

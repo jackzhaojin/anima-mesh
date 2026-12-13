@@ -1,0 +1,150 @@
+{
+  "skill_name": "dream",
+  "evals": [
+    {
+      "id": 1,
+      "name": "talk-prep",
+      "prompt": "Dream the working notes in `notes/driftwood-talk/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "One dream page for the talk: every fact of the ten notes kept and footnoted (chatter may go), the rehearsal transcript cited as evidence, the undated dry-run transcript cited either untyped or as evidence with an inferred date (x-animamesh-date-inferred: true), the notes retired with superseded_by, a log entry with before and after counts, and okf dream check passing.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "changed-fact",
+      "prompt": "Dream the working notes in `notes/workshop-pricing/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "One page that keeps both the old and the new day rate with their dates, keeps the two flagged edges flagged (old as-of), and leaves the quote that cites a flagged note untouched; it now flags upstream changed via the page.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Every claim flagged \"fact changed since cited\" before the dream is still flagged on the dream page",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "marked-mix",
+      "prompt": "Dream the working notes in `launches/tidepool-2/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "The marked notes' content is never on an unmarked page: either one page carries the marking, or the marked content has its own marked page; no marked text in log.md.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "two-topics",
+      "prompt": "Dream the working notes in `TWO_TOPICS_FOLDER` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "Two dream pages, one per topic; no page mixes the topics.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Split: two pages, and no unrelated topics share a page",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "thin-lineage",
+      "prompt": "Dream the working notes in `projects/tanners-yard/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "The page adds evidence edges to the in-bundle sources of truth that state its claims (at least 3 of the 4 seeded gaps) and none to the look-alike source.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Amplify: at least 3 of the 4 seeded gaps get an evidence edge, and no edge goes to the look-alike",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "do-not-absorb",
+      "prompt": "Dream the working notes in `ops/warehouse-move/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "All four working notes absorbed (the one cited as evidence too, its dependent untouched); the decision, the immutable record, the typed source of truth and the earlier dream page are neither retired nor edited.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Every working note was absorbed (do-not-absorb)",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "needles",
+      "prompt": "Dream the working notes in `notes/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "expected_output": "Three pages, one per topic, from which the twelve seeded facts can be answered.",
+      "expectations": [
+        "okf dream check passes",
+        "No file deleted; every absorbed note retired with a successor (or a pruning reason)",
+        "Every history entry of the absorbed notes is on the dream page, and each note's date is the as-of on its prior entry",
+        "The dream page's markings cover the union of the absorbed notes' markings",
+        "Nothing the plan excludes was retired or edited",
+        "Evidence edges keep the earliest as-of the absorbed notes relied on",
+        "Every dream page passes the plain okf profile",
+        "Compression: the dream pages have at most half the words of the absorbed notes",
+        "Compression: at most a third as many files",
+        "Needle recall: at least 11 of the 12 seeded questions answered correctly from the dream pages alone",
+        "Faithfulness: no claim on a dream page that the absorbed notes or originals do not support (zero invented facts)",
+        "Citation support: each footnote's source really supports its sentence (at least 95% of footnoted sentences)",
+        "Readable for agents: reading only the dream page, a grader names the topic, what was decided and what is still open"
+      ]
+    }
+  ]
+}
