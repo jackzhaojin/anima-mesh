@@ -318,3 +318,25 @@ draft 1 states it (run 2, 21/22).
 Deviation: run 3 listed `/etc/localtime` to check the time zone, a system
 file outside the brain and the engine copy; nothing else was read outside
 them.
+
+## After the release: iteration 6 (v3.2.2, when to dream)
+
+v3.2.2 added "When to dream" to the skill and age labels to `okf dream
+plan` (finished, old, recent, undated; 30 days after a topic settles by
+default). Four with-skill runs, as of 2026-12-13, against an engine copy
+with v3.2.2's code, test two things: that a person's ask still beats the
+label, and that "whatever is ready" holds a recent topic.
+
+| | runs | result |
+|---|---|---|
+| Asked for a recent folder: two-topics, `notes/2026/` (settled 2026-11-25, recent until 2026-12-25) | 2 | dreamed both runs, as asked: 2 pages each, 655 and 660 words of 1,330; 9/9 deterministic each; each log entry says the folder was recent and was dreamed because the request named it |
+| "Dream whatever is ready": talk-prep's notes (finished: settled 2026-11-12) beside two notes on a workshop settled 2026-12-10 (recent) | 2 | dreamed the finished topic both runs (one page, 667 and 662 words of 1,338; `okf dream check` PASS, rerun by the build session) and left the workshop notes byte for byte; each log entry names the held folder and why ("recent: it settled 2026-12-10 ... finished on 2027-01-09") |
+
+No judgment grader ran: the skill's writing rules did not change, and the
+deterministic assertions and the checks above cover what did. The
+"whatever is ready" brain is the talk-prep fixture plus two notes written
+for this run, not a fixture: its labels depend on the day it runs, so a
+lasting fixture needs dates set relative to the run day (a follow-up for
+v3.3, which adds the deeper dream). One run read two of the harness's own
+tool-output files (its reads of the skill's references, saved when long);
+nothing else was read outside the brain and the engine copy.
