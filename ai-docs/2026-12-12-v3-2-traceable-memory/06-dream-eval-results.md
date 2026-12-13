@@ -287,3 +287,34 @@ The judgment graders also critique the evals (skill-creator's
 - **Already fixed in the engine:** do-not-absorb's grader noted that an
   edit to a note retired before the dream passed every assertion; D13
   fails it since `b7e721a`.
+
+## After the release: iteration 5 (v3.2.1, the 12000-character cap)
+
+v3.2.1 raised the read cap a dream page must fit from 6000 to 12000
+characters (the operator's call, 2026-12-13), and the skill's four
+references with it. Iteration 5 reran the largest fixture, talk-prep (ten
+notes), three times with the skill against an engine copy at `3c23eb2`.
+It asks whether a looser cap loosens compression.
+
+| | iteration 5 (12000 cap) | iteration 4 (6000 cap) |
+|---|---|---|
+| Deterministic assertions passed | 27/27 | 27/27 |
+| Pages per run | 1 | 1 |
+| Body words kept | 49.6, 49.8, 49.7% | 48.9, 49.5, 49.9% |
+| Page size, characters | 6,292, 6,338, 6,442 | 5,929, 5,952, 5,943 |
+| Invented facts | 0 | 0 |
+| Citation support | 81/82 (98.8%) | 72/74 (97%) |
+| Readable for agents | 3/3 | 3/3 |
+| Tokens per run, mean | 278,430 | (fixture mean not kept) |
+
+At 6000 the cap was binding: every page landed within 71 characters of
+it. At 12000 the same skill keeps the same share of words, and its pages
+run 6% to 8% longer in characters, past the old cap, so v3.2.0's declared
+read would have cut each of them. The word rule ("about half the words of
+its notes"), not the cap, now sets the length. The one miss is the same
+one iteration 4 had: the old title's wording cited to draft 2, where only
+draft 1 states it (run 2, 21/22).
+
+Deviation: run 3 listed `/etc/localtime` to check the time zone, a system
+file outside the brain and the engine copy; nothing else was read outside
+them.
