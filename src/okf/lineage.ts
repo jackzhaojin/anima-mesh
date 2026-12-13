@@ -1,9 +1,9 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept } from "./bundle-core.js";
+import { resolvePathField } from "./facts.js";
 import {
   asList,
   generatedAt,
-  isPreV03,
   isReservedFile,
   lifecycle,
   toInstant,
@@ -42,7 +42,8 @@ import {
  * Nothing here gates anything; it is a reading aid for agents and people.
  */
 
-const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+/** Path resolution moved to facts.ts (v3.2.0); re-exported for existing importers. */
+export { resolvePathField };
 
 export interface LineageEdge {
   /** The `sources[].id`, when the entry has one. */
@@ -55,35 +56,6 @@ export interface LineageEdge {
   target: string | null;
   /** True when the target changed meaningfully after the snapshot on the edge (or after this concept, without one). */
   upstreamChanged: boolean;
-}
-
-function resolveFrom(relPath: string, target: string): string | null {
-  const parts = relPath.split("/").slice(0, -1);
-  for (const part of target.split("/")) {
-    if (part === "" || part === ".") continue;
-    if (part === "..") {
-      if (parts.length === 0) return null;
-      parts.pop();
-    } else parts.push(part);
-  }
-  return parts.join("/");
-}
-
-/**
- * Resolve a path field to a concept in the bundle (SPEC §6): a scheme is
- * external, a leading `/` is the bundle root, anything else is the file's
- * directory - with the §12.1 root fallback for a bundle that declares 0.2
- * or earlier. Whitespace marks a scope descriptor, never a path.
- */
-export function resolvePathField(bundle: Bundle, fromRelPath: string, value: string): string | null {
-  const v = value.trim().replace(/[#?].*$/, "");
-  if (!v || SCHEME_RE.test(v) || /\s/.test(v)) return null;
-  const has = (p: string | null) => (p !== null && getConcept(bundle, p) && !isReservedFile(p) ? p : null);
-  if (v.startsWith("/")) return has(resolveFrom("index.md", v.slice(1)));
-  const fromDir = has(resolveFrom(fromRelPath, v));
-  if (fromDir) return fromDir;
-  const declared = getConcept(bundle, "index.md")?.frontmatter.okf_version;
-  return isPreV03(declared) ? has(resolveFrom("index.md", v)) : null;
 }
 
 function roleOf(v: unknown): LineageRole | null {
