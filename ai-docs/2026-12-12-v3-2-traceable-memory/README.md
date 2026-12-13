@@ -51,7 +51,7 @@ hold its own hash (02, R37).
 | WP | What | State | Last commit |
 |---|---|---|---|
 | 0 | Planning docs and review fixes | done 2026-12-12 | `ce42256` |
-| 1 | Dated facts and dream-safe lineage | in progress: `facts.ts`, lineage, `okf lineage --flagged`, conformance and the hook filter; next: agent reads | `504e35b` |
+| 1 | Dated facts and dream-safe lineage | in progress: `facts.ts`, lineage, `okf lineage --flagged`, conformance, the hook filter, agent reads; next: migrate | `8b36ae1` |
 | 2 | `okf dream plan` and `okf dream check` | not started | |
 | 3 | Dream skill, skill install and evals | not started | |
 | 4 | Claims and multiplayer | not started | |

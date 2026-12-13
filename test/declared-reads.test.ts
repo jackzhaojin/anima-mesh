@@ -212,3 +212,37 @@ describe("agent concept — the `reads:` declaration", () => {
     expect(parse({ reads: [42, "", "  ", null, "ok.md"] }).reads).toEqual(["ok.md"]);
   });
 });
+
+describe("reads skip what a dream absorbed (v3.2, 02 R23)", () => {
+  const note = (to: string) => concept("reference", { "memory-layer": "working", status: "deprecated", superseded_by: to }, "Old working note text.");
+  const page = concept("reference", { "memory-layer": "semantic", title: "Pricing" }, "# Pricing\n\nThe dreamed page text.");
+
+  it("shows the successor in place of an absorbed file", async () => {
+    const root = await makeInstance(
+      { reads: ["notes/call.md"] },
+      { "bundle/notes/call.md": note("../topics/pricing.md"), "bundle/topics/pricing.md": page },
+    );
+    const prompt = await promptFor(root);
+    expect(prompt).toContain("### notes/call.md (absorbed into topics/pricing.md; showing topics/pricing.md)");
+    expect(prompt).toContain("The dreamed page text.");
+    expect(prompt).not.toContain("Old working note text.");
+  });
+
+  it("drops absorbed notes from a folder before the cap, adds their successor, and names what it skipped", async () => {
+    const files: Record<string, string> = { "bundle/topics/pricing.md": page };
+    for (let i = 0; i < 25; i++) files[`bundle/notes/n${String(i).padStart(2, "0")}.md`] = i < 6 ? note("../topics/pricing.md") : concept("reference", { "memory-layer": "working" }, `Live note ${i}.`);
+    const root = await makeInstance({ reads: ["notes/"] }, files);
+    const prompt = await promptFor(root);
+    expect(prompt).toContain("### notes/ (directory — 25 file(s))");
+    expect(prompt).not.toContain("Old working note text.");
+    // 19 live notes fit the 20-file cap, so the successor takes the last slot.
+    expect(prompt).toContain("#### topics/pricing.md (where notes absorbed from notes/ live now)");
+    expect(prompt).toContain("(6 absorbed note(s) skipped - their successor is shown instead: n00.md, n01.md, n02.md, n03.md, n04.md, n05.md)");
+    expect(prompt).toContain("Live note 24.");
+  });
+
+  it("never skips instance-root reads (drafts are not concepts)", async () => {
+    const root = await makeInstance({ reads: ["drafts/x.md"] }, { "drafts/x.md": "---\nstatus: deprecated\nsuperseded_by: y.md\n---\n\nDraft text.\n" });
+    expect(await promptFor(root)).toContain("Draft text.");
+  });
+});

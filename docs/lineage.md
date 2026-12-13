@@ -198,6 +198,12 @@ lineage follows the successor instead of going quiet:
 - **Quiet:** `prior` edges, every edge of a concept that is deprecated or
   `immutable: true`, and an edge into a retired note (deprecated, no live
   successor).
+- **Agents read the page, not the notes.** A `reads:` path that names an
+  absorbed note shows its successor instead ("absorbed into ...; showing
+  ..."); a folder read drops absorbed notes before its 20-file cap and adds
+  their successor; the trust section counts them in one line. So a dream
+  really shrinks what agents read. Drafts and explicit read-requests are
+  read as written.
 
 ## The whole brain at once
 

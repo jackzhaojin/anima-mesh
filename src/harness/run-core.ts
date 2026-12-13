@@ -1,4 +1,4 @@
-import { resolvePathField } from "../okf/lineage.js";
+import { successors } from "../okf/facts.js";
 import { findAgent, agentsFromBundle, assertActivatable, effectiveCognition, type AgentConcept } from "../agents/concept.js";
 import { loadGatedTypes, assertActionAllowed, GateViolation } from "../gates/gatekeeper.js";
 import { parseScheduleRequest, mutateSchedule, scheduleFromBundle } from "./schedule.js";
@@ -636,18 +636,22 @@ export function knowledgeTrustSection(bundle: Bundle, now: Date): string | null 
   if (d.stale.length) lines.push("", "**Stale** - past `stale_after`; re-verify before relying on it, and say so when you cite it:", ...list(d.stale));
   if (d.drafts.length) lines.push("", "**Draft** - not yet reviewed; never state it as settled:", ...list(d.drafts));
   if (d.deprecated.length) {
-    // Resolved, so a folder-relative value reaches the agent as a bundle path.
+    // v3.2: a deprecated concept whose knowledge lives on in a successor
+    // (a replaced draft, a note a dream absorbed) is one collapsed line -
+    // the reads already show the successor. Only the retired ones, with no
+    // live successor, are listed (with a replacement that does not resolve).
+    const absorbed = d.deprecated.filter((c) => (successors(bundle, c.relPath)?.live.length ?? 0) > 0);
+    const retired = d.deprecated.filter((c) => !absorbed.includes(c));
     const dep = (c: Concept) => {
-      const to = typeof c.frontmatter.superseded_by === "string" ? c.frontmatter.superseded_by.trim() : "";
-      if (!to) return "";
-      const resolved = resolvePathField(bundle, c.relPath, to);
-      return ` -> replaced by ${resolved ? `/${resolved}` : `${to} (does not resolve)`}`;
+      const lost = successors(bundle, c.relPath)?.unresolved ?? [];
+      return lost.length ? ` -> replaced by ${lost.join(", ")} (does not resolve)` : "";
     };
     lines.push(
       "",
-      "**Deprecated** - kept for history and links; never cite it as current (follow the replacement where named):",
-      ...d.deprecated.slice(0, MAX_TRUST_LIST).map((c) => `- ${label(c)}${dep(c)}`),
-      ...(d.deprecated.length > MAX_TRUST_LIST ? [`- ...and ${d.deprecated.length - MAX_TRUST_LIST} more`] : []),
+      "**Deprecated** - kept for history and links; never cite it as current:",
+      ...retired.slice(0, MAX_TRUST_LIST).map((c) => `- ${label(c)}${dep(c)}`),
+      ...(retired.length > MAX_TRUST_LIST ? [`- ...and ${retired.length - MAX_TRUST_LIST} more`] : []),
+      ...(absorbed.length ? [`- ${absorbed.length} absorbed or replaced; read the replacement`] : []),
     );
   }
   if (d.unknownStatus.length) {
@@ -754,6 +758,13 @@ export async function declaredReadsContext(
   ];
   const clip = (raw: string): string =>
     raw.length > MAX_READ_CHARS ? raw.slice(0, MAX_READ_CHARS) + "\n…(truncated by the harness)" : raw;
+  // v3.2: reads skip notes a dream absorbed (deprecated with a live
+  // successor) and show the successor instead, so compaction really shrinks
+  // what agents read. Bundle paths only: instance-root reads are never
+  // skipped. Explicit read-requests stay literal.
+  const bundle = await store.loadBundle();
+  const liveSuccessors = (bundleRel: string): string[] => successors(bundle, bundleRel)?.live ?? [];
+  const bundlePrefix = `${config.bundle}/`;
 
   for (const decl of agent.reads) {
     // Same jail as every declared surface: instance-relative, no escapes.
@@ -768,7 +779,16 @@ export async function declaredReadsContext(
     for (const candidate of candidates) {
       const raw = await store.readOptional(candidate);
       if (raw === null) continue;
-      parts.push(`\n### ${decl}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+      const live = candidate.startsWith(bundlePrefix) ? liveSuccessors(candidate.slice(bundlePrefix.length)) : [];
+      if (live.length) {
+        parts.push(`\n### ${decl} (absorbed into ${live.join(", ")}; showing ${live.length === 1 ? live[0] : "them"})`);
+        for (const s of live) {
+          const text = (await store.readOptional(`${bundlePrefix}${s}`)) ?? "";
+          parts.push(`${live.length === 1 ? "" : `\n#### ${s}\n`}\n${text.trim() ? clip(text) : "(file exists and is EMPTY)"}`);
+        }
+      } else {
+        parts.push(`\n### ${decl}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+      }
       resolved = true;
       break;
     }
@@ -777,13 +797,39 @@ export async function declaredReadsContext(
     for (const candidate of candidates) {
       // index.md/log.md are navigation, not records: a directory read spends
       // its bounded slots on the records themselves.
-      const names = (await store.listFiles(candidate)).filter((name) => !isReservedFile(name));
-      if (names.length === 0) continue;
+      const listed = (await store.listFiles(candidate)).filter((name) => !isReservedFile(name));
+      if (listed.length === 0) continue;
+      // v3.2: absorbed notes leave the list before the cap; their live
+      // successors join it (when not already there), within the same cap.
+      const inBundle = candidate.startsWith(bundlePrefix);
+      const dirRel = candidate.slice(bundlePrefix.length);
+      const skipped: string[] = [];
+      const extra: string[] = [];
+      const names = listed.filter((name) => {
+        const live = inBundle ? liveSuccessors(`${dirRel}/${name}`) : [];
+        if (!live.length) return true;
+        skipped.push(name);
+        for (const s of live) if (!extra.includes(s)) extra.push(s);
+        return false;
+      });
+      const listedPaths = new Set(listed.map((name) => `${dirRel}/${name}`));
+      const successorsShown = extra.filter((s) => !listedPaths.has(s));
       const shown = names.slice(0, MAX_DIR_FILES);
-      parts.push(`\n### ${decl} (directory — ${names.length} file(s))`);
+      const room = MAX_DIR_FILES - shown.length;
+      parts.push(`\n### ${decl} (directory — ${listed.length} file(s))`);
       for (const name of shown) {
         const raw = (await store.readOptional(`${candidate}/${name}`)) ?? "";
         parts.push(`\n#### ${decl.replace(/\/+$/, "")}/${name}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+      }
+      for (const s of successorsShown.slice(0, room)) {
+        const raw = (await store.readOptional(`${bundlePrefix}${s}`)) ?? "";
+        parts.push(`\n#### ${s} (where notes absorbed from ${decl} live now)\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+      }
+      if (skipped.length) {
+        parts.push(`\n(${skipped.length} absorbed note(s) skipped - their successor is shown instead: ${skipped.join(", ")})`);
+      }
+      if (successorsShown.length > room) {
+        parts.push(`\n(${successorsShown.length - room} successor page(s) NOT inlined: ${successorsShown.slice(room).join(", ")})`);
       }
       if (names.length > shown.length) {
         // No silent caps: what was dropped is named, so the agent knows the

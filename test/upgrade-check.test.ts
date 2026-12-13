@@ -211,15 +211,22 @@ describe("anima-mesh prompt (v3.0.1)", () => {
   });
 });
 
-describe("Knowledge trust shows replacements as bundle paths", () => {
-  it("resolves a folder-relative superseded_by", async () => {
+describe("Knowledge trust: replaced and absorbed concepts collapse (v3.2, 02 R23)", () => {
+  it("lists only deprecated concepts with no live successor, and counts the rest in one line", async () => {
     const bundle = await loadBundle(
       await tree({
         ...minimalAnimaMeshFiles(),
-        "work/old.md": fm(["type: fact", "status: deprecated", "superseded_by: new.md"]),
-        "work/new.md": fm(["type: fact"]),
+        "work/old.md": fm(["type: fact", "date: 2026-07-01", "status: deprecated", "superseded_by: new.md"]),
+        "work/new.md": fm(["type: fact", "date: 2026-07-02"]),
+        "notes/a.md": fm(["type: reference", "memory-layer: working", "status: deprecated", "x-animamesh-superseded-by: [../work/new.md]"]),
+        "work/gone.md": fm(["type: fact", "date: 2026-07-01", "status: deprecated", "superseded_by: nowhere.md"]),
+        "work/retired.md": fm(["type: fact", "date: 2026-07-01", "status: deprecated"]),
       }),
     );
-    expect(knowledgeTrustSection(bundle, new Date())).toContain("work/old.md -> replaced by /work/new.md");
+    const section = knowledgeTrustSection(bundle, new Date())!;
+    expect(section).toContain("- 2 absorbed or replaced; read the replacement");
+    expect(section).not.toContain("work/old.md");
+    expect(section).toContain("work/gone.md -> replaced by nowhere.md (does not resolve)");
+    expect(section).toContain("- work/retired.md");
   });
 });
