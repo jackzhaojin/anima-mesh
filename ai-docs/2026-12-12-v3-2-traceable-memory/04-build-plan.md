@@ -4,7 +4,7 @@ title: "v3.2.0 build plan"
 date: 2026-12-12
 relates-to: [01-upgrade-spec.md, 02-decisions.md, 05-dream-skill-and-evals.md, DEFINITION-OF-DONE.md, GOAL.md]
 author: claude-code (Opus 5.5), operator-directed
-status: ready to build; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R38); progress is tracked in README.md
+status: ready to build; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R39); progress is tracked in README.md
 ---
 
 # v3.2.0 build plan
@@ -17,7 +17,7 @@ updated in the same commit.
 
 The spec is [01-upgrade-spec.md](01-upgrade-spec.md). The binding fixes
 are "Review fixes and additions" in [02-decisions.md](02-decisions.md)
-(R1 to R38, cited below as "02, Rn"); where this plan and 02 disagree, 02
+(R1 to R39, cited below as "02, Rn"); where this plan and 02 disagree, 02
 wins. File:line facts about today's code are in
 [03-current-state.md](03-current-state.md); the references below were
 checked against `ebaa397` (v3.1.0).
@@ -381,6 +381,9 @@ any logic the Worker could ever need in a `*-core.ts` module.
       dream page (same `as_of` and `was`);
   12. an absorbed note's `date` is not recorded as `x-animamesh-as-of` on
       its `prior` entry;
+  12a. an `evidence` edge on the dream page to an original an absorbed
+      note also cited carries a later as-of than the note recorded (the
+      earliest, when several did), which would drop a flag (02, R39);
   13. something the plan excludes was deprecated or edited (other than
       being cited);
   14. `log.md` has no entry with files and words before and after;

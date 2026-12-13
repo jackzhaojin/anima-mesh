@@ -4,7 +4,7 @@ title: "v3.2.0 upgrade spec: traceable memory"
 date: 2026-12-12
 relates-to: [INTENT.md, 02-decisions.md, 03-current-state.md, 04-build-plan.md, 05-dream-skill-and-evals.md, DEFINITION-OF-DONE.md, GOAL.md]
 author: claude-code (Opus 5.5), from a 12-question grilling with the operator
-status: agreed 2026-12-12; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R38); the build follows 04-build-plan.md
+status: agreed 2026-12-12; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R39); the build follows 04-build-plan.md
 ---
 
 # v3.2.0 upgrade spec: traceable memory
@@ -473,6 +473,10 @@ brain; a brain without git passes the plan's `--baseline`. It fails on:
     dream page (same `as_of` and `was`);
 12. an absorbed note's `date` not recorded as `x-animamesh-as-of` on its
     `prior` entry;
+12a. an `evidence` edge on the dream page to an original that an absorbed
+    note also cited, whose `x-animamesh-as-of` is later than the one the
+    note recorded (the earliest, when several did): this is what keeps a
+    "fact changed since cited" flag alive through a dream (02, R39);
 13. anything the plan excludes being deprecated or edited (being cited is
     fine);
 14. no `log.md` entry with files and words before and after;

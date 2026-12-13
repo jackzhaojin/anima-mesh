@@ -4,7 +4,7 @@ title: "The dream skill and its evals"
 date: 2026-12-12
 relates-to: [01-upgrade-spec.md, 02-decisions.md, 04-build-plan.md, DEFINITION-OF-DONE.md]
 author: claude-code (Opus 5.5), from the operator's direction on 2026-12-12
-status: agreed design, revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R38); build with skill-creator
+status: agreed design, revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R39); build with skill-creator
 ---
 
 # The dream skill and its evals

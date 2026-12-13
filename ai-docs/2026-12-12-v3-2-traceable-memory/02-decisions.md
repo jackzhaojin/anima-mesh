@@ -4,7 +4,7 @@ title: "v3.2 decisions: the grilling, the answers and the defaults"
 date: 2026-12-12
 relates-to: [INTENT.md, 01-upgrade-spec.md, 03-current-state.md]
 author: claude-code (Opus 5.5), operator-directed
-status: settled 2026-12-12, then corrected by the review fixes (R1 to R38) the same day; append changes made during the build at the end
+status: settled 2026-12-12, then corrected by the review fixes (R1 to R39) the same day; append changes made during the build at the end
 ---
 
 # v3.2 decisions
@@ -145,8 +145,9 @@ what that rule covers.
 R2. **`okf upgrade-check` gets a 3.2 mode.** Today U0 fails any baseline
 that already declares `okf_version` 0.3, and every v3.1 brain does. U0
 passes when the baseline is pre-v0.3, or when the baseline lacks the
-marker `x-animamesh-okf-profile: "3.2"` and the bundle now carries it; U1
-also requires the marker. U5 accepts a `date` that was absent and is now
+marker `x-animamesh-okf-profile: "3.2"` and the bundle now carries it; on
+a baseline that already declares v0.3, U1 also requires the marker (a
+pre-v0.3 upgrade keeps today's U1). U5 accepts a `date` that was absent and is now
 set together with `x-animamesh-date-inferred: true`, and a `date` that
 moved forward together with a new `x-animamesh-history` entry whose
 `as_of` equals the old date; any other move of `date` still warns.
@@ -219,7 +220,8 @@ heartbeat, direction and init use the default. `conformance.ts` exports
 `V32_RULES`. The post-run verifier (`verifyConformanceBundle`, called after
 every local and cloud run, `run-core.ts:392`, `direction-core.ts:283`)
 turns every V32_RULES issue into a warning before it computes `ok`. Test:
-a migrated temp brain with an undated fact fails `validate` with exit 1,
+a temp brain built directly with the marker and an undated fact
+(migration would hold the marker, R8) fails `validate` with exit 1,
 and a FakeProvider run on it passes the verifier with the issue among its
 warnings.
 
@@ -542,7 +544,10 @@ learns that the marker is held by running the 3.2 step as a dry run.
 `okf migrate --to 3.2` on a brain still before v0.3 runs the v0.3 step
 first, in the same dry run or write. The engine checkout holds at the tag
 until WP7's Worker redeploy, since the Worker builds from the working tree
-(04, WP6 and WP7).
+(04, WP6 and WP7). A flag survives a dream only through the dream page's
+own edges, so every `evidence` entry the page carries from an absorbed
+note keeps the `x-animamesh-as-of` that note recorded (the earliest, when
+several did), and `okf dream check` fails a later one (rule 12a in 01).
 
 ### Leaks fixed forward
 
@@ -571,5 +576,5 @@ Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
 - 2026-12-12 (before the build): the review fixes and the operator's
-  three additions, R1 to R38 above. They change Q2, Q8 and Q10 as noted in
+  three additions, R1 to R39 above. They change Q2, Q8 and Q10 as noted in
   the table.

@@ -4,7 +4,7 @@ title: "v3.2.0 traceable memory: planning docs and progress"
 date: 2026-12-12
 relates-to: [../../CHANGELOG.md, ../../docs/lineage.md, ../../docs/okf-v0.3.md]
 author: claude-code (Opus 5.5), operator-directed
-status: planned 2026-12-12; revised the same day with the review fixes (02-decisions.md, R1 to R38); build not started
+status: planned 2026-12-12; revised the same day with the review fixes (02-decisions.md, R1 to R39); build not started
 ---
 
 # v3.2.0: traceable memory
@@ -26,7 +26,7 @@ short story film. Start with [GOAL.md](GOAL.md).
 | [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | The finish line, as a checklist; boxes are ticked there, with evidence |
 | [00-original-proposal.md](00-original-proposal.md) | The feature-set proposal the planning started from (superseded by the spec) |
 | [01-upgrade-spec.md](01-upgrade-spec.md) | What to build: keys, commands, checks, acceptance |
-| [02-decisions.md](02-decisions.md) | The 12 questions and answers, the defaults, the corrections, the review fixes R1 to R38 (they win where any doc differs), and changes during the build |
+| [02-decisions.md](02-decisions.md) | The 12 questions and answers, the defaults, the corrections, the review fixes R1 to R39 (they win where any doc differs), and changes during the build |
 | [03-current-state.md](03-current-state.md) | The v3.1.0 code map, with file:line references |
 | [04-build-plan.md](04-build-plan.md) | Eight work packages, in order, with files and tests; WP8, the story film, never gates the tag |
 | [05-dream-skill-and-evals.md](05-dream-skill-and-evals.md) | The dream skill, its fixtures and the eval bar |

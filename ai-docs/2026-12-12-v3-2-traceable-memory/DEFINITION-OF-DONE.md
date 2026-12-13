@@ -4,7 +4,7 @@ title: "v3.2.0 definition of done"
 date: 2026-12-12
 relates-to: [GOAL.md, 01-upgrade-spec.md, 02-decisions.md, 04-build-plan.md, 05-dream-skill-and-evals.md]
 author: claude-code (Opus 5.5), operator-directed
-status: agreed checklist; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R38); tick boxes in this file as they land, with the evidence beside each
+status: agreed checklist; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R39); tick boxes in this file as they land, with the evidence beside each
 ---
 
 # v3.2.0 definition of done
@@ -73,9 +73,9 @@ How to read the boxes:
 - [ ] **The post-run verifier never fails on a v3.2 rule** (02, R7).
       `verifyConformanceBundle`, called after every local and cloud run
       (`run-core.ts:392`, `direction-core.ts:283`), turns every
-      `V32_RULES` issue into a warning before it computes `ok`. Test: a
-      migrated temp brain with an undated fact fails `validate` with exit
-      1, and a FakeProvider run on it passes the verifier with the issue
+      `V32_RULES` issue into a warning before it computes `ok`. Test: a temp
+      brain built directly with the marker and an undated fact (migration
+      would hold the marker, R8) fails `validate` with exit 1, and a FakeProvider run on it passes the verifier with the issue
       among its warnings.
 - [ ] `pnpm cli init` output comes out dated and marked 3.2, and passes
       every v3.2 check (invariant 5). Its CLAUDE.md working agreement
@@ -198,7 +198,8 @@ How to read the boxes:
       (02, R8).
 - [ ] **`okf upgrade-check` has a 3.2 mode** (02, R2). U0 passes when the
       baseline is pre-v0.3, or when the baseline lacks the marker and the
-      bundle now carries it; U1 also requires the marker. U5 accepts a
+      bundle now carries it; on a baseline that already declares v0.3, U1
+      also requires the marker (a pre-v0.3 upgrade keeps today's U1). U5 accepts a
       `date` set from absent together with `x-animamesh-date-inferred:
       true`, and a `date` moved forward together with a new history entry
       whose `as_of` equals the old date; any other move of `date` still
@@ -245,6 +246,9 @@ How to read the boxes:
         the dream page (same `as_of` and `was`);
       - an absorbed note's `date` not recorded as `x-animamesh-as-of` on
         its `prior` entry;
+      - an `evidence` edge on the dream page to an original an absorbed
+        note also cited, with a later as-of than the note recorded (02,
+        R39);
       - anything the plan excludes being deprecated or edited (other than
         being cited);
       - a missing `log.md` entry with files and words before and after;

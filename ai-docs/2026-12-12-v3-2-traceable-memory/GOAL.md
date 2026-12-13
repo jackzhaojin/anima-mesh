@@ -4,7 +4,7 @@ title: "The v3.2.0 goal"
 date: 2026-12-12
 relates-to: [DEFINITION-OF-DONE.md, 02-decisions.md, 04-build-plan.md, README.md]
 author: claude-code (Opus 5.5), operator-directed
-status: ready to run; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R38)
+status: ready to run; revised 2026-12-12 with the review fixes (02-decisions.md, R1 to R39)
 ---
 
 # The v3.2.0 goal
@@ -76,7 +76,7 @@ exists only in a chat. Read in this order:
    stands; start at the first work package not marked done.
 4. [01-upgrade-spec.md](01-upgrade-spec.md): what to build.
 5. [02-decisions.md](02-decisions.md): every answer, default and
-   correction; the review fixes R1 to R38, which win wherever another doc
+   correction; the review fixes R1 to R39, which win wherever another doc
    or a reviewer's text differs; and the changes made during the build.
 6. [04-build-plan.md](04-build-plan.md): the work packages WP1 to WP8, in
    order, with files and tests. WP8 is the story film.
@@ -101,7 +101,7 @@ only when an R item is unclear, and never copy from it into a tracked file.
 
 1. Read the README progress table and `git log --oneline -15`.
 2. Read the "Changes during the build" list in 02-decisions.md, and the
-   review fixes (R1 to R38) if this context has not read them.
+   review fixes (R1 to R39) if this context has not read them.
 3. Run `pnpm verify` to see where the tree stands.
 4. Continue the first unfinished work package. Two exceptions: WP3 may
    show "evals running" while WP4 and WP5 go on (02, R32), and WP8 may

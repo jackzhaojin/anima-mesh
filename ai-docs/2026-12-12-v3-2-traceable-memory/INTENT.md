@@ -4,7 +4,7 @@ title: "Intent: v3.2 traceable memory"
 date: 2026-12-12
 relates-to: [README.md, 01-upgrade-spec.md, 02-decisions.md, 04-build-plan.md]
 author: claude-code (Opus 5.5), written from the operator's direction on 2026-12-12
-status: agreed 2026-12-12; revised 2026-12-12 with the review fixes and the operator's new asks (02, R1 to R38)
+status: agreed 2026-12-12; revised 2026-12-12 with the review fixes and the operator's new asks (02, R1 to R39)
 ---
 
 # Intent: v3.2 traceable memory

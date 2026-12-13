@@ -5,7 +5,7 @@
 **Agent**: claude-code (Opus 5.5, Fable advisor)
 **Project**: anima-mesh (public engine)
 **Status**: Review fixes in 02, docs fixed forward; build not started
-**Deliverable**: [02-decisions.md](./02-decisions.md), section "Review fixes and additions" (R1 to R38), and the docs edited to match
+**Deliverable**: [02-decisions.md](./02-decisions.md), section "Review fixes and additions" (R1 to R39), and the docs edited to match
 
 This continues the stage 0 log,
 [prompt-log-2026-12-12-0](./prompt-log-2026-12-12-0-proposal-grilling-and-spec.md),
@@ -32,7 +32,7 @@ v3.2.0, traceable memory") and pushed it to `main`. The operator then ran
 Not a prompt. A review of the committed docs came back. Four reviewers read
 them against the v3.1.0 code, each through one lens: leaks, consistency,
 accuracy, and readiness for a fresh context. They raised 74 findings, 9 of
-them blockers. Every finding maps to a fix in R1 to R38 or was fixed
+them blockers. Every finding maps to a fix in R1 to R39 or was fixed
 directly in 02, and none was declined. Two reviewers disagreed on whether
 the 3.2 migration should run in the same pass as the v0.3 steps; it was
 settled as opt-in (R8). A few instance details had slipped into the first
