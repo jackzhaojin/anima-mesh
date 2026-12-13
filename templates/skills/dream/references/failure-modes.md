@@ -2,12 +2,13 @@
 
 What goes wrong in a dream, how to avoid it, and what catches it. Read
 this once before your first page. "The check" is `okf dream check`; a
-rule id (D1 to D16, U4 to U9) means it fails the dream. "Nothing" means
+rule id (D1 to D17, U4 to U9) means it fails the dream. "Nothing" means
 no code can see it: only you, and the person who reads the page, can.
 
 | What goes wrong | How to avoid it | What catches it |
 |---|---|---|
 | **An invented fact**: a number, date, name or decision no note or original states | Write only what you can footnote to a source that says it. When a note is vague, the page is vague in the same place, or the question goes under "still open". | Nothing. The faithfulness eval and the reader. |
+| **Advice written as a decision**, often while shortening: "Pia suggests keeping the raku evening class" becomes "the raku evening class stays" | Keep who said it and how (suggests, wants, asks). It goes under what was decided only when a note records the decision; a later note that changes the same thing wins. | Nothing. The faithfulness eval and the reader. |
 | **A dropped number, date or name** | Before writing, list every fact in every note; tick each off as it lands on the page. Drop chatter, never facts. | Nothing for body facts (the needle-recall eval looks); D11 for history entries. |
 | **A dropped or reworded history entry** | Copy every `x-animamesh-history` entry of every note, `as_of` and `was` exactly, merged oldest first. Two entries may share an `as_of`: keep both. | D11, and U5 for the original's own history. |
 | **A laundered inference**: an agent's conclusion footnoted to a document that does not state it, so it reads as sourced | Footnote a claim only to a source that states it. Carry `x-animamesh-premises` and `x-animamesh-confirmed` over unchanged. | Nothing in the check; `okf lineage --claims <page>` shows each claim's tier for a reader to question. |

@@ -592,6 +592,18 @@ departs from the spec (a key renamed, a check moved, a scope cut).
   for each part. All 42 with-skill eval pages of iterations 1 and 2 meet
   it, so it moves no eval result. The type part applies when the notes
   share one type.
+- 2026-12-13 (WP3, a fourth eval iteration): R4 says to tag anyway if
+  the eval bar is still unmet after three iterations. Iteration 3 met the
+  deterministic floor, but one run invented a fact (a reviewer's advice
+  written as a decision while shortening), and the first real dream
+  needs zero invented facts, so it would have been blocked. A fourth
+  iteration ran with one skill change (advice stays advice until a note
+  records it as decided, in `page-shape.md` and `failure-modes.md`): 195
+  of 195 deterministic assertions and zero invented facts, so the first
+  dream is not blocked. Two of its runs were collected before their
+  dreamers finished; both were collected again and regraded. The one
+  short judgment result (talk-prep run 2's citation support, 93%) and
+  the needle-recall tie with the baseline are recorded in 06.
 - 2026-12-13 (WP3, eval iterations): the evals ran three iterations
   (`06-dream-eval-results.md`). Iteration 2 reran only the with-skill
   configuration and carried iteration 1's baseline (`run.mjs carry`),

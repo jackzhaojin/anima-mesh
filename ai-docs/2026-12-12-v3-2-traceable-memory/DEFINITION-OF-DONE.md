@@ -288,10 +288,11 @@ How to read the boxes:
 - [x] WP2 adds the shape check for `x-animamesh-superseded-by` and the key
       `x-animamesh-retired-reason`, each tested (02, R5).
       Evidence: WP2 commit: `animamesh/successors` (in `V32_RULES`, in the R3 hook test).
-- [ ] **The dream page** (02, R17) keeps the absorbed notes' type, sets
+- [x] **The dream page** (02, R17) keeps the absorbed notes' type, sets
       `memory-layer: semantic` (neither a source of truth by type nor a
       dream candidate), and its `date` is the latest as-of among the
       absorbed notes.
+      Evidence: `81df46c`: D17 in `okf dream check` checks all three, with a failing test for each part (`test/okf-dream.test.ts`); every with-skill page of iterations 1 to 4 meets it (iterations 3 and 4 ran D17 in their checks: 42 of 42 pass).
 - [x] Acceptance (spec section 2): deleting an absorbed note, dropping a
       marking or losing a history entry makes `okf dream check` fail, with
       git and without it (`--baseline`).
@@ -299,12 +300,13 @@ How to read the boxes:
 
 ### The dream skill and how skills reach every brain (WP3)
 
-- [ ] **The dream skill** is built with skill-creator in
+- [x] **The dream skill** is built with skill-creator in
       `templates/skills/dream/`: `SKILL.md`, `references/` (the playbook
       teaches tagging supporting notes `memory-layer: working` before a
       first dream, 02 R26), node-only `scripts/`, and `evals/` with
       fictional fixtures. `templates/skills/dream-workspace/` is in
       `.gitignore`.
+      Evidence: `edb962c` (skill, scripts, runner), `13247bd` (seven fictional fixtures and keys), `006cf68` and the WP3 skill commit after it (iterations 2 to 4 of the skill text, measured by skill-creator's loop); `references/playbook.md` teaches tagging `memory-layer: working`; `.gitignore` line 190.
 - [x] **`export-local` installs engine skills** (02, R18). It copies each
       engine skill's `SKILL.md`, `references/` and `scripts/` (never
       `evals/` or a workspace) to `<brain>/.claude/skills/<name>/` with the
@@ -339,7 +341,7 @@ until the bar is met or the gap is recorded (02, R32). If the bar is not
 met after three iterations, the gap goes into `06-dream-eval-results.md`
 and `07-outcome.md`, and the tag goes ahead (02, R4).
 
-- [ ] **The runner** follows skill-creator's "Running and evaluating test
+- [x] **The runner** follows skill-creator's "Running and evaluating test
       cases" (02, R34): a fresh temp copy of `evals/fixtures/<name>/` per
       run (a full instance with config),
       `node templates/skills/dream/evals/grade.mjs <run dir>` for the
@@ -347,7 +349,9 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
       skill-creator's `aggregate_benchmark`. Every fixture has at least 3
       notes per expected dream page. Results are in
       `06-dream-eval-results.md`.
-- [ ] **Deterministic: every assertion passes on every with-skill run**
+      Evidence: `templates/skills/dream/evals/run.mjs` (prepare: a fresh temp brain and engine copy per run; grade; summary; carry), `grade.mjs`, one grader subagent per fixture per iteration, `aggregate_benchmark` per iteration; fixtures hold 10, 4, 6 (3 per page), 8 (4 per page), 5, 4 and 15 (5 per page) notes; results in `06-dream-eval-results.md`.
+- [x] **Deterministic: every assertion passes on every with-skill run**
+      Evidence: iteration 4 (the shipped skill): 195 of 195 on 21 runs, compression on all 21 (mean 48.8% of the words kept); iteration 3 also 195 of 195 (`06-dream-eval-results.md`).
       (02, R34):
       - `okf dream check` passes;
       - no file deleted; every absorbed note retired with a successor;
@@ -363,7 +367,8 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
       - every dream page passes the plain `okf` profile with no findings;
       - compression: the dream pages have at most half the words of the
         absorbed notes, and at most a third as many files.
-- [ ] **Judgment: the mean across 3 runs per fixture** (02, R34):
+- [x] **Judgment: the mean across 3 runs per fixture** (02, R34):
+      Evidence: iteration 4: needle recall 12 of 12 on every run; 0 invented facts; citation support at least 97% per fixture (99.5% overall); amplify 4 found and 0 wrong on every run; two-topics on two pages every run; readable 21 of 21 (`06-dream-eval-results.md`).
       - needle recall: at least 11 of 12;
       - faithfulness: zero invented facts;
       - citation support: at least 95% of footnoted sentences;
@@ -376,6 +381,7 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
 - [ ] **With the skill against the baseline**: the with-skill runs beat the
       baseline on needle recall and citation support, and pass the
       deterministic checks the baseline fails.
+      Not met, recorded (02, R4): the skill passes the deterministic checks the baseline fails (compression 21 of 21 against 0 of 21) and its citation support is a little higher (99.5% against 99.4%), but needle recall is a tie at the ceiling (12 of 12 on every run in both). Gap in `06-dream-eval-results.md` and `07-outcome.md`; the follow-up is a harder needles fixture.
 
 ### Claims and multiplayer (WP4)
 

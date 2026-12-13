@@ -32,7 +32,7 @@ short story film. Start with [GOAL.md](GOAL.md).
 | [05-dream-skill-and-evals.md](05-dream-skill-and-evals.md) | The dream skill, its fixtures and the eval bar |
 | [prompt-log-2026-12-12-0-proposal-grilling-and-spec.md](prompt-log-2026-12-12-0-proposal-grilling-and-spec.md) | The planning session, prompt by prompt |
 | [prompt-log-2026-12-12-1-review-fixes-docs-and-film.md](prompt-log-2026-12-12-1-review-fixes-docs-and-film.md) | The review fixes, the docs and film asks, and the fix forward |
-| `06-dream-eval-results.md` | (written in WP3) the eval benchmark |
+| [06-dream-eval-results.md](06-dream-eval-results.md) | The eval benchmark: four iterations, the baseline, the bar and the graders' follow-ups |
 | `07-outcome.md` | (written at the end) what shipped, what did not, and every blocked box with its reason and what the operator must do |
 
 Private rollout details (real brain paths, deploy steps, the HyperFrames
@@ -53,9 +53,9 @@ hold its own hash (02, R37).
 | 0 | Planning docs and review fixes | done 2026-12-12 | `ce42256` |
 | 1 | Dated facts and dream-safe lineage | done 2026-12-12 (scratch-copy check passed; reruns in WP6) | `fb6ca9d` |
 | 2 | `okf dream plan` and `okf dream check` | done 2026-12-12 | `6e45ba2` |
-| 3 | Dream skill, skill install and evals | in progress: skill, install, references, runner and grader done; next: the last fixtures, then evals running | `edb962c` |
+| 3 | Dream skill, skill install and evals | done 2026-12-13 (four eval iterations; the bar is met except needle recall against the baseline, a tie at 12 of 12, recorded in 06) | `81df46c` |
 | 4 | Claims and multiplayer | done 2026-12-12 | `edb962c` |
 | 5 | OpenTelemetry files | done 2026-12-12 (`docs/telemetry.md` finished in WP6) | `edb962c` |
-| 6 | Sample brain, docs, tag v3.2.0 | not started | |
+| 6 | Sample brain, docs, tag v3.2.0 | in progress: review fixes, sample brain and docs done; next: the tag | `81df46c` |
 | 7 | Rollout and the first dream | not started | |
 | 8 | The story film (premium motion graphic) | not started | |

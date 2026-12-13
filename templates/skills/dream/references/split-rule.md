@@ -127,13 +127,19 @@ Agents get the first 6000 characters of each file they read through
 `reads:`, frontmatter included, and the harness cuts the rest. A fact
 past that point is invisible to them.
 
-- Keep each page's whole file under 6000 characters. A long `sources`
-  list and history count too. Measure it: `wc -m topics/talk-prep.md`.
-- A page that would run longer is split by sub-topic: talk prep becomes
-  `topics/talk-prep-content.md` and `topics/talk-prep-logistics.md`, each
-  a full page (`references/page-shape.md`).
+- Keep each page's whole file under 6000 characters; D16 fails a page
+  past it. The frontmatter counts: each `sources` entry is about 100 to
+  150 characters, so a page that absorbs ten notes spends about 1,500 on
+  them. Measure it: `wc -m topics/talk-prep.md`.
+- Tighten first (`page-shape.md`, "Length"). At half its notes' words,
+  one topic of a dozen notes fits on one page. A page over the cap is
+  almost always a page that kept the notes' wording.
+- Split only a page that still runs over once it is tight, and only by
+  sub-topics an agent would read on their own (a year of renovation
+  becomes `topics/renovation-kitchen.md` and
+  `topics/renovation-garden.md`, each a full page). One event, one talk or
+  one deal stays one page.
 - Never drop a fact to fit: no number, date, name, decision, open item,
-  history entry or footnote. Split instead.
+  history entry or footnote.
 - Each note goes whole to the sub-topic it belongs to. A note that feeds
   both is a split note (above).
-- No check measures length. This one is on you.

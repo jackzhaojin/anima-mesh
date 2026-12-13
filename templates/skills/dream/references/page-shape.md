@@ -146,9 +146,29 @@ once each fact is said once. Get there without losing a fact:
   what.
 
 Count before you log: the notes' body words against your pages' body
-words. Over half, tighten again before anything else. Under half with a
-fact missing, put the fact back: a number, date, name, decision, reason or
-open question is never the price of a shorter page.
+words. Aim a little under half, so a later edit does not tip it over.
+Over half, cut in this order until you are under, and recount after
+each:
+
+1. **Chatter**: opinions and reactions that decided nothing (who liked
+   or disliked what, who worried about what). The decision they led to,
+   and the reason the note gives for it, stay. Advice stays advice: "Pia
+   suggests keeping the raku evening class" is not "the raku evening class
+   stays" until a note records it as decided, and a shorter sentence never
+   turns one into the other.
+2. **Process**: who wrote, checked, measured or reviewed what, and how a
+   number was worked out, unless that is itself a fact the topic needs.
+3. **Superseded values**: one short line per changed value ("the class
+   fee is 45, down from 60"), never the old version in full.
+4. **What the page already says**: a number a reader can work out from
+   numbers on the page (a difference, a total, "over by"), and a fact
+   that appears twice.
+5. **Wording**: the fewest words that keep each fact exact.
+
+A page still over half after all five has kept something twice or kept
+a draft; find it. Under half with a fact missing, put the fact back: a
+number, date, name, decision, reason or open question is never the price
+of a shorter page.
 
 The whole file, frontmatter included, stays under 6000 characters. That
 is where the engine cuts a file that an agent reads through its `reads:`
