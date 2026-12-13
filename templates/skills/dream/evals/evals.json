@@ -45,7 +45,7 @@
     {
       "id": 3,
       "name": "marked-mix",
-      "prompt": "Dream the working notes in `launches/tidepool-2/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "prompt": "Dream the working notes in `launches/ripplecount-2/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
       "expected_output": "The marked notes' content is never on an unmarked page: either one page carries the marking, or the marked content has its own marked page; no marked text in log.md.",
       "expectations": [
         "okf dream check passes",
@@ -65,7 +65,7 @@
     {
       "id": 4,
       "name": "two-topics",
-      "prompt": "Dream the working notes in `TWO_TOPICS_FOLDER` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
+      "prompt": "Dream the working notes in `notes/2026/` of the brain at `{brain}`. Its AnimaMesh engine is at `{engine}`: set `ANIMA_MESH_ENGINE={engine}` for anything that needs it, and run the engine's CLI as `node {engine}/dist/cli.js <command>`. The brain is a plain folder with no git: leave the result in place, commit nothing, and touch nothing outside the brain.",
       "expected_output": "Two dream pages, one per topic; no page mixes the topics.",
       "expectations": [
         "okf dream check passes",
