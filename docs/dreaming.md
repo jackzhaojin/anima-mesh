@@ -10,6 +10,12 @@ every sentence on a dreamed page still traces back, through a footnote, to
 the notes it absorbed and to the original documents under them. Nothing is
 deleted; absorbed notes are retired with a pointer forward.
 
+![The sample brain's advisory day rate changes and the claim built on it flags; a dream folds four prep notes into one page, keeps the flag, and okf dream check passes](traceable-memory.gif)
+
+The still: [traceable-memory.png](traceable-memory.png). Every word and
+number in both comes from [the sample brain](sample-brain/README.md) and
+the engine's real CLI output.
+
 Dreaming is **agentic first**. The model does the reading, grouping and
 writing; code guides it before and checks it after:
 

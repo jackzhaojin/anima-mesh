@@ -73,10 +73,13 @@ map; [../test/README.md](../test/README.md) the testing contract.
 ## Diagrams
 
 Hand-drawn SVGs that render on GitHub; the 1280×720 ones drop straight
-into a 16:9 slide.
+into a 16:9 slide. The films are short silent GIF cuts with a still, made
+with HyperFrames from the sample brain and real CLI output.
 
 | Diagram | Shows | Used in |
 |---|---|---|
+| [traceable-memory.gif](traceable-memory.gif) · [traceable-memory.png](traceable-memory.png) | v3.2 in 20 seconds: a fact changes in place, the claim built on it flags, a dream folds four notes into one page and keeps the flag, `okf dream check` passes (GIF 960 px, 15 fps; still 1920 x 1080) | README, dreaming |
+| [lineage-trace.gif](lineage-trace.gif) · [lineage-map.png](lineage-map.png) | v3.0.4: one sentence traced to its claim and sources; an upstream change and a re-read | lineage |
 | [two-point-x.svg](two-point-x.svg) | 2.x at a glance: v2.0 to v2.3, by the numbers (16:9) | README, CHANGELOG |
 | [mesh-of-brains.svg](mesh-of-brains.svg) | person, org, team, group brains; links, grants, markings (16:9) | README, layered-brains |
 | [one-brain-per-boundary.svg](one-brain-per-boundary.svg) | when to start a new brain: one per person, organization, or sharing group; projects are folders | layered-brains |

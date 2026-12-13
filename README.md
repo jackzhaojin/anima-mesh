@@ -447,6 +447,8 @@ place with their history, dreaming that folds notes into fewer pages
 without losing a flag or an edge, claims with tiers and credit, and opt-in
 traces ([docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md)).
 
+![A fact changes in place and the claim built on it flags; a dream folds four prep notes into one page and keeps the flag; okf dream check passes. Everything on screen is the sample brain and real CLI output.](docs/traceable-memory.gif)
+
 **2.0 is the mesh of brains**: person, org, team,
 and group brains linked by mutual consent, owner-decided `share:` grants,
 mandatory `markings:`, inherited law down a containment chain, member roles

@@ -491,7 +491,7 @@ brain is part of the goal, not a side task (02, R30).
       `okf migrate --to 3.2`, `export-local`, Worker redeploy, first
       dream), and `docs/telemetry.md`.
       Evidence: `docs/dreaming.md` (WP2, with D17 in `81df46c`), `docs/upgrading-to-v3.2.md` (`fe30d2e`), `docs/telemetry.md` (`edb962c`).
-- [ ] **Updated docs** (02, R29): README (status says v3.2.0), CHANGELOG
+- [x] **Updated docs** (02, R29): README (status says v3.2.0), CHANGELOG
       (a `v3.2.x` section with the upgrade procedure), `docs/README.md`
       (read order and media table), `docs/lineage.md`, `docs/okf-v0.3.md`
       (the "medium" section reworded), `docs/memory-layout.md`,
@@ -499,6 +499,7 @@ brain is part of the goal, not a side task (02, R30).
       `docs/architecture.md`, `docs/storage.md`, the engine CLAUDE.md
       architecture screen, `templates/README.md`, `test/README.md`, and
       the `brain-setup` skill.
+      Evidence: README and CHANGELOG (`cf37fae`), `docs/README.md` read order (`fe30d2e`) and media table (this commit), `docs/lineage.md` and `docs/okf-v0.3.md` (from WP1, last `2bedf05` and `229d7e9`), `docs/memory-layout.md`, `docs/architecture.md`, the CLAUDE.md architecture screen, `test/README.md` and the `brain-setup` skill (`fe30d2e`), `docs/local-agents.md`, `docs/local-only.md`, `docs/storage.md` and `templates/README.md` (`edb962c`).
 
 ## The tag (WP6)
 
@@ -572,24 +573,30 @@ v3.2.x tag (02, R28, R31). Operator, 2026-12-12: "premium motion
 graphics... tell this upgrade in one good solid motion graphics that's not
 super long".
 
-- [ ] **One premium motion graphic** tells the v3.2 upgrade story: about
+- [x] **One premium motion graphic** tells the v3.2 upgrade story: about
       45 to 75 seconds, silent so the operator can narrate it live,
       1920 x 1080 at 30 fps, rendered locally with HyperFrames (no cloud
       render, no paid voices or clips) (02, R31).
-- [ ] Every word and number on screen comes from the sample brain or real
+      Evidence: the film's review (`REVIEW.md` in the operator's HyperFrames workspace; path in the private rollout file, "WP8"), "Output": 64.9 s, 1920 x 1080, 30 fps, no audio stream, rendered locally with `hyperframes render`.
+- [x] Every word and number on screen comes from the sample brain or real
       CLI output of the built engine.
-- [ ] It was built by following the HyperFrames skills (storylines, spec,
+      Evidence: the film's review (`REVIEW.md` in the operator's HyperFrames workspace; path in the private rollout file, "WP8"): every on-screen string is tagged with its source, and `tools/copy-check.mjs` finds 169 of 169 in the sample brain and the v3.2.0 CLI captures (after the tag, the D17 rows were added to the check list's source; they sit below the held window, so no frame changed).
+- [x] It was built by following the HyperFrames skills (storylines, spec,
       design, build) from the operator's HyperFrames workspace, with that
       workspace's `hyperframes` launcher, not `npx` (path and rules in
       `local-only/`), and `hyperframes check` passes.
-- [ ] Frame-by-frame QA is done, and a written review names the weakest
+      Evidence: the film's review (`REVIEW.md` in the operator's HyperFrames workspace; path in the private rollout file, "WP8"), "Creative calls" and "Measured": storylines, spec and design files, built with the workspace's `hyperframes` launcher; `hyperframes check` passed (again on 2026-12-13 after the D17 rows).
+- [x] Frame-by-frame QA is done, and a written review names the weakest
       shot and says how the film clearly beats `docs/lineage-trace.gif`
       and the animated HTML explainers made during planning.
-- [ ] A short GIF cut (at most about 20 seconds and 5 MB, 960 px wide) and
+      Evidence: the film's review (`REVIEW.md` in the operator's HyperFrames workspace; path in the private rollout file, "WP8"), "Glitches found frame by frame, all fixed", "Weakest shot, and the fix" (the agenda, 42.9 to 57.9 s, rebuilt around the tier words) and "How it beats the two bars".
+- [x] A short GIF cut (at most about 20 seconds and 5 MB, 960 px wide) and
       a still PNG are in `docs/`, embedded in the README and
       `docs/dreaming.md`.
-- [ ] The full master is in the operator's video folder, outside the
+      Evidence: `docs/traceable-memory.gif` (20.0 s, 960 x 540, 15 fps, 2.4 MB) and `docs/traceable-memory.png` (1920 x 1080), embedded in `README.md` and `docs/dreaming.md`, listed in `docs/README.md`.
+- [x] The full master is in the operator's video folder, outside the
       repo.
+      Evidence: the private rollout file, "WP8 record": the master is in the operator's video folder with the same SHA-256 as the render, with its still; not in the repo.
 
 ## Finishing
 

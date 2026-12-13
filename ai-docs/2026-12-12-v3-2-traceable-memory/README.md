@@ -58,4 +58,4 @@ hold its own hash (02, R37).
 | 5 | OpenTelemetry files | done 2026-12-12 (`docs/telemetry.md` finished in WP6) | `edb962c` |
 | 6 | Sample brain, docs, tag v3.2.0 | done 2026-12-13 (tagged v3.2.0 on the commit after the last one here) | `cf37fae` |
 | 7 | Rollout and the first dream | in progress: personal brain on v3.2.0, Worker redeployed from the tag (health ok); next: the beat evidence and the first dream | `12355f0` |
-| 8 | The story film (premium motion graphic) | in progress: film rendered and reviewed, master in the operator's video folder; next: add the D17 line to its dream check, then the GIF and still in `docs/` | `12355f0` |
+| 8 | The story film (premium motion graphic) | done 2026-12-13 (GIF and still in `docs/`; master in the operator's video folder) | `dedd903` |
