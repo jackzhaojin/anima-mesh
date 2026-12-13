@@ -605,6 +605,22 @@ export function dreamCheck(
   }
   rule("D16", "each dream page fits the read cap", d16);
 
+  // D17 - the dream page's shape (02, R17): it keeps its notes' type, is
+  // \`memory-layer: semantic\` (neither a source of truth by type nor a
+  // candidate), and its \`date\` is the latest as-of among the notes in it.
+  const d17: string[] = [];
+  for (const page of pages) {
+    const fm = a(page)!.frontmatter;
+    if (fm[MEMORY_LAYER_KEY] !== "semantic") d17.push(`${page} has \`memory-layer: ${String(fm[MEMORY_LAYER_KEY] ?? "")}\` - a dream page is \`memory-layer: semantic\``);
+    const notes = [...absorbed].filter((n) => (into.get(n) ?? []).includes(page));
+    const types = [...new Set(notes.map((n) => String(b(n)?.frontmatter.type ?? "")))].filter(Boolean);
+    if (types.length === 1 && String(fm.type ?? "") !== types[0]) d17.push(`${page} is \`type: ${String(fm.type ?? "")}\`; the notes it absorbed are \`${types[0]}\` - a dream page keeps its notes' type`);
+    const dates = notes.map((n) => asOfDate(b(n)?.frontmatter ?? {})).filter((d): d is string => d !== null).sort();
+    const latest = dates[dates.length - 1];
+    if (latest && asOfDate(fm) !== latest) d17.push(`${page} has \`date: ${asOfDate(fm) ?? "(none)"}\`; the latest as-of among the notes it absorbed is ${latest}`);
+  }
+  rule("D17", "each dream page keeps its notes' type, is memory-layer: semantic, and carries their latest as-of", d17);
+
   // D14 - the log gained an entry with files and words before and after, and kept every old line.
   const d14: string[] = [];
   if (pages.size || absorbed.size) {

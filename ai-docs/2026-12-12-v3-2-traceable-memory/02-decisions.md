@@ -585,6 +585,19 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-13 (WP3, before the tag): R17 (the dream page keeps its
+  notes' type, is `memory-layer: semantic`, and its `date` is the latest
+  as-of among the notes it absorbed) was taught by the skill but checked
+  by nothing. D17 now checks it in `okf dream check`, with failing tests
+  for each part. All 42 with-skill eval pages of iterations 1 and 2 meet
+  it, so it moves no eval result. The type part applies when the notes
+  share one type.
+- 2026-12-13 (WP3, eval iterations): the evals ran three iterations
+  (`06-dream-eval-results.md`). Iteration 2 reran only the with-skill
+  configuration and carried iteration 1's baseline (`run.mjs carry`),
+  since the baseline never sees the skill; iteration 3 did the same. The
+  skill's examples are set outside the eval fixtures (one draft example
+  that mirrored a fixture was replaced before iteration 3 ran).
 - 2026-12-12 (WP6, the code review of v3.1.0..HEAD): a max-level
   review (six finder angles, one verifier per candidate, a sweep) kept 21
   findings, all fixed with tests. Behavior that changed:

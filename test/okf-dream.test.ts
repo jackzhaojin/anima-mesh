@@ -449,6 +449,17 @@ describe("okf dream check: rules the build added (02, WP3 review)", () => {
     expect(r2.rules.find((x) => x.id === "D13")!.fails.join("\n")).toMatch(/notes\/talk\/old\.md was retired before this dream and is history/);
   });
 
+  it("D17: the page keeps its notes' type, is semantic, and carries their latest as-of", async () => {
+    expect(failing(await sCheck(sAfter()))).toEqual([]);
+    const page = (from: string, to: string) => fm(S_PAGE.map((l) => (l === from ? to : l)), S_BODY);
+    const typed = await sCheck(sAfter({ "topics/talk.md": page("type: reference", "type: proposal") }));
+    expect(typed.rules.find((x) => x.id === "D17")!.fails.join("\n")).toMatch(/is `type: proposal`; the notes it absorbed are `reference`/);
+    const dated = await sCheck(sAfter({ "topics/talk.md": page("date: 2026-11-03", "date: 2026-11-02") }));
+    expect(dated.rules.find((x) => x.id === "D17")!.fails.join("\n")).toMatch(/latest as-of among the notes it absorbed is 2026-11-03/);
+    const layered = await sCheck(sAfter({ "topics/talk.md": page("memory-layer: semantic", "memory-layer: working") }));
+    expect(layered.rules.find((x) => x.id === "D17")!.fails.join("\n")).toMatch(/a dream page is `memory-layer: semantic`/);
+  });
+
   it("D9: numbered footnotes resolve to numeric ids (`id: 1` is [^1])", async () => {
     const numbered = fm(S_PAGE.map((l) => l.replace("{ id: c,", "{ id: 3,")), S_BODY.replace("[^c]", "[^3]"));
     expect(failing(await sCheck(sAfter({ "topics/talk.md": numbered })))).toEqual([]);

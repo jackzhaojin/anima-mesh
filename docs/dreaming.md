@@ -115,6 +115,7 @@ absorbed. Then it fails on any of these, by rule id:
 | D14 | the log has no entry with files and words before and after, or lost an old line |
 | D15 | `validate` shows a new error anywhere in the bundle (citing an undated note as evidence makes it a source of truth that needs a date) |
 | D16 | a page is longer than 6000 characters, the cap at which an agent's declared read is cut |
+| D17 | a page is not `memory-layer: semantic`, does not keep the type its notes share, or does not carry the latest as-of among them as its `date` |
 
 It also runs the upgrade gates U4 to U9 (no concept lost, verification
 kept, `generated` moved only with content, trust tiers, frozen records
