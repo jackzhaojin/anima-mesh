@@ -301,12 +301,28 @@ function entryTier(bundle: Bundle, from: Concept, e: Entry, memo: Map<string, Cl
   return tier;
 }
 
+/**
+ * Concepts whose tier was worked out while a citation cycle was cut (an
+ * ancestor still being visited stood in as "sourced"): their value is
+ * provisional and never cached, so no answer depends on which claim was
+ * asked first. The cycle's entry point itself is exact and is cached.
+ */
+const PROVISIONAL = new WeakMap<Map<string, ClaimTier>, Set<string>>();
+
 /** A concept's tier: the weakest of its claims, else of its supporting sources; a record with no sources stands as sourced. */
 export function conceptTier(bundle: Bundle, relPath: string, memo: Map<string, ClaimTier> = new Map(), visiting: Set<string> = new Set()): ClaimTier {
   const hit = memo.get(relPath);
   if (hit) return hit;
   const c = getConcept(bundle, relPath);
-  if (!c || !isConcept(c) || visiting.has(relPath)) return "sourced";
+  if (!c || !isConcept(c)) return "sourced";
+  let provisional = PROVISIONAL.get(memo);
+  if (!provisional) PROVISIONAL.set(memo, (provisional = new Set()));
+  if (visiting.has(relPath)) {
+    // A cycle back to relPath: everything visited since it rests on its answer.
+    const path = [...visiting];
+    for (const p of path.slice(path.indexOf(relPath) + 1)) provisional.add(p);
+    return "sourced";
+  }
   visiting.add(relPath);
   const claims = claimsOf(c);
   let tier: ClaimTier = "sourced";
@@ -316,7 +332,8 @@ export function conceptTier(bundle: Bundle, relPath: string, memo: Map<string, C
     for (const e of entriesOf(c)) if (roleOf(e) !== "intent" && roleOf(e) !== "prior") tier = weakest(tier, entryTier(bundle, c, e, memo, visiting));
   }
   visiting.delete(relPath);
-  memo.set(relPath, tier);
+  if (provisional.has(relPath)) provisional.delete(relPath);
+  else memo.set(relPath, tier);
   return tier;
 }
 

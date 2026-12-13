@@ -74,7 +74,33 @@ export const V32_RULES: ReadonlySet<string> = new Set([
   "animamesh/unsourced-output",
   "animamesh/intent-only-claim",
   "animamesh/actor-member",
+  "animamesh/okf-config",
 ]);
+
+/**
+ * A config list of type names (`okf.sourceOfTruthTypes`, `okf.outwardTypes`):
+ * the non-empty string entries of an array, trimmed. Null when the value is
+ * absent or not a list, so a malformed value is ignored (and reported by
+ * `okfConfigIssues`), never matched as a substring or thrown on.
+ */
+export function typeList(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  return v.filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim());
+}
+
+/** Warnings for a malformed `okf.sourceOfTruthTypes` or `okf.outwardTypes` (raw config JSON). */
+export function okfConfigIssues(okf: unknown): string[] {
+  if (typeof okf !== "object" || okf === null) return [];
+  const out: string[] = [];
+  for (const key of ["sourceOfTruthTypes", "outwardTypes"]) {
+    const v = (okf as Record<string, unknown>)[key];
+    if (v === undefined) continue;
+    if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || !x.trim())) {
+      out.push(`okf.${key} must be a list of type names, e.g. ["proposal"]; ${Array.isArray(v) ? "only its string entries count" : "it is ignored until it is a list"}`);
+    }
+  }
+  return out;
+}
 
 // ── paths (SPEC §6) ────────────────────────────────────────────────────────
 

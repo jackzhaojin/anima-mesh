@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { loadBundle } from "./bundle.js";
 import { checkConformance, V32_RULES, type ConformanceIssue } from "./conformance.js";
-import { isMarked32, resolvePathField } from "./facts.js";
+import { isMarked32, resolvePathField, typeList } from "./facts.js";
 import { asList, LINEAGE_ROLE_KEY } from "./trust.js";
 import { diskLinkChecker } from "./conformance-fs.js";
 import { loadInstance, CONFIG_FILENAME } from "../instance/config.js";
@@ -102,8 +102,8 @@ export async function runEditHook(stdinText: string, io: EditHookIo, opts: EditH
     const bundle = await loadBundle(instance.bundleDir);
     const report = checkConformance(bundle, "animamesh", {
       linkExists: diskLinkChecker,
-      ...(instance.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
-      ...(instance.config.okf?.outwardTypes ? { outwardTypes: instance.config.okf.outwardTypes } : {}),
+      ...(typeList(instance.config.okf?.sourceOfTruthTypes) ? { sourceOfTruthTypes: typeList(instance.config.okf?.sourceOfTruthTypes)! } : {}),
+      ...(typeList(instance.config.okf?.outwardTypes) ? { outwardTypes: typeList(instance.config.okf?.outwardTypes)! } : {}),
     });
     // v3.2.0: a brain that has not opted in (no 3.2 marker on its root
     // index) never hears a v3.2 rule here, so an engine commit leaves its

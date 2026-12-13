@@ -569,6 +569,16 @@ operator's quoted words stay verbatim.
 - R28: the first real dream comes after the tag (Q10 had it second).
 - R31: the film is silent, for live narration, rendered locally with
   HyperFrames.
+- Build (WP4, WP6): once a brain is marked, the edit hook reports the
+  v3.2 warnings on whatever file a session edits, and an already
+  footnoted file that lists sources without footnotes gets
+  `animamesh/uncited-source` on its next edit. On the scratch copies,
+  dozens of files on the personal brain and a handful on the company
+  brain would draw such a report when next edited (the counts are in
+  `local-only/`). They are warnings: the hook reports them and the edit
+  stands. The pressure is to footnote or mark sources `guidance` as files
+  are touched, never to drop a source. If it is too noisy, marking can
+  wait; nothing in v3.2 needs the marker except the 3.2 errors.
 
 ## Changes during the build
 
@@ -614,6 +624,20 @@ departs from the spec (a key renamed, a check moved, a scope cut).
     path and their reports say they did not use it.
   - `okf trace <id>` prefers an exact id to a prefix; a damaged trace
     line costs that line, not the file.
+  - The sweep after verification found four more, also fixed with
+    tests: a claim's tier no longer depends on which claim was asked
+    first (a tier worked out while a citation cycle was cut is never
+    cached); U6 leaves `date` out only when the edit added it as
+    inferred, so correcting a wrong inferred date with a new `generated`
+    passes; `okf.sourceOfTruthTypes` and `okf.outwardTypes` are read as
+    lists only, and a malformed one is an `animamesh/okf-config` warning
+    (in `V32_RULES`) instead of a crash or a substring match; a git
+    baseline that fails to load no longer leaves its temp folder.
+  - The evals found two more: `--help` ran the command it followed (a
+    plan wrote a baseline), and `okf dream plan` outside a brain copied
+    whatever folder it was in. `--help` now prints the usage and does
+    nothing else, and `okf dream plan|check` refuses a folder with no
+    `index.md`.
 - 2026-12-12 (WP3, the check the skill is written against): writing
   the references against the real check (each one assembled into a
   fictional brain and run) found gaps between the spec and `dream.ts`,

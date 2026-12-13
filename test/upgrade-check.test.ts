@@ -303,6 +303,23 @@ describe("okf upgrade-check 3.2 mode (02, R2)", () => {
     expect(checks.find((c) => c.id === "U5")!.details.join()).not.toMatch(/`date` changed/);
   });
 
+  it("correcting a wrongly inferred date is content: a new `generated` may record it", async () => {
+    const base = migrated(v31());
+    const rate = base["facts/2026-10-05-rate.md"]!;
+    const corrected = {
+      ...base,
+      "facts/2026-10-05-rate.md": rate
+        .replace("date: 2026-10-05\nx-animamesh-date-inferred: true\n", "date: 2026-09-01\n")
+        .replace(/generated: .*\n/, 'generated: { by: human:ada, at: "2026-12-12T09:00:00Z" }\n'),
+    };
+    expect(corrected["facts/2026-10-05-rate.md"]).toContain("2026-12-12T09:00:00Z");
+    const checks = await run32(base, corrected);
+    expect(checks.find((c) => c.id === "U6")!.status).not.toBe("fail");
+    // the same correction without a new `generated` is a content change nobody recorded
+    const silent = { ...base, "facts/2026-10-05-rate.md": rate.replace("date: 2026-10-05\nx-animamesh-date-inferred: true\n", "date: 2026-09-01\n") };
+    expect((await run32(base, silent)).find((c) => c.id === "U6")!.details.join()).toMatch(/content changed but `generated` did not/);
+  });
+
   it("U9 resolves the list form of successors; a prune with a reason is not a warning", async () => {
     const base = migrated(v31());
     const after = {

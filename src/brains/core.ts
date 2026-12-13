@@ -1,5 +1,6 @@
 import type { Bundle, Concept } from "../okf/bundle-core.js";
 import { conceptsByType } from "../okf/bundle-core.js";
+import { okfConfigIssues } from "../okf/facts.js";
 import type { InstanceStore } from "../instance/store.js";
 import type {
   BrainIdentity,
@@ -465,6 +466,7 @@ export function brainIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
   }
   // v3.2: who wrote, checked or stated something here (only when members or agents are declared).
   issues.push(...actorIssues(bundle, config));
+  for (const message of okfConfigIssues(config.okf)) issues.push({ level: "warning", rule: "animamesh/okf-config", message });
   return issues;
 }
 

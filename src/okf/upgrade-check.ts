@@ -88,9 +88,10 @@ function generatedAtOf(c: Concept): number | null {
 /** Frontmatter with path values, lineage annotations and lifecycle removed: what a trivial edit must leave alone. */
 function substance(c: Concept, ignoreDate = false): string {
   const fm: Record<string, unknown> = {};
-  // v3.2: a `date` migration inferred (with its flag) is not content either,
-  // and neither is confirming it (deleting the flag).
-  const inferred = ignoreDate || c.frontmatter[DATE_INFERRED_KEY] === true;
+  // v3.2: a `date` migration added (with its flag) is not content; the
+  // caller decides that per pair. Confirming a date (deleting the flag,
+  // the value unchanged) is not content either: the flag never counts.
+  const inferred = ignoreDate;
   for (const [k, v] of Object.entries(c.frontmatter)) {
     if (TRIVIAL_KEYS.has(k) || k === "generated" || k === DATE_INFERRED_KEY) continue;
     if (k === "resource" || k === "computation") continue;
@@ -314,8 +315,11 @@ function gateU6(ctx: GateContext): void {
     const a = afterConcepts.get(p);
     if (!a) continue;
     const sameGen = json(b.frontmatter.generated) === json(a.frontmatter.generated);
-    const confirming = b.frontmatter[DATE_INFERRED_KEY] === true || a.frontmatter[DATE_INFERRED_KEY] === true;
-    const sameSubstance = substance(b, confirming) === substance(a, confirming);
+    // The date is left out only when this edit added it as inferred (the
+    // migration). A changed value is content, flag or no flag: correcting a
+    // wrongly inferred date may move `generated`.
+    const dateAdded = isAbsent(b.frontmatter.date) && a.frontmatter[DATE_INFERRED_KEY] === true;
+    const sameSubstance = substance(b, dateAdded) === substance(a, dateAdded);
     if (sameGen) {
       // Content changed but nobody said so: old checks keep counting for new text.
       if (!sameSubstance) genWarns.push(`${p}: content changed but \`generated\` did not - if the change is meaningful, set generated to the writer and now`);

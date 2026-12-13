@@ -35,6 +35,7 @@ import { claimTiers, credit, formatClaimTiers, formatCredit } from "./okf/claims
 import { formatTrace, portableId, writtenIn } from "./telemetry/otlp-core.js";
 import { listTraceFiles, readAllSpans, readTraceFile, telemetryOn } from "./telemetry/files.js";
 import { dreamCheck, dreamPlan, formatDreamCheck, formatDreamPlan } from "./okf/dream.js";
+import { typeList } from "./okf/facts.js";
 import { OverlayStore } from "./instance/store-overlay.js";
 import { FsInstanceStore } from "./instance/store-fs.js";
 import { runAgentCore } from "./harness/run-core.js";
@@ -70,6 +71,12 @@ const ENGINE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
  */
 export async function main(argv: string[], io: { log: (s: string) => void; error: (s: string) => void } = console): Promise<number> {
   const [command, ...rest] = argv;
+  // `--help` anywhere prints the usage and does nothing else: no command
+  // runs (and writes) because a flag it does not know was ignored.
+  if (rest.includes("--help") || rest.includes("-h")) {
+    io.log(usage());
+    return 0;
+  }
   try {
     switch (command) {
       case "init":
@@ -269,8 +276,8 @@ async function cmdValidate(args: string[], io: { log: (s: string) => void }): Pr
   const bundle = await loadBundle(instance?.bundleDir ?? root);
   const report = checkConformance(bundle, profile, {
     linkExists: diskLinkChecker,
-    ...(instance?.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
-    ...(instance?.config.okf?.outwardTypes ? { outwardTypes: instance.config.okf.outwardTypes } : {}),
+    ...okfTypeOptions(instance?.config.okf, "sourceOfTruthTypes"),
+    ...okfTypeOptions(instance?.config.okf, "outwardTypes"),
   });
   if (instance) {
     // Config-aware checks (v2.0.0): the link map, members, and share
@@ -671,7 +678,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     const gates = async (before: Awaited<ReturnType<typeof loadBundle>>, label: string) => {
       const after = await loadBundle(bundleDir);
       const { files, assets } = readBundleFiles(bundleDir);
-      const types = instance?.config.okf?.sourceOfTruthTypes;
+      const types = typeList(instance?.config.okf?.sourceOfTruthTypes);
       return checkUpgrade(before, after, {
         migrate: migrateBundle(files, assets, types ? { sourceOfTruthTypes: types } : {}),
         // v3.2: a `--to 3.2` dry run, so U0 can say why the marker is held.
@@ -679,7 +686,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
         conformance: checkConformance(after, "animamesh", {
           linkExists: diskLinkChecker,
           ...(types ? { sourceOfTruthTypes: types } : {}),
-          ...(instance?.config.okf?.outwardTypes ? { outwardTypes: instance.config.okf.outwardTypes } : {}),
+          ...okfTypeOptions(instance?.config.okf, "outwardTypes"),
         }),
         baselineLabel: label,
       });
@@ -750,7 +757,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     const { files, assets } = readBundleFiles(bundleDir);
     const result = migrateBundle(files, assets, {
       ...(to === "3.2" ? { to: "3.2" as const } : {}),
-      ...(instance?.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
+      ...okfTypeOptions(instance?.config.okf, "sourceOfTruthTypes"),
     });
     const write = hasFlag(args, "write");
     for (const c of result.changes) io.log(`${write ? "changed" : "would change"} ${c.path}: ${c.what}`);
@@ -941,7 +948,14 @@ async function withBaseline(
     io.error(`${cmd}: cannot unpack the baseline: ${untar.stderr.toString().trim()}`);
     return 2;
   }
-  return { bundle: await loadBundle(path.join(tmp, bundleRel)), shown: `${since} (${sha.slice(0, 12)})`, label: `${since} = ${sha.slice(0, 12)}`, folder: false, cleanup };
+  let bundle: Baseline["bundle"];
+  try {
+    bundle = await loadBundle(path.join(tmp, bundleRel));
+  } catch (err) {
+    cleanup(); // the caller's finally never sees a baseline that failed to load
+    throw err;
+  }
+  return { bundle, shown: `${since} (${sha.slice(0, 12)})`, label: `${since} = ${sha.slice(0, 12)}`, folder: false, cleanup };
 }
 
 /** True when `folder` is `root`, inside it, or around it (both resolved through symlinks when they exist). */
@@ -980,7 +994,13 @@ async function cmdOkfDream(
   io: { log: (s: string) => void; error: (s: string) => void },
 ): Promise<number> {
   const root = instance?.root ?? target;
-  const types = instance?.config.okf?.sourceOfTruthTypes;
+  const types = typeList(instance?.config.okf?.sourceOfTruthTypes);
+  // Only a brain or a bundle: a plan copies the whole bundle folder, so a
+  // stray run in some other folder must never copy that folder.
+  if ((action === "plan" || action === "check") && !existsSync(path.join(bundleDir, "index.md"))) {
+    io.error(`okf dream ${action}: ${target} is not a brain or an OKF bundle (no ${CONFIG_FILENAME}, no index.md) - pass --instance <brain>`);
+    return 2;
+  }
   if (action === "plan") {
     const bundle = await loadBundle(bundleDir);
     const plan = dreamPlan(bundle, types ? { sourceOfTruthTypes: types } : {});
@@ -1140,6 +1160,12 @@ async function cmdConnect(args: string[], io: { log: (s: string) => void; error:
   io.log(`connected${result.account ? ` ${result.account}` : ""} - scopes: ${result.scopes.join(", ")}`);
   io.log(`GOOGLE_READ_REFRESH_TOKEN stored in ${result.envFile} (mode 600; value not shown). For the cloud tier, load it with wrangler secret put.`);
   return 0;
+}
+
+/** `{ sourceOfTruthTypes }` or `{ outwardTypes }` from the brain's config, when it is a list. */
+function okfTypeOptions(okf: unknown, key: "sourceOfTruthTypes" | "outwardTypes"): Partial<Record<typeof key, string[]>> {
+  const list = typeof okf === "object" && okf !== null ? typeList((okf as Record<string, unknown>)[key]) : null;
+  return list ? { [key]: list } : {};
 }
 
 // Entry point when invoked as a binary (not imported by tests).

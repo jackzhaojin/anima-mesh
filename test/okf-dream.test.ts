@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { existsSync, readdirSync } from "node:fs";
-import { writeFile, rm, mkdtemp } from "node:fs/promises";
+import { existsSync, readdirSync, symlinkSync } from "node:fs";
+import { writeFile, rm, mkdtemp, mkdir } from "node:fs/promises";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
@@ -390,6 +390,51 @@ describe("okf dream check: rules the build added (02, WP3 review)", () => {
     const long = `${S_BODY}\n\n${"Filler sentence that repeats.[^c] ".repeat(220)}`;
     const r = await sCheck(sAfter({ "topics/talk.md": fm(S_PAGE, long) }));
     expect(failing(r)).toEqual(["D16"]);
+  });
+
+  it("a git baseline that fails to load leaves no temp folder behind", async () => {
+    // A relative link (bundle -> ../shared-bundle) dangles once git archive
+    // copies it into a temp folder, so the baseline fails to load.
+    const parent = await mkdtemp(path.join(tmpdir(), "dream-symlink-"));
+    roots.push(parent);
+    const root = path.join(parent, "brain");
+    const shared = path.join(parent, "shared-bundle");
+    await mkdir(root);
+    for (const [k, v] of Object.entries(S_BEFORE)) {
+      const p = path.join(shared, k);
+      await mkdir(path.dirname(p), { recursive: true });
+      await writeFile(p, v);
+    }
+    await writeFile(path.join(root, "animamesh.config.json"), JSON.stringify({ bundle: "bundle" }));
+    symlinkSync("../shared-bundle", path.join(root, "bundle"));
+    const git = (...a: string[]) => execFileSync("git", ["-C", root, ...a], { stdio: "pipe" });
+    git("init", "-q");
+    git("-c", "user.name=t", "-c", "user.email=t@example.org", "add", "-A");
+    git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q", "-m", "init");
+    const leftovers = () => readdirSync(tmpdir()).filter((n) => n.startsWith("anima-mesh-baseline-")).length;
+    const before = leftovers();
+    const out: string[] = [];
+    const code = await main(["okf", "dream", "check", "--instance", root], { log: (x) => out.push(x), error: (x) => out.push(x) });
+    expect(code).not.toBe(0);
+    expect(leftovers()).toBe(before);
+  });
+
+  it("refuses a folder that is neither a brain nor a bundle, and copies nothing", async () => {
+    const root = await tree({ "src/x.ts": "export {};\n", "README.md": "# Not a brain\n" });
+    const out: string[] = [];
+    const before = readdirSync(tmpdir()).filter((n) => n.startsWith("anima-mesh-dream-")).length;
+    expect(await main(["okf", "dream", "plan", "--instance", root], { log: (x) => out.push(x), error: (x) => out.push(x) })).toBe(2);
+    expect(out.join("\n")).toMatch(/is not a brain or an OKF bundle/);
+    expect(readdirSync(tmpdir()).filter((n) => n.startsWith("anima-mesh-dream-")).length).toBe(before);
+  });
+
+  it("--help prints the usage and writes nothing (no baseline, no plan)", async () => {
+    const root = await tree(S_BEFORE);
+    const out: string[] = [];
+    const before = readdirSync(tmpdir()).filter((n) => n.startsWith("anima-mesh-dream-")).length;
+    expect(await main(["okf", "dream", "plan", "--help", "--instance", root], { log: (x) => out.push(x), error: (x) => out.push(x) })).toBe(0);
+    expect(out.join("\n")).toMatch(/okf dream plan \[--instance dir\]/);
+    expect(readdirSync(tmpdir()).filter((n) => n.startsWith("anima-mesh-dream-")).length).toBe(before);
   });
 
   it("D13: a decision tagged working is still a decision; a note retired before the dream is history", async () => {

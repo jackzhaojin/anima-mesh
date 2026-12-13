@@ -38,6 +38,22 @@ describe("one file, one lineage: the checks (warnings, scoped)", () => {
     expect(checkClaims(b, getConcept(b, "notes/prose.md")!, [])).toEqual([]);
   });
 
+  it("a claim's tier never depends on which claim was asked first (a citation cycle is cut the same way)", async () => {
+    const cyc = (order: string[]) =>
+      tree({
+        ...minimalOkfFiles(),
+        "notes/a.md": fm(["type: reference", "sources:", "  - { id: b, resource: b.md, x-animamesh-role: evidence }", "  - { id: i, resource: an interview with the client, x-animamesh-role: evidence }"], "A."),
+        "notes/b.md": fm(["type: reference", "sources:", "  - { id: a, resource: a.md, x-animamesh-role: evidence }"], "B."),
+        "out/o.md": fm(["type: claims", "sources:", "  - { id: a, resource: ../notes/a.md, x-animamesh-role: evidence }", "  - { id: b, resource: ../notes/b.md, x-animamesh-role: evidence }"], order.join(" ")),
+      });
+    for (const order of [["First on A.[^a]", "Then on B.[^b]"], ["Then on B.[^b]", "First on A.[^a]"]]) {
+      const b = await loadBundle(await cyc(order));
+      const t = claimTiers(b, "out/o.md")!;
+      expect(t.find((x) => x.claim.text.startsWith("Then on B"))!.tier).toBe("unknown");
+      expect(t.find((x) => x.claim.text.startsWith("First on A"))!.tier).toBe("unknown");
+    }
+  });
+
   it("a footnote written as an example in code is not a citation", async () => {
     const b = await loadBundle(
       await tree({
@@ -295,6 +311,22 @@ describe("the actor check (02, R15)", () => {
     const b = await loadBundle(await tree(files));
     const issues = actorIssues(b, cfg({ agents: ["claude-code/*"] }));
     expect(issues.map((i) => i.path)).toEqual(["facts/c.md"]);
+  });
+
+  it("a malformed okf type list is a warning and is ignored: never a crash, never a substring match", async () => {
+    const root = await tree({
+      "animamesh.config.json": JSON.stringify({ bundle: "bundle", okf: { sourceOfTruthTypes: { fact: true }, outwardTypes: "proposal, offer" } }),
+      ...Object.fromEntries(Object.entries(files).map(([k, v]) => [`bundle/${k}`, v])),
+      "bundle/work/pro.md": fm(["type: pro", "title: Not an outward output"], "Plain text."),
+    });
+    const out: string[] = [];
+    const code = await main(["validate", "--instance", root], { log: (x) => out.push(x), error: (x) => out.push(x) });
+    const text = out.join("\n");
+    expect(text).not.toMatch(/is not a function/);
+    expect(text).toMatch(/okf\.sourceOfTruthTypes must be a list of type names/);
+    expect(text).toMatch(/okf\.outwardTypes must be a list of type names/);
+    expect(text).not.toMatch(/work\/pro\.md.*unsourced-output/);
+    expect(code).toBe(0);
   });
 
   it("a malformed member or pattern never crashes the check, and an advisory typo never blocks linked brains", async () => {
