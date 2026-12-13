@@ -550,7 +550,7 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
       next scheduled beat in the ledger or a beat the operator fires. The
       session never reads the beat token. The deploy is recorded in the
       operator's Cloudflare history with the rollback version id.
-- [ ] **The first backlog dream** (F2; 02, R4, R36) runs on the personal
+- [x] **The first backlog dream** (F2; 02, R4, R36) runs on the personal
       brain with every marked note excluded. The operator was told first,
       and the session went ahead unless they said otherwise. It needs
       every deterministic eval assertion passing on every with-skill run
@@ -561,6 +561,7 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
       numbers (files, words, estimated tokens, edges kept and added) are
       reported to the operator. The real numbers stay in `local-only/`;
       `07-outcome.md` says the report was sent without copying them.
+      Evidence: the private rollout file, "First dream (F2), 2026-12-13": the operator was told before it (in the session); the eval floor was met (`06-dream-eval-results.md`, iteration 4); a first attempt on two workspaces passed the check but was kept as a rehearsal (02, "Changes during the build"); the first dream folded one event's working notes into one page, no marked note in scope, `okf dream check` passed, a separate review found no invented fact, and it is committed and pushed in the brain. The before and after report went to the operator; `07-outcome.md` says so without the numbers.
 - [x] Written upgrade steps exist for a brain on a locked-down laptop (no
       new executables): the generic steps in `docs/upgrading-to-v3.2.md`,
       anything specific to a real brain in `local-only/` (02, R33, R36).
@@ -605,8 +606,9 @@ super long".
       or carries a count, brain name or marking name from a real brain.
 - [x] No em dashes or other unicode dashes in anything written.
       Evidence: a scan of every added line in `git diff v3.1.0..HEAD` finds two, both the v3.1.0 prompt string `(directory — N file(s))` that WP1 carried when it renamed a variable on that line (`src/harness/run-core.ts`, pinned by `test/declared-reads.test.ts`); it is prompt text agents already see, so it stays as v3.1.0 wrote it. Nothing new uses one.
-- [ ] `02-decisions.md` lists every departure from the spec under
+- [x] `02-decisions.md` lists every departure from the spec under
       "Changes during the build", newest first, with the reason.
+      Evidence: `02-decisions.md` "Changes during the build", newest first: from the WP1 scratch check to the 2026-12-13 entries (the fourth eval iteration, D17, the fix forward, where and on what the first dream ran, the film's D17 rows), each with its reason; `07-outcome.md` "Departures from the plan" names the ones the operator sees.
 - [ ] `README.md` in this folder shows every work package (WP1 to WP8)
       done, or blocked with a pointer to `07-outcome.md`, in a progress
       table whose commit column is "Last commit" (02, R37).

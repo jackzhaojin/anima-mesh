@@ -33,7 +33,7 @@ short story film. Start with [GOAL.md](GOAL.md).
 | [prompt-log-2026-12-12-0-proposal-grilling-and-spec.md](prompt-log-2026-12-12-0-proposal-grilling-and-spec.md) | The planning session, prompt by prompt |
 | [prompt-log-2026-12-12-1-review-fixes-docs-and-film.md](prompt-log-2026-12-12-1-review-fixes-docs-and-film.md) | The review fixes, the docs and film asks, and the fix forward |
 | [06-dream-eval-results.md](06-dream-eval-results.md) | The eval benchmark: four iterations, the baseline, the bar and the graders' follow-ups |
-| `07-outcome.md` | (written at the end) what shipped, what did not, and every blocked box with its reason and what the operator must do |
+| [07-outcome.md](07-outcome.md) | What shipped, what did not, every open box with its reason and what the operator must do, the eval numbers, the first dream, the film, the follow-ups |
 
 Private rollout details (real brain paths, deploy steps, the HyperFrames
 workspace and private talk notes) are in
@@ -57,5 +57,5 @@ hold its own hash (02, R37).
 | 4 | Claims and multiplayer | done 2026-12-12 | `edb962c` |
 | 5 | OpenTelemetry files | done 2026-12-12 (`docs/telemetry.md` finished in WP6) | `edb962c` |
 | 6 | Sample brain, docs, tag v3.2.0 | done 2026-12-13 (tagged v3.2.0 on the commit after the last one here) | `cf37fae` |
-| 7 | Rollout and the first dream | in progress: personal brain on v3.2.0, Worker redeployed from the tag (health ok); next: the beat evidence and the first dream | `12355f0` |
+| 7 | Rollout and the first dream | in progress: personal brain on v3.2.0, Worker redeployed from the tag (health ok), first dream committed; next: the 2026-12-13 08:00 ET beat (see `07-outcome.md`) | `637ccf7` |
 | 8 | The story film (premium motion graphic) | done 2026-12-13 (GIF and still in `docs/`; master in the operator's video folder) | `dedd903` |
