@@ -560,7 +560,7 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
 - [x] Written upgrade steps exist for a brain on a locked-down laptop (no
       new executables): the generic steps in `docs/upgrading-to-v3.2.md`,
       anything specific to a real brain in `local-only/` (02, R33, R36).
-      Evidence: `docs/upgrading-to-v3.2.md` "A brain on a locked-down laptop" (`fe30d2e`); the private rollout file, "Company-laptop brain: steps to hand Jack".
+      Evidence: `docs/upgrading-to-v3.2.md` "A brain on a locked-down laptop" (`fe30d2e`); the private rollout file's locked-down-laptop section.
 
 ## The story film (WP8)
 
