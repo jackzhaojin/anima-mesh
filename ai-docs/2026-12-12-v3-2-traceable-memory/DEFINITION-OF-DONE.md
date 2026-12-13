@@ -305,7 +305,7 @@ How to read the boxes:
       first dream, 02 R26), node-only `scripts/`, and `evals/` with
       fictional fixtures. `templates/skills/dream-workspace/` is in
       `.gitignore`.
-- [ ] **`export-local` installs engine skills** (02, R18). It copies each
+- [x] **`export-local` installs engine skills** (02, R18). It copies each
       engine skill's `SKILL.md`, `references/` and `scripts/` (never
       `evals/` or a workspace) to `<brain>/.claude/skills/<name>/` with the
       stamp file `.anima-mesh-skill.json` (`{ engine, version }`). It
@@ -313,18 +313,22 @@ How to read the boxes:
       same-named folder without one, and creates
       `.agents/skills -> ../.claude/skills` only if `.agents/skills` is
       absent. Each case is tested in `test/local-agents.test.ts`.
-- [ ] **New brains get the skills**: `init` with a hub in the roster runs
+      Evidence: `edb962c`; `test/local-agents.test.ts` "engine skills in every brain" (install, stamp, replace stamped, refuse unstamped, link only when absent, no `evals/` or workspace copied, no absolute path written).
+- [x] **New brains get the skills**: `init` with a hub in the roster runs
       `export-local`, and a test shows the new brain carries the dream
       skill with its stamp (02, R18).
-- [ ] **Scripts find the engine** (02, R18): `engine.localPath` in
+      Evidence: `edb962c`; `test/init.test.ts` asserts `.claude/skills/dream/SKILL.md` and its stamp in a new hub brain, and no `evals/`.
+- [x] **Scripts find the engine** (02, R18): `engine.localPath` in
       `animamesh.config.json` (relative to the brain; `localPath` added to
       the `InstanceConfig` type), then the `ANIMA_MESH_ENGINE` environment
       variable. They run `node <engine>/dist/cli.js` when built, else the
       engine's tsx, else print the exact command for the person to run.
       They never write an absolute home path into a committed file.
-- [ ] **The skill works without its scripts** (02, R18): the references
+      Evidence: `edb962c`; `templates/skills/dream/scripts/engine.mjs` (`findEngine`: `engine.localPath`, then `ANIMA_MESH_ENGINE`; `dist/cli.js`, else tsx, else the printed command); `tsconfig.build.json` now emits `dist/cli.js` (checked with a stripped engine copy). `engine.localPath` is on `InstanceConfig` since WP1.
+- [x] **The skill works without its scripts** (02, R18): the references
       tell an agent on a locked-down laptop how to dream by hand and to run
       `okf dream check` wherever the engine runs.
+      Evidence: `edb962c`; SKILL.md "Without the scripts"; each reference names the rule (D1 to D16) that backs it; `references/worked-example.md` is a real dream run end to end (its check output is real).
 
 ### The dream evals (WP3)
 
@@ -375,7 +379,7 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
 
 ### Claims and multiplayer (WP4)
 
-- [ ] **One file, one lineage** (spec section 3; 02, R9, R24). The checks
+- [x] **One file, one lineage** (spec section 3; 02, R9, R24). The checks
       apply only to claims files, outward outputs (types in
       `okf.outwardTypes`) and files that already use footnotes; a test
       shows that unfootnoted prose files are not flagged. None of the
@@ -392,17 +396,20 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
         `sources` or no footnotes.
       - A claim whose footnotes cite only `intent` sources warns, and its
         tier reads as unknown.
-- [ ] **Tiers** (spec section 3): stated, sourced and inferred are derived,
+      Evidence: `edb962c`; `test/okf-claims.test.ts` (a passing and a failing case per rule, unfootnoted prose and frozen or retired files never flagged, `okf/footnote-source` unchanged); the split check is scoped to dream pages, outward outputs and claims files (02, "Changes during the build", WP4).
+- [x] **Tiers** (spec section 3): stated, sourced and inferred are derived,
       never stored; the weakest tier propagates through the graph; a
       missing tier reads as unknown and is never flagged;
       `x-animamesh-premises` names an inference's premises;
       `x-animamesh-confirmed` adds a human confirmation and keeps the
       origin. `okf lineage --claims <path>` prints each claim with its
       tier.
-- [ ] **`okf credit <path>`** rolls up who contributed what from
+      Evidence: `edb962c`; `test/okf-claims.test.ts` "shows stated, sourced and inferred, a confirmed inferred claim, and weakest-tier propagation" (CLI `okf lineage --claims`).
+- [x] **`okf credit <path>`** rolls up who contributed what from
       `sources[].author`, footnote counts per source and `generated.by` of
       the cited concepts, and reads no git.
-- [ ] **Actor check** (02, R15). `animamesh/actor-member` allows member
+      Evidence: `edb962c`; `test/okf-claims.test.ts` "okf credit rolls up people and agents from the bundle alone" (two people, two agents in the table).
+- [x] **Actor check** (02, R15). `animamesh/actor-member` allows member
       aliases, `identity.agents` patterns, and always allows
       `anima-mesh/*`, `process:anima-mesh-*` and the configured
       cognition's `<provider>/<model>`. The member half runs only when
@@ -410,28 +417,35 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
       `identity.agents` is set; a brain with neither gets no actor
       warnings (tested). In a marked brain the edit hook warns on a
       non-member `human:` id (spec acceptance).
-- [ ] `docs/okf-v0.3.md:245-251` (the "medium" lineage section) is
+      Evidence: `edb962c`; `test/okf-claims.test.ts` "the actor check" (silent with neither list, member aliases, agent patterns, the roster cognition and the engine allowed, the hook warning in a marked brain only); `test/okf-edit-hook.test.ts` V32_TRIPS covers all six WP4 rule ids.
+- [x] `docs/okf-v0.3.md:245-251` (the "medium" lineage section) is
       reworded: v3.2 adds coverage checks on the existing footnote
       convention, not per-claim derivation graphs.
+      Evidence: `edb962c`; the "Lineage: medium, and opinionated" section of `docs/okf-v0.3.md` now says v3.2 adds coverage checks on the existing footnote convention, not per-claim derivation graphs; `docs/lineage.md` gains "Claims, tiers and credit (v3.2)".
 
 ### OpenTelemetry files (WP5)
 
-- [ ] Off by default: with no `telemetry` key nothing is written (tested).
+- [x] Off by default: with no `telemetry` key nothing is written (tested).
       `telemetry: { traces: "files" }` turns it on.
-- [ ] When on, `run` and the local `heartbeat` write the run's spans,
+      Evidence: `edb962c`; `test/telemetry.test.ts` "writes nothing for a run or an edit".
+- [x] When on, `run` and the local `heartbeat` write the run's spans,
       built from the ledger, as OTLP JSON files in `traces/` next to the
       ledger.
-- [ ] When on, the edit hook (matcher `Edit|MultiEdit|Write` on bundle
+      Evidence: `edb962c`; `src/harness/run.ts` and `src/harness/heartbeat.ts` call `writeRunTraces`; `test/telemetry.test.ts` "a run writes its spans, built from the ledger".
+- [x] When on, the edit hook (matcher `Edit|MultiEdit|Write` on bundle
       Markdown, now also reading `session_id` from its input) appends one
       tool-call span per edit to a per-session file in the same `traces/`
       folder: session id, tool, file, time, never prompt or file text. A
       telemetry failure never blocks an edit (tested; 02, R15, R37).
-- [ ] `okf trace <id>` prints a trace, and `okf lineage` shows the
+      Evidence: `edb962c`; `src/okf/edit-hook.ts` reads `session_id`, `tool_name`, `tool_use_id`; `test/telemetry.test.ts` "an edit appends one execute_tool span" (no file text) and "a telemetry failure never blocks an edit or changes what the check says".
+- [x] `okf trace <id>` prints a trace, and `okf lineage` shows the
       sessions and runs that wrote a concept (02, R37). Acceptance: a
       session edit shows up as "written in session <id>".
-- [ ] No network call (local mode still makes none), no SDK, no new
+      Evidence: `edb962c`; `test/telemetry.test.ts` "okf trace prints a session's tool calls; okf lineage says which session and run wrote a concept".
+- [x] No network call (local mode still makes none), no SDK, no new
       dependency. The GenAI span and attribute names checked before the
       build are recorded in 02-decisions.md.
+      Evidence: `edb962c`; `test/telemetry.test.ts` "makes no network call (local mode included)" (a stubbed `fetch` is never called); no new dependency in `package.json`. GenAI names checked 2026-12-12: `docs/telemetry.md` "Names" and `src/telemetry/otlp-core.ts` header (`execute_tool`, `invoke_agent`, `gen_ai.*`, now in open-telemetry/semantic-conventions-genai).
 
 ## Sample brain and docs (WP6)
 
