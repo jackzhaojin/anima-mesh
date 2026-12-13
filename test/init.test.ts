@@ -10,7 +10,7 @@ import { scaffoldBrain } from "../src/init/scaffold.js";
 import { normalizeAnswers, loadAnswersFile, agenticEnrich } from "../src/init/interview.js";
 import { listAgentTemplates, fillTemplate } from "../src/init/templates.js";
 import { loadBundle } from "../src/okf/bundle.js";
-import { checkConformance } from "../src/okf/conformance.js";
+import { checkConformance, V32_RULES } from "../src/okf/conformance.js";
 import { loadInstance } from "../src/instance/config.js";
 import { runAgent } from "../src/harness/run.js";
 import { FakeProvider } from "../src/providers/fake.js";
@@ -51,6 +51,12 @@ describe("agentic init — the acceptance test from the PRD", () => {
     expect(report.issues.filter((i) => i.level === "error")).toHaveLength(0);
     // OKF (v2.2.0; v0.3 since v3.0.0): init output is spec-clean, not merely error-free.
     expect(report.issues.filter((i) => i.rule.startsWith("okf/"))).toEqual([]);
+    // v3.2.0: a new brain starts opted in (the marker), dated, and clean of
+    // every v3.2 rule - under the escalated animamesh profile and plain OKF.
+    expect(readFileSync(path.join(target, "bundle/index.md"), "utf8")).toContain('x-animamesh-okf-profile: "3.2"');
+    expect(report.issues.filter((i) => V32_RULES.has(i.rule))).toEqual([]);
+    expect(checkConformance(bundle, "okf").issues).toEqual([]);
+    expect(readFileSync(path.join(target, "CLAUDE.md"), "utf8")).toMatch(/x-animamesh-history[\s\S]*x-animamesh-as-of/);
     // v2.4.1: dated names are ISO with dashes from the first file on.
     expect(report.issues.filter((i) => i.rule === "animamesh/iso-date-name")).toEqual([]);
     expect(bundle.concepts.some((c) => c.relPath === "events/2026/2026-07-05-instance-created.md")).toBe(true);

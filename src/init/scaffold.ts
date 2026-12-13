@@ -4,6 +4,7 @@ import { loadBundle } from "../okf/bundle.js";
 import { checkConformance, type ConformanceReport } from "../okf/conformance.js";
 import { addLogEntry } from "../okf/log.js";
 import { OKF_VERSION } from "../okf/trust.js";
+import { OKF_PROFILE_3_2, OKF_PROFILE_KEY } from "../okf/facts.js";
 import { CONFIG_FILENAME, type InstanceConfig } from "../instance/config.js";
 import type { BrainKind } from "../instance/config-core.js";
 import { BRAIN_KINDS, isSlug, RESERVED_TOKENS } from "../brains/core.js";
@@ -190,7 +191,7 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
   const agentLinks = agents.map((a) => `- [${a}](${a}.md) - ${a} (L1).\n`).join("");
   put(
     "bundle/index.md",
-    `---\nokf_version: "${OKF_VERSION}"\ntitle: ${JSON.stringify(`${answers.orgName} brain`)}\n` +
+    `---\nokf_version: "${OKF_VERSION}"\n${OKF_PROFILE_KEY}: "${OKF_PROFILE_3_2}"\ntitle: ${JSON.stringify(`${answers.orgName} brain`)}\n` +
       `description: ${JSON.stringify(`What the ${answers.orgName} mesh knows, decided and is doing; read it before acting for ${answers.orgName}.`)}\n---\n\n` +
       `# ${answers.orgName} — bundle index\n\n` +
       `Single source of truth for the ${answers.orgName} mesh, an OKF v${OKF_VERSION} bundle. One concept per\n` +
@@ -477,7 +478,7 @@ export function standardsPack(o: { name: string; principal: string; local: boole
     "type: fact                  # required",
     'title: "One line"',
     "description: One sentence an index or search can use.",
-    "date: 2026-01-31            # the domain date, YYYY-MM-DD",
+    "date: 2026-01-31            # the as-of: when it was true or observed, YYYY-MM-DD",
     "generated: { by: <harness>/<model>, at: 2026-01-31T14:05:00-05:00 }",
     "sources:",
     '  - { id: original, resource: "where it came from", title: "what it is" }',
@@ -494,7 +495,14 @@ export function standardsPack(o: { name: string; principal: string; local: boole
     "  prior | guidance` on its `sources` entry (deliverables and decisions; optional elsewhere).",
     "- Paths: `/area/x.md` is from the bundle root, `x.md` from this file's folder. Anything",
     "  outside the bundle gets a scheme (`https:`, `brain:`, a store scheme) or plain words.",
-    "- Update evergreen facts in place; record what changed as a dated event or decision.",
+    "- Sources of truth carry `date`, their as-of (facts, references, events, decisions, and",
+    "  anything cited as `evidence`); `generated.at` is when it was written down.",
+    "- A fact that changes is edited in place: move `date` to the new as-of and keep the old",
+    "  value, `x-animamesh-history: [{ as_of: <old date>, was: \"<old value>\" }]`. Make a new",
+    "  file only when one fact splits into two subjects. A changed course is still a decision.",
+    "- An edge to a dated fact records the `date` you relied on: `x-animamesh-as-of` on its",
+    "  `sources` entry; an external record, when you read it: `x-animamesh-read-at`. Then",
+    "  `okf lineage --flagged` shows every claim whose fact changed since it was cited.",
     "",
     "## Where files go: two tiers, three at most",
     "",
