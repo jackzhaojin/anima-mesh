@@ -148,8 +148,9 @@ function usage(): string {
     "  anima-mesh brains sync [--instance dir]     materialize ancestor constitutions (child brains)",
     "  anima-mesh ontology [--instance dir]        type catalog, schemas, link types, cross-brain refs",
     `  anima-mesh okf trust [--instance dir]       OKF v${OKF_VERSION} trust tiers, lifecycle, stale + unattributed concepts`,
-    "  anima-mesh okf migrate [--instance dir] [--write | --check]",
-    `                        OKF v0.1/v0.2 -> v${OKF_VERSION} mechanical rewrite (dry run unless --write); lists what needs judgment`,
+    "  anima-mesh okf migrate [--instance dir] [--to 3.2] [--write | --check]",
+    `                        OKF v0.1/v0.2 -> v${OKF_VERSION} mechanical rewrite (dry run unless --write); lists what needs judgment;`,
+    "                        --to 3.2 also dates sources of truth, adds edge as-of dates and sets the 3.2 marker",
     "  anima-mesh okf upgrade-check --since <git rev> | --baseline <folder> [--instance dir]",
     "                        an upgrade's validation gates: this bundle vs the bundle at <rev>, or vs a copy",
     "                        of the brain taken before the upgrade (no git needed) (exit 1 on FAIL)",
@@ -624,9 +625,12 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     const gates = async (before: Awaited<ReturnType<typeof loadBundle>>, label: string) => {
       const after = await loadBundle(bundleDir);
       const { files, assets } = readBundleFiles(bundleDir);
+      const types = instance?.config.okf?.sourceOfTruthTypes;
       return checkUpgrade(before, after, {
-        migrate: migrateBundle(files, assets),
-        conformance: checkConformance(after, "animamesh", { linkExists: diskLinkChecker }),
+        migrate: migrateBundle(files, assets, types ? { sourceOfTruthTypes: types } : {}),
+        // v3.2: a `--to 3.2` dry run, so U0 can say why the marker is held.
+        migrate32: migrateBundle(files, assets, { to: "3.2", ...(types ? { sourceOfTruthTypes: types } : {}) }),
+        conformance: checkConformance(after, "animamesh", { linkExists: diskLinkChecker, ...(types ? { sourceOfTruthTypes: types } : {}) }),
         baselineLabel: label,
       });
     };
@@ -717,8 +721,18 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     }
   }
   if (sub === "migrate") {
+    // v3.2: `--to 3.2` opts a brain into dated sources of truth (02, R8);
+    // once it carries the marker, every migrate run includes that step.
+    const to = flag(args, "to");
+    if (to !== undefined && to !== "3.2") {
+      io.error("okf migrate: --to takes 3.2, the opt-in step for dated sources of truth (plain `okf migrate` does the OKF v0.3 step)");
+      return 2;
+    }
     const { files, assets } = readBundleFiles(bundleDir);
-    const result = migrateBundle(files, assets);
+    const result = migrateBundle(files, assets, {
+      ...(to === "3.2" ? { to: "3.2" as const } : {}),
+      ...(instance?.config.okf?.sourceOfTruthTypes ? { sourceOfTruthTypes: instance.config.okf.sourceOfTruthTypes } : {}),
+    });
     const write = hasFlag(args, "write");
     for (const c of result.changes) io.log(`${write ? "changed" : "would change"} ${c.path}: ${c.what}`);
     // Atomic, like every other engine write: a sync client sees the old file or the new one.

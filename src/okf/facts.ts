@@ -148,12 +148,18 @@ export function okfProfile(bundle: Bundle): string | null {
   return typeof v === "string" || typeof v === "number" ? String(v).trim() : null;
 }
 
-/** True when the bundle opted into the 3.2 rules (the marker says 3.2 or later). */
-export function isMarked32(bundle: Bundle): boolean {
-  const m = /^(\d+)\.(\d+)$/.exec(okfProfile(bundle) ?? "");
+/** A marker value that opts into the 3.2 rules: "3.2" or later, as a string or an unquoted number. */
+export function isMarker32Value(v: unknown): boolean {
+  if (typeof v !== "string" && typeof v !== "number") return false;
+  const m = /^(\d+)\.(\d+)$/.exec(String(v).trim());
   if (!m) return false;
   const [major, minor] = [Number(m[1]), Number(m[2])];
   return major > 3 || (major === 3 && minor >= 2);
+}
+
+/** True when the bundle opted into the 3.2 rules (the marker says 3.2 or later). */
+export function isMarked32(bundle: Bundle): boolean {
+  return isMarker32Value(okfProfile(bundle));
 }
 
 // ── frozen, layered, sources of truth ──────────────────────────────────────
@@ -193,12 +199,17 @@ export function evidenceTargets(bundle: Bundle): Set<string> {
 
 /**
  * The sources of truth (02, R1): non-layered concepts of the configured
- * types, plus every evidence target. `types` replaces the default list.
+ * types, plus every evidence target. `types` replaces the default list. A
+ * deprecated concept is history, not a current source of truth: it is left
+ * out (lineage follows its successor).
  */
 export function sourcesOfTruth(bundle: Bundle, types: readonly string[] = DEFAULT_SOURCE_OF_TRUTH_TYPES): Set<string> {
-  const out = evidenceTargets(bundle);
+  const out = new Set<string>();
+  for (const p of evidenceTargets(bundle)) {
+    if (lifecycle(getConcept(bundle, p)!.frontmatter) !== "deprecated") out.add(p);
+  }
   for (const c of bundle.concepts) {
-    if (!isConcept(c) || isLayered(c.frontmatter)) continue;
+    if (!isConcept(c) || isLayered(c.frontmatter) || lifecycle(c.frontmatter) === "deprecated") continue;
     if (types.includes(String(c.frontmatter.type))) out.add(c.relPath);
   }
   return out;

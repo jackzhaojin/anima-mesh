@@ -230,3 +230,81 @@ describe("Knowledge trust: replaced and absorbed concepts collapse (v3.2, 02 R23
     expect(section).toContain("- work/retired.md");
   });
 });
+
+describe("okf upgrade-check 3.2 mode (02, R2)", () => {
+  const V3_INDEX = '---\nokf_version: "0.3"\n---\n\n# I\n';
+  const v31 = (): Record<string, string> => ({
+    ...minimalAnimaMeshFiles(),
+    "index.md": V3_INDEX,
+    "facts/2026-10-05-rate.md": fm(["type: fact", "title: Rate", 'generated: { by: a/b, at: "2026-10-05T09:00:00Z" }', 'verified: { by: human:ada, at: "2026-10-06T09:00:00Z" }']),
+    "work/quote.md": fm([
+      "type: proposal",
+      "title: Quote",
+      'generated: { by: human:ada, at: "2026-11-01T10:00:00Z" }',
+      'verified: { by: human:ada, at: "2026-11-02T10:00:00Z" }',
+      "sources: [{ id: r, resource: ../facts/2026-10-05-rate.md, x-animamesh-role: evidence }]",
+    ]),
+  });
+  async function run32(beforeFiles: Record<string, string>, afterFiles: Record<string, string>) {
+    const before = await loadBundle(await tree(beforeFiles));
+    const after = await loadBundle(await tree(afterFiles));
+    const files = new Map(Object.entries(afterFiles));
+    return checkUpgrade(before, after, {
+      migrate: migrateBundle(files),
+      migrate32: migrateBundle(files, [], { to: "3.2" }),
+      conformance: checkConformance(after, "animamesh"),
+    });
+  }
+  const migrated = (files: Record<string, string>) => ({ ...files, ...Object.fromEntries(migrateBundle(new Map(Object.entries(files)), [], { to: "3.2" }).files) });
+
+  it("a v3.1 brain migrated to 3.2 passes U0 to U11 with no FAIL and loses no verification", async () => {
+    const before = v31();
+    const after = migrated(before);
+    expect(after["index.md"]).toContain('x-animamesh-okf-profile: "3.2"');
+    const checks = await run32(before, after);
+    expect(checks.filter((c) => c.status === "fail").map((c) => `${c.id} ${c.details.join()}`)).toEqual([]);
+    expect(status(checks)).toMatchObject({ U0: "pass", U1: "pass", U2: "pass", U5: "pass", U6: "pass", U7: "pass" });
+  });
+
+  it("fails U0 on a baseline that already carries the marker, and names a held marker", async () => {
+    const after = migrated(v31());
+    const same = await run32(after, after);
+    expect(same.find((c) => c.id === "U0")!.details.join()).toMatch(/already carries the 3.2 marker/);
+    const held = { ...v31(), "facts/vague.md": fm(["type: fact", "title: Vague"]) };
+    const heldAfter = migrated(held);
+    expect(heldAfter["index.md"]).not.toContain("x-animamesh-okf-profile");
+    const checks = await run32(held, heldAfter);
+    expect(checks.find((c) => c.id === "U0")!.details.join()).toMatch(/the 3.2 marker is held: migrate listed 1 leftover\(s\); fix them and rerun `okf migrate --to 3.2 --write`/);
+    expect(checks.find((c) => c.id === "U1")!.status).toBe("fail");
+  });
+
+  it("U5 accepts a fact edited in place with its old as-of in a new history entry, warns on a bare date move, fails a lost entry", async () => {
+    const base = migrated(v31());
+    const edited = {
+      ...base,
+      "facts/2026-10-05-rate.md": base["facts/2026-10-05-rate.md"]!.replace(
+        "date: 2026-10-05\nx-animamesh-date-inferred: true",
+        'date: 2026-12-01\nx-animamesh-history:\n  - { as_of: 2026-10-05, was: "Rate 140 per hour" }',
+      ),
+    };
+    const ok = await run32(base, edited);
+    expect(ok.find((c) => c.id === "U5")!.details.join()).not.toMatch(/`date` changed/);
+    const bare = { ...base, "facts/2026-10-05-rate.md": base["facts/2026-10-05-rate.md"]!.replace("date: 2026-10-05", "date: 2026-12-01") };
+    expect((await run32(base, bare)).find((c) => c.id === "U5")!.details.join()).toMatch(/`date` changed/);
+    const lost = { ...edited, "facts/2026-10-05-rate.md": edited["facts/2026-10-05-rate.md"]!.replace(/x-animamesh-history:\n.*\n/, "") };
+    expect((await run32(edited, lost)).find((c) => c.id === "U5")!.status).toBe("fail");
+  });
+
+  it("U9 resolves the list form of successors; a prune with a reason is not a warning", async () => {
+    const base = migrated(v31());
+    const after = {
+      ...base,
+      "notes/a.md": fm(["type: reference", "memory-layer: working", "status: deprecated", "x-animamesh-superseded-by: [../work/quote.md, ../work/gone.md]"]),
+    };
+    const before = { ...base, "notes/a.md": fm(["type: reference", "memory-layer: working"]) };
+    const checks = await run32(before, after);
+    expect(checks.find((c) => c.id === "U9")!.details.join()).toMatch(/successor \.\.\/work\/gone\.md does not resolve/);
+    const pruned = { ...base, "notes/a.md": fm(["type: reference", "memory-layer: working", "status: deprecated", "x-animamesh-retired-reason: a duplicate"]) };
+    expect((await run32(before, pruned)).find((c) => c.id === "U9")!.status).toBe("pass");
+  });
+});

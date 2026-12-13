@@ -575,6 +575,18 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP1, migrate and upgrade-check): `okf migrate --to 3.2` on a
+  brain still before v0.3 runs the v0.3 step first, in the same pass, and
+  the marker waits for `okf_version` 0.3. Deprecated concepts are history,
+  not sources of truth: `sourcesOfTruth()` leaves them out, so they are
+  never dated by migrate nor flagged by `undated-truth`, and their edges
+  get no as-of backfill. A frozen undated source of truth is reported and
+  does not hold the marker (conformance only warns on it). The leftovers
+  that hold the marker (`undated-truth`, `date-form`, `marker-held`) join
+  `BLOCKING_LEFTOVERS`; `edge-as-of` and `frozen` do not block.
+  Upgrade-check learns that the marker is held from a `--to 3.2` dry run
+  the CLI passes in (`migrate32`); U5 fails a changed or removed
+  `x-animamesh-history` entry (history only grows), like a verification.
 - 2026-12-12 (WP1, conformance): `animamesh/undated-truth` and
   `animamesh/edge-as-of` run in the `animamesh` profile only (they need the
   brain's rules; the plain `okf` profile stays the OKF spec), while the

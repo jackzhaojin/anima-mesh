@@ -3,7 +3,17 @@ import { getConcept, isConcept } from "./bundle-core.js";
 import type { ConformanceReport } from "./conformance.js";
 import type { MigrationResult } from "./migrate.js";
 import { BLOCKING_LEFTOVERS } from "./migrate.js";
-import { resolvePathField } from "./lineage.js";
+import {
+  AS_OF_KEY,
+  DATE_INFERRED_KEY,
+  HISTORY_KEY,
+  isMarked32,
+  READ_AT_KEY,
+  RETIRED_REASON_KEY,
+  resolvePathField,
+  successorRefs,
+  SUPERSEDED_BY_KEY,
+} from "./facts.js";
 import {
   asList,
   isAbsent,
@@ -12,7 +22,6 @@ import {
   parseActor,
   lifecycle,
   OKF_VERSION,
-  supersededBy,
   trustTier,
   verifications,
   type TrustTier,
@@ -53,7 +62,7 @@ function legacyTier(fm: Record<string, unknown>): TrustTier {
 }
 
 /** Keys a link repair or lifecycle change may touch without being a content edit. */
-const TRIVIAL_KEYS = new Set(["status", "superseded_by"]);
+const TRIVIAL_KEYS = new Set(["status", "superseded_by", SUPERSEDED_BY_KEY, RETIRED_REASON_KEY]);
 
 /** Canonical JSON: object keys sorted at every level, so key order never reads as a change. */
 function json(v: unknown): string {
@@ -79,13 +88,16 @@ function generatedAtOf(c: Concept): number | null {
 /** Frontmatter with path values, lineage annotations and lifecycle removed: what a trivial edit must leave alone. */
 function substance(c: Concept): string {
   const fm: Record<string, unknown> = {};
+  // v3.2: a `date` migration inferred (with its flag) is not content either.
+  const inferred = c.frontmatter[DATE_INFERRED_KEY] === true;
   for (const [k, v] of Object.entries(c.frontmatter)) {
-    if (TRIVIAL_KEYS.has(k) || k === "generated") continue;
+    if (TRIVIAL_KEYS.has(k) || k === "generated" || k === DATE_INFERRED_KEY) continue;
     if (k === "resource" || k === "computation") continue;
+    if (k === "date" && inferred) continue;
     if (k === "sources") {
       fm.sources = asList(v).map((s) => {
         if (typeof s !== "object" || s === null) return s;
-        const { resource: _r, last_modified: _l, [LINEAGE_ROLE_KEY]: _x, ...rest } = s as Record<string, unknown>;
+        const { resource: _r, last_modified: _l, [LINEAGE_ROLE_KEY]: _x, [AS_OF_KEY]: _a, [READ_AT_KEY]: _t, ...rest } = s as Record<string, unknown>;
         return rest;
       });
       continue;
@@ -106,7 +118,13 @@ function frozen(c: Concept): boolean {
 export function checkUpgrade(
   before: Bundle,
   after: Bundle,
-  opts: { migrate: MigrationResult; conformance: ConformanceReport; baselineLabel?: string },
+  opts: {
+    migrate: MigrationResult;
+    conformance: ConformanceReport;
+    baselineLabel?: string;
+    /** v3.2: a `--to 3.2` dry run, so U0 can say why the marker is held. */
+    migrate32?: MigrationResult;
+  },
 ): UpgradeCheck[] {
   const out: UpgradeCheck[] = [];
   const add = (id: string, title: string, fails: string[], warns: string[] = [], passNote?: string) =>
@@ -122,28 +140,46 @@ export function checkUpgrade(
 
   // U0 - the baseline is the bundle BEFORE the upgrade. A baseline that
   // already declares this version (say `--since HEAD` after committing)
-  // compares the upgrade with itself and proves nothing.
+  // compares the upgrade with itself and proves nothing. v3.2: a v0.3
+  // baseline is fine when the upgrade is the 3.2 opt-in - the baseline has
+  // no marker and the bundle now carries it.
   const baseDeclared = getConcept(before, "index.md")?.frontmatter.okf_version;
+  const mode32 = !isPreV03(baseDeclared);
   const changed = [...afterConcepts].filter(([p, a]) => {
     const b = beforeConcepts.get(p);
     return !b || json(b.frontmatter) !== json(a.frontmatter) || b.body !== a.body;
   }).length + [...beforeConcepts.keys()].filter((p) => !afterConcepts.has(p)).length;
+  const u0: string[] = [];
+  if (mode32) {
+    if (isMarked32(before)) {
+      u0.push("the baseline already carries the 3.2 marker - pass the commit, or the copy of the brain, from before the upgrade");
+    } else if (!isMarked32(after)) {
+      const held = (opts.migrate32?.leftovers ?? []).filter((l) => BLOCKING_LEFTOVERS.has(l.rule) && l.rule !== "marker-held");
+      u0.push(
+        opts.migrate32?.leftovers.some((l) => l.rule === "marker-held")
+          ? `the 3.2 marker is held: migrate listed ${held.length} leftover(s); fix them and rerun \`okf migrate --to 3.2 --write\``
+          : `the baseline already declares okf_version ${JSON.stringify(baseDeclared)} and the bundle does not carry the 3.2 marker - run \`okf migrate --to 3.2 --write\`, or pass the commit, or the copy of the brain, from before the upgrade`,
+      );
+    }
+  }
   add(
     "U0",
     "the baseline is the bundle before the upgrade",
-    isPreV03(baseDeclared)
-      ? []
-      : [`the baseline already declares okf_version ${JSON.stringify(baseDeclared)} - pass the commit, or the copy of the brain, from before the upgrade`],
+    u0,
     [],
-    `${opts.baselineLabel ? `${opts.baselineLabel}, ` : ""}declares ${JSON.stringify(baseDeclared ?? null)}; ${changed} concept(s) differ`,
+    `${opts.baselineLabel ? `${opts.baselineLabel}, ` : ""}declares ${JSON.stringify(baseDeclared ?? null)}${mode32 ? " (the 3.2 opt-in)" : ""}; ${changed} concept(s) differ`,
   );
 
-  // U1 - the bundle declares the version this engine writes.
+  // U1 - the bundle declares the version this engine writes (and, for the
+  // 3.2 opt-in, carries the marker).
   const declared = getConcept(after, "index.md")?.frontmatter.okf_version;
   add(
     "U1",
-    `declares okf_version "${OKF_VERSION}"`,
-    String(declared) === OKF_VERSION ? [] : [`bundle-root index.md declares ${JSON.stringify(declared ?? null)}`],
+    mode32 ? `declares okf_version "${OKF_VERSION}" and the 3.2 marker` : `declares okf_version "${OKF_VERSION}"`,
+    [
+      ...(String(declared) === OKF_VERSION ? [] : [`bundle-root index.md declares ${JSON.stringify(declared ?? null)}`]),
+      ...(mode32 && !isMarked32(after) ? ["bundle-root index.md does not carry x-animamesh-okf-profile: \"3.2\""] : []),
+    ],
   );
 
   // U2 - nothing mechanical pending, no path left unsettled.
@@ -202,9 +238,23 @@ export function checkUpgrade(
       if (!had.has(json(v))) historyWarns.push(`${p}: new verification ${json(v)} - confirm that check really happened (human: only if that person made it)`);
     }
     for (const key of ["stale_after", "date"]) {
-      if (json(b.frontmatter[key]) !== json(a.frontmatter[key])) {
-        historyWarns.push(`${p}: \`${key}\` changed ${json(b.frontmatter[key])} -> ${json(a.frontmatter[key])} (only after a real re-check or a content correction)`);
+      if (json(b.frontmatter[key]) === json(a.frontmatter[key])) continue;
+      if (key === "date") {
+        // v3.2: a date migration inferred, from absent, with its flag; or a
+        // fact edited in place, its old as-of kept in a new history entry.
+        if (isAbsent(b.frontmatter.date) && a.frontmatter[DATE_INFERRED_KEY] === true) continue;
+        const was = typeof b.frontmatter.date === "string" ? b.frontmatter.date.trim().slice(0, 10) : null;
+        const now = typeof a.frontmatter.date === "string" ? a.frontmatter.date.trim().slice(0, 10) : null;
+        const hadEntry = new Set(asList(b.frontmatter[HISTORY_KEY]).map(json));
+        const newEntries = asList(a.frontmatter[HISTORY_KEY]).filter((h) => !hadEntry.has(json(h)));
+        if (was && now && now > was && newEntries.some((h) => typeof h === "object" && h !== null && (h as Record<string, unknown>).as_of === was)) continue;
       }
+      historyWarns.push(`${p}: \`${key}\` changed ${json(b.frontmatter[key])} -> ${json(a.frontmatter[key])} (only after a real re-check or a content correction)`);
+    }
+    // v3.2: a fact's history only grows.
+    const keptHistory = new Set(asList(a.frontmatter[HISTORY_KEY]).map(json));
+    for (const h of asList(b.frontmatter[HISTORY_KEY])) {
+      if (!keptHistory.has(json(h))) historyFails.push(`${p}: x-animamesh-history entry ${json(h)} was changed or removed (history only grows)`);
     }
   }
   for (const p of added) {
@@ -279,16 +329,18 @@ export function checkUpgrade(
   }
   add("U8", "frozen records untouched", frozenFails, mirrorWarns);
 
-  // U9 - every replacement resolves.
+  // U9 - every replacement resolves (v3.2: superseded_by and the
+  // x-animamesh-superseded-by list alike); a prune says why.
   const repFails: string[] = [];
   const repWarns: string[] = [];
   for (const [p, a] of afterConcepts) {
     if (lifecycle(a.frontmatter) !== "deprecated") continue;
-    const to = supersededBy(a.frontmatter);
-    if (to) {
-      if (!resolvePathField(after, p, to)) repFails.push(`${p}: superseded_by ${to} does not resolve to a concept`);
-    } else if (beforeConcepts.has(p) && lifecycle(beforeConcepts.get(p)!.frontmatter) !== "deprecated") {
-      repWarns.push(`${p}: newly deprecated with no superseded_by`);
+    const refs = successorRefs(a.frontmatter);
+    for (const to of refs) {
+      if (!resolvePathField(after, p, to)) repFails.push(`${p}: successor ${to} does not resolve to a concept`);
+    }
+    if (!refs.length && isAbsent(a.frontmatter[RETIRED_REASON_KEY]) && beforeConcepts.has(p) && lifecycle(beforeConcepts.get(p)!.frontmatter) !== "deprecated") {
+      repWarns.push(`${p}: newly deprecated with no superseded_by (or ${RETIRED_REASON_KEY} for a prune)`);
     }
   }
   add("U9", "replacements resolve", repFails, repWarns);

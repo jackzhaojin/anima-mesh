@@ -250,7 +250,13 @@ Upgrading a brain: [upgrading-to-okf-v0.3.md](upgrading-to-okf-v0.3.md).
 ## Adopting it
 
 - Start with what leaves the brain or commits its principal. Old records
-  gain roles when they are next edited for content; nothing is back-filled.
+  gain roles when they are next edited for content; roles are never
+  back-filled. Dates are: the opt-in `okf migrate --to 3.2` gives each
+  undated source of truth a `date` from its file name or `generated.at`
+  (marked `x-animamesh-date-inferred: true` until a person confirms it),
+  adds `x-animamesh-as-of` to edges into dated concepts, and sets the
+  marker that turns the v3.2 rules on. It lists what only a person can
+  date, and holds the marker until that is done.
 - Write the claims before the output, and let the output cite only claims
   (plus its ask, its rules and its draft). A sentence with no claim under
   it is the reviewer's first question.
