@@ -5,6 +5,13 @@ first for what AnimaMesh is, then [docs/README.md](docs/README.md) — the
 operator's shelf, with a read order for new sessions; this file is about how
 to work on the code.
 
+Planning for a release lives in `ai-docs/<yyyy-mm-dd>-<slug>/`: intent,
+spec, decisions, build plan, definition of done, a goal file and prompt
+logs. A session building a planned release starts at that folder's
+`GOAL.md` (v3.2: [ai-docs/2026-12-12-v3-2-traceable-memory/](ai-docs/2026-12-12-v3-2-traceable-memory/GOAL.md)).
+Private rollout notes that name real brains go in `local-only/`, which git
+ignores.
+
 ## Claude and Codex
 
 Claude remains the primary assistant. This file is the canonical working
