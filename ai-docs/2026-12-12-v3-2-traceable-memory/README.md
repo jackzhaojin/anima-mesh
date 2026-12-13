@@ -4,7 +4,7 @@ title: "v3.2.0 traceable memory: planning docs and progress"
 date: 2026-12-12
 relates-to: [../../CHANGELOG.md, ../../docs/lineage.md, ../../docs/okf-v0.3.md]
 author: claude-code (Opus 5.5), operator-directed
-status: planned 2026-12-12; revised the same day with the review fixes (02-decisions.md, R1 to R39); build not started
+status: planned 2026-12-12; revised the same day with the review fixes (02-decisions.md, R1 to R39); build in progress
 ---
 
 # v3.2.0: traceable memory
@@ -51,7 +51,7 @@ hold its own hash (02, R37).
 | WP | What | State | Last commit |
 |---|---|---|---|
 | 0 | Planning docs and review fixes | done 2026-12-12 | `ce42256` |
-| 1 | Dated facts and dream-safe lineage | in progress: `facts.ts`, lineage, conformance, the hook filter, agent reads, `okf migrate --to 3.2`, upgrade-check 3.2 mode; next: scaffold and the scratch-copy check | `0ca64aa` |
+| 1 | Dated facts and dream-safe lineage | done 2026-12-12 (scratch-copy check passed; reruns in WP6) | `fb6ca9d` |
 | 2 | `okf dream plan` and `okf dream check` | not started | |
 | 3 | Dream skill, skill install and evals | not started | |
 | 4 | Claims and multiplayer | not started | |

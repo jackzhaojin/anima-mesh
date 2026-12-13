@@ -420,6 +420,30 @@ describe("v3.2: dated facts and dream-safe lineage", () => {
     expect(upstream(bundle, getConcept(bundle, "work/a.md")!)[0]!.upstreamChanged).toBe(false);
   });
 
+  it("the ripple is transitive and cycle-safe", async () => {
+    const changed = original(["x-animamesh-history:", '  - { as_of: 2026-09-01, was: "Rate 140 per hour" }'])
+      .replace("date: 2026-09-01", "date: 2026-12-01")
+      .replace("2026-09-01T10:00:00Z", "2026-12-01T10:00:00Z");
+    const bundle = await loadBundle(
+      await tree({
+        ...minimalOkfFiles(),
+        "facts/rate.md": changed,
+        "work/claim.md": fm(["type: claims", "sources: [{ id: r, resource: ../facts/rate.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }]"]),
+        // a and b cite each other, and a is built on the flagged claim
+        "work/a.md": fm(["type: proposal", "sources: [{ id: c, resource: claim.md, x-animamesh-role: evidence }, { id: b, resource: b.md }]"]),
+        "work/b.md": fm(["type: proposal", "sources: [{ id: a, resource: a.md, x-animamesh-role: guidance }]"]),
+        "work/c.md": fm(["type: proposal", "sources: [{ id: b, resource: b.md, x-animamesh-role: evidence }]"]),
+      }),
+    );
+    const report = flaggedReport(bundle);
+    expect(report.flagged.map((f) => f.path)).toEqual(["work/claim.md"]);
+    expect(report.builtOn).toEqual([
+      { path: "work/a.md", through: ["work/a.md", "work/claim.md"] },
+      { path: "work/b.md", through: ["work/b.md", "work/a.md", "work/claim.md"] },
+      { path: "work/c.md", through: ["work/c.md", "work/b.md", "work/a.md", "work/claim.md"] },
+    ]);
+  });
+
   it("counts what the summary promises (absorbed edges, unread external evidence, inferred dates)", async () => {
     const bundle = await loadBundle(
       await tree({

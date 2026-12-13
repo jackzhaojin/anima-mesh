@@ -575,6 +575,13 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP1, scratch-copy check): both real brains' copies migrated
+  with `okf migrate --to 3.2 --write`: no source of truth needed dating by
+  hand, the marker was set, no new errors, no new findings under the plain
+  `okf` profile, and `okf upgrade-check` passed U0 to U11 with no FAIL. The
+  only new warning is one `animamesh/edge-as-of` on an edge to a
+  future-dated event (a named v3.2 rule). Migration added no lineage flag.
+  Numbers in `local-only/`.
 - 2026-12-12 (WP1, migrate and upgrade-check): `okf migrate --to 3.2` on a
   brain still before v0.3 runs the v0.3 step first, in the same pass, and
   the marker waits for `okf_version` 0.3. Deprecated concepts are history,

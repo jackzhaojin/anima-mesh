@@ -54,32 +54,37 @@ How to read the boxes:
       an fs-backed module. The new `src/okf/facts.ts` is Workers-safe (02,
       R5).
 - [ ] Every new rule has a behavioral test, including the failing case.
-- [ ] `test/okf-lineage.test.ts:60-68` (a `prior` edge into a replaced
+- [x] `test/okf-lineage.test.ts:60-68` (a `prior` edge into a replaced
       draft stays quiet) is unchanged and green (02, R14).
-- [ ] **Unmarked brains see no change in the edit hook** (02, R3). Edit
+      Evidence: unchanged in `504e35b` and later; `pnpm verify` green.
+- [x] **Unmarked brains see no change in the edit hook** (02, R3). Edit
       hooks installed from a source checkout run this working tree, and the
       hook exits 2 on any finding. So in an unmarked brain the edit hook
       drops every v3.2 rule's findings, and in a marked brain it reports
       them. A test shows that an unmarked brain's edit hook output is
       unchanged from v3.1.0 for every rule that landed before the tag.
       (`validate`, run by hand, may show new warnings.)
-- [ ] **Only one rule can become an error** (02, R7). `conformance.ts`
+      Evidence: `8b36ae1`; test "keeps an unmarked brain's hook output unchanged from v3.1.0" in `test/okf-edit-hook.test.ts` (extended by each package).
+- [x] **Only one rule can become an error** (02, R7). `conformance.ts`
       exports `V32_RULES`. `animamesh/undated-truth` is an error only in
       the `animamesh` profile, only when the root index carries the marker
       (the string "3.2", or the number 3.2 from unquoted YAML), and never
       on a frozen concept. Every other v3.2 rule is a warning everywhere
       in v3.2.0. `checkConformance` reads the marker from the root index
       itself and takes `opts.sourceOfTruthTypes`.
-- [ ] **The post-run verifier never fails on a v3.2 rule** (02, R7).
+      Evidence: `8b36ae1`; `test/okf-dated-facts.test.ts` "conformance: dated sources of truth".
+- [x] **The post-run verifier never fails on a v3.2 rule** (02, R7).
       `verifyConformanceBundle`, called after every local and cloud run
       (`run-core.ts:392`, `direction-core.ts:283`), turns every
       `V32_RULES` issue into a warning before it computes `ok`. Test: a temp
       brain built directly with the marker and an undated fact (migration
       would hold the marker, R8) fails `validate` with exit 1, and a FakeProvider run on it passes the verifier with the issue
       among its warnings.
-- [ ] `pnpm cli init` output comes out dated and marked 3.2, and passes
+      Evidence: `8b36ae1`; `test/harness.test.ts` "a v3.2 rule never fails a run".
+- [x] `pnpm cli init` output comes out dated and marked 3.2, and passes
       every v3.2 check (invariant 5). Its CLAUDE.md working agreement
       teaches the v3.2 conventions (see "Migration" below; 02, R25).
+      Evidence: `fb6ca9d`; `test/init.test.ts` (marker, no V32_RULES issue, plain okf clean, CLAUDE.md conventions).
 - [ ] The plain `okf` profile shows no new findings on `pnpm cli init`
       output, on every migrated scratch copy (see "Real brains") and on
       every eval dream page (02, R37).
@@ -88,7 +93,7 @@ How to read the boxes:
 
 ### Dated facts (WP1)
 
-- [ ] **What a source of truth is** (02, R1). A concept that carries any
+- [x] **What a source of truth is** (02, R1). A concept that carries any
       `memory-layer` value is never a source of truth by its type. A
       source of truth is a concept with no `memory-layer` whose type is in
       `okf.sourceOfTruthTypes` (default `fact`, `reference`, `event`,
@@ -100,36 +105,43 @@ How to read the boxes:
       `animamesh/dated` already covers (`decision` and `event`). Tests
       cover each clause, including a `type: reference` working note that
       is not a source of truth.
-- [ ] `validate`, the edit hook and upgrade-check U3 pass the instance's
+      Evidence: `40d9a33`, `8b36ae1`; `test/okf-dated-facts.test.ts` (layered `reference` note not a source of truth, evidence-cited one is, custom types, month alone undated). Deprecated concepts are history, not sources of truth (02, "Changes during the build").
+- [x] `validate`, the edit hook and upgrade-check U3 pass the instance's
       `okf.sourceOfTruthTypes`; run, heartbeat, direction and init use the
       default list (02, R7).
-- [ ] **Facts change in place** (02, R21). Each `x-animamesh-history`
+      Evidence: `8b36ae1` (validate, edit hook), `865c0cb` (upgrade-check U3 and migrate); run/heartbeat/direction/init use the default.
+- [x] **Facts change in place** (02, R21). Each `x-animamesh-history`
       entry is `{ as_of: YYYY-MM-DD, was: one line, sources: [own source
       ids] (optional), recorded: RFC 3339 with offset (optional) }`, oldest
       first, each `as_of` earlier than the next and than the concept's
       `date`. `animamesh/history` checks the shape, as warnings.
-- [ ] **Edge dates** (02, R19). An edge whose `x-animamesh-as-of` is
+      Evidence: `40d9a33` (`checkHistory`), `8b36ae1` (`animamesh/history`); tests in `test/okf-dated-facts.test.ts`.
+- [x] **Edge dates** (02, R19). An edge whose `x-animamesh-as-of` is
       earlier than the cited concept's `date` flags "fact changed since
       cited" and names the value it relied on ("was ..."), or says that
       value predates the recorded history. A `prior` edge, and an edge
       with no as-of, never flag "fact changed"; "upstream changed" still
       applies. In a marked brain, `animamesh/edge-as-of` warns on an
       `evidence` edge to a dated source of truth that has no as-of.
-- [ ] **Read dates are a convention** (02, R20): only the shape of
+      Evidence: `504e35b` (lineage), `8b36ae1` (`animamesh/edge-as-of`); `test/okf-lineage.test.ts` "names the old value from history", `test/okf-dated-facts.test.ts`.
+- [x] **Read dates are a convention** (02, R20): only the shape of
       `x-animamesh-read-at` is checked (a date when present), and migration
       never backfills it.
-- [ ] Acceptance (spec section 1): a fact changed in place flags every
+      Evidence: `8b36ae1` (`animamesh/edge-date` shape only), `865c0cb` (migrate never backfills it).
+- [x] Acceptance (spec section 1): a fact changed in place flags every
       claim that cited its old as-of, in `okf lineage` and in
       `okf lineage --flagged`.
+      Evidence: `504e35b`; `test/okf-lineage.test.ts` "flags every dependent of an absorbed note once an original under the page changes" and the CLI test.
 
 ### Dream-safe lineage and reads (WP1)
 
-- [ ] **Successor semantics** (02, R5). `successors()` in
+- [x] **Successor semantics** (02, R5). `successors()` in
       `src/okf/facts.ts` reads `superseded_by` and
       `x-animamesh-superseded-by` (one path or a list) and follows chains
       to live concepts, at most 8 hops, cycle-safe. Lineage, agent reads,
       the trust section, upgrade-check U9 and `TRIVIAL_KEYS` all use it.
-- [ ] An edge into an absorbed or replaced concept shows "absorbed into
+      Evidence: `40d9a33`, `504e35b`, `0ca64aa`, `865c0cb`; `test/okf-dated-facts.test.ts` "successors".
+- [x] An edge into an absorbed or replaced concept shows "absorbed into
       <successor(s)>", which is information, not a flag. It **never
       compares dates or times with the successor**. It flags only
       "upstream changed via <successor>", when one of the successor's own
@@ -139,25 +151,30 @@ How to read the boxes:
       and edges into a deprecated concept with no successor ("retired").
       A successor that does not resolve reads as retired. A split reports
       and checks every successor (02, R5).
-- [ ] **The named false-flag test** (02, R5): two notes with different
+      Evidence: `504e35b`; `test/okf-lineage.test.ts` "v3.2: dated facts and dream-safe lineage".
+- [x] **The named false-flag test** (02, R5): two notes with different
       dates are absorbed into one page; a dependent of the older note does
       not flag until an original under the page changes, and then it does.
-- [ ] **The ripple** (02, R6). `okf lineage --flagged` lists the direct
+      Evidence: `504e35b`; "labels edges into absorbed notes, and never flags them for the dream page's newer date".
+- [x] **The ripple** (02, R6). `okf lineage --flagged` lists the direct
       flags, then a "built on flagged concepts" section: every concept
       downstream of a flagged edge, transitively and cycle-safe, with the
       path back to the flag. Tested, including a cycle.
-- [ ] **The `okf lineage` contract** (02, R22). `okf lineage <path>
+      Evidence: `504e35b`; ripple tests incl. "the ripple is transitive and cycle-safe".
+- [x] **The `okf lineage` contract** (02, R22). `okf lineage <path>
       [--depth n] [--json] [--strict]` and `okf lineage --flagged [--json]
       [--strict]`; a path together with `--flagged`, or neither, is a
       usage error (exit 2). The JSON carries
       `schema: "anima-mesh/lineage@1"`. Exit 0, except that `--strict`
       exits 1 on any direct flag (the ripple does not count). Each is
       tested.
-- [ ] The `--flagged` summary also counts edges into absorbed or replaced
+      Evidence: `504e35b`; "CLI: --flagged and --strict exit codes, --json schema, usage errors".
+- [x] The `--flagged` summary also counts edges into absorbed or replaced
       concepts, inferred dates still carrying `x-animamesh-date-inferred`,
       and external evidence citations with neither `x-animamesh-read-at`
       nor `last_modified` (02, R5, R20, R21). These are counts, not flags.
-- [ ] **Agent reads** (02, R23). A declared file that is absorbed is
+      Evidence: `504e35b`; "counts what the summary promises".
+- [x] **Agent reads** (02, R23). A declared file that is absorbed is
       replaced by its live successor(s) under "<decl> (absorbed into
       <successor>; showing <successor>)". A declared folder drops absorbed
       notes before the 20-file cap, then adds live successors within the
@@ -165,38 +182,45 @@ How to read the boxes:
       only deprecated concepts with no resolvable successor and collapses
       the rest into "N absorbed or replaced; read the replacement".
       Instance-root reads and explicit read-requests are unchanged.
-- [ ] In the same commit as the lineage change, `docs/okf-v0.3.md:299-300`,
+      Evidence: `0ca64aa`; `test/declared-reads.test.ts` "reads skip what a dream absorbed", `test/upgrade-check.test.ts` "Knowledge trust".
+- [x] In the same commit as the lineage change, `docs/okf-v0.3.md:299-300`,
       the `src/okf/lineage.ts:39-40` comment and the matching paragraph in
       `docs/lineage.md` state the new quiet rule (02, R14, R29).
+      Evidence: `504e35b` (`docs/okf-v0.3.md` quiet rule and keys, `lineage.ts` header, `docs/lineage.md`).
 
 ### Migration (WP1)
 
-- [ ] **The 3.2 migration is opt-in** (02, R8). `okf migrate --to 3.2` is
+- [x] **The 3.2 migration is opt-in** (02, R8). `okf migrate --to 3.2` is
       a dry run; `--write` applies it. Before a brain carries the marker,
       plain `okf migrate --check` and upgrade-check U2 do not count pending
       3.2 backfills, so a plain pin bump stays green (tested). Once the
       marker is set, they include the 3.2 step.
-- [ ] **Date backfill** (02, R8): the ISO date at the start of the file
+      Evidence: `865c0cb`; `test/okf-migrate-3-2.test.ts` "is a no-op without --to 3.2", "a marked brain includes the 3.2 step".
+- [x] **Date backfill** (02, R8): the ISO date at the start of the file
       name, else the date part of `generated.at` as written (its own
       offset), written as `date:` after `title:` with
       `x-animamesh-date-inferred: true` on the next line. Anything else is
       a listed leftover. A `date` in another form is reported, never
       rewritten.
-- [ ] **Edge backfill** (02, R8): `x-animamesh-as-of` from the cited
+      Evidence: `865c0cb`; `test/okf-migrate-3-2.test.ts` (file name, `generated.at` as written, `date-form` leftover).
+- [x] **Edge backfill** (02, R8): `x-animamesh-as-of` from the cited
       concept's current `date`, inserted before the closing `}` of a flow
       mapping or as a new line in a block mapping. A citer whose
       `generated.at` is earlier than the cited date, or that has no
       `generated`, is listed, not backfilled.
-- [ ] Frozen files are reported, never edited. Migrate never edits
+      Evidence: `865c0cb`; flow, block and two entries on one line; older and ungenerated citers listed.
+- [x] Frozen files are reported, never edited. Migrate never edits
       `verified` or `generated`, and the existing re-parse post-condition
       holds (02, R8).
-- [ ] **The marker** goes on the root index after `okf_version`. It is
+      Evidence: `865c0cb`; "never edits frozen files; reports them".
+- [x] **The marker** goes on the root index after `okf_version`. It is
       held while any non-frozen source of truth is still undated or any
       path leftover remains, so migration never creates an error. While it
       is held, U0 fails with "the 3.2 marker is held: migrate listed N
       leftovers; fix them and rerun `okf migrate --to 3.2 --write`"
       (02, R8).
-- [ ] **`okf upgrade-check` has a 3.2 mode** (02, R2). U0 passes when the
+      Evidence: `865c0cb`; "holds the marker while a source of truth can only be dated by hand", U0 message tested in `test/upgrade-check.test.ts`.
+- [x] **`okf upgrade-check` has a 3.2 mode** (02, R2). U0 passes when the
       baseline is pre-v0.3, or when the baseline lacks the marker and the
       bundle now carries it; on a baseline that already declares v0.3, U1
       also requires the marker (a pre-v0.3 upgrade keeps today's U1). U5 accepts a
@@ -209,11 +233,13 @@ How to read the boxes:
       `x-animamesh-retired-reason`. Tests: a v3.1 brain migrated to 3.2
       passes U0 to U11 with no FAIL; a baseline that already carries the
       marker fails U0.
-- [ ] **The working agreement** (02, R25). The scaffold's `standardsPack`
+      Evidence: `865c0cb`; `test/upgrade-check.test.ts` "okf upgrade-check 3.2 mode"; real-brain copies passed U0 to U11 (02, scratch-copy check).
+- [x] **The working agreement** (02, R25). The scaffold's `standardsPack`
       teaches: `date` is the as-of; a changed fact is edited in place with
       an `x-animamesh-history` entry; edges to dated facts carry
       `x-animamesh-as-of`; external citations carry `x-animamesh-read-at`.
       A test covers it.
+      Evidence: `fb6ca9d`; `test/init.test.ts` checks the CLAUDE.md conventions.
 
 ### `okf dream plan` and `okf dream check` (WP2)
 
