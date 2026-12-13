@@ -206,7 +206,9 @@ lineage follows the successor instead of going quiet:
   ..."); a folder read drops absorbed notes before its 20-file cap and adds
   their successor; the trust section counts them in one line. So a dream
   really shrinks what agents read. Drafts and explicit read-requests are
-  read as written.
+  read as written; a read-request for a retired note gets a first line
+  naming its successors as bundle paths, so the next request can name
+  the page.
 
 ## The whole brain at once
 
@@ -307,7 +309,13 @@ that list is set). The engine (`anima-mesh/*`, `process:anima-mesh-*`) and
 the roster's own cognition (`<harness>/<model>` of each agent concept, and
 its configured override) are always allowed. A brain that sets neither
 list hears nothing. All of it is advisory: an actor is typed text until
-identities are signed.
+identities are signed, and a malformed list is itself only a warning (it
+never stops linked-brain reads).
+
+**The type lists.** `okf.sourceOfTruthTypes` and `okf.outwardTypes` are
+lists of type names. A value that is not a list is ignored and reported
+as `animamesh/okf-config` (a warning, shown once the brain is marked or
+by `validate`); a list's non-string entries are dropped.
 
 ## Why the brains moved to OKF v0.3 for this
 

@@ -349,8 +349,10 @@ export function checkFamilies(c: Concept): FamilyIssue[] {
           continue;
         }
         const e = s as SourceEntry;
-        const id = scalarText(e.id);
-        if (id !== null) ids.add(id);
+        // String ids only, as in v3.1.0: `okf/footnote-source` is a v3.1 rule
+        // and an unmarked brain's edit hook must say what it said then. The
+        // v3.2 checks (claims, dream D9) read numeric ids as text.
+        if (typeof e.id === "string") ids.add(e.id);
         if (!isAbsent(e.author) && !parseActor(e.author)) {
           warn("okf/actor", `\`sources[].author\` should be an actor, got ${JSON.stringify(e.author)}`);
         }

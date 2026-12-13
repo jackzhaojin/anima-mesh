@@ -61,6 +61,8 @@ describe("the OKF edit check (runEditHook)", () => {
     // v3.2 WP4: claims and multiplayer. The config declares outward types and members.
     "animamesh.config.json": JSON.stringify({ okf: { outwardTypes: ["proposal"] }, identity: { principal: { name: "Ada Moss" }, members: [{ id: "ada", name: "Ada Moss", role: "owner" }] } }),
     "bundle/claims/no-ids.md": "---\ntype: claims\ntitle: No ids\n---\n\n# No ids\n\nThe rate is 150.[^r]\n", // animamesh/footnote-no-sources
+    // numeric ids only, and a footnote that matches none: v3.1.0's okf/footnote-source read string ids only, so it said nothing
+    "bundle/claims/numeric.md": "---\ntype: claims\ntitle: Numeric\nsources: [{ id: 1, resource: https://example.org/a, x-animamesh-role: evidence }]\n---\n\n# Numeric\n\nThe rate is 150.[^2]\n",
     "bundle/claims/uncited.md": // animamesh/uncited-source
       "---\ntype: claims\ntitle: Uncited\nsources:\n  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01 }\n  - { id: x, resource: https://example.org/x, x-animamesh-role: evidence }\n---\n\n# Uncited\n\nIt is dated.[^d]\n",
     "bundle/claims/split.md": // animamesh/split-candidate
@@ -82,6 +84,7 @@ describe("the OKF edit check (runEditHook)", () => {
     "bundle/out/bare.md",
     "bundle/claims/intent.md",
     "bundle/facts/stranger.md",
+    "bundle/claims/numeric.md",
   ];
 
   it("keeps an unmarked brain's hook output unchanged from v3.1.0, whatever v3.2 rules its files trip", async () => {

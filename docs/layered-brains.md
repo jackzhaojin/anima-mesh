@@ -234,7 +234,9 @@ alias. An `identity.agents` list of patterns (`["claude-code/*"]`) does the
 same for agent actors; the engine and the roster's own cognition are always
 allowed. Each half runs only when its list is set, and it is advisory: a
 typed id proves nothing until identities are signed
-([lineage.md](lineage.md#claims-tiers-and-credit-v32)).
+([lineage.md](lineage.md#claims-tiers-and-credit-v32)). A malformed
+`aliases` or `identity.agents` value is a warning too, never a config
+error, so it never stops a link from being read.
 
 What is enforced today is the approval decision. Direction senders and
 dashboard logins still come from the Workers' own allowlists
