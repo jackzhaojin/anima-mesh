@@ -431,7 +431,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.1.0 (2026-12-06). Package name on npm to be confirmed; pinned consumers
+v3.2.0 (2026-12-13). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a
@@ -442,6 +442,10 @@ reports about existing brains; the upgrade is a pin bump plus `okf migrate`
 **v3.1** checks concepts as they are written: `okf hook install` puts the
 validator in a Claude Code hook on the machine that edits the brain, so a
 session hears about a broken concept right after the edit that broke it.
+**v3.2** makes memory traceable over time: dated facts that change in
+place with their history, dreaming that folds notes into fewer pages
+without losing a flag or an edge, claims with tiers and credit, and opt-in
+traces ([docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md)).
 
 **2.0 is the mesh of brains**: person, org, team,
 and group brains linked by mutual consent, owner-decided `share:` grants,

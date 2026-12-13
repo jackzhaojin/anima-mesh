@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.1.0**.
+one. The latest tag is **v3.2.0**.
 
 ## Upgrade procedure
 
@@ -30,35 +30,92 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-v3.2.0 "traceable memory" is in progress (planning and progress:
-`ai-docs/2026-12-12-v3-2-traceable-memory/`). Landed on `main` so far:
+- Nothing yet.
 
-- **Dated sources of truth.** A source of truth (a non-layered `fact`,
-  `reference`, `event` or `decision`, or anything cited as evidence) carries
-  its as-of as `date`; a changed fact keeps its old value in
-  `x-animamesh-history`; an edge records `x-animamesh-as-of`.
-  `animamesh/undated-truth` warns, and errors only after the opt-in.
-- **Dream-safe lineage.** `okf lineage` follows a deprecated note's
-  successors ("absorbed into"), flags "fact changed since cited" and
-  "upstream changed via" a successor, and `--flagged`, `--json`, `--strict`
-  report the whole brain. Agents read the successor, not the absorbed note.
-- **`okf migrate --to 3.2`** dates what it can, adds edge as-of dates and
-  sets the opt-in marker; `okf upgrade-check` proves it. A plain pin bump
-  changes nothing, and an unmarked brain's edit hook hears no v3.2 rule.
-- **Dreaming.** `okf dream plan` lists what a dream may fold (working and
-  episodic notes) and what it never touches, and copies a baseline;
-  `okf dream check` is the gate after it (nothing deleted, every absorbed
-  note retired with a successor, history, dates, markings and footnotes
-  kept, the log entry written). The `dream` skill does the folding.
-- **Engine skills in every brain.** `export-local` (and `init`, for a hub
-  roster) installs the engine's skills into `.claude/skills/`, stamped, and
-  links `.agents/skills` for Codex. Skill scripts find the engine from
-  `engine.localPath` or `ANIMA_MESH_ENGINE`.
-- **Claims and multiplayer.** Footnote coverage checks on claims files,
-  outward outputs (`okf.outwardTypes`) and already-footnoted files;
-  derived claim tiers (`okf lineage --claims`); `okf credit`; and an
-  actor check against `identity.members` (with `aliases`) and
-  `identity.agents`. All warnings.
+## [v3.2.x] - traceable memory
+
+**Latest tag: v3.2.0 · 2026-12-13**
+
+A brain is written by agents over months, and its facts change. v3.1 could
+say what a concept was made from; it could not say *when* the fact under a
+claim was true, whether it had changed since, or fold a pile of drafts into
+something an agent can read in one go without losing that trail. v3.2
+makes memory traceable over time.
+
+**Dated facts that change in place.** A source of truth (a non-layered
+`fact`, `reference`, `event` or `decision`, or anything cited as
+`evidence`) carries its as-of `date`. A fact that changes is edited in
+place: `date` moves forward and the old value goes into
+`x-animamesh-history` (`{ as_of, was }`, append-only, checked by
+upgrade-check U5). An edge records the date it relied on
+(`x-animamesh-as-of`; `x-animamesh-read-at` for an external record), so
+`okf lineage` flags "fact changed since cited" with the old value, and
+`okf lineage --flagged` lists every flagged claim and what was built on it
+(`--json`, `--strict` for CI).
+
+**Dreaming, agentic first.** The `dream` skill folds notes tagged
+`memory-layer: working` or `episodic` into one `memory-layer: semantic`
+page per topic, retires them with a pointer forward (never deleting),
+keeps every date, history entry, marking and footnote, and adds evidence
+edges the notes lacked. `okf dream plan` lists what may be folded and what
+never is; `okf dream check` is the deterministic gate (D1 to D17 plus the
+upgrade gates U4 to U9): nothing deleted, every flag kept, originals and
+dependents untouched, the page under the read cap. Lineage follows a
+retired note to its page ("absorbed into"), and agents read the page
+instead of the notes. The skill was built with skill-creator and measured
+against a no-skill baseline on seven fictional brains, three runs each:
+with the skill, every deterministic check passed on all 21 runs, each
+dream kept under half the notes' words, and no run invented a fact;
+without it, no run got under half
+(`ai-docs/2026-12-12-v3-2-traceable-memory/06-dream-eval-results.md`).
+
+**Skills in every brain.** `export-local` (and `init`, for a hub roster)
+installs the engine's skills into `.claude/skills/`, stamped, and links
+`.agents/skills` for Codex. The skill is plain files committed with the
+brain, so it works wherever the brain runs, and its references alone are
+enough on a machine that runs nothing new.
+
+**Claims and multiplayer.** A claim is a footnoted sentence. Coverage
+checks (warnings) on claims files, outward outputs (`okf.outwardTypes`) and
+already-footnoted files; derived tiers (stated, sourced, inferred, with a
+person's confirmation recorded) in `okf lineage --claims`; `okf credit`
+rolls up who contributed; an actor check against `identity.members` (now
+with `aliases`) and `identity.agents` patterns.
+
+**Traces as files (opt-in).** `telemetry: { traces: "files" }` writes OTLP
+JSON Lines next to the ledger: each run's spans from the ledger, and one
+`execute_tool` span per Claude Code edit (session, tool, file, time; never
+content). `okf trace <id>` prints one; `okf lineage` says which session or
+run wrote a concept. No SDK, no network.
+
+**Fixes that ride along.** The CLI waits for stdout to drain before it
+exits, so a large `--json` report through a pipe arrives whole (it was cut
+at 8 KB). `--help` after any command prints the usage and runs nothing.
+`okf dream plan` and `check` refuse a folder that is neither a brain nor a
+bundle. `okf migrate --to 3.2` never writes a key twice.
+
+**Opt-in, and safe before it.** A plain pin bump changes nothing a brain
+relies on: the v3.2 rules wait for the 3.2 marker that `okf migrate --to
+3.2` sets on the root index, and until then the edit hook says exactly what
+it said under v3.1.0 (tested). `validate` shows the new warnings by hand.
+New brains start on the 3.2 rules.
+
+### Upgrade from v3.1
+
+The full procedure is [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md):
+
+1. Move `engine.ref` to `v3.2.0`. Nothing changes yet.
+2. `okf migrate --to 3.2` (dry run), then `--write`: dates what it can from
+   file names or `generated.at` (marked inferred), adds edge as-of dates,
+   sets the marker; holds the marker while anything needs a person.
+   `validate` 0 errors, `okf upgrade-check --since HEAD` no FAIL.
+3. Add the v3.2 convention lines to the brain's `CLAUDE.md`.
+4. `export-local` to install the skills; commit them with the brain.
+5. `okf hook install` to refresh the edit hook.
+6. A brain with a cloud tier: redeploy the Worker from a clean checkout at
+   the tag. No binding or secret change.
+7. Before a first dream, tag supporting notes `memory-layer: working` or
+   `episodic`, in their own commit.
 
 ## [v3.1.x] - checked as you write
 

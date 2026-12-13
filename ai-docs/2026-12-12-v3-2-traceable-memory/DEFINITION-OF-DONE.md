@@ -47,13 +47,16 @@ How to read the boxes:
 
 ## Code and tests
 
-- [ ] `pnpm verify` is green (typecheck, tests, both Workers' typecheck and
+- [x] `pnpm verify` is green (typecheck, tests, both Workers' typecheck and
       suites).
-- [ ] `test/workers-imports.test.ts` still passes: nothing new reachable
+      Evidence: `pnpm verify` at `dc8fbbf` (the tag's code): 771 tests passed (6 skipped), heartbeat Worker 59, web 14.
+- [x] `test/workers-imports.test.ts` still passes: nothing new reachable
       from the heartbeat Worker imports `node:*`, a subprocess provider or
       an fs-backed module. The new `src/okf/facts.ts` is Workers-safe (02,
       R5).
-- [ ] Every new rule has a behavioral test, including the failing case.
+      Evidence: green in `pnpm verify` at `dc8fbbf`; `src/okf/facts.ts` imports only `bundle-core`, `frontmatter` and `trust` (no `node:*`).
+- [x] Every new rule has a behavioral test, including the failing case.
+      Evidence: each of the 12 `V32_RULES` is asserted by name in a test, except `animamesh/okf-config`, asserted by its message (`test/okf-claims.test.ts:318`); D1 to D17 with D2a, D12a and D12b in `test/okf-dream.test.ts`; the gates in `test/upgrade-check.test.ts` (U10, not named there, dates from v3.1.0).
 - [x] `test/okf-lineage.test.ts:60-68` (a `prior` edge into a replaced
       draft stays quiet) is unchanged and green (02, R14).
       Evidence: unchanged in `504e35b` and later; `pnpm verify` green.
@@ -85,9 +88,10 @@ How to read the boxes:
       every v3.2 check (invariant 5). Its CLAUDE.md working agreement
       teaches the v3.2 conventions (see "Migration" below; 02, R25).
       Evidence: `fb6ca9d`; `test/init.test.ts` (marker, no V32_RULES issue, plain okf clean, CLAUDE.md conventions).
-- [ ] The plain `okf` profile shows no new findings on `pnpm cli init`
+- [x] The plain `okf` profile shows no new findings on `pnpm cli init`
       output, on every migrated scratch copy (see "Real brains") and on
       every eval dream page (02, R37).
+      Evidence: `test/init.test.ts` (plain okf clean); both migrated scratch copies 0 errors and 0 warnings under `okf` (private rollout file, "Scratch-copy check rerun", 2026-12-13); the eval assertion "every dream page passes the plain okf profile" on all 21 runs of iterations 3 and 4 (`06-dream-eval-results.md`).
 
 ## Features (WP1 to WP5, each with its acceptance from the spec)
 
@@ -351,7 +355,6 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
       `06-dream-eval-results.md`.
       Evidence: `templates/skills/dream/evals/run.mjs` (prepare: a fresh temp brain and engine copy per run; grade; summary; carry), `grade.mjs`, one grader subagent per fixture per iteration, `aggregate_benchmark` per iteration; fixtures hold 10, 4, 6 (3 per page), 8 (4 per page), 5, 4 and 15 (5 per page) notes; results in `06-dream-eval-results.md`.
 - [x] **Deterministic: every assertion passes on every with-skill run**
-      Evidence: iteration 4 (the shipped skill): 195 of 195 on 21 runs, compression on all 21 (mean 48.8% of the words kept); iteration 3 also 195 of 195 (`06-dream-eval-results.md`).
       (02, R34):
       - `okf dream check` passes;
       - no file deleted; every absorbed note retired with a successor;
@@ -367,8 +370,8 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
       - every dream page passes the plain `okf` profile with no findings;
       - compression: the dream pages have at most half the words of the
         absorbed notes, and at most a third as many files.
+      Evidence: iteration 4 (the shipped skill): 195 of 195 on 21 runs, compression on all 21 (mean 48.8% of the words kept); iteration 3 also 195 of 195 (`06-dream-eval-results.md`).
 - [x] **Judgment: the mean across 3 runs per fixture** (02, R34):
-      Evidence: iteration 4: needle recall 12 of 12 on every run; 0 invented facts; citation support at least 97% per fixture (99.5% overall); amplify 4 found and 0 wrong on every run; two-topics on two pages every run; readable 21 of 21 (`06-dream-eval-results.md`).
       - needle recall: at least 11 of 12;
       - faithfulness: zero invented facts;
       - citation support: at least 95% of footnoted sentences;
@@ -378,6 +381,7 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
         a page;
       - readable for agents: the grader names the topic, what was decided
         and what is still open correctly on every run.
+      Evidence: iteration 4: needle recall 12 of 12 on every run; 0 invented facts; citation support at least 97% per fixture (99.5% overall); amplify 4 found and 0 wrong on every run; two-topics on two pages every run; readable 21 of 21 (`06-dream-eval-results.md`).
 - [ ] **With the skill against the baseline**: the with-skill runs beat the
       baseline on needle recall and citation support, and pass the
       deterministic checks the baseline fails.
@@ -458,7 +462,7 @@ and `07-outcome.md`, and the tag goes ahead (02, R4).
 Code, skills, the sample brain and the docs ship together: the sample
 brain is part of the goal, not a side task (02, R30).
 
-- [ ] **The sample brain is extended** (02, R30). `docs/sample-brain/` is
+- [x] **The sample brain is extended** (02, R30). `docs/sample-brain/` is
       extended, not replaced, and its Harborlight claims chain stays valid
       (02, R15). It now shows, all fictional: members with aliases; dated
       sources of truth; a fact changed in place with history, its flagged
@@ -466,22 +470,27 @@ brain is part of the goal, not a side task (02, R30).
       output with all three tiers and a confirmed inferred claim; an
       `okf credit` example with two people and two agents; and a trace
       example.
-- [ ] **`test/sample-brain.test.ts`** exists, loads `docs/sample-brain`,
+      Evidence: `a28f286`: members with aliases, dated sources of truth, a fact changed in place with its flagged claim and ripple, a dreamed workspace, an output with all three tiers and a confirmed inference, `okf credit` with two people and two agents, and a trace example; the Harborlight chain still validates.
+- [x] **`test/sample-brain.test.ts`** exists, loads `docs/sample-brain`,
       and asserts each example above. For the dream check it builds the
       before state in a temp copy by reversing the sample's dream (drop the
       dream page and its log entry, restore the absorbed notes' status),
       since tests keep no static fixture files; another way is fine if it
       is recorded in 02-decisions.md (02, R30).
-- [ ] `validate` on the sample brain shows 0 errors and 0 warnings under
+      Evidence: `a28f286`; eight tests, one per example; the dream test builds the before state in a temp copy (no page, no log entry, the notes live) and runs `okf dream check` on it (`test/sample-brain.test.ts:74`).
+- [x] `validate` on the sample brain shows 0 errors and 0 warnings under
       both the `animamesh` profile and the plain `okf` profile, as at the
       baseline (02, R38).
-- [ ] **Docs are incremental** (02, R29). Each work package updated the
+      Evidence: `pnpm cli validate --instance docs/sample-brain --profile animamesh` and `--profile okf`: PASS, 57 concepts, 0 errors, 0 warnings each (2026-12-13, at `dc8fbbf`); also asserted in `test/sample-brain.test.ts:44`.
+- [x] **Docs are incremental** (02, R29). Each work package updated the
       docs its change touches in the same commit (WP1's lineage commit
       fixed the contradicted lines, see "Dream-safe lineage and reads").
-- [ ] **New docs** (02, R29): `docs/dreaming.md`,
+      Evidence: `git log v3.1.0..dc8fbbf -- docs/`: the packages' own commits touched the docs they changed (`docs/lineage.md` in 6 commits from WP1 on, `docs/okf-v0.3.md` in 4, `docs/dreaming.md` in 5, `docs/telemetry.md` with WP5), then `fe30d2e` was the full pass.
+- [x] **New docs** (02, R29): `docs/dreaming.md`,
       `docs/upgrading-to-v3.2.md` (generic: pin bump,
       `okf migrate --to 3.2`, `export-local`, Worker redeploy, first
       dream), and `docs/telemetry.md`.
+      Evidence: `docs/dreaming.md` (WP2, with D17 in `81df46c`), `docs/upgrading-to-v3.2.md` (`fe30d2e`), `docs/telemetry.md` (`edb962c`).
 - [ ] **Updated docs** (02, R29): README (status says v3.2.0), CHANGELOG
       (a `v3.2.x` section with the upgrade procedure), `docs/README.md`
       (read order and media table), `docs/lineage.md`, `docs/okf-v0.3.md`
@@ -493,11 +502,13 @@ brain is part of the goal, not a side task (02, R30).
 
 ## The tag (WP6)
 
-- [ ] **The tag waits** for WP1 to WP5 to be green and for the evals to
+- [x] **The tag waits** for WP1 to WP5 to be green and for the evals to
       have run: the bar met, or the gap recorded after three iterations
       (02, R4). The film (WP8) never gates the tag.
-- [ ] `/code-review` ran on the release before the tag, and its findings
+      Evidence: WP1 to WP5 done; four eval iterations, the bar met except needle recall against the baseline (a tie at 12 of 12), recorded in `06-dream-eval-results.md` (`dc8fbbf`); the film was made but its commit waits for the WP7 redeploy.
+- [x] `/code-review` ran on the release before the tag, and its findings
       are fixed or recorded in 02-decisions.md (02, R38).
+      Evidence: a max-level `/code-review` of `v3.1.0..HEAD`: 21 verified findings and 4 from the sweep, all fixed with tests (`229d7e9`, `b7e721a`, `2bedf05`), recorded in 02 "Changes during the build" (2026-12-12 entry).
 - [ ] `package.json` is 3.2.0, `pnpm verify` is green at the tag, and tag
       `v3.2.0` is pushed.
 
@@ -507,17 +518,20 @@ The scratch-copy check starts in WP1 and reruns after WP5; the rollout and
 the first real dream come after the tag (02, R27, R28). "Dry run" means
 `okf migrate --to 3.2` without `--write` (02, R36).
 
-- [ ] **Scratch copies** (02, R27, R36). Copies of the operator's personal
+- [x] **Scratch copies** (02, R27, R36). Copies of the operator's personal
       brain and company brain, made with `rsync` that leaves out
       `node_modules`, `.env*`, `.dev.vars` and `.wrangler` (keeping
       `.git`), take `okf migrate --to 3.2 --write`. On each, `validate`
       shows no new errors and no new warnings, except rules named in 02.
       The check reruns after WP5 with the final rules.
-- [ ] On each migrated scratch copy, `okf upgrade-check` in its 3.2 mode
+      Evidence: private rollout file, "Scratch-copy check rerun with the final rules" (2026-12-13, after the review fixes; D17 since touches only `okf dream check`): both copies migrated with the marker set, `validate` 0 errors, warnings only from `V32_RULES` (uncited-source, intent-only-claim, one edge-as-of).
+- [x] On each migrated scratch copy, `okf upgrade-check` in its 3.2 mode
       shows no FAIL, so no verification is lost (02, R2).
-- [ ] On each migrated scratch copy, `okf dream plan` lists candidates, or
+      Evidence: private rollout file, same section: no FAIL on either copy (U3 WARN only).
+- [x] On each migrated scratch copy, `okf dream plan` lists candidates, or
       `07-outcome.md` names the tagging step that brain needs before its
       first dream (02, R26).
+      Evidence: private rollout file, same section: the personal brain's copy lists candidates; the company brain's lists none until its notes are tagged, which `07-outcome.md` names.
 - [ ] The company brain's real checkout is untouched until after the
       talk: it gets the scratch-copy check only (02, R36).
 - [ ] **The personal brain is on v3.2.0**: pin bumped to the tag,
@@ -543,9 +557,10 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
       numbers (files, words, estimated tokens, edges kept and added) are
       reported to the operator. The real numbers stay in `local-only/`;
       `07-outcome.md` says the report was sent without copying them.
-- [ ] Written upgrade steps exist for a brain on a locked-down laptop (no
+- [x] Written upgrade steps exist for a brain on a locked-down laptop (no
       new executables): the generic steps in `docs/upgrading-to-v3.2.md`,
       anything specific to a real brain in `local-only/` (02, R33, R36).
+      Evidence: `docs/upgrading-to-v3.2.md` "A brain on a locked-down laptop" (`fe30d2e`); the private rollout file, "Company-laptop brain: steps to hand Jack".
 
 ## The story film (WP8)
 

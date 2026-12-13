@@ -56,6 +56,6 @@ hold its own hash (02, R37).
 | 3 | Dream skill, skill install and evals | done 2026-12-13 (four eval iterations; the bar is met except needle recall against the baseline, a tie at 12 of 12, recorded in 06) | `81df46c` |
 | 4 | Claims and multiplayer | done 2026-12-12 | `edb962c` |
 | 5 | OpenTelemetry files | done 2026-12-12 (`docs/telemetry.md` finished in WP6) | `edb962c` |
-| 6 | Sample brain, docs, tag v3.2.0 | in progress: review fixes, sample brain and docs done; next: the tag | `81df46c` |
+| 6 | Sample brain, docs, tag v3.2.0 | done 2026-12-13 (tagged v3.2.0 on the commit after the last one here) | `dc8fbbf` |
 | 7 | Rollout and the first dream | not started | |
 | 8 | The story film (premium motion graphic) | not started | |
