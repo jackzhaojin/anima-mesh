@@ -23,6 +23,7 @@ import {
 } from "./facts.js";
 import { flaggedReport, lineageIndex, upstream } from "./lineage.js";
 import { DECLARED_READ_MAX_CHARS } from "./limits.js";
+import { describeTiming, dreamTiming, type DreamTiming } from "./dream-timing.js";
 import { serializeConcept } from "./frontmatter.js";
 import { asList, generatedAt, isAbsent, lifecycle, LINEAGE_ROLE_KEY, parseActor } from "./trust.js";
 import { runBundleGates, type UpgradeCheck } from "./upgrade-check.js";
@@ -71,6 +72,8 @@ export interface DreamPlan {
   /** Candidates that carry a marking: the dream page must carry the union, or split. */
   markedCandidates: number;
   sizes: { candidates: Size; bundle: Size };
+  /** When to dream (v3.2.2): each folder of candidates labelled recent, finished, old or undated. Present when the plan knows today. */
+  timing?: DreamTiming;
 }
 
 export interface Size {
@@ -109,7 +112,10 @@ export function neverOffered(c: Concept, typedTruths: ReadonlySet<string>): stri
  * `okf dream plan`: candidates by folder, what is never offered, what to
  * watch. Grouping candidates by topic is the agent's call, not code's.
  */
-export function dreamPlan(bundle: Bundle, opts: { sourceOfTruthTypes?: readonly string[] } = {}): DreamPlan {
+export function dreamPlan(
+  bundle: Bundle,
+  opts: { sourceOfTruthTypes?: readonly string[]; today?: string; settleDays?: number; bundleDir?: string } = {},
+): DreamPlan {
   const types = opts.sourceOfTruthTypes ?? DEFAULT_SOURCE_OF_TRUTH_TYPES;
   const typed = typedSourcesOfTruth(bundle, types);
   const cites = new Map<string, number>();
@@ -166,6 +172,13 @@ export function dreamPlan(bundle: Bundle, opts: { sourceOfTruthTypes?: readonly 
   for (const p of [...sourcesOfTruth(bundle, types)].sort()) {
     if (!isDated(getConcept(bundle, p)!.frontmatter.date)) plan.undatedTruths.push(p);
   }
+  if (opts.today) {
+    plan.timing = dreamTiming(bundle, plan.candidates, {
+      today: opts.today,
+      ...(opts.settleDays !== undefined ? { settleDays: opts.settleDays } : {}),
+      ...(opts.bundleDir ? { bundleDir: opts.bundleDir } : {}),
+    });
+  }
   return plan;
 }
 
@@ -180,11 +193,13 @@ export function formatDreamPlan(plan: DreamPlan, baseline?: string): string {
     );
   }
   let folder = "";
+  const timingOf = new Map((plan.timing?.topics ?? []).map((t) => [t.folder, t]));
   for (const c of plan.candidates) {
     if (c.folder !== folder) {
       folder = c.folder;
       const inFolder = plan.candidates.filter((x) => x.folder === folder);
-      lines.push("", `${folder} (${inFolder.length} note(s), ${n(inFolder.reduce((s, x) => s + x.words, 0))} words)`);
+      const t = timingOf.get(folder);
+      lines.push("", `${folder} (${inFolder.length} note(s), ${n(inFolder.reduce((s, x) => s + x.words, 0))} words)${t ? ` - ${describeTiming(t)}` : ""}`);
     }
     const notes = [
       c.layer,
@@ -193,6 +208,18 @@ export function formatDreamPlan(plan: DreamPlan, baseline?: string): string {
       ...(c.citedAsEvidenceBy ? [`cited as evidence by ${c.citedAsEvidenceBy}; lineage will follow the successor`] : []),
     ];
     lines.push(`  ${c.path}  [${notes.join("; ")}]`);
+  }
+  if (plan.timing && plan.timing.topics.length) {
+    const tally = (age: string) => {
+      const ts = plan.timing!.topics.filter((t) => t.age === age);
+      return `${ts.length} ${age} (${n(ts.reduce((s, t) => s + t.notes, 0))} note(s), ${n(ts.reduce((s, t) => s + t.words, 0))} words)`;
+    };
+    lines.push(
+      "",
+      `When to dream (as of ${plan.timing.today}; a topic is finished ${plan.timing.settleDays} days after it settles, \`dream.settleDays\` in animamesh.config.json): ` +
+        `${tally("finished")}, ${tally("old")}, ${tally("recent")}, ${tally("undated")}.`,
+      "Dream finished and old topics. A recent topic waits: it is still moving, and a dream page is final. Dream one anyway only when the person asked for it, or it is clearly over; say why in the log.",
+    );
   }
   const x = plan.excluded;
   lines.push(

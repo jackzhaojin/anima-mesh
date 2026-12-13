@@ -35,6 +35,7 @@ import { claimTiers, credit, formatClaimTiers, formatCredit } from "./okf/claims
 import { formatTrace, portableId, writtenIn } from "./telemetry/otlp-core.js";
 import { listTraceFiles, readAllSpans, readTraceFile, telemetryOn } from "./telemetry/files.js";
 import { dreamCheck, dreamPlan, formatDreamCheck, formatDreamPlan } from "./okf/dream.js";
+import { settleDaysOf } from "./okf/dream-timing.js";
 import { typeList } from "./okf/facts.js";
 import { OverlayStore } from "./instance/store-overlay.js";
 import { FsInstanceStore } from "./instance/store-fs.js";
@@ -176,7 +177,7 @@ function usage(): string {
     "                        a run's or a Claude Code session's spans from traces/ (telemetry: { traces: \"files\" })",
     "  anima-mesh okf credit <bundle path> [--instance dir] [--json]",
     "                        who contributed what to one output: footnotes, sources[].author, generated.by (no git)",
-    "  anima-mesh okf dream plan [--instance dir] [--json] [--baseline-out <folder>]",
+    "  anima-mesh okf dream plan [--instance dir] [--json] [--baseline-out <folder>] [--today yyyy-mm-dd]",
     "                        what a dream may fold (working and episodic notes, by folder), what it never touches,",
     "                        sizes; copies the bundle as the baseline for the check (writes nothing in the brain)",
     "  anima-mesh okf dream check [--instance dir] [--baseline <folder> | --since <rev>] [--dreamer <actor>] [--json]",
@@ -1003,7 +1004,21 @@ async function cmdOkfDream(
   }
   if (action === "plan") {
     const bundle = await loadBundle(bundleDir);
-    const plan = dreamPlan(bundle, types ? { sourceOfTruthTypes: types } : {});
+    // v3.2.2: the plan labels each folder by when it settled, as of today
+    // (this machine's date unless --today says otherwise).
+    const today = flag(args, "today") ?? dateStampFor(new Date());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || new Date(`${today}T00:00:00Z`).toISOString().slice(0, 10) !== today) {
+      io.error("okf dream plan: --today takes a date, yyyy-mm-dd");
+      return 2;
+    }
+    const settle = settleDaysOf(instance?.config);
+    if (settle.problem) io.error(`okf dream plan: ${settle.problem}`);
+    const plan = dreamPlan(bundle, {
+      ...(types ? { sourceOfTruthTypes: types } : {}),
+      today,
+      settleDays: settle.days,
+      bundleDir: instance?.config.bundle ?? path.basename(bundleDir),
+    });
     const out = flag(args, "baseline-out");
     if (out !== undefined && (!out || out.startsWith("-"))) {
       io.error("okf dream plan: --baseline-out takes a folder outside the brain");

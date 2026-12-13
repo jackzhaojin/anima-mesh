@@ -110,6 +110,14 @@ export interface InstanceConfig {
     outwardTypes?: string[];
   };
   /**
+   * When to dream (v3.2.2, docs/dreaming.md "When to dream"). `settleDays`:
+   * days after a topic settles before `okf dream plan` calls it finished
+   * (default 30).
+   */
+  dream?: {
+    settleDays?: number;
+  };
+  /**
    * OpenTelemetry as files (v3.2, docs/telemetry.md). Off when absent.
    * `traces: "files"` writes OTLP JSON Lines to `traces/` next to the
    * ledger: each run's spans, and one span per Claude Code edit of a

@@ -1,6 +1,8 @@
 import { successors } from "../okf/facts.js";
 import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
 import { ENGINE_VERSION } from "../version.js";
+import { dreamPlan } from "../okf/dream.js";
+import { settleDaysOf } from "../okf/dream-timing.js";
 import { findAgent, agentsFromBundle, assertActivatable, effectiveCognition, type AgentConcept } from "../agents/concept.js";
 import { loadGatedTypes, assertActionAllowed, GateViolation } from "../gates/gatekeeper.js";
 import { parseScheduleRequest, mutateSchedule, scheduleFromBundle } from "./schedule.js";
@@ -479,6 +481,7 @@ async function buildPrompt(
   // The hub's report is the brief: state the format delivery enforces.
   if (agent.name === (config.delivery?.deliverAgent ?? "chief-of-staff")) {
     sections.push(...briefFormatLines(await loadFocus(store, config)));
+    if (dateStamp.endsWith("-01")) sections.push(...dreamReadyLines(await store.loadBundle(), config, dateStamp));
   }
   // Declared read sources (agent frontmatter opt-in) — live external context
   // inlined so L1 runs still need no tool access. Failures become honest
@@ -662,6 +665,37 @@ export function knowledgeTrustSection(bundle: Bundle, now: Date): string | null 
   return lines.join("\n");
 }
 const MAX_EVENT_CHARS = 3000;
+
+/**
+ * The hub's first beat of the month (v3.2.2): which topics are ready to
+ * dream, so the principal can decide. Code lists them from dates and links
+ * (`okf dream plan`'s labels); the hub words one line; the principal runs
+ * the dream on their machine. Nothing when no topic is ready.
+ */
+export function dreamReadyLines(bundle: Bundle, config: InstanceConfig, dateStamp: string): string[] {
+  const types = config.okf?.sourceOfTruthTypes;
+  const plan = dreamPlan(bundle, {
+    ...(types ? { sourceOfTruthTypes: types } : {}),
+    today: dateStamp,
+    settleDays: settleDaysOf(config).days,
+    bundleDir: config.bundle.replace(/^\.\//, "").replace(/\/+$/, ""),
+  });
+  const ready = (plan.timing?.topics ?? []).filter((t) => t.age === "finished" || t.age === "old").sort((a, b) => b.words - a.words);
+  if (!ready.length) return [];
+  const n = (x: number) => x.toLocaleString("en-US");
+  const shown = ready.slice(0, 8);
+  return [
+    "",
+    "## Memory ready to dream (the first beat of the month)",
+    `These topics' working notes settled at least ${plan.timing!.settleDays} days ago, and nothing in focus, nags, the watch list or the calendar keeps them open.`,
+    "A dream folds each topic into one page at about half the words and keeps every fact and its lineage. It runs on the",
+    "principal's machine with the dream skill, never in a beat.",
+    ...shown.map((t) => `- ${t.folder}: ${t.notes} note(s), ${n(t.words)} words, settled ${t.settledOn}${t.age === "old" ? " (over a year ago)" : ""}`),
+    ...(ready.length > shown.length ? [`- and ${ready.length - shown.length} more topic(s)`] : []),
+    `In all: ${ready.length} topic(s), ${n(ready.reduce((s, t) => s + t.notes, 0))} note(s), ${n(ready.reduce((s, t) => s + t.words, 0))} words. Give it one line in your`,
+    "brief's Also list (how many, and the biggest); the principal decides whether to dream them.",
+  ];
+}
 
 /**
  * Chronological key for an event path: the 8 date digits of its filename

@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.2.x] - traceable memory
 
-**Latest tag: v3.2.1 · 2026-12-13**
+**Latest tag: v3.2.2 · 2026-12-13**
 
 A brain is written by agents over months, and its facts change. v3.1 could
 say what a concept was made from; it could not say *when* the fact under a
@@ -115,11 +115,25 @@ pin. A brain on v3.2.0 moves its pin, runs `export-local` to refresh the
 dream skill, and redeploys a cloud Worker so its agents get the longer
 reads.
 
+**v3.2.2 - a topic dreams once, after it settles.** A dream page is final,
+so dreaming a topic that is still moving leaves fragments. `okf dream
+plan` now labels each folder of candidates: **finished** (settled at least
+`dream.settleDays` ago, 30 by default), **old** (over a year), **recent**
+(inside the window, its event still ahead, or linked from `ops/focus.md`,
+nags, the watch list or a calendar row dated today or later) or
+**undated**. A topic settles on the later of its newest note's date and
+its folder's date, never a git date. `--today` plans as of another day;
+`--json` adds `timing`. The skill dreams finished and old topics and holds
+recent ones, unless the person asked for that topic or it is clearly
+over, with the reason in the log. On the first beat of each month the
+hub's prompt lists the finished topics, and the hub gives them one line in
+its brief. The check still gates lineage, not timing.
+
 ### Upgrade from v3.1
 
 The full procedure is [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md):
 
-1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.1`). Nothing changes yet.
+1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.2`). Nothing changes yet.
 2. `okf migrate --to 3.2` (dry run), then `--write`: dates what it can from
    file names or `generated.at` (marked inferred), adds edge as-of dates,
    sets the marker; holds the marker while anything needs a person.

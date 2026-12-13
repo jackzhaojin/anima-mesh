@@ -12,7 +12,7 @@ plan lists every candidate under its folder, with its layer, its words,
 its markings and how many concepts cite it as evidence:
 
 ```text
-notes/talk/ (4 note(s), 1,240 words)
+notes/talk/ (4 note(s), 1,240 words) - finished: settled 2026-11-07, 36 day(s) ago
   notes/talk/2026-11-01-draft.md  [working; 410 words; cited as evidence by 1; lineage will follow the successor]
   notes/talk/2026-11-02-template.md  [working; 0 words]
   notes/talk/2026-11-05-feedback.md  [working; 380 words; marked: finance]
@@ -27,6 +27,17 @@ has no rule for it, so this rule is yours to keep.
 The word counts are body words, the same count your log entry uses for
 "before" (`references/log-entry.md`): add up the counts of the notes you
 absorbed.
+
+The label after each folder says when its topic settled ("When to dream"
+in `SKILL.md`): the later of its newest note's date and the date its
+folder starts with (an event's day), so prep for a talk stays recent until
+the talk is over. A topic that `ops/focus.md`, `ops/nags.md`,
+`ops/watch-list.md` or a calendar row dated today or later still links,
+by its own folder or one of its notes, is recent whatever its age. A link
+to a whole area (its index) keeps nothing open. The plan ends with the
+counts by label. A folder is not always one topic: when a folder holds a
+finished topic and a recent one, dream the finished one and leave the
+other's notes alone.
 
 ## What the plan never offers
 

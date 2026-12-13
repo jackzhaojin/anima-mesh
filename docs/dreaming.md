@@ -27,7 +27,8 @@ writing; code guides it before and checks it after:
 
 v3.2.0 dreams in a local session (Claude Code, Codex): the edit hook checks
 each write, and `okf dream check` gates the commit. Scheduled cloud
-dreaming is later.
+dreaming is later; from v3.2.2 the hub names what is ready once a month
+(see "When to dream").
 
 ## What may be absorbed
 
@@ -62,6 +63,46 @@ to a folder outside it, `$TMPDIR/anima-mesh-dream-<brain id>-<date-time>/`
 (or `--baseline-out <folder>`), and prints the path. `--json` prints the
 same with `schema: "anima-mesh/dream-plan@1"`. Grouping candidates by
 topic is the agent's call, not code's.
+
+## When to dream
+
+A dream page is final: a later dream never adds to it, so a topic that is
+dreamed while it is still moving ends up in fragments. A topic dreams
+once, after it settles (v3.2.2). The plan labels each folder of
+candidates, from dates and links only:
+
+| Label | When | What the skill does |
+|---|---|---|
+| finished | it settled at least `settleDays` ago (30 by default) | dreams it |
+| old | it settled over a year ago | dreams it like a finished topic, for now |
+| recent | it settled inside the window, its event is still ahead, or the brain's ops files still link it | waits |
+| undated | no date on its notes or its folder | judges from the notes |
+
+A topic **settles** on the later of its newest note's date (`date`, else
+the date its file name starts with, else `generated.at`) and the date its
+folder starts with, so a talk's prep stays recent until the talk is over.
+It is **still linked** when `ops/focus.md`, `ops/nags.md`,
+`ops/watch-list.md`, or an `ops/calendar.md` row dated today or later,
+links one of its notes or its own folder (`folder/` or
+`folder/index.md`); a link to a whole area's index keeps nothing open.
+Git dates are not used: migrations and renames touch every file.
+
+The skill dreams finished and old topics and holds recent ones. It dreams
+a recent topic only when the person asked for that topic (their ask beats
+the label) or the topic is clearly over, and names the reason in the log
+entry; it holds a finished topic whose notes say it continues. The check
+does not gate timing; it gates lineage.
+
+`settleDays` is the brain's choice, in `animamesh.config.json`:
+
+```json
+{ "dream": { "settleDays": 30 } }
+```
+
+`--today yyyy-mm-dd` plans as of another day (the machine's date by
+default). On the first beat of each month the hub's prompt lists the
+finished and old topics, biggest first, and the hub gives them one line
+in its brief; the principal decides, and runs the dream on their machine.
 
 ## The dream page
 

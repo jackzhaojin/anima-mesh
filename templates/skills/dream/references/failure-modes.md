@@ -24,6 +24,7 @@ no code can see it: only you, and the person who reads the page, can.
 | **Retiring something that is not a working or episodic note** | Absorb only the plan's candidates. | D13. |
 | **Citing an undated original as evidence** | Date it from its file name or `generated.at` with `x-animamesh-date-inferred: true`, or do not cite it as evidence. | D15 (a new `undated-truth` error), D13 (a date without the flag). |
 | **Topics mixed on one page** | One page per topic; unrelated topics never share a page, even in one folder. | Sometimes `animamesh/split-candidate` (a warning); the split eval. |
+| **Dreaming a topic that is still moving** | Dream finished and old topics. A recent one waits unless the person asked for it or it is clearly over; name the reason in the log entry. | The habit; the plan's label. |
 | **A page past the read cap** | Keep the whole file under 12000 characters; split by sub-topic, never drop facts to fit. | D16. |
 | **A footnote that names no source** | Every `[^id]` matches a `sources[].id` on the page; rename clashing ids and update the footnotes and history `sources` to match. | D9, `okf/footnote-source`. |
 | **A note left uncited** | Footnote at least one sentence to every `prior` and `evidence` entry. | D7 (the `prior` entry), `animamesh/uncited-source` (a warning). |

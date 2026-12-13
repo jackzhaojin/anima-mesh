@@ -1,6 +1,6 @@
 ---
 name: dream
-description: Dream an AnimaMesh brain's raw memory into fewer, better pages without losing lineage. Folds working and episodic notes (drafts, call notes, feedback, prep and running notes) into one memory-layer semantic page per topic, retires the notes with a pointer forward, keeps every date, history entry, marking and footnote, and passes `okf dream check` before the commit. Use this whenever someone asks to dream, compact, consolidate, tidy or summarize working notes, says a folder has too many notes or drafts, wants agents to read less, or asks to fold a workspace into a page - even if they never say "dream".
+description: Dream an AnimaMesh brain's raw memory into fewer, better pages without losing lineage. Folds working and episodic notes (drafts, call notes, feedback, prep and running notes) into one memory-layer semantic page per topic, retires the notes with a pointer forward, keeps every date, history entry, marking and footnote, and passes `okf dream check` before the commit. Use this whenever someone asks to dream, compact, consolidate, tidy or summarize working notes, says a folder has too many notes or drafts, wants agents to read less, asks to fold a workspace into a page, or asks what is ready to dream - even if they never say "dream".
 ---
 
 # Dream: compaction that keeps lineage
@@ -25,8 +25,10 @@ watch.
    checkout). Read all of it: candidates by folder, which are cited as
    evidence, what is never offered, undated sources of truth, flagged
    edges, marked notes, sizes. Write down the baseline path it prints; a
-   brain without git needs it in step 8. No candidates because nothing is
-   tagged? Read `references/playbook.md` (tagging a brain) first.
+   brain without git needs it in step 8. Each folder's line says when its
+   topic settled; dream only what "When to dream" below allows. No
+   candidates because nothing is tagged? Read `references/playbook.md`
+   (tagging a brain) first.
 2. **Group** the candidates by topic. That is your call; a topic may draw
    from several folders, and unrelated topics never share a page
    (`references/playbook.md`, `references/split-rule.md`).
@@ -49,6 +51,25 @@ watch.
    HEAD; without git: `--baseline <the path from step 1>`). Fix what it
    names and rerun until it passes. Then commit (and push, in a git
    brain). Never commit a dream that fails the check.
+
+## When to dream
+
+A dream page is final: a later dream never adds to it. So a topic dreams
+once, after it settles. The plan labels each folder of candidates:
+
+- **finished** (it settled at least 30 days ago, or the brain's
+  `dream.settleDays`) and **old** (over a year ago): ready to dream.
+- **recent**: it settled inside that window, its event is still ahead,
+  or focus, nags, the watch list or a calendar row dated today or later
+  still links it. It waits.
+- **undated**: no date to go by; judge from what its notes say.
+
+Two exceptions, each named with its reason in the log entry: the person
+asked you to dream this topic (their ask beats the label), or a recent
+topic is clearly over (the event happened and nothing in it is still
+moving). Hold back a finished topic whose notes say it continues, and say
+so in your closing message. Asked for "whatever is ready", dream the
+finished and old topics and list the recent ones you held.
 
 `references/worked-example.md` walks all eight on a small fictional
 workspace. `references/failure-modes.md` lists what goes wrong and which

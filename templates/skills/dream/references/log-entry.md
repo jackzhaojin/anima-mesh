@@ -44,6 +44,9 @@ Open: whether the demo runs live or recorded.
 - Evidence edges you added (amplify), and edges you propose on other
   concepts but did not make.
 - Anything still open.
+- A topic you dreamed while the plan called it recent, and why (the
+  person asked for it, or it is clearly over); and the recent topics you
+  held, when the person asked for "whatever is ready".
 
 ## What it never says
 
