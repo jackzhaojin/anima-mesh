@@ -33,7 +33,7 @@ short story film. Start with [GOAL.md](GOAL.md).
 | [prompt-log-2026-12-12-0-proposal-grilling-and-spec.md](prompt-log-2026-12-12-0-proposal-grilling-and-spec.md) | The planning session, prompt by prompt |
 | [prompt-log-2026-12-12-1-review-fixes-docs-and-film.md](prompt-log-2026-12-12-1-review-fixes-docs-and-film.md) | The review fixes, the docs and film asks, and the fix forward |
 | [06-dream-eval-results.md](06-dream-eval-results.md) | The eval benchmark: four iterations, the baseline, the bar and the graders' follow-ups |
-| [07-outcome.md](07-outcome.md) | What shipped, what did not, every open box with its reason and what the operator must do, the eval numbers, the first dream, the film, the follow-ups |
+| [07-outcome.md](07-outcome.md) | What shipped, what did not, every blocked box with its reason and what the operator must do, the eval numbers, the first dream, the film, the follow-ups |
 
 Private rollout details (real brain paths, deploy steps, the HyperFrames
 workspace and private talk notes) are in
@@ -53,9 +53,9 @@ hold its own hash (02, R37).
 | 0 | Planning docs and review fixes | done 2026-12-12 | `ce42256` |
 | 1 | Dated facts and dream-safe lineage | done 2026-12-12 (scratch-copy check passed; reruns in WP6) | `fb6ca9d` |
 | 2 | `okf dream plan` and `okf dream check` | done 2026-12-12 | `6e45ba2` |
-| 3 | Dream skill, skill install and evals | done 2026-12-13 (four eval iterations; the bar is met except needle recall against the baseline, a tie at 12 of 12, recorded in 06) | `81df46c` |
+| 3 | Dream skill, skill install and evals | done 2026-12-13 (four eval iterations; the bar is met except needle recall against the baseline, a tie at 12 of 12, recorded in 06) | `dc8fbbf` |
 | 4 | Claims and multiplayer | done 2026-12-12 | `edb962c` |
 | 5 | OpenTelemetry files | done 2026-12-12 (`docs/telemetry.md` finished in WP6) | `edb962c` |
-| 6 | Sample brain, docs, tag v3.2.0 | done 2026-12-13 (tagged v3.2.0 on the commit after the last one here) | `cf37fae` |
+| 6 | Sample brain, docs, tag v3.2.0 | done 2026-12-13 (tagged v3.2.0 here, on the fix-forward after the release commit `cf37fae`) | `12355f0` |
 | 7 | Rollout and the first dream | done 2026-12-13 (personal brain on v3.2.0, Worker redeployed from the tag, first dream committed, the first beat on v3.2.0 ran clean at 08:01 ET) | `120128f` |
-| 8 | The story film (premium motion graphic) | done 2026-12-13 (GIF and still in `docs/`; master in the operator's video folder) | `dedd903` |
+| 8 | The story film (premium motion graphic) | done 2026-12-13 (GIF and still in `docs/`; master in the operator's video folder) | `bb2be7d` |

@@ -99,7 +99,7 @@ could never have re-dreamed them. It is kept as a rehearsal in the
 brain's ignored `local-only/`, with what it found for the engine (the
 first follow-up below).
 
-## Open boxes, with the reason and what the operator must do
+## Blocked boxes, with the reason and what the operator must do
 
 - **With the skill against the baseline** (the evals). The skill passes
   the deterministic check the baseline fails (compression) and its
@@ -166,6 +166,6 @@ From this build:
   (uncited sources, intent-only claims) are fixed as each file is next
   edited for content; the edit hook now reports them on that file.
 - **The engine version in the run prompt.** In the first beat on v3.2.0,
-  an agent that tracks the brain's engine pin said it could not tell
+  as on earlier beats, an agent that tracks the brain's engine pin said it could not tell
   whether the running engine matched the pin. The run prompt names the
   OKF version but not the engine's; it could name both.
