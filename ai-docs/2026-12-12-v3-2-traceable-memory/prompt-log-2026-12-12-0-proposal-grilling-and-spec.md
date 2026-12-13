@@ -32,9 +32,8 @@ emails) are left out of this public log.
 -> Response: Read the two exported artifacts (the feature-set proposal doc
 and its animated explainer) and the operator's talk primer. Found the talk:
 AI Tinkerers Columbus, 2027-01-04, a 5-minute live demo plus 4 minutes of
-questions, proposal awaiting organizer review. Launched a six-reader code
-map of v3.1.0 against the proposal (03-current-state.md). Asked round 1 of
-the grilling (Q1 to Q6).
+questions. Launched a six-reader code map of v3.1.0 against the proposal
+(03-current-state.md). Asked round 1 of the grilling (Q1 to Q6).
 
 ---
 
