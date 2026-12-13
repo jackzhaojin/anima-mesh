@@ -75,6 +75,11 @@ Write it for an agent that reads only this page, in this order:
 An agent that reads only the first parts should be able to say what the
 topic is, what was decided and what is still open.
 
+Read the notes in date order before you sort. A question one note raised
+and a later note settled is decided, not open: it goes under what was
+decided, with the date it was settled. "Still open" lists only what no
+note answers, so an agent can act on that list as it stands.
+
 Every claim is a sentence with a footnote, `[^id]`, where `id` is one of
 the page's own `sources[].id` (D9). That holds in every part: a decision
 cites the note that records it, and an open question cites the note that
@@ -105,6 +110,46 @@ open (`dates-and-history.md`).
 
 ## Length
 
+A dream page is what the brain remembers about a topic, not a copy of its
+notes. Aim for at most half the body words of the notes it absorbs: the
+plan prints their words, and your log entry records both counts. Notes
+repeat themselves (drafts, recaps, follow-ups), so half is usually easy
+once each fact is said once. Get there without losing a fact:
+
+- **Say each fact once**, with its latest value. A fact that several
+  notes repeat is one sentence with one footnote to the note or original
+  that states it best. A value that changed keeps both values with their
+  dates (`dates-and-history.md`).
+- **Keep the result, not the process**: the final outline, not each draft
+  of it; what was decided and the reason, not the discussion; what is
+  still open and who owns it.
+- **Drop what carries no fact**: greetings, thinking aloud, context every
+  note restates, boilerplate, and to-dos that were done (one line says
+  they were done, if that matters).
+- **One place per fact.** The opening names the topic in a sentence; it
+  never restates what "Decided" says, and a fact under "Decided" is not
+  repeated under a sub-topic.
+- **Provenance lives in the footnotes and `sources`.** Never retell who
+  wrote which note, who reviewed what or when a plan was drafted, unless
+  that date or person is itself a fact the topic needs.
+- **Short forms**: lists over paragraphs, one claim per sentence, the
+  fewest words that keep it exact:
+
+  > Before (33 words): "We agreed to buy the two new kilns from Hearthline
+  > and have them installed in the back studio before the spring open day,
+  > so the classes can use them from the first week."
+  >
+  > After, under "Decided" (19 words): "Two new Hearthline kilns go into
+  > the back studio before the spring open day, for classes from week one."
+
+  Every fact survives: what, how many, from whom, where, by when and for
+  what.
+
+Count before you log: the notes' body words against your pages' body
+words. Over half, tighten again before anything else. Under half with a
+fact missing, put the fact back: a number, date, name, decision, reason or
+open question is never the price of a shorter page.
+
 The whole file, frontmatter included, stays under 6000 characters. That
 is where the engine cuts a file that an agent reads through its `reads:`
 list, and the cut counts the frontmatter too. Each absorbed note adds a
@@ -112,8 +157,9 @@ list, and the cut counts the frontmatter too. Each absorbed note adds a
 suggests. Check with `wc -m <page>`; the check fails a page past the cap
 (D16).
 
-A page that would run longer is split by sub-topic into two or more pages
-(`split-rule.md`). Never drop a fact to make a page fit.
+Tighten first. A page that still runs longer is split by sub-topic into
+two or more pages (`split-rule.md`). Never drop a fact to make a page
+fit.
 
 ## A complete example
 

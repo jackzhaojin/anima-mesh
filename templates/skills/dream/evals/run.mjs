@@ -4,7 +4,11 @@
 // bookkeeping around skill-creator's loop so the runs themselves stay plain
 // subagent tasks:
 //
-//   node run.mjs prepare <N> [--runs 3] [--fixtures a,b] [--force]   an engine copy, fresh brains, the run manifest
+//   node run.mjs prepare <N> [--runs 3] [--fixtures a,b] [--configs with_skill] [--force]
+//                                                          an engine copy, fresh brains, the run manifest
+//   node run.mjs carry <N> --from <M> [--config without_skill]
+//                                                          reuse iteration M's runs of one config (the
+//                                                          baseline never sees the skill, so it need not rerun)
 //   node run.mjs collect <N>                               copy each dreamed brain to its run's outputs/
 //   (the judgment grader subagents write grading.json from outputs/ and evals/keys/)
 //   node run.mjs grade <N>                                 grade.mjs on every run: merges, recomputes the summary
@@ -39,8 +43,8 @@ const flag = (name) => {
   return i === -1 ? undefined : rest[i + 1];
 };
 const iteration = Number(iterArg);
-if (!["prepare", "collect", "grade", "summary"].includes(cmd) || !Number.isInteger(iteration) || iteration < 1) {
-  console.error("usage: run.mjs prepare|collect|grade|summary <iteration> [--runs 3] [--fixtures a,b] [--force]");
+if (!["prepare", "carry", "collect", "grade", "summary"].includes(cmd) || !Number.isInteger(iteration) || iteration < 1) {
+  console.error("usage: run.mjs prepare|carry|collect|grade|summary <iteration> [--runs 3] [--fixtures a,b] [--configs a,b] [--force] [--from M --config c]");
   process.exit(2);
 }
 const iterDir = path.join(workspace, `iteration-${iteration}`);
@@ -57,6 +61,11 @@ if (cmd === "prepare") {
   }
   const runs = Number(flag("runs") ?? 3);
   const only = flag("fixtures")?.split(",");
+  const configs = flag("configs")?.split(",") ?? CONFIGS;
+  if (configs.some((c) => !CONFIGS.includes(c))) {
+    console.error(`--configs takes ${CONFIGS.join(" or ")}`);
+    process.exit(2);
+  }
   const evalsRoot = path.join(tmpdir(), "anima-mesh-dream-evals", `iteration-${iteration}`);
   rmSync(evalsRoot, { recursive: true, force: true });
   mkdirSync(evalsRoot, { recursive: true });
@@ -77,7 +86,7 @@ if (cmd === "prepare") {
     const evalDir = path.join(iterDir, `eval-${e.name}`);
     mkdirSync(evalDir, { recursive: true });
     writeFileSync(path.join(evalDir, "eval_metadata.json"), `${JSON.stringify({ eval_id: e.id, eval_name: e.name, prompt: e.prompt, assertions: e.expectations }, null, 2)}\n`);
-    for (const config of CONFIGS) {
+    for (const config of configs) {
       for (let k = 1; k <= runs; k++) {
         // Its own temp folder: no dreamer can wander into a sibling run.
         const brain = path.join(mkdtempSync(path.join(evalsRoot, "run-")), "brain");
@@ -98,9 +107,34 @@ if (cmd === "prepare") {
   console.log(`${manifest.length} run(s) prepared; manifest: ${manifestPath}`);
 }
 
+if (cmd === "carry") {
+  // The same fixtures, the same prompts, a config whose runs do not depend
+  // on the skill: copy its graded runs (outputs, grading, timing) forward.
+  const from = Number(flag("from"));
+  const config = flag("config") ?? "without_skill";
+  const fromManifest = path.join(workspace, `iteration-${from}`, "manifest.json");
+  if (!Number.isInteger(from) || from < 1 || from === iteration || !existsSync(fromManifest) || !existsSync(manifestPath)) {
+    console.error("carry: prepare this iteration first, and name an earlier one with --from <M>");
+    process.exit(2);
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  if (manifest.some((m) => m.config === config)) {
+    console.error(`carry: this iteration already has ${config} runs`);
+    process.exit(2);
+  }
+  for (const m of JSON.parse(readFileSync(fromManifest, "utf8")).filter((x) => x.config === config)) {
+    const runDir = path.join(iterDir, `eval-${m.fixture}`, config, `run-${m.run}`);
+    cpSync(m.runDir, runDir, { recursive: true });
+    manifest.push({ ...m, runDir, brain: null, carried: from });
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`${manifest.filter((m) => m.carried === from).length} ${config} run(s) carried from iteration ${from}`);
+}
+
 if (cmd === "collect") {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   for (const m of manifest) {
+    if (m.carried) continue; // collected in the iteration it ran in
     const outputs = path.join(m.runDir, "outputs");
     rmSync(outputs, { recursive: true, force: true });
     cpSync(m.brain, outputs, { recursive: true, filter: (src) => !src.includes(`${path.sep}.claude${path.sep}skills`) });
@@ -126,14 +160,20 @@ if (cmd === "summary") {
   for (const m of JSON.parse(readFileSync(manifestPath, "utf8"))) {
     const g = path.join(m.runDir, "grading.json");
     if (!existsSync(g)) continue;
-    rows.push({ fixture: m.fixture, config: m.config, run: `run-${m.run}`, grading: JSON.parse(readFileSync(g, "utf8")) });
+    rows.push({ fixture: m.fixture, config: m.config, run: `run-${m.run}`, carried: m.carried, grading: JSON.parse(readFileSync(g, "utf8")) });
   }
   const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const lines = [`# Dream evals, iteration ${iteration}`, ""];
   for (const config of CONFIGS) {
     const mine = rows.filter((r) => r.config === config);
     const det = mine.flatMap((r) => r.grading.expectations.filter((x) => !x.judgment));
-    lines.push(`## ${config}`, "", `${mine.length} run(s); deterministic assertions passed: ${det.filter((x) => x.passed).length}/${det.length}`, "");
+    const carried = [...new Set(mine.map((r) => r.carried).filter(Boolean))];
+    lines.push(
+      `## ${config}${carried.length ? ` (carried from iteration ${carried.join(", ")})` : ""}`,
+      "",
+      `${mine.length} run(s); deterministic assertions passed: ${det.filter((x) => x.passed).length}/${det.length}`,
+      "",
+    );
     for (const e of evals.evals) {
       const runs = mine.filter((r) => r.fixture === e.name);
       if (!runs.length) continue;

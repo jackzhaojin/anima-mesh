@@ -31,8 +31,11 @@ watch.
    from several folders, and unrelated topics never share a page
    (`references/playbook.md`, `references/split-rule.md`).
 3. **Read** every note in a group, and the sources of truth they cite.
-4. **Write** one page per topic: `references/page-shape.md` for the
-   frontmatter and body, `references/citing.md` for footnotes and roles,
+4. **Write** one page per topic, about half the words of its notes or
+   less: each fact once, the result rather than the process, every
+   number, date, name, decision and reason kept.
+   `references/page-shape.md` for the frontmatter, body and length,
+   `references/citing.md` for footnotes and roles,
    `references/dates-and-history.md` for as-of dates and history,
    `references/markings.md` for markings.
 5. **Retire** each absorbed note (`references/retiring.md`). Edit only the
