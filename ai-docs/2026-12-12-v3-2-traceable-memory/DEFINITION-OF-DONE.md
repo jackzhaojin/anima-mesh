@@ -509,8 +509,9 @@ brain is part of the goal, not a side task (02, R30).
 - [x] `/code-review` ran on the release before the tag, and its findings
       are fixed or recorded in 02-decisions.md (02, R38).
       Evidence: a max-level `/code-review` of `v3.1.0..HEAD`: 21 verified findings and 4 from the sweep, all fixed with tests (`229d7e9`, `b7e721a`, `2bedf05`), recorded in 02 "Changes during the build" (2026-12-12 entry).
-- [ ] `package.json` is 3.2.0, `pnpm verify` is green at the tag, and tag
+- [x] `package.json` is 3.2.0, `pnpm verify` is green at the tag, and tag
       `v3.2.0` is pushed.
+      Evidence: tag `v3.2.0` on `12355f0` (lightweight, like v3.1.0), pushed 2026-12-13; `pnpm verify` at `12355f0`: 771 passed (6 skipped), heartbeat Worker 59, web 14.
 
 ## Real brains (the scratch check from WP1, then WP7)
 
@@ -534,11 +535,12 @@ the first real dream come after the tag (02, R27, R28). "Dry run" means
       Evidence: private rollout file, same section: the personal brain's copy lists candidates; the company brain's lists none until its notes are tagged, which `07-outcome.md` names.
 - [ ] The company brain's real checkout is untouched until after the
       talk: it gets the scratch-copy check only (02, R36).
-- [ ] **The personal brain is on v3.2.0**: pin bumped to the tag,
+- [x] **The personal brain is on v3.2.0**: pin bumped to the tag,
       `okf migrate --to 3.2 --write` applied, the v3.2 working-agreement
       lines copied into its CLAUDE.md in the migration commit (02, R25),
       `export-local` run (the dream skill installed with its stamp), and
       `validate` clean.
+      Evidence: the private rollout file, "WP7 rollout (2026-12-13)": pin moved to `v3.2.0`, `okf migrate --to 3.2 --write` (23 files, the marker set; the one edge it could not date added by hand), the v3.2 lines in its CLAUDE.md in the same commit, `export-local` installed the dream skill with its 3.2.0 stamp, `validate` 0 errors (the pre-upgrade claims warnings remain, by design), `okf upgrade-check --since HEAD` no FAIL. Committed and pushed in the brain.
 - [ ] **The heartbeat Worker** (F1; 02, R3, R35, R36). The operator was
       told before the redeploy, and the session went ahead unless they
       said otherwise. The Worker is deployed from a clean checkout at the
