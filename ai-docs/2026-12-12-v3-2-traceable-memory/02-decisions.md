@@ -575,6 +575,27 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP2): how `okf dream check` finds the dream, which the docs
+  left open. Dream pages: new or changed `memory-layer: semantic` pages,
+  plus the live successors of notes newly deprecated since the baseline.
+  Absorbed notes: newly deprecated notes, plus baseline candidates a page
+  cites as `prior` (so a note cited but not retired fails D2). The
+  originals of D8 are the absorbed notes' `evidence` entries, minus notes
+  absorbed into the same page. D6 requires an actor in `generated.by`, and
+  `--dreamer <actor>` (with `*`) pins it. D14 reads the added log text: a
+  line with "before" and one with "after", each with "<n> files" and "<n>
+  words"; a lost old line also fails D14. D15 compares validate errors
+  bundle-wide. With no dream since the baseline it checks only D1, D15 and
+  the gates. The reused gates are U4 to U9 (`runBundleGates`); U10 and U11
+  only warn. `checkUpgrade` is now one function per gate. The baseline
+  loading (folder or git) is shared by upgrade-check and dream check; the
+  plan's copy goes to `$TMPDIR/anima-mesh-dream-<brain id or folder
+  name>-<yyyy-mm-dd-hhmm>/` and is refused inside or around the brain, or
+  in a non-empty folder. New warning `animamesh/successors` (the shapes of
+  `x-animamesh-superseded-by` and `x-animamesh-retired-reason`) joins
+  `V32_RULES`. On migrated copies, the personal brain's plan lists
+  candidates and the company brain's lists none: it needs the playbook's
+  tagging step first (R26).
 - 2026-12-12 (end of WP1, advisor review): citing a note as `evidence`
   makes it a source of truth, so an evidence edge can turn a file nobody
   edited into an `undated-truth` error in a marked brain. So: the edit hook

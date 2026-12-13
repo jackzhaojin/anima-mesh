@@ -116,29 +116,51 @@ function frozen(c: Concept): boolean {
   return c.frontmatter.immutable === true || t === "constitution" || t === "inherited-constitution";
 }
 
-export function checkUpgrade(
-  before: Bundle,
-  after: Bundle,
-  opts: {
-    migrate: MigrationResult;
-    conformance: ConformanceReport;
-    baselineLabel?: string;
-    /** v3.2: a `--to 3.2` dry run, so U0 can say why the marker is held. */
-    migrate32?: MigrationResult;
-  },
-): UpgradeCheck[] {
-  const out: UpgradeCheck[] = [];
-  const add = (id: string, title: string, fails: string[], warns: string[] = [], passNote?: string) =>
-    out.push({
-      id,
-      title,
-      status: fails.length ? "fail" : warns.length ? "warn" : "pass",
-      details: [...fails.map((f) => `FAIL ${f}`), ...warns.map((w) => `WARN ${w}`), ...(fails.length + warns.length === 0 && passNote ? [passNote] : [])],
-    });
+export interface UpgradeCheckOptions {
+  migrate: MigrationResult;
+  conformance: ConformanceReport;
+  baselineLabel?: string;
+  /** v3.2: a `--to 3.2` dry run, so U0 can say why the marker is held. */
+  migrate32?: MigrationResult;
+}
 
+/** What every gate reads: both bundles, their concepts, and the shared derivations (v3.2.0: one function per gate, 02 R13). */
+interface GateContext {
+  before: Bundle;
+  after: Bundle;
+  beforeConcepts: Map<string, Concept>;
+  afterConcepts: Map<string, Concept>;
+  /** Concepts present now and not at the baseline. */
+  added: string[];
+  /** The baseline already declares v0.3: the upgrade is the 3.2 opt-in. */
+  mode32: boolean;
+  opts: UpgradeCheckOptions;
+  add: (id: string, title: string, fails: string[], warns?: string[], passNote?: string) => void;
+}
+
+function gateContext(before: Bundle, after: Bundle, opts: UpgradeCheckOptions, out: UpgradeCheck[]): GateContext {
   const beforeConcepts = new Map(before.concepts.filter(isConcept).map((c) => [c.relPath, c]));
   const afterConcepts = new Map(after.concepts.filter(isConcept).map((c) => [c.relPath, c]));
+  return {
+    before,
+    after,
+    beforeConcepts,
+    afterConcepts,
+    added: [...afterConcepts.keys()].filter((p) => !beforeConcepts.has(p)),
+    mode32: !isPreV03(getConcept(before, "index.md")?.frontmatter.okf_version),
+    opts,
+    add: (id, title, fails, warns = [], passNote) =>
+      out.push({
+        id,
+        title,
+        status: fails.length ? "fail" : warns.length ? "warn" : "pass",
+        details: [...fails.map((f) => `FAIL ${f}`), ...warns.map((w) => `WARN ${w}`), ...(fails.length + warns.length === 0 && passNote ? [passNote] : [])],
+      }),
+  };
+}
 
+function gateU0(ctx: GateContext): void {
+  const { before, after, beforeConcepts, afterConcepts, opts, add } = ctx;
   // U0 - the baseline is the bundle BEFORE the upgrade. A baseline that
   // already declares this version (say `--since HEAD` after committing)
   // compares the upgrade with itself and proves nothing. v3.2: a v0.3
@@ -170,7 +192,10 @@ export function checkUpgrade(
     [],
     `${opts.baselineLabel ? `${opts.baselineLabel}, ` : ""}declares ${JSON.stringify(baseDeclared ?? null)}${mode32 ? " (the 3.2 opt-in)" : ""}; ${changed} concept(s) differ`,
   );
+}
 
+function gateU1(ctx: GateContext): void {
+  const { after, mode32, add } = ctx;
   // U1 - the bundle declares the version this engine writes (and, for the
   // 3.2 opt-in, carries the marker).
   const declared = getConcept(after, "index.md")?.frontmatter.okf_version;
@@ -182,7 +207,10 @@ export function checkUpgrade(
       ...(mode32 && !isMarked32(after) ? ["bundle-root index.md does not carry x-animamesh-okf-profile: \"3.2\""] : []),
     ],
   );
+}
 
+function gateU2(ctx: GateContext): void {
+  const { opts, add } = ctx;
   // U2 - nothing mechanical pending, no path left unsettled.
   const blocking = opts.migrate.leftovers.filter((l) => BLOCKING_LEFTOVERS.has(l.rule));
   add(
@@ -199,7 +227,10 @@ export function checkUpgrade(
       return counts.size ? `non-blocking leftovers: ${[...counts].map(([r, n]) => `${n} ${r}`).join(", ")} (run okf migrate to read them)` : "no leftovers";
     })(),
   );
+}
 
+function gateU3(ctx: GateContext): void {
+  const { opts, add } = ctx;
   // U3 - conformance: no errors; warnings are seen, not hidden.
   const errors = opts.conformance.issues.filter((i) => i.level === "error");
   const warnings = opts.conformance.issues.filter((i) => i.level === "warning");
@@ -212,7 +243,10 @@ export function checkUpgrade(
     [...byRule].map(([rule, n]) => `${n} x ${rule} - fix, or record why it stays`),
     `${opts.conformance.conceptCount} file(s), 0 errors, 0 warnings`,
   );
+}
 
+function gateU4(ctx: GateContext): void {
+  const { before, after, beforeConcepts, afterConcepts, add } = ctx;
   // U4 - no concept lost.
   const lost = [...beforeConcepts.keys()].filter((p) => !afterConcepts.has(p));
   const added = [...afterConcepts.keys()].filter((p) => !beforeConcepts.has(p));
@@ -223,7 +257,10 @@ export function checkUpgrade(
     [],
     `${beforeConcepts.size} before, ${afterConcepts.size} after (${added.length} added)`,
   );
+}
 
+function gateU5(ctx: GateContext): void {
+  const { after, beforeConcepts, afterConcepts, added, add } = ctx;
   // U5 - verification history is append-only; dates stay.
   const historyFails: string[] = [];
   const historyWarns: string[] = [];
@@ -265,7 +302,10 @@ export function checkUpgrade(
     }
   }
   add("U5", "verification history kept; dates not moved", historyFails, historyWarns);
+}
 
+function gateU6(ctx: GateContext): void {
+  const { beforeConcepts, afterConcepts, add } = ctx;
   // U6 - generated.at moves only with content.
   const genFails: string[] = [];
   const genWarns: string[] = [];
@@ -300,7 +340,10 @@ export function checkUpgrade(
     } else contentEdits++;
   }
   add("U6", "generated moves only with content", genFails, genWarns, `${contentEdits} content edit(s) with a new generated`);
+}
 
+function gateU7(ctx: GateContext): void {
+  const { before, beforeConcepts, afterConcepts, add } = ctx;
   // U7 - trust tiers only move for a reason. The baseline is read the way
   // its own version read it, so a drop caused by v0.3's current-check rule
   // shows up here too.
@@ -319,7 +362,10 @@ export function checkUpgrade(
     }
   }
   add("U7", "trust tiers move only for a reason", tierFails, tierWarns);
+}
 
+function gateU8(ctx: GateContext): void {
+  const { beforeConcepts, afterConcepts, add } = ctx;
   // U8 - frozen records untouched; mirrored ones flagged for their twin.
   const frozenFails: string[] = [];
   const mirrorWarns: string[] = [];
@@ -330,7 +376,10 @@ export function checkUpgrade(
     else if (!isAbsent(b.frontmatter["mirror-of"])) mirrorWarns.push(`${p}: mirrored (${String(b.frontmatter["mirror-of"])}) - make the same change in its twin`);
   }
   add("U8", "frozen records untouched", frozenFails, mirrorWarns);
+}
 
+function gateU9(ctx: GateContext): void {
+  const { after, beforeConcepts, afterConcepts, add } = ctx;
   // U9 - every replacement resolves (v3.2: superseded_by and the
   // x-animamesh-superseded-by list alike); a prune says why.
   const repFails: string[] = [];
@@ -346,7 +395,10 @@ export function checkUpgrade(
     }
   }
   add("U9", "replacements resolve", repFails, repWarns);
+}
 
+function gateU10(ctx: GateContext): void {
+  const { afterConcepts, added, add } = ctx;
   // U10 - new decisions carry typed lineage (the convention; not enforced).
   const untyped = added.filter((p) => {
     const c = afterConcepts.get(p)!;
@@ -360,7 +412,10 @@ export function checkUpgrade(
     untyped.map((p) => `${p}: no x-animamesh-role on any source`),
     `${added.filter((p) => afterConcepts.get(p)!.frontmatter.type === "decision").length} new decision(s)`,
   );
+}
 
+function gateU11(ctx: GateContext): void {
+  const { before, after, add } = ctx;
   // U11 - the log only grows: every line it had is still there.
   const logBefore = getConcept(before, "log.md")?.body ?? "";
   const logAfter = new Set((getConcept(after, "log.md")?.body ?? "").split("\n").map((l) => l.trimEnd()));
@@ -371,7 +426,25 @@ export function checkUpgrade(
     [],
     dropped.length ? [`${dropped.length} line(s) of bundle/log.md changed or removed - old entries are never rewritten (an edited intro line is fine; say so)`] : [],
   );
+}
 
+const GATES: Record<string, (ctx: GateContext) => void> = { U0: gateU0, U1: gateU1, U2: gateU2, U3: gateU3, U4: gateU4, U5: gateU5, U6: gateU6, U7: gateU7, U8: gateU8, U9: gateU9, U10: gateU10, U11: gateU11 };
+
+export function checkUpgrade(before: Bundle, after: Bundle, opts: UpgradeCheckOptions): UpgradeCheck[] {
+  const out: UpgradeCheck[] = [];
+  const ctx = gateContext(before, after, opts, out);
+  for (const gate of Object.values(GATES)) gate(ctx);
+  return out;
+}
+
+/** The gates that compare two bundles and need nothing else, for reuse (okf dream check reuses U4 to U9). */
+export const BUNDLE_GATES = ["U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11"] as const;
+export type BundleGate = (typeof BUNDLE_GATES)[number];
+
+export function runBundleGates(before: Bundle, after: Bundle, ids: readonly BundleGate[]): UpgradeCheck[] {
+  const out: UpgradeCheck[] = [];
+  const ctx = gateContext(before, after, { migrate: { files: new Map(), changes: [], leftovers: [] }, conformance: { ok: true, profile: "animamesh", issues: [], conceptCount: 0 } }, out);
+  for (const id of ids) GATES[id]!(ctx);
   return out;
 }
 

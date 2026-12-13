@@ -65,6 +65,7 @@ export const V32_RULES: ReadonlySet<string> = new Set([
   "animamesh/history",
   "animamesh/edge-date",
   "animamesh/edge-as-of",
+  "animamesh/successors",
 ]);
 
 // ── paths (SPEC §6) ────────────────────────────────────────────────────────
@@ -373,4 +374,22 @@ export function successors(bundle: Bundle, relPath: string): Successors | null {
 /** A deprecated concept whose knowledge lives on in at least one live successor. */
 export function isAbsorbed(bundle: Bundle, relPath: string): boolean {
   return (successors(bundle, relPath)?.live.length ?? 0) > 0;
+}
+
+/** Shape of the successor keys (v3.2, WP2): conformance reports these as `animamesh/successors` warnings. */
+export function checkSuccessorKeys(c: Concept): string[] {
+  const fm = c.frontmatter;
+  const out: string[] = [];
+  const list = fm[SUPERSEDED_BY_KEY];
+  if (!isAbsent(list)) {
+    if (!asList(list).every((x) => typeof x === "string" && x.trim())) out.push(`\`${SUPERSEDED_BY_KEY}\` is one path or a list of paths (a split)`);
+    if (lifecycle(fm) !== "deprecated") out.push(`\`${SUPERSEDED_BY_KEY}\` has a meaning only with \`status: deprecated\``);
+  }
+  const reason = fm[RETIRED_REASON_KEY];
+  if (!isAbsent(reason)) {
+    if (typeof reason !== "string") out.push(`\`${RETIRED_REASON_KEY}\` is one line of words: why the note was retired with no successor`);
+    if (lifecycle(fm) !== "deprecated") out.push(`\`${RETIRED_REASON_KEY}\` has a meaning only with \`status: deprecated\``);
+    if (successorRefs(fm).length) out.push(`\`${RETIRED_REASON_KEY}\` is for a prune; this note names a successor too`);
+  }
+  return out;
 }

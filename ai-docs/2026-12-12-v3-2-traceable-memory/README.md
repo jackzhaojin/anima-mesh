@@ -52,7 +52,7 @@ hold its own hash (02, R37).
 |---|---|---|---|
 | 0 | Planning docs and review fixes | done 2026-12-12 | `ce42256` |
 | 1 | Dated facts and dream-safe lineage | done 2026-12-12 (scratch-copy check passed; reruns in WP6) | `fb6ca9d` |
-| 2 | `okf dream plan` and `okf dream check` | not started | |
+| 2 | `okf dream plan` and `okf dream check` | done 2026-12-12 | `6e45ba2` |
 | 3 | Dream skill, skill install and evals | not started | |
 | 4 | Claims and multiplayer | not started | |
 | 5 | OpenTelemetry files | not started | |

@@ -243,7 +243,7 @@ How to read the boxes:
 
 ### `okf dream plan` and `okf dream check` (WP2)
 
-- [ ] **`okf dream plan [--json] [--baseline-out <folder>]`** (02, R16).
+- [x] **`okf dream plan [--json] [--baseline-out <folder>]`** (02, R16).
       It lists candidates (notes tagged `memory-layer: working` or
       `episodic`) by folder; grouping by topic is the agent's call. It
       never offers decisions, `immutable` records, the constitution,
@@ -254,7 +254,8 @@ How to read the boxes:
       `$TMPDIR/anima-mesh-dream-<brain id>-<yyyy-mm-dd-hhmm>/` (or
       `--baseline-out`, refused inside or around the brain), prints the
       path, and writes nothing into the bundle.
-- [ ] **`okf dream check [--baseline <folder> | --since <rev>]`** (02,
+      Evidence: WP2 commit; `test/okf-dream.test.ts` "okf dream plan" (exclusions, evidence note, baseline copy refused inside and around the brain, nothing written in the bundle, JSON schema).
+- [x] **`okf dream check [--baseline <folder> | --since <rev>]`** (02,
       R16), default `--since HEAD` in a git brain; a brain without git
       passes `--baseline`. It exits non-zero on any failure, and each rule
       below has its own failing test, named after the rule:
@@ -279,18 +280,22 @@ How to read the boxes:
         being cited);
       - a missing `log.md` entry with files and words before and after;
       - a touched file that fails `validate`.
-- [ ] `checkUpgrade` is split into per-gate functions, and the dream check
+      Evidence: WP2 commit; `test/okf-dream.test.ts`: a passing dream (pure, `--baseline` folder, `--since` git), and one failing test per rule D1 to D15 and D12a, named after the rule.
+- [x] `checkUpgrade` is split into per-gate functions, and the dream check
       adds its own failing rules for the log and lineage, since U10 and
       U11 only warn (02, R13).
-- [ ] WP2 adds the shape check for `x-animamesh-superseded-by` and the key
+      Evidence: WP2 commit: `gateU0`..`gateU11`, `runBundleGates()`; the dream check reuses U4 to U9 (tested: a frozen edit fails U8).
+- [x] WP2 adds the shape check for `x-animamesh-superseded-by` and the key
       `x-animamesh-retired-reason`, each tested (02, R5).
+      Evidence: WP2 commit: `animamesh/successors` (in `V32_RULES`, in the R3 hook test).
 - [ ] **The dream page** (02, R17) keeps the absorbed notes' type, sets
       `memory-layer: semantic` (neither a source of truth by type nor a
       dream candidate), and its `date` is the latest as-of among the
       absorbed notes.
-- [ ] Acceptance (spec section 2): deleting an absorbed note, dropping a
+- [x] Acceptance (spec section 2): deleting an absorbed note, dropping a
       marking or losing a history entry makes `okf dream check` fail, with
       git and without it (`--baseline`).
+      Evidence: `test/okf-dream.test.ts` D1, D10, D11, and the CLI test with `--baseline` and with git.
 
 ### The dream skill and how skills reach every brain (WP3)
 

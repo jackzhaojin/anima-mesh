@@ -56,8 +56,10 @@ describe("the OKF edit check (runEditHook)", () => {
       "---\ntype: fact\ntitle: History\ndate: 2026-12-01\nx-animamesh-history:\n  - { as_of: 2026-12-05, was: later than the date }\n---\n\n# History\n",
     "bundle/work/edges.md": // animamesh/edge-date, animamesh/edge-as-of
       "---\ntype: proposal\ntitle: Edges\nsources:\n  - { id: d, resource: ../facts/dated.md, x-animamesh-role: evidence }\n  - { id: x, resource: https://example.org/x, x-animamesh-role: evidence, x-animamesh-read-at: last week }\n---\n\n# Edges\n",
+    "bundle/notes/successors.md": // animamesh/successors (v3.2 WP2)
+      "---\ntype: reference\ntitle: Successors\nmemory-layer: working\nx-animamesh-superseded-by: [a.md]\nx-animamesh-retired-reason: 7\n---\n\n# Successors\n",
   };
-  const TRIPPED = ["bundle/facts/undated.md", "bundle/facts/history.md", "bundle/work/edges.md"];
+  const TRIPPED = ["bundle/facts/undated.md", "bundle/facts/history.md", "bundle/work/edges.md", "bundle/notes/successors.md"];
 
   it("keeps an unmarked brain's hook output unchanged from v3.1.0, whatever v3.2 rules its files trip", async () => {
     const root = await brain(V32_TRIPS);
@@ -89,6 +91,7 @@ describe("the OKF edit check (runEditHook)", () => {
     const edges = (await run(event(path.join(root, "bundle/work/edges.md")))).err;
     expect(edges).toContain("[warning] animamesh/edge-as-of");
     expect(edges).toContain("[warning] animamesh/edge-date");
+    expect((await run(event(path.join(root, "bundle/notes/successors.md")))).err).toContain("[warning] animamesh/successors");
   });
 
   it("says nothing about a clean concept", async () => {

@@ -31,13 +31,14 @@ import { buildOntology, formatOntology } from "./okf/ontology.js";
 import { trustDigest, OKF_VERSION } from "./okf/trust.js";
 import { BLOCKING_LEFTOVERS, migrateBundle } from "./okf/migrate.js";
 import { checkUpgrade, formatUpgradeChecks } from "./okf/upgrade-check.js";
+import { dreamCheck, dreamPlan, formatDreamCheck, formatDreamPlan } from "./okf/dream.js";
 import { OverlayStore } from "./instance/store-overlay.js";
 import { FsInstanceStore } from "./instance/store-fs.js";
 import { runAgentCore } from "./harness/run-core.js";
 import { FakeProvider } from "./providers/index.js";
 import { nodeSourceFs } from "./sources/local-files.js";
 import { localBrainOpener } from "./brains/local.js";
-import { mkdtempSync, rmSync, realpathSync, statSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, realpathSync, statSync } from "node:fs";
 import { writeFileAtomic } from "./instance/atomic.js";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -159,6 +160,12 @@ function usage(): string {
     "                        flags \"upstream changed\", \"fact changed since cited\" and \"upstream changed via\" a successor",
     "  anima-mesh okf lineage --flagged [--instance dir] [--json] [--strict]",
     "                        every flagged edge in the bundle, then what was built on them (--strict: exit 1 on a flag)",
+    "  anima-mesh okf dream plan [--instance dir] [--json] [--baseline-out <folder>]",
+    "                        what a dream may fold (working and episodic notes, by folder), what it never touches,",
+    "                        sizes; copies the bundle as the baseline for the check (writes nothing in the brain)",
+    "  anima-mesh okf dream check [--instance dir] [--baseline <folder> | --since <rev>] [--dreamer <actor>] [--json]",
+    "                        the gate before a dream's commit (default --since HEAD): nothing deleted, lineage kept,",
+    "                        markings, dates and history carried, the log entry (exit 1 on any failure)",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
     "                        dated names yyyymmdd-slug -> yyyy-mm-dd-slug, links follow (dry run unless --write)",
     "  anima-mesh okf hook install|remove [--instance dir] [--dry-run]",
@@ -557,7 +564,7 @@ async function cmdOntology(args: string[], io: { log: (s: string) => void }): Pr
 }
 
 /** `okf` flags that take a value: the token after one is never a positional argument. */
-const OKF_VALUE_FLAGS = new Set(["--instance", "--depth", "--since", "--baseline", "--baseline-out", "--to", "--profile"]);
+const OKF_VALUE_FLAGS = new Set(["--instance", "--depth", "--since", "--baseline", "--baseline-out", "--to", "--profile", "--dreamer"]);
 
 async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {
   const positional = args.filter((a, i) => !a.startsWith("--") && !OKF_VALUE_FLAGS.has(args[i - 1] ?? ""));
@@ -622,10 +629,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     return 0;
   }
   if (sub === "upgrade-check") {
-    const since = flag(args, "since");
-    const baseline = flag(args, "baseline");
     const root = instance?.root ?? target;
-    const bundleRel = path.relative(root, bundleDir).split(path.sep).join("/") || ".";
     const gates = async (before: Awaited<ReturnType<typeof loadBundle>>, label: string) => {
       const after = await loadBundle(bundleDir);
       const { files, assets } = readBundleFiles(bundleDir);
@@ -638,92 +642,17 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
         baselineLabel: label,
       });
     };
-    if (since !== undefined && baseline !== undefined) {
-      io.error("okf upgrade-check: pass --since <git rev> or --baseline <folder>, not both");
-      return 2;
-    }
-    if (baseline !== undefined) {
-      // v3.0.2: a brain without git (a synced folder) is compared with a copy
-      // of itself taken before the upgrade. Two folders: no git, no tar.
-      if (!baseline || baseline.startsWith("-")) {
-        io.error("okf upgrade-check: --baseline takes a folder: the copy of the brain (or of its bundle) taken before the upgrade");
-        return 2;
-      }
-      const baseAbs = path.resolve(baseline);
-      if (!existsSync(baseAbs) || !statSync(baseAbs).isDirectory()) {
-        io.error(`okf upgrade-check: ${baseAbs} is not a folder`);
-        return 2;
-      }
-      const within = (child: string, parent: string) => {
-        const r = path.relative(parent, child);
-        return r === "" || (!r.startsWith("..") && !path.isAbsolute(r));
-      };
-      const live = realpathSync(root);
-      const base = realpathSync(baseAbs);
-      if (within(base, live) || within(live, base)) {
-        io.error(
-          `okf upgrade-check: ${baseAbs} is the brain itself, a folder inside it or a folder around it - ` +
-            `pass the copy taken before the upgrade, in a folder of its own beside the brain`,
-        );
-        return 2;
-      }
-      const baseBundle = [path.join(baseAbs, bundleRel), baseAbs].find((d) => existsSync(path.join(d, "index.md")));
-      if (!baseBundle) {
-        io.error(
-          `okf upgrade-check: no bundle in ${baseAbs} - pass a copy of the brain folder (with ${bundleRel}/index.md) ` +
-            `or of its bundle (with index.md)`,
-        );
-        return 2;
-      }
-      const checks = await gates(await loadBundle(baseBundle), `the copy in ${baseAbs}`);
-      io.log(formatUpgradeChecks(checks, baseAbs, { folder: true }));
-      return checks.some((c) => c.status === "fail") ? 1 : 0;
-    }
-    if (!since) {
-      io.error(
-        "okf upgrade-check: name the baseline with --since <git rev> (the commit before the upgrade) or, " +
-          "for a brain without git, --baseline <folder> (a copy of the brain taken before the upgrade)",
-      );
-      return 2;
-    }
-    if (since.startsWith("-")) {
-      io.error("okf upgrade-check: --since takes a commit (a sha, tag or branch), not an option");
-      return 2;
-    }
-    const repo = spawnSync("git", ["-C", root, "rev-parse", "--git-dir"]);
-    if (repo.error || repo.status !== 0) {
-      io.error(
-        `okf upgrade-check: ${root} is not in a git repository - for a brain without git (a synced folder), ` +
-          `compare with a copy of the brain taken before the upgrade: --baseline <folder>`,
-      );
-      return 2;
-    }
-    const resolved = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{commit}`]);
-    if (resolved.status !== 0) {
-      io.error(`okf upgrade-check: ${since} is not a commit in ${root}`);
-      return 2;
-    }
-    const sha = resolved.stdout.toString().trim();
-    const tmp = mkdtempSync(path.join(tmpdir(), "anima-mesh-upgrade-check-"));
+    const base = await withBaseline("okf upgrade-check", args, root, bundleDir, io, { required: true });
+    if (typeof base === "number") return base;
     try {
-      // The baseline bundle, read from git without touching the working tree.
-      const archive = spawnSync("git", ["-C", root, "archive", "--format=tar", sha, "--", bundleRel], { maxBuffer: 2 ** 31 });
-      if (archive.status !== 0) {
-        io.error(`okf upgrade-check: cannot read ${bundleRel} at ${since}: ${archive.stderr.toString().trim()}`);
-        return 2;
-      }
-      const untar = spawnSync("tar", ["-x", "-C", tmp], { input: archive.stdout });
-      if (untar.status !== 0) {
-        io.error(`okf upgrade-check: cannot unpack the baseline: ${untar.stderr.toString().trim()}`);
-        return 2;
-      }
-      const checks = await gates(await loadBundle(path.join(tmp, bundleRel)), `${since} = ${sha.slice(0, 12)}`);
-      io.log(formatUpgradeChecks(checks, `${since} (${sha.slice(0, 12)})`));
+      const checks = await gates(base.bundle, base.label);
+      io.log(formatUpgradeChecks(checks, base.shown, { folder: base.folder }));
       return checks.some((c) => c.status === "fail") ? 1 : 0;
     } finally {
-      rmSync(tmp, { recursive: true, force: true });
+      base.cleanup();
     }
   }
+  if (sub === "dream") return cmdOkfDream(positional[1], args, instance, bundleDir, target, io);
   if (sub === "migrate") {
     // v3.2: `--to 3.2` opts a brain into dated sources of truth (02, R8);
     // once it carries the marker, every migrate run includes that step.
@@ -833,7 +762,178 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     );
     return 0;
   }
-  io.error("okf: use `okf trust`, `okf migrate [--write]`, `okf lineage <path>` or `okf iso-dates [--write]`");
+  io.error("okf: use `okf trust`, `okf migrate [--write]`, `okf lineage <path>`, `okf dream plan|check` or `okf iso-dates [--write]`");
+  return 2;
+}
+
+interface Baseline {
+  bundle: Awaited<ReturnType<typeof loadBundle>>;
+  /** For the report header. */
+  shown: string;
+  label: string;
+  folder: boolean;
+  cleanup: () => void;
+}
+
+/**
+ * The bundle before a change, for upgrade-check (v3.0.1) and dream check
+ * (v3.2): `--baseline <folder>`, a copy taken before (no git needed; never
+ * the brain itself, a folder inside it or around it), or `--since <rev>`,
+ * read from git without touching the working tree. Returns an exit code on
+ * a usage error.
+ */
+async function withBaseline(
+  cmd: string,
+  args: string[],
+  root: string,
+  bundleDir: string,
+  io: { log: (s: string) => void; error: (s: string) => void },
+  opts: { required: boolean; defaultSince?: string },
+): Promise<Baseline | number> {
+  const baseline = flag(args, "baseline");
+  const since = flag(args, "since") ?? (baseline === undefined ? opts.defaultSince : undefined);
+  const bundleRel = path.relative(root, bundleDir).split(path.sep).join("/") || ".";
+  if (flag(args, "since") !== undefined && baseline !== undefined) {
+    io.error(`${cmd}: pass --since <git rev> or --baseline <folder>, not both`);
+    return 2;
+  }
+  if (baseline !== undefined) {
+    if (!baseline || baseline.startsWith("-")) {
+      io.error(`${cmd}: --baseline takes a folder: the copy of the brain (or of its bundle) taken before the change`);
+      return 2;
+    }
+    const baseAbs = path.resolve(baseline);
+    if (!existsSync(baseAbs) || !statSync(baseAbs).isDirectory()) {
+      io.error(`${cmd}: ${baseAbs} is not a folder`);
+      return 2;
+    }
+    if (insideOrAround(baseAbs, root)) {
+      io.error(`${cmd}: ${baseAbs} is the brain itself, a folder inside it or a folder around it - pass the copy taken before the change, in a folder of its own`);
+      return 2;
+    }
+    const baseBundle = [path.join(baseAbs, bundleRel), baseAbs].find((d) => existsSync(path.join(d, "index.md")));
+    if (!baseBundle) {
+      io.error(`${cmd}: no bundle in ${baseAbs} - pass a copy of the brain folder (with ${bundleRel}/index.md) or of its bundle (with index.md)`);
+      return 2;
+    }
+    return { bundle: await loadBundle(baseBundle), shown: baseAbs, label: `the copy in ${baseAbs}`, folder: true, cleanup: () => {} };
+  }
+  if (!since) {
+    io.error(
+      `${cmd}: name the baseline with --since <git rev> (the commit before the change) or, ` +
+        `for a brain without git, --baseline <folder> (a copy of the brain taken before the change)`,
+    );
+    return 2;
+  }
+  if (since.startsWith("-")) {
+    io.error(`${cmd}: --since takes a commit (a sha, tag or branch), not an option`);
+    return 2;
+  }
+  const repo = spawnSync("git", ["-C", root, "rev-parse", "--git-dir"]);
+  if (repo.error || repo.status !== 0) {
+    io.error(`${cmd}: ${root} is not in a git repository - for a brain without git (a synced folder), compare with a copy of the brain taken before the change: --baseline <folder>`);
+    return 2;
+  }
+  const resolved = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{commit}`]);
+  if (resolved.status !== 0) {
+    io.error(`${cmd}: ${since} is not a commit in ${root}`);
+    return 2;
+  }
+  const sha = resolved.stdout.toString().trim();
+  const tmp = mkdtempSync(path.join(tmpdir(), "anima-mesh-baseline-"));
+  const cleanup = () => rmSync(tmp, { recursive: true, force: true });
+  // The baseline bundle, read from git without touching the working tree.
+  const archive = spawnSync("git", ["-C", root, "archive", "--format=tar", sha, "--", bundleRel], { maxBuffer: 2 ** 31 });
+  if (archive.status !== 0) {
+    cleanup();
+    io.error(`${cmd}: cannot read ${bundleRel} at ${since}: ${archive.stderr.toString().trim()}`);
+    return 2;
+  }
+  const untar = spawnSync("tar", ["-x", "-C", tmp], { input: archive.stdout });
+  if (untar.status !== 0) {
+    cleanup();
+    io.error(`${cmd}: cannot unpack the baseline: ${untar.stderr.toString().trim()}`);
+    return 2;
+  }
+  return { bundle: await loadBundle(path.join(tmp, bundleRel)), shown: `${since} (${sha.slice(0, 12)})`, label: `${since} = ${sha.slice(0, 12)}`, folder: false, cleanup };
+}
+
+/** True when `folder` is `root`, inside it, or around it (both resolved through symlinks when they exist). */
+function insideOrAround(folder: string, root: string): boolean {
+  // A folder that does not exist yet resolves through its nearest existing
+  // parent, so a symlinked temp root (/var -> /private/var) still compares.
+  const real = (p: string): string => {
+    let dir = path.resolve(p);
+    const rest: string[] = [];
+    while (!existsSync(dir) && path.dirname(dir) !== dir) {
+      rest.unshift(path.basename(dir));
+      dir = path.dirname(dir);
+    }
+    return path.join(existsSync(dir) ? realpathSync(dir) : dir, ...rest);
+  };
+  const within = (child: string, parent: string) => {
+    const r = path.relative(parent, child);
+    return r === "" || (!r.startsWith("..") && !path.isAbsolute(r));
+  };
+  const a = real(folder);
+  const b = real(root);
+  return within(a, b) || within(b, a);
+}
+
+/**
+ * `okf dream plan|check` (v3.2.0, docs/dreaming.md): the code half of
+ * dreaming. The plan guides the dream skill and copies the bundle as the
+ * baseline; the check gates the commit.
+ */
+async function cmdOkfDream(
+  action: string | undefined,
+  args: string[],
+  instance: ReturnType<typeof loadInstance> | undefined,
+  bundleDir: string,
+  target: string,
+  io: { log: (s: string) => void; error: (s: string) => void },
+): Promise<number> {
+  const root = instance?.root ?? target;
+  const types = instance?.config.okf?.sourceOfTruthTypes;
+  if (action === "plan") {
+    const bundle = await loadBundle(bundleDir);
+    const plan = dreamPlan(bundle, types ? { sourceOfTruthTypes: types } : {});
+    const out = flag(args, "baseline-out");
+    if (out !== undefined && (!out || out.startsWith("-"))) {
+      io.error("okf dream plan: --baseline-out takes a folder outside the brain");
+      return 2;
+    }
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const id = instance?.config.brain?.id ?? path.basename(root);
+    const dest = path.resolve(out ?? path.join(tmpdir(), `anima-mesh-dream-${id}-${stamp}`));
+    if (insideOrAround(dest, root)) {
+      io.error(`okf dream plan: ${dest} is the brain itself, a folder inside it or a folder around it - the baseline goes outside the brain`);
+      return 2;
+    }
+    if (existsSync(dest) && readdirSync(dest).length) {
+      io.error(`okf dream plan: ${dest} exists and is not empty - pick another --baseline-out`);
+      return 2;
+    }
+    mkdirSync(dest, { recursive: true });
+    cpSync(bundleDir, dest, { recursive: true });
+    io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/dream-plan@1", ...plan, baseline: dest }, null, 2) : formatDreamPlan(plan, dest));
+    return 0;
+  }
+  if (action === "check") {
+    const base = await withBaseline("okf dream check", args, root, bundleDir, io, { required: true, defaultSince: "HEAD" });
+    if (typeof base === "number") return base;
+    try {
+      const dreamer = flag(args, "dreamer");
+      const result = dreamCheck(base.bundle, await loadBundle(bundleDir), { ...(types ? { sourceOfTruthTypes: types } : {}), ...(dreamer ? { dreamer } : {}) });
+      io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/dream-check@1", ...result }, null, 2) : formatDreamCheck(result, base.shown));
+      return result.ok ? 0 : 1;
+    } finally {
+      base.cleanup();
+    }
+  }
+  io.error("okf dream: say `plan` or `check`, e.g. `okf dream plan --instance <brain>`");
   return 2;
 }
 

@@ -5,6 +5,7 @@ import { asList, checkFamilies, isAbsent, isDateOnly, isPreV03, isReservedFile, 
 import {
   AS_OF_KEY,
   checkHistory,
+  checkSuccessorKeys,
   DEFAULT_SOURCE_OF_TRUTH_TYPES,
   edgeAsOf,
   evidenceTargets,
@@ -234,6 +235,7 @@ export function checkConformance(bundle: Bundle, profile: ConformanceProfile = "
     // changed in place, and the dates on its edges. Warnings, as every
     // family is.
     for (const m of checkHistory(c)) warn("animamesh/history", m, c.relPath);
+    for (const m of checkSuccessorKeys(c)) warn("animamesh/successors", m, c.relPath);
     for (const s of asList(c.frontmatter.sources)) {
       if (typeof s !== "object" || s === null || Array.isArray(s)) continue;
       const e = s as Record<string, unknown>;
