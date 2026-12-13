@@ -130,6 +130,101 @@ The same chain, traced and then changed, in 22 seconds:
 
 ![The trace from the note's sentence to claim 1 and its two sources; the org record is rewritten, only its edge turns to "upstream changed", and a re-read clears it](lineage-trace.gif)
 
+## Dated facts (v3.2)
+
+A source of truth carries the date it was true or observed: its house key
+`date` is its **as-of** (`generated.at` stays the time it was recorded).
+Which concepts count:
+
+- a concept with no `memory-layer` whose `type` is in the brain's
+  `okf.sourceOfTruthTypes` (default `fact`, `reference`, `event`,
+  `decision`);
+- any concept another concept cites as `evidence`, whatever its layer.
+
+A working or episodic note is never a source of truth by its type alone:
+the [memory layout](memory-layout.md) types every supporting note
+`reference`, and those notes are what a dream compacts.
+
+When a fact changes, edit it in place and keep what it was:
+
+```yaml
+# facts/rate-card.md
+type: fact
+date: 2026-12-01                     # the current as-of
+x-animamesh-history:
+  - { as_of: 2026-10-01, was: "Rate 140 per hour" }
+```
+
+An edge that cites a dated fact records the as-of it relied on, next to
+the `last_modified` snapshot:
+
+```yaml
+sources:
+  - { id: rate, resource: /facts/rate-card.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01 }
+```
+
+`okf lineage` then flags that edge "fact changed since cited", and names
+the value it relied on from the history:
+
+```text
+  <- evidence: facts/rate-card.md  [fact changed since cited: as of 2026-10-01, now 2026-12-01; was "Rate 140 per hour"]
+```
+
+A `prior` edge cites an older value on purpose and never flags; an edge
+without an as-of never flags "fact changed" ("upstream changed" still
+applies). An external citation records when it was read:
+`x-animamesh-read-at: 2026-12-01`.
+
+## After a dream
+
+A dream folds working notes into one page and
+retires them: `status: deprecated` with `superseded_by` (or
+`x-animamesh-superseded-by`, a list, for a split). Nothing is deleted, and
+lineage follows the successor instead of going quiet:
+
+```text
+  <- evidence: notes/pricing-call.md  [absorbed into topics/pricing.md]
+     => topics/pricing.md
+        <- prior: notes/pricing-call.md
+        <- evidence: facts/rate-card.md
+```
+
+- **Absorbed into** is a label, never a flag. A dream page is newer than
+  every note it absorbed, so comparing dates with it would flag every
+  dependent of an older note right after each dream; lineage never does.
+- **Upstream changed via** is the one flag such an edge raises: when the
+  successor's own edges flag. Change the rate card, and the page's edge to
+  it flags, and so does every concept that cited a note the page absorbed.
+- **Quiet:** `prior` edges, every edge of a concept that is deprecated or
+  `immutable: true`, and an edge into a retired note (deprecated, no live
+  successor).
+
+## The whole brain at once
+
+`okf lineage --flagged` lists every flagged edge in the bundle, then
+everything built on a flagged concept, with the way back to the flag:
+
+```text
+$ anima-mesh okf lineage --flagged --instance <brain>
+offers/2026-12-harborlight-quote.md
+  <- evidence: facts/rate-card.md  [fact changed since cited: as of 2026-10-01, now 2026-12-01; was "Rate 140 per hour"]
+
+built on flagged concepts:
+  offers/2026-12-harborlight-letter.md <- offers/2026-12-harborlight-quote.md
+
+1 flagged edge(s) in 1 concept(s); 1 built on them; 0 edge(s) into absorbed or replaced concepts; 0 external evidence citation(s) with no read date; 0 inferred date(s) to confirm
+```
+
+- `--strict` exits 1 when anything is flagged (for one concept: its own
+  edges; the ripple never counts), so a script can stop before something
+  leaves the brain.
+- `--json` prints the same with `schema: "anima-mesh/lineage@1"`. Each
+  edge has `id`, `resource`, `title`, `role`, `target`, `asOf`, `readAt`,
+  `lastModified`, `upstreamChanged`, `factChanged` (`citedAsOf`,
+  `currentAsOf`, `was`), `absorbedInto`, `retired` and `via`; in a tree,
+  `node`, `successors` and `cycle`. The bundle report has `flagged`,
+  `builtOn` (`path`, `through`) and `counts`.
+
 ## Why the brains moved to OKF v0.3 for this
 
 - **Edges you can follow.** In v0.3 a path in `sources` resolves from its

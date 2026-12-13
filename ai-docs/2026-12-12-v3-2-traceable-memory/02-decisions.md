@@ -575,6 +575,21 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP1, lineage): decisions the docs left to the build.
+  `--strict` on one concept counts only that concept's own edges (a flag
+  deeper in the tree belongs to another concept, which is the ripple; the
+  exit code never depends on `--depth`). The ripple follows non-prior
+  edges from concepts that are not deprecated, an edge into an absorbed
+  note also counts as built on its successors, and a concept with a flag
+  of its own is listed once, under the flags. The "absorbed into" label is
+  hidden when the only successor is the citing file itself (a draft's
+  `prior` edge from its own final). Bracketed notes on an edge are joined
+  with "; " (the spec's examples), not ", ". JSON field names: `asOf`,
+  `readAt`, `lastModified`, `factChanged` (`citedAsOf`, `currentAsOf`,
+  `was`), `absorbedInto`, `retired`, `via`; tree nodes add `successors`;
+  the bundle report is `flagged`, `builtOn` (`path`, `through`) and
+  `counts`. "Upstream changed via" is computed to a fixpoint over the
+  whole bundle, so it never depends on the order concepts are read in.
 - 2026-12-12 (before the build): the review fixes and the operator's
   three additions, R1 to R39 above. They change Q2, Q8 and Q10 as noted in
   the table.

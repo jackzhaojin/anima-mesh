@@ -184,6 +184,22 @@ renamed**: the spec says SHOULD, consumers must keep unknown keys, and
 renaming every brain buys nothing today. If OKF ever defines one of those
 names with another meaning, that is a planned major release.
 
+v3.2.0 adds these extension keys (dated facts and dream-safe lineage,
+[lineage.md](lineage.md)):
+
+| Key | Where | Meaning |
+|---|---|---|
+| `x-animamesh-okf-profile` | bundle-root `index.md` | `"3.2"`: the brain opted into the v3.2 rules (`okf migrate --to 3.2 --write`, or `init`) |
+| `x-animamesh-history` | a concept | the values a fact had before, oldest first: `{ as_of, was, sources?, recorded? }` |
+| `x-animamesh-date-inferred` | a concept | `true`: migration guessed the `date`; a person who confirms it deletes the key |
+| `x-animamesh-as-of` | a `sources` entry | the cited concept's as-of (`date`) the citing file relied on, `YYYY-MM-DD` |
+| `x-animamesh-read-at` | a `sources` entry | when an external record was read |
+| `x-animamesh-superseded-by` | a deprecated concept | one path or a list: its successors, for a split |
+| `x-animamesh-retired-reason` | a deprecated concept | why it has no successor |
+
+The house key `date` doubles as a concept's **as-of**: when the fact was
+true or observed (`generated.at` stays the recorded time).
+
 `reads:` on an agent is an engine key, not an OKF path field: its entries
 resolve from the bundle root, then the instance root.
 
@@ -296,8 +312,12 @@ AnimaMesh picks a **medium** level:
    final lists the draft as a `prior` source. The draft keeps its own
    `sources` untouched. `sources` stays the authoritative derivation record;
    `superseded_by` is lifecycle only.
-   Frozen records never flag "upstream changed": a deprecated concept, an
-   `immutable: true` one, or an edge to a deprecated source.
+   Quiet edges never flag (v3.2): a `prior` edge, every edge of a citing
+   concept that is deprecated or `immutable: true`, and an edge into a
+   deprecated concept with no live successor ("retired"). An edge into a
+   deprecated concept that has a successor follows it: "absorbed into
+   <successor>", and it flags only "upstream changed via <successor>" when
+   the successor's own edges flag ([lineage.md](lineage.md#after-a-dream)).
 5. **Where to use it.** Type the edges on anything that leaves the brain or
    commits the principal: deliverables (an application, a proposal, an
    outreach message, a filing, whatever `type` the brain gives them) and

@@ -370,8 +370,9 @@ the plain `okf` profile (invariant 5; 02, R37).
 - Agent reads show the successor in place of an absorbed note, and the
   trust section collapses absorbed notes into one line.
 - An unmarked brain's edit hook output is unchanged from v3.1.0.
-- A migrated temp brain with an undated fact fails `validate` with exit 1,
-  and a FakeProvider run on it passes the post-run verifier with the issue
+- A temp brain built directly with the marker and an undated fact
+  (migration would hold the marker, R8) fails `validate` with exit 1, and
+  a FakeProvider run on it passes the post-run verifier with the issue
   among its warnings (02, R7).
 - A plain pin bump (no `--to 3.2`) keeps `okf migrate --check` and
   upgrade-check U2 green.

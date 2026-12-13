@@ -41,7 +41,7 @@ import { mkdtempSync, rmSync, realpathSync, statSync } from "node:fs";
 import { writeFileAtomic } from "./instance/atomic.js";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { formatLineage } from "./okf/lineage.js";
+import { flaggedJson, flaggedReport, formatFlagged, formatLineage, isFlagged, lineageIndex, lineageJson, upstream } from "./okf/lineage.js";
 import { planIsoDates, isoDatePath } from "./okf/iso-dates.js";
 import { addLogEntry } from "./okf/log.js";
 import { dateStampFor } from "./harness/run-core.js";
@@ -153,8 +153,11 @@ function usage(): string {
     "  anima-mesh okf upgrade-check --since <git rev> | --baseline <folder> [--instance dir]",
     "                        an upgrade's validation gates: this bundle vs the bundle at <rev>, or vs a copy",
     "                        of the brain taken before the upgrade (no git needed) (exit 1 on FAIL)",
-    "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n]",
-    "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it",
+    "  anima-mesh okf lineage <bundle path> [--instance dir] [--depth n] [--json] [--strict]",
+    "                        what a concept was made from (intent, evidence, prior, guidance) and what was built on it;",
+    "                        flags \"upstream changed\", \"fact changed since cited\" and \"upstream changed via\" a successor",
+    "  anima-mesh okf lineage --flagged [--instance dir] [--json] [--strict]",
+    "                        every flagged edge in the bundle, then what was built on them (--strict: exit 1 on a flag)",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
     "                        dated names yyyymmdd-slug -> yyyy-mm-dd-slug, links follow (dry run unless --write)",
     "  anima-mesh okf hook install|remove [--instance dir] [--dry-run]",
@@ -549,22 +552,45 @@ async function cmdOntology(args: string[], io: { log: (s: string) => void }): Pr
   return 0;
 }
 
+/** `okf` flags that take a value: the token after one is never a positional argument. */
+const OKF_VALUE_FLAGS = new Set(["--instance", "--depth", "--since", "--baseline", "--baseline-out", "--to", "--profile"]);
+
 async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s: string) => void }): Promise<number> {
-  const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--instance" && args[i - 1] !== "--depth");
+  const positional = args.filter((a, i) => !a.startsWith("--") && !OKF_VALUE_FLAGS.has(args[i - 1] ?? ""));
   const sub = positional[0];
   if (sub === "hook") return cmdOkfHook(positional[1], args, io);
   const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" ? undefined : positional[1]) ?? ".");
   const instance = existsSync(path.join(target, CONFIG_FILENAME)) ? loadInstance(target) : undefined;
   const bundleDir = instance?.bundleDir ?? target;
   if (sub === "lineage") {
+    // v3.2: one concept's tree, or --flagged for the whole bundle (02, R22).
+    // --strict exits 1 on a direct flag: on the named concept's own edges,
+    // or anywhere in the bundle with --flagged; the ripple never counts.
     const rel = positional[1]?.replace(/^\/+/, "").replace(/^bundle\//, "");
-    if (!rel) {
-      io.error("okf lineage: name a concept by its bundle path, e.g. `okf lineage decisions/2026/2026-06-08-x.md`");
+    const all = hasFlag(args, "flagged");
+    if (all === Boolean(rel)) {
+      io.error(
+        all
+          ? "okf lineage: --flagged reports the whole bundle - drop the path, or drop --flagged to see one concept"
+          : "okf lineage: name a concept by its bundle path, e.g. `okf lineage decisions/2026/2026-06-08-x.md`, or pass --flagged for the whole bundle",
+      );
       return 2;
     }
+    const bundle = await loadBundle(bundleDir);
+    const index = lineageIndex(bundle);
+    const json = hasFlag(args, "json");
+    const strict = hasFlag(args, "strict");
+    if (all) {
+      const report = flaggedReport(bundle, index);
+      io.log(json ? JSON.stringify(flaggedJson(report), null, 2) : formatFlagged(report));
+      return strict && report.counts.flaggedEdges > 0 ? 1 : 0;
+    }
     const depth = Number(flag(args, "depth") ?? 3);
-    io.log(formatLineage(await loadBundle(bundleDir), rel, Number.isFinite(depth) && depth > 0 ? depth : 3));
-    return 0;
+    const d = Number.isFinite(depth) && depth > 0 ? depth : 3;
+    const concept = bundle.concepts.find((c) => c.relPath === rel);
+    io.log(json ? JSON.stringify(lineageJson(bundle, rel!, d, index), null, 2) : formatLineage(bundle, rel!, d, index));
+    if (!concept) return 0;
+    return strict && upstream(bundle, concept, index).some(isFlagged) ? 1 : 0;
   }
   if (sub === "trust") {
     const bundle = await loadBundle(bundleDir);
