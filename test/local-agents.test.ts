@@ -307,3 +307,18 @@ describe("engine skills in every brain (v3.2, 02 R18)", () => {
     expect(existsSync(path.join(root, ".claude/skills/dream/evals"))).toBe(false);
   });
 });
+
+describe("the dream skill's scripts find the right brain (v3.2)", () => {
+  it("an explicit --instance wins; else the brain the skill is installed in; never two --instance flags", async () => {
+    const { resolveBrain } = await import("../templates/skills/dream/scripts/engine.mjs" as string);
+    const a = await makeTree({ "animamesh.config.json": "{}\n", "bundle/index.md": "# A\n" });
+    const b = await makeTree({ "animamesh.config.json": "{}\n", "bundle/index.md": "# B\n", ".claude/skills/dream/scripts/x.txt": "" });
+    roots.push(a, b);
+    const explicit = resolveBrain(["--instance", a, "--json"], path.join(b, ".claude/skills/dream/scripts"));
+    expect(explicit.brain).toBe(path.resolve(a));
+    expect(explicit.rest).toEqual(["--json"]);
+    const installed = resolveBrain(["--json"], path.join(b, ".claude/skills/dream/scripts"));
+    expect(installed.brain).toBe(path.resolve(b));
+  });
+});
+

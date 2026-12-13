@@ -8,6 +8,9 @@ import { readDocsFile } from "../sources/github-docs.js";
 import { readBrainPath } from "../sources/brains.js";
 import { readGmailMessage, readDriveFile, searchDrive, readDriveImage, redactSensitive } from "../sources/google.js";
 import type { ProviderImage, ProviderResult } from "../providers/types.js";
+import { parseConcept } from "../okf/frontmatter.js";
+import { successorRefs } from "../okf/facts.js";
+import { lifecycle } from "../okf/trust.js";
 
 /**
  * Ask-driven retrieval (v0.17.0) — the third propose/dispose surface beside
@@ -177,7 +180,12 @@ export async function serveReadRequests(opts: {
       } else if (req.source === "bundle") {
         const raw = await store.readOptional(`${config.bundle}/${req.path}`);
         if (raw === null) throw new Error("not found in the bundle");
-        content = raw.length > room ? raw.slice(0, room) + "\n…(truncated)" : raw;
+        // v3.2: a retired note says where its knowledge lives now, as bundle
+        // paths a read-request can name (`superseded_by` is written from the
+        // note's own folder).
+        const note = retiredNote(req.path, raw);
+        const body = note ? `${note}\n\n${raw}` : raw;
+        content = body.length > room ? body.slice(0, room) + "\n…(truncated)" : body;
       } else if (req.source === "onedrive") {
         content = await readCabinetPath(sourceCtx, req.path, { maxChars: room });
       } else if (req.source === "github-docs") {
@@ -314,3 +322,34 @@ export function readRequestCapabilityLines(agent: AgentConcept, opts: { vision?:
     ] : []),
   ];
 }
+
+/** For a retired bundle note: a line naming its successors as bundle paths; null otherwise. */
+export function retiredNote(relPath: string, raw: string): string | null {
+  let fm: Record<string, unknown>;
+  try {
+    const parsed = parseConcept(raw.replace(/^\uFEFF/, ""));
+    if (!parsed) return null;
+    fm = parsed.frontmatter;
+  } catch {
+    return null;
+  }
+  if (lifecycle(fm) !== "deprecated") return null;
+  const dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";
+  const resolved = successorRefs(fm)
+    .map((ref) => {
+      const parts: string[] = [];
+      for (const seg of (ref.startsWith("/") ? ref : `${dir}/${ref}`).split("/")) {
+        if (!seg || seg === ".") continue;
+        if (seg === "..") {
+          if (!parts.length) return null;
+          parts.pop();
+        } else parts.push(seg);
+      }
+      return parts.join("/");
+    })
+    .filter((p): p is string => p !== null && p !== "");
+  return resolved.length
+    ? `_(retired: this note's knowledge lives in ${resolved.map((p) => `\`${p}\``).join(", ")} - read that instead)_`
+    : "_(retired: this note is history, with no successor)_";
+}
+

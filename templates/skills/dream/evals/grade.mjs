@@ -22,8 +22,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const engine = process.env.ANIMA_MESH_ENGINE ? path.resolve(process.env.ANIMA_MESH_ENGINE) : path.resolve(here, "..", "..", "..", "..");
 
 function cli(args) {
-  const built = path.join(engine, "dist", "cli.js");
-  const argv = existsSync(built) ? [built, ...args] : [path.join(engine, "node_modules", "tsx", "dist", "cli.mjs"), path.join(engine, "src", "cli.ts"), ...args];
+  // The checkout's current source when it has one (a leftover build never wins), else its build.
+  const src = path.join(engine, "src", "cli.ts");
+  const tsx = path.join(engine, "node_modules", "tsx", "dist", "cli.mjs");
+  const argv = existsSync(src) && existsSync(tsx) ? [tsx, src, ...args] : [path.join(engine, "dist", "cli.js"), ...args];
   const r = spawnSync(process.execPath, argv, { encoding: "utf8", maxBuffer: 2 ** 28 });
   return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
 }

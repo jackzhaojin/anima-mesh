@@ -1,6 +1,6 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept, isConcept } from "./bundle-core.js";
-import { isExternalResource, isFrozen, MEMORY_LAYER_KEY, resolvePathField } from "./facts.js";
+import { isExternalResource, isFrozen, MEMORY_LAYER_KEY, resolvePathField, scalarText, sourceIdOf } from "./facts.js";
 import { asList, isAbsent, isReservedFile, LINEAGE_ROLE_KEY, parseActor, type LineageRole } from "./trust.js";
 
 /**
@@ -31,6 +31,23 @@ const RANK: Record<ClaimTier, number> = { unknown: 0, inferred: 1, stated: 2, so
 const weakest = (a: ClaimTier, b: ClaimTier): ClaimTier => (RANK[a] <= RANK[b] ? a : b);
 
 const FOOTNOTE_REF_RE = /\[\^([^\]\s]+)\](?!:)/g;
+/** Inline code spans (`x`, ``x``): a footnote written there is an example, not a citation. */
+const INLINE_CODE_RE = /(`+)[^\n]*?\1/g;
+
+/** The body as prose: fenced blocks, inline code and footnote definitions removed. */
+function proseOnly(body: string): string {
+  const out: string[] = [];
+  let fence = false;
+  for (const line of body.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fence = !fence;
+      continue;
+    }
+    if (fence || FOOTNOTE_DEF_RE.test(line)) continue;
+    out.push(line.replace(INLINE_CODE_RE, " "));
+  }
+  return out.join("\n");
+}
 const FOOTNOTE_DEF_RE = /^\s*\[\^[^\]\s]+\]:/;
 
 type Entry = Record<string, unknown> & { resource: string };
@@ -67,13 +84,14 @@ function proseUnits(body: string): string[] {
     cur = "";
     kind = "text";
   };
-  for (const line of body.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) {
+  for (const raw of body.split("\n")) {
+    if (/^\s*(```|~~~)/.test(raw)) {
       flush();
       fence = !fence;
       continue;
     }
     if (fence) continue;
+    const line = raw.replace(INLINE_CODE_RE, " ");
     if (!line.trim() || FOOTNOTE_DEF_RE.test(line)) {
       flush();
       continue;
@@ -128,7 +146,7 @@ export function claimsOf(c: Concept): Claim[] {
 /** The files the claims checks look at (02, R24): claims files, outward outputs, and anything already footnoted. */
 export function inClaimsScope(c: Concept, outwardTypes: readonly string[]): boolean {
   const t = String(c.frontmatter.type ?? "");
-  return t === "claims" || outwardTypes.includes(t) || /\[\^[^\]\s]+\](?!:)/.test(c.body.replace(/^\s*\[\^[^\]\s]+\]:.*$/gm, ""));
+  return t === "claims" || outwardTypes.includes(t) || /\[\^[^\]\s]+\](?!:)/.test(proseOnly(c.body));
 }
 
 export interface ClaimIssue {
@@ -148,8 +166,8 @@ export function checkClaims(bundle: Bundle, c: Concept, outwardTypes: readonly s
   if (isFrozen(c.frontmatter) || c.frontmatter.status === "deprecated") return [];
   const out: ClaimIssue[] = [];
   const entries = entriesOf(c);
-  const byId = new Map(entries.filter((e) => typeof e.id === "string").map((e) => [e.id as string, e]));
-  const refs = [...new Set([...c.body.matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
+  const byId = new Map(entries.filter((e) => sourceIdOf(e) !== null).map((e) => [sourceIdOf(e)!, e]));
+  const refs = [...new Set([...proseOnly(c.body).matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
   const claims = claimsOf(c);
 
   // 1. footnotes in a scoped file that declares no source ids (v3.1's rule fires only when it has some).
@@ -160,7 +178,7 @@ export function checkClaims(bundle: Bundle, c: Concept, outwardTypes: readonly s
   // source an x-animamesh-history entry names is cited by that entry).
   if (refs.length) {
     const historyIds = new Set(
-      asList(c.frontmatter["x-animamesh-history"]).flatMap((h) => (typeof h === "object" && h !== null ? asList((h as Record<string, unknown>).sources).filter((x): x is string => typeof x === "string") : [])),
+      asList(c.frontmatter["x-animamesh-history"]).flatMap((h) => (typeof h === "object" && h !== null ? asList((h as Record<string, unknown>).sources).map(scalarText).filter((x): x is string => x !== null) : [])),
     );
     for (const [id, e] of byId) {
       const role = roleOf(e);
@@ -303,7 +321,7 @@ export function conceptTier(bundle: Bundle, relPath: string, memo: Map<string, C
 }
 
 export function claimTier(bundle: Bundle, c: Concept, claim: Claim, memo: Map<string, ClaimTier> = new Map(), visiting: Set<string> = new Set()): ClaimTierResult {
-  const byId = new Map(entriesOf(c).filter((e) => typeof e.id === "string").map((e) => [e.id as string, e]));
+  const byId = new Map(entriesOf(c).filter((e) => sourceIdOf(e) !== null).map((e) => [sourceIdOf(e)!, e]));
   const sources: ClaimTierResult["sources"] = [];
   const confirmedBy: string[] = [];
   let tier: ClaimTier | null = null;
@@ -390,8 +408,8 @@ export function credit(bundle: Bundle, relPath: string, maxDepth = 6): CreditRow
     return typeof by === "string" ? by : null;
   };
   // Footnotes in the output, credited to the source's author, else to whoever wrote the cited concept.
-  const byId = new Map(entriesOf(root).filter((e) => typeof e.id === "string").map((e) => [e.id as string, e]));
-  for (const m of root.body.matchAll(FOOTNOTE_REF_RE)) {
+  const byId = new Map(entriesOf(root).filter((e) => sourceIdOf(e) !== null).map((e) => [sourceIdOf(e)!, e]));
+  for (const m of proseOnly(root.body).matchAll(FOOTNOTE_REF_RE)) {
     const e = byId.get(m[1]!);
     if (!e) continue;
     const target = resolvePathField(bundle, root.relPath, e.resource);

@@ -266,3 +266,15 @@ describe("focus records follow successors (v3.2)", () => {
     expect(section).not.toContain("Old working note text.");
   });
 });
+
+describe("a read-request for a retired note names where its knowledge lives (v3.2)", () => {
+  it("resolves superseded_by from the note's own folder to a bundle path", async () => {
+    const { retiredNote } = await import("../src/harness/read-requests.js");
+    const note = (lines: string[]) => `---\n${lines.join("\n")}\n---\n\nBody.\n`;
+    expect(retiredNote("work/old.md", note(["type: reference", "status: deprecated", "superseded_by: new.md"]))).toMatch(/`work\/new\.md`/);
+    expect(retiredNote("notes/talk/a.md", note(["type: reference", "status: deprecated", "x-animamesh-superseded-by: [../../topics/x.md, /topics/y.md]"]))).toMatch(/`topics\/x\.md`, `topics\/y\.md`/);
+    expect(retiredNote("notes/a.md", note(["type: reference", "status: deprecated", "x-animamesh-retired-reason: nothing to keep"]))).toMatch(/no successor/);
+    expect(retiredNote("notes/a.md", note(["type: reference"]))).toBeNull();
+  });
+});
+

@@ -133,6 +133,23 @@ describe("okf migrate --to 3.2", () => {
     expect(r2.leftovers.some((l) => l.rule === "marker-held")).toBe(false);
   });
 
+  it("replaces an empty date key and an unrecognized marker instead of writing either twice", () => {
+    const files = {
+      ...brain(),
+      "index.md": '---\nokf_version: "0.3"\nx-animamesh-okf-profile: "3.2.0"\n---\n\n# Index\n',
+      "facts/2026-10-05-rate.md": fm(["type: fact", "title: Rate", "date:"]),
+    };
+    const r = migrateBundle(new Map(Object.entries(files)), [], { to: "3.2" });
+    const rate = r.files.get("facts/2026-10-05-rate.md")!;
+    expect(rate.match(/^date:/gm)).toHaveLength(1);
+    expect(rate).toMatch(/^date: 2026-10-05\nx-animamesh-date-inferred: true$/m);
+    const index = r.files.get("index.md")!;
+    expect(index.match(/^x-animamesh-okf-profile:/gm)).toHaveLength(1);
+    expect(index).toContain('x-animamesh-okf-profile: "3.2"');
+    // the quote's edge got the date the rate really received
+    expect(r.files.get("work/quote.md")!).toMatch(/2026-10-05-rate\.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-05/);
+  });
+
   it("never edits frozen files; reports them", () => {
     const files = {
       ...minimalAnimaMeshFiles(),

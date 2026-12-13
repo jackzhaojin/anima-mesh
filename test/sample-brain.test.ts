@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import { main } from "../src/cli.js";
 import { loadBundle } from "../src/okf/bundle.js";
 import { getConcept } from "../src/okf/bundle-core.js";
@@ -24,7 +25,7 @@ import { writtenIn } from "../src/telemetry/otlp-core.js";
  * agents, and a trace. It must stay at 0 errors and 0 warnings (R38).
  */
 
-const SAMPLE = path.resolve(__dirname, "../docs/sample-brain");
+const SAMPLE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/sample-brain");
 const W = "crm/engagements/2026-harborlight-content-audit/";
 const temps: string[] = [];
 afterEach(() => {

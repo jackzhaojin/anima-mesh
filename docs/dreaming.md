@@ -124,8 +124,9 @@ before the commit. `--json` prints `schema: "anima-mesh/dream-check@1"`.
 ## After the dream
 
 `okf lineage` on the page reaches every original; an edge into an absorbed
-note reads "absorbed into <page>" and flags only when an original under
-the page changes. Agents read the page, not the notes. See
+note reads "absorbed into <page>", keeps any flag it already had, and
+flags when an original under the page changes. Agents read the page, not
+the notes. See
 [lineage.md](lineage.md#after-a-dream).
 
 ## How to run one

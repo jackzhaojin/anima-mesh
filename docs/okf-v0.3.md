@@ -331,8 +331,9 @@ for, never stored. There is still no per-claim derivation graph:
    concept that is deprecated or `immutable: true`, and an edge into a
    deprecated concept with no live successor ("retired"). An edge into a
    deprecated concept that has a successor follows it: "absorbed into
-   <successor>", and it flags only "upstream changed via <successor>" when
-   the successor's own edges flag ([lineage.md](lineage.md#after-a-dream)).
+   <successor>", and it flags "upstream changed via <successor>" when the
+   successor's own edges flag; a flag it had into the note itself, before
+   the note was absorbed, stays ([lineage.md](lineage.md#after-a-dream)).
 5. **Where to use it.** Type the edges on anything that leaves the brain or
    commits the principal: deliverables (an application, a proposal, an
    outreach message, a filing, whatever `type` the brain gives them) and

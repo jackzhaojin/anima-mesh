@@ -575,6 +575,45 @@ operator's quoted words stay verbatim.
 Append here, newest first, with the date and the reason, whenever the build
 departs from the spec (a key renamed, a check moved, a scope cut).
 
+- 2026-12-12 (WP6, the code review of v3.1.0..HEAD): a max-level
+  review (six finder angles, one verifier per candidate, a sweep) kept 21
+  findings, all fixed with tests. Behavior that changed:
+  - `identity.agents` and member `aliases` are advisory: a malformed one
+    is an `animamesh/actor-member` warning, never a `brains/config` error
+    (that would have stopped linked-brain reads), and a malformed member
+    no longer crashes `validate` or the edit hook.
+  - `okf migrate --to 3.2` replaces an empty `date:` key and an
+    unrecognized marker value instead of writing a second key, and a
+    target it cannot date gives no as-of to the files that cite it.
+  - Lineage compares an edge into an absorbed note with the note itself
+    (retiring froze it), never with its page: a flag the edge had before
+    the dream stays, none is added (a dream never clears a flag, now also
+    for other concepts' edges into the notes). Edges into a pruned note
+    stay quiet.
+  - D13 treats a decision tagged `memory-layer: working` as a decision
+    (never offered, never retired) and fails an edit to a note retired
+    before this dream. D16 measures the file as read (`Concept.chars`),
+    not re-serialized YAML. Numeric footnote ids (`id: 1` for `[^1]`) and
+    numeric history values (`was: 140`) count as written, in every check.
+    Footnote markers in code spans and code blocks are examples, not
+    citations.
+  - A bundle read-request for a retired note gets a first line naming
+    its successors as bundle paths (the trust section counts absorbed
+    notes in one line, R23, so this is where the paths are).
+  - The CLI exits only after stdout drains: a `--json` report over 8 KB
+    through a pipe was cut at 8192 bytes.
+  - The skill scripts take an explicit `--instance` first, then the
+    brain the skill is installed in, then the working folder, and run the
+    engine's current source when the checkout has it (a leftover build
+    never wins). The eval runner refuses to re-prepare an iteration
+    without `--force`, its summary reads the manifest, and the engine copy
+    holds a real copy of `yaml` instead of a link to this checkout's
+    `node_modules` (through the link, `node_modules/..` reached the skill
+    and the evals). Iteration 1's engine copy was fixed the same way
+    before its second and third runs; its first-run baselines had that
+    path and their reports say they did not use it.
+  - `okf trace <id>` prefers an exact id to a prefix; a damaged trace
+    line costs that line, not the file.
 - 2026-12-12 (WP3, the check the skill is written against): writing
   the references against the real check (each one assembled into a
   fictional brain and run) found gaps between the spec and `dream.ts`,

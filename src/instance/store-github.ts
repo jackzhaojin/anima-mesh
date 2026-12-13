@@ -168,7 +168,7 @@ export class GitHubInstanceStore implements InstanceStore {
       try {
         const parsed = parseConcept(raw);
         if (parsed === null) {
-          concepts.push({ path: relPath, relPath, frontmatter: {}, body: raw, missingFrontmatter: true });
+          concepts.push({ path: relPath, relPath, frontmatter: {}, body: raw, missingFrontmatter: true, chars: raw.length });
         } else {
           concepts.push({
             path: relPath,
@@ -176,10 +176,11 @@ export class GitHubInstanceStore implements InstanceStore {
             frontmatter: parsed.frontmatter,
             body: parsed.body,
             missingFrontmatter: false,
+            chars: raw.length,
           });
         }
       } catch (err) {
-        concepts.push({ path: relPath, relPath, frontmatter: {}, body: raw, missingFrontmatter: false, parseError: String(err) });
+        concepts.push({ path: relPath, relPath, frontmatter: {}, body: raw, missingFrontmatter: false, parseError: String(err), chars: raw.length });
       }
     }
     return { root: config.bundle, concepts };

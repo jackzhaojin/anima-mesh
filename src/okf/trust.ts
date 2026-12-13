@@ -139,6 +139,17 @@ export function isAbsent(v: unknown): boolean {
 }
 
 /** SPEC §11.2 rule 2: one item where a list is expected is a one-item list. */
+/**
+ * A YAML scalar as text: strings trimmed, and a bare number or boolean as
+ * written (`was: 140` and `id: 1` parse as numbers, but a reader means the
+ * text). Null for anything else or an empty string.
+ */
+export function scalarText(v: unknown): string | null {
+  if (typeof v === "string") return v.trim() ? v.trim() : null;
+  if ((typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean") return String(v);
+  return null;
+}
+
 export function asList(v: unknown): unknown[] {
   if (isAbsent(v)) return [];
   return Array.isArray(v) ? v : [v];
@@ -338,7 +349,8 @@ export function checkFamilies(c: Concept): FamilyIssue[] {
           continue;
         }
         const e = s as SourceEntry;
-        if (typeof e.id === "string") ids.add(e.id);
+        const id = scalarText(e.id);
+        if (id !== null) ids.add(id);
         if (!isAbsent(e.author) && !parseActor(e.author)) {
           warn("okf/actor", `\`sources[].author\` should be an actor, got ${JSON.stringify(e.author)}`);
         }

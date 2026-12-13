@@ -192,9 +192,12 @@ lineage follows the successor instead of going quiet:
 - **Absorbed into** is a label, never a flag. A dream page is newer than
   every note it absorbed, so comparing dates with it would flag every
   dependent of an older note right after each dream; lineage never does.
-- **Upstream changed via** is the one flag such an edge raises: when the
-  successor's own edges flag. Change the rate card, and the page's edge to
-  it flags, and so does every concept that cited a note the page absorbed.
+  The edge is still compared with the absorbed note itself, which retiring
+  froze: a flag it had before the dream stays, and none is added.
+- **Upstream changed via** is the flag such an edge gets from the page:
+  when the successor's own edges flag. Change the rate card, and the page's
+  edge to it flags, and so does every concept that cited a note the page
+  absorbed.
 - **Quiet:** `prior` edges, every edge of a concept that is deprecated or
   `immutable: true`, and an edge into a retired note (deprecated, no live
   successor).

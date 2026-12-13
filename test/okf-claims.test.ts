@@ -5,7 +5,7 @@ import { loadBundle } from "../src/okf/bundle.js";
 import { getConcept } from "../src/okf/bundle-core.js";
 import { checkConformance } from "../src/okf/conformance.js";
 import { checkClaims, claimTiers, credit, conceptTier } from "../src/okf/claims.js";
-import { actorIssues } from "../src/brains/core.js";
+import { actorIssues, brainConfigProblems, brainIssues } from "../src/brains/core.js";
 import { runEditHook } from "../src/okf/edit-hook.js";
 import type { InstanceConfig } from "../src/instance/config-core.js";
 import { DEFAULT_CONFIG } from "../src/instance/config-core.js";
@@ -36,6 +36,16 @@ describe("one file, one lineage: the checks (warnings, scoped)", () => {
   it("never flags older prose with sources and no footnotes", async () => {
     const b = await loadBundle(await tree({ ...minimalOkfFiles(), ...FACTS, "notes/prose.md": fm(["type: reference", "sources: [{ id: r, resource: ../facts/rate.md, x-animamesh-role: evidence }]"], "We charge by the hour.") }));
     expect(checkClaims(b, getConcept(b, "notes/prose.md")!, [])).toEqual([]);
+  });
+
+  it("a footnote written as an example in code is not a citation", async () => {
+    const b = await loadBundle(
+      await tree({
+        ...minimalOkfFiles(),
+        "notes/how.md": fm(["type: reference", "sources: [{ id: spec, resource: https://example.org/spec }]"], "End each sentence with `[^id]`.\n\n```\nThe rate is 150.[^r]\n```\n"),
+      }),
+    );
+    expect(checkClaims(b, getConcept(b, "notes/how.md")!, [])).toEqual([]);
   });
 
   it("footnote-no-sources: footnotes in a file that declares no ids; okf/footnote-source stays as in v3.1", async () => {
@@ -285,6 +295,17 @@ describe("the actor check (02, R15)", () => {
     const b = await loadBundle(await tree(files));
     const issues = actorIssues(b, cfg({ agents: ["claude-code/*"] }));
     expect(issues.map((i) => i.path)).toEqual(["facts/c.md"]);
+  });
+
+  it("a malformed member or pattern never crashes the check, and an advisory typo never blocks linked brains", async () => {
+    const b = await loadBundle(await tree(files));
+    const bad = cfg({ members: [{ name: "Ada", role: "owner" }, null, { id: "bo", name: "Bo", role: "approver", aliases: [42] }], agents: "claude-code/*" });
+    expect(() => brainIssues(b, bad)).not.toThrow();
+    const issues = brainIssues(b, bad);
+    expect(issues.some((i) => i.rule === "brains/config" && /members\[0\]\.id/.test(i.message))).toBe(true);
+    expect(issues.filter((i) => i.rule === "animamesh/actor-member" && /aliases must be a list|identity\.agents must be a list/.test(i.message))).toHaveLength(2);
+    // the advisory keys are not config errors: linked-brain reads and exports keep working
+    expect(brainConfigProblems(cfg({ agents: "claude-code/*", members: [{ id: "ada", name: "Ada", role: "owner", aliases: [42] }] }))).toEqual([]);
   });
 
   it("the edit hook warns in a marked brain and stays as v3.1.0 in an unmarked one", async () => {

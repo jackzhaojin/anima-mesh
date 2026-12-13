@@ -15,6 +15,8 @@ export interface Concept {
   missingFrontmatter: boolean;
   /** Set when the frontmatter block existed but failed to parse. */
   parseError?: string;
+  /** The file's length in characters as read (v3.2: the read cap an agent's declared read is cut at counts these). */
+  chars?: number;
 }
 
 export interface Bundle {

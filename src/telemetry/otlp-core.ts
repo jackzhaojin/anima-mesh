@@ -235,18 +235,28 @@ export function parseTraceLines(text: string): TraceSpan[] {
   const out: TraceSpan[] = [];
   for (const line of text.split("\n")) {
     if (!line.trim()) continue;
-    let req: OtlpRequest;
+    let req: unknown;
     try {
-      req = JSON.parse(line) as OtlpRequest;
+      req = JSON.parse(line);
     } catch {
       continue;
     }
-    for (const rs of req.resourceSpans ?? []) {
-      for (const ss of rs.scopeSpans ?? []) {
-        for (const s of ss.spans ?? []) {
+    // Skip anything that is not the shape we write: a bad line or entry
+    // costs that line or entry, never the file.
+    const obj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+    const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+    if (!obj(req)) continue;
+    for (const rs of list(req.resourceSpans)) {
+      if (!obj(rs)) continue;
+      for (const ss of list(rs.scopeSpans)) {
+        if (!obj(ss)) continue;
+        for (const s0 of list(ss.spans)) {
+          if (!obj(s0) || typeof s0.traceId !== "string" || typeof s0.spanId !== "string" || typeof s0.name !== "string") continue;
+          const s = s0 as unknown as OtlpSpan;
           const attributes: TraceSpan["attributes"] = {};
-          for (const a of s.attributes ?? []) {
-            const v = a.value as Record<string, unknown>;
+          for (const a of list(s0.attributes)) {
+            if (!obj(a) || typeof a.key !== "string" || !obj(a.value)) continue;
+            const v = a.value;
             attributes[a.key] = "stringValue" in v ? String(v.stringValue) : "intValue" in v ? Number(v.intValue) : Boolean(v.boolValue);
           }
           out.push({
@@ -254,8 +264,8 @@ export function parseTraceLines(text: string): TraceSpan[] {
             spanId: s.spanId,
             ...(s.parentSpanId ? { parentSpanId: s.parentSpanId } : {}),
             name: s.name,
-            start: iso(s.startTimeUnixNano),
-            end: iso(s.endTimeUnixNano),
+            start: iso(String(s.startTimeUnixNano ?? "0")),
+            end: iso(String(s.endTimeUnixNano ?? "0")),
             attributes,
             ...(s.status ? { status: s.status.code } : {}),
           });

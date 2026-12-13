@@ -41,6 +41,7 @@ export async function loadBundle(root: string): Promise<Bundle> {
           frontmatter: {},
           body: raw,
           missingFrontmatter: true,
+          chars: raw.length,
         });
       } else {
         concepts.push({
@@ -49,6 +50,7 @@ export async function loadBundle(root: string): Promise<Bundle> {
           frontmatter: parsed.frontmatter,
           body: parsed.body,
           missingFrontmatter: false,
+          chars: raw.length,
         });
       }
     } catch (err) {
@@ -59,6 +61,7 @@ export async function loadBundle(root: string): Promise<Bundle> {
         body: raw,
         missingFrontmatter: false,
         parseError: String(err),
+        chars: raw.length,
       });
     }
   }

@@ -142,11 +142,14 @@ What each part means, and what it asks of your page:
   edge from one of those pages names only the others, as the logistics
   line above shows. When a successor was itself retired, lineage follows
   the chain to live pages, at most 8 hops, and stops safely on a loop.
-- **No date compare.** An edge into a retired note never compares dates
-  or times, with the note or with its successor. Your page is newer than
+- **No compare with the page.** An edge into an absorbed note never
+  compares dates or times with its successor. Your page is newer than
   every note it absorbed: its `generated.at` is fresh, and its `date` is
   the latest as-of of all it absorbed. Comparing would flag every
-  dependent of an older note right after each dream.
+  dependent of an older note right after each dream. The edge is still
+  compared with the note itself, which retiring froze (D2a), so a flag it
+  had before the dream stays and none is added: a dream never clears a
+  flag. Edges into a pruned note go quiet.
 - **The one flag is "upstream changed via" the page.** An edge into an
   absorbed note flags only when one of its page's own non-prior edges
   flags. So the page's `evidence` edges carry change forward: when an

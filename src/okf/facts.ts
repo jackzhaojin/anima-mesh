@@ -1,7 +1,9 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept, isConcept } from "./bundle-core.js";
 import type { Frontmatter } from "./frontmatter.js";
-import { asList, isAbsent, isDateOnly, isOkfDateTime, isPreV03, isReservedFile, lifecycle, LINEAGE_ROLE_KEY } from "./trust.js";
+import { asList, isAbsent, isDateOnly, isOkfDateTime, isPreV03, isReservedFile, lifecycle, LINEAGE_ROLE_KEY, scalarText } from "./trust.js";
+
+export { scalarText };
 
 /**
  * Dated facts and successors (v3.2.0, "traceable memory"). Pure and
@@ -245,17 +247,23 @@ export interface HistoryEntry {
   recorded?: string;
 }
 
+/** A `sources` entry's id as the text a footnote names (`[^1]` matches `id: 1`). */
+export function sourceIdOf(e: Record<string, unknown>): string | null {
+  return scalarText(e.id);
+}
+
 /** The well-formed `x-animamesh-history` entries (an `as_of` date and a `was`), in file order. */
 export function historyEntries(fm: Frontmatter): HistoryEntry[] {
   const out: HistoryEntry[] = [];
   for (const h of asList(fm[HISTORY_KEY])) {
     if (typeof h !== "object" || h === null || Array.isArray(h)) continue;
     const r = h as Record<string, unknown>;
-    if (typeof r.as_of !== "string" || !isDateOnly(r.as_of) || typeof r.was !== "string" || !r.was.trim()) continue;
+    const was = scalarText(r.was);
+    if (typeof r.as_of !== "string" || !isDateOnly(r.as_of) || was === null) continue;
     out.push({
       as_of: r.as_of.trim(),
-      was: r.was.trim(),
-      ...(Array.isArray(r.sources) ? { sources: r.sources.filter((s): s is string => typeof s === "string") } : {}),
+      was,
+      ...(Array.isArray(r.sources) ? { sources: r.sources.map(scalarText).filter((s): s is string => s !== null) } : {}),
       ...(typeof r.recorded === "string" ? { recorded: r.recorded } : {}),
     });
   }
@@ -284,7 +292,7 @@ export function checkHistory(c: Concept): string[] {
   if (typeof raw !== "object" || raw === null) {
     return [`\`${HISTORY_KEY}\` is a list of \`{ as_of, was, sources?, recorded? }\` entries, oldest first`];
   }
-  const ids = new Set(entries(fm).map((e) => e.id).filter((x): x is string => typeof x === "string"));
+  const ids = new Set(entries(fm).map(sourceIdOf).filter((x): x is string => x !== null));
   const current = asOfDate(fm);
   if (current === null) out.push(`\`${HISTORY_KEY}\` needs the concept's current \`date\` (the as-of the history leads up to)`);
   let previous: string | null = null;
@@ -297,11 +305,13 @@ export function checkHistory(c: Concept): string[] {
     const r = h as Record<string, unknown>;
     const asOf = typeof r.as_of === "string" && isDateOnly(r.as_of) ? r.as_of.trim() : null;
     if (asOf === null) out.push(`\`${at}.as_of\` must be a YYYY-MM-DD date, got ${JSON.stringify(r.as_of)}`);
-    if (typeof r.was !== "string" || !r.was.trim()) out.push(`\`${at}.was\` must name the old value in one line`);
-    else if (/\n/.test(r.was.trim())) out.push(`\`${at}.was\` is one line: the old value, not its story`);
+    const was = scalarText(r.was);
+    if (was === null) out.push(`\`${at}.was\` must name the old value in one line`);
+    else if (/\n/.test(was)) out.push(`\`${at}.was\` is one line: the old value, not its story`);
     if (!isAbsent(r.sources)) {
-      for (const s of asList(r.sources)) {
-        if (typeof s !== "string") out.push(`\`${at}.sources\` lists ids of this file's \`sources\` entries, got ${JSON.stringify(s)}`);
+      for (const s0 of asList(r.sources)) {
+        const s = scalarText(s0);
+        if (s === null) out.push(`\`${at}.sources\` lists ids of this file's \`sources\` entries, got ${JSON.stringify(s0)}`);
         else if (!ids.has(s)) out.push(`\`${at}.sources\` names ${JSON.stringify(s)}, which matches no \`sources[].id\` here - keep the old source as a \`prior\` entry`);
       }
     }

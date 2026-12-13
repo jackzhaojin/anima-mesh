@@ -4,6 +4,7 @@ import { writeFile, rm, mkdtemp } from "node:fs/promises";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import { main } from "../src/cli.js";
 import { loadBundle } from "../src/okf/bundle.js";
 import { dreamCheck, dreamPlan } from "../src/okf/dream.js";
@@ -130,6 +131,18 @@ describe("okf dream plan (02, R16)", () => {
     expect(readdirSync(root).sort()).toEqual(before);
     expect(await main(["okf", "dream", "plan", "--instance", root, "--baseline-out", path.join(root, "inside")], io)).toBe(2);
     expect(await main(["okf", "dream", "plan", "--instance", root, "--baseline-out", path.dirname(root)], io)).toBe(2);
+    // the default baseline: two plans in one minute each get their own folder
+    out.length = 0;
+    const json = async () => {
+      out.length = 0;
+      expect(await main(["okf", "dream", "plan", "--json", "--instance", root], io)).toBe(0);
+      return JSON.parse(out.join("\n")).baseline as string;
+    };
+    const first = await json();
+    const second = await json();
+    roots.push(first, second);
+    expect(second).not.toBe(first);
+    expect(existsSync(path.join(first, "index.md")) && existsSync(path.join(second, "index.md"))).toBe(true);
     // run from inside the brain with no --instance: "plan" is the subcommand, not a path
     const cwd = process.cwd();
     try {
@@ -261,7 +274,7 @@ describe("the dream skill's deterministic grader (evals/grade.mjs)", () => {
       await writeFile(path.join(outputs, "bundle", rel), text);
     }
     await writeFile(path.join(outputs, "animamesh.config.json"), '{"bundle": "bundle"}\n');
-    const grader = path.resolve(__dirname, "../templates/skills/dream/evals/grade.mjs");
+    const grader = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../templates/skills/dream/evals/grade.mjs");
     const r = spawnSync(process.execPath, [grader, run, "--fixture", fixture], { encoding: "utf8" });
     expect(r.status).toBe(0);
     const grading = JSON.parse(await (await import("node:fs/promises")).readFile(path.join(run, "grading.json"), "utf8"));
@@ -377,6 +390,23 @@ describe("okf dream check: rules the build added (02, WP3 review)", () => {
     const long = `${S_BODY}\n\n${"Filler sentence that repeats.[^c] ".repeat(220)}`;
     const r = await sCheck(sAfter({ "topics/talk.md": fm(S_PAGE, long) }));
     expect(failing(r)).toEqual(["D16"]);
+  });
+
+  it("D13: a decision tagged working is still a decision; a note retired before the dream is history", async () => {
+    const before = { ...S_BEFORE, "decisions/2026/2026-10-01-price.md": fm(["type: decision", "title: Price", "memory-layer: working", "date: 2026-10-01"], "We price by the day."), "notes/talk/old.md": fm(["type: reference", "memory-layer: working", "date: 2026-10-01", "status: deprecated", "x-animamesh-retired-reason: nothing to keep"], "Old.") };
+    const pageWithDecision = fm([...S_PAGE, "  - { id: dec, resource: ../decisions/2026/2026-10-01-price.md, x-animamesh-role: prior, x-animamesh-as-of: 2026-10-01 }"], `${S_BODY} We price by the day.[^dec]`);
+    const r1 = dreamCheck(
+      await loadBundle(await tree(before)),
+      await loadBundle(await tree({ ...sAfter({ "topics/talk.md": pageWithDecision }), "decisions/2026/2026-10-01-price.md": before["decisions/2026/2026-10-01-price.md"]!.replace("memory-layer: working", "memory-layer: working\nstatus: deprecated\nsuperseded_by: ../../topics/talk.md"), "notes/talk/old.md": before["notes/talk/old.md"]! })),
+    );
+    expect(r1.rules.find((x) => x.id === "D13")!.fails.join("\n")).toMatch(/decisions\/2026\/2026-10-01-price\.md .* was retired/);
+    const r2 = dreamCheck(await loadBundle(await tree(before)), await loadBundle(await tree({ ...sAfter(), "decisions/2026/2026-10-01-price.md": before["decisions/2026/2026-10-01-price.md"]!, "notes/talk/old.md": before["notes/talk/old.md"]!.replace("Old.", "Old, edited.") })));
+    expect(r2.rules.find((x) => x.id === "D13")!.fails.join("\n")).toMatch(/notes\/talk\/old\.md was retired before this dream and is history/);
+  });
+
+  it("D9: numbered footnotes resolve to numeric ids (`id: 1` is [^1])", async () => {
+    const numbered = fm(S_PAGE.map((l) => l.replace("{ id: c,", "{ id: 3,")), S_BODY.replace("[^c]", "[^3]"));
+    expect(failing(await sCheck(sAfter({ "topics/talk.md": numbered })))).toEqual([]);
   });
 
   it("D8 and D11 on a split: each original and history entry on at least one of the pages", async () => {

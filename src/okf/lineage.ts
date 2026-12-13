@@ -7,6 +7,7 @@ import {
   isExternalResource,
   READ_AT_KEY,
   resolvePathField,
+  sourceIdOf,
   successors,
   valueAsOf,
 } from "./facts.js";
@@ -135,13 +136,19 @@ function baseEdges(bundle: Bundle, concept: Concept): LineageEdge[] {
     // A deprecated target: its knowledge lives in its live successors. A
     // draft whose only successor is the citing file is this file's own past.
     const others = succ ? succ.live.filter((p) => p !== concept.relPath) : [];
-    const live = source !== null && succ === null;
+    // Compare with the cited concept itself, live or absorbed; never with a
+    // successor (a dream page's fresh dates would flag every dependent). An
+    // absorbed note is frozen (retiring changes only lifecycle keys), so this
+    // repeats a flag that existed before the dream and never adds one: a
+    // dream never clears a flag. A pruned note (no successor) is history:
+    // its edges go quiet.
+    const comparable = source !== null && !(succ !== null && succ.live.length === 0);
     const counts = !quiet && role !== "prior";
     const snapshot = toInstant(e.last_modified) ?? mine;
-    const theirs = live ? generatedAt(source!.frontmatter) : null;
-    const current = live ? asOfDate(source!.frontmatter) : null;
+    const theirs = comparable ? generatedAt(source!.frontmatter) : null;
+    const current = comparable ? asOfDate(source!.frontmatter) : null;
     out.push({
-      ...(typeof e.id === "string" ? { id: e.id } : {}),
+      ...(sourceIdOf(e as unknown as Record<string, unknown>) !== null ? { id: sourceIdOf(e as unknown as Record<string, unknown>)! } : {}),
       resource: e.resource,
       ...(typeof e.title === "string" ? { title: e.title } : {}),
       role,
@@ -149,7 +156,7 @@ function baseEdges(bundle: Bundle, concept: Concept): LineageEdge[] {
       ...(asOf ? { asOf } : {}),
       ...(asText(e[READ_AT_KEY]) ? { readAt: asText(e[READ_AT_KEY])! } : {}),
       ...(asText(e.last_modified) ? { lastModified: asText(e.last_modified)! } : {}),
-      upstreamChanged: counts && live && snapshot !== null && theirs !== null && theirs > snapshot,
+      upstreamChanged: counts && comparable && snapshot !== null && theirs !== null && theirs > snapshot,
       factChanged:
         counts && asOf !== null && current !== null && asOf < current
           ? { citedAsOf: asOf, currentAsOf: current, was: valueAsOf(source!.frontmatter, asOf)?.was ?? null }

@@ -16,6 +16,8 @@ import {
   resolvePathField,
   sourcesOfTruth,
   successorRefs,
+  scalarText,
+  sourceIdOf,
   successors,
   typedSourcesOfTruth,
 } from "./facts.js";
@@ -323,9 +325,13 @@ export function dreamCheck(
   const priorOn = (page: string) =>
     new Set(entries(a(page)!).filter((e) => e[LINEAGE_ROLE_KEY] === "prior").map((e) => resolvePathField(after, page, e.resource)).filter((t): t is string => t !== null));
   const absorbed = new Set(newlyDeprecated);
+  // A candidate is what the plan offers: a working or episodic note that is
+  // not excluded for another reason (a layered decision is still a decision).
+  const typed = typedSourcesOfTruth(before, types);
+  const isCandidate = (c: Concept) => CANDIDATE_LAYERS.has(String(c.frontmatter[MEMORY_LAYER_KEY] ?? "")) && neverOffered(c, typed) === null;
   const beforeCandidate = (p: string) => {
     const old = b(p);
-    return old !== undefined && CANDIDATE_LAYERS.has(String(old.frontmatter[MEMORY_LAYER_KEY] ?? "")) && lifecycle(old.frontmatter) !== "deprecated";
+    return old !== undefined && isCandidate(old) && lifecycle(old.frontmatter) !== "deprecated";
   };
   for (const page of pages) for (const t of priorOn(page)) if (beforeCandidate(t)) absorbed.add(t);
   // Which page(s) each note went into: its live successors, and any page citing it as prior.
@@ -455,7 +461,7 @@ export function dreamCheck(
   const d9: string[] = [];
   for (const page of pages) {
     const c = a(page)!;
-    const ids = new Set(entries(c).map((e) => e.id).filter((x): x is string => typeof x === "string"));
+    const ids = new Set(entries(c).map(sourceIdOf).filter((x): x is string => x !== null));
     for (const m of c.body.matchAll(FOOTNOTE_REF_RE)) {
       if (!ids.has(m[1]!)) d9.push(`${page}: footnote [^${m[1]}] matches no \`sources[].id\` on the page`);
     }
@@ -464,7 +470,7 @@ export function dreamCheck(
 
   // D10, D11, D12 - markings, history and dates survive.
   const historyOf = (c: Concept) =>
-    new Set(asList(c.frontmatter[HISTORY_KEY]).map((h) => (typeof h === "object" && h !== null ? `${String((h as Record<string, unknown>).as_of)}|${String((h as Record<string, unknown>).was)}` : "")));
+    new Set(asList(c.frontmatter[HISTORY_KEY]).map((h) => (typeof h === "object" && h !== null ? `${String((h as Record<string, unknown>).as_of)}|${scalarText((h as Record<string, unknown>).was) ?? ""}` : "")));
   const d10: string[] = [];
   const d11: string[] = [];
   const d12: string[] = [];
@@ -486,7 +492,7 @@ export function dreamCheck(
       for (const h of asList(old.frontmatter[HISTORY_KEY])) {
         if (typeof h !== "object" || h === null) continue;
         const r = h as Record<string, unknown>;
-        const key = `${String(r.as_of)}|${String(r.was)}`;
+        const key = `${String(r.as_of)}|${scalarText(r.was) ?? ""}`;
         if (!history.has(key) && !siblings.some((s) => s.has(key))) d11.push(`${page} lost ${n}'s history entry as_of ${String(r.as_of)} (was ${JSON.stringify(r.was)})`);
       }
       const d = asOfDate(old.frontmatter);
@@ -523,7 +529,6 @@ export function dreamCheck(
   rule("D12b", "a dream never clears a flag", d12b);
 
   // D13 - nothing the plan excludes was retired or edited.
-  const typed = typedSourcesOfTruth(before, types);
   const d13: string[] = [];
   const contentOf = (c: Concept) => {
     const fm = { ...c.frontmatter };
@@ -553,11 +558,16 @@ export function dreamCheck(
     }
   }
   for (const old of before.concepts) {
-    if (!isConcept(old) || lifecycle(old.frontmatter) === "deprecated") continue;
+    if (!isConcept(old)) continue;
     const now = a(old.relPath);
     if (!now) continue; // D1 reports it
+    // A note retired before this dream is history: never edited again.
+    if (lifecycle(old.frontmatter) === "deprecated") {
+      if (contentOf(old) !== contentOf(now)) d13.push(`${old.relPath} was retired before this dream and is history - a dream never edits it`);
+      continue;
+    }
     const why = neverOffered(old, typed) ?? touchOnlyToDate.get(old.relPath) ?? null;
-    const wasCandidate = CANDIDATE_LAYERS.has(String(old.frontmatter[MEMORY_LAYER_KEY] ?? ""));
+    const wasCandidate = isCandidate(old);
     if (lifecycle(now.frontmatter) === "deprecated" && !wasCandidate) {
       d13.push(`${old.relPath} (${why ?? "not a working or episodic note"}) was retired - a dream retires only the notes it absorbs`);
       continue;
@@ -588,7 +598,9 @@ export function dreamCheck(
   const d16: string[] = [];
   for (const page of pages) {
     const c = a(page)!;
-    const size = serializeConcept({ frontmatter: c.frontmatter, body: c.body }).length;
+    // The file's own length, as the read cap counts it; a re-serialized
+    // estimate only for a bundle built in memory without one.
+    const size = c.chars ?? serializeConcept({ frontmatter: c.frontmatter, body: c.body }).length;
     if (size > DREAM_PAGE_MAX_CHARS) d16.push(`${page} is ${size} characters; a declared read stops at ${DREAM_PAGE_MAX_CHARS} - split it by sub-topic, never drop facts to fit`);
   }
   rule("D16", "each dream page fits the read cap", d16);

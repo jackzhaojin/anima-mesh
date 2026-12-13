@@ -713,7 +713,9 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
       return 2;
     }
     const want = portableId(id);
-    const match = files.filter((f) => f.id === want || f.id.startsWith(want));
+    // An exact id wins; otherwise a unique prefix (ids are long uuids).
+    const exact = files.filter((f) => f.id === want);
+    const match = exact.length ? exact : files.filter((f) => f.id.startsWith(want));
     if (match.length !== 1) {
       io.error(match.length ? `okf trace: ${match.length} traces start with ${id}: ${match.map((m) => m.id).join(", ")}` : `okf trace: no trace for ${id}${telemetryOn(instance.config) ? "" : " (telemetry is off)"}`);
       return 2;
@@ -991,16 +993,32 @@ async function cmdOkfDream(
     const pad = (n: number) => String(n).padStart(2, "0");
     const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
     const id = instance?.config.brain?.id ?? path.basename(root);
-    const dest = path.resolve(out ?? path.join(tmpdir(), `anima-mesh-dream-${id}-${stamp}`));
-    if (insideOrAround(dest, root)) {
-      io.error(`okf dream plan: ${dest} is the brain itself, a folder inside it or a folder around it - the baseline goes outside the brain`);
+    const base = path.resolve(out ?? path.join(tmpdir(), `anima-mesh-dream-${id}-${stamp}`));
+    if (insideOrAround(base, root)) {
+      io.error(`okf dream plan: ${base} is the brain itself, a folder inside it or a folder around it - the baseline goes outside the brain`);
       return 2;
     }
-    if (existsSync(dest) && readdirSync(dest).length) {
-      io.error(`okf dream plan: ${dest} exists and is not empty - pick another --baseline-out`);
-      return 2;
+    let dest = base;
+    if (out !== undefined) {
+      if (existsSync(dest) && readdirSync(dest).length) {
+        io.error(`okf dream plan: ${dest} exists and is not empty - pick another --baseline-out`);
+        return 2;
+      }
+      mkdirSync(dest, { recursive: true });
+    } else {
+      // The default claims a fresh folder (mkdir fails on an existing one), so
+      // two plans in one minute, or two brains with one folder name, never
+      // share a baseline.
+      for (let n = 2; ; n++) {
+        try {
+          mkdirSync(dest);
+          break;
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+          dest = `${base}-${n}`;
+        }
+      }
     }
-    mkdirSync(dest, { recursive: true });
     cpSync(bundleDir, dest, { recursive: true });
     io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/dream-plan@1", ...plan, baseline: dest }, null, 2) : formatDreamPlan(plan, dest));
     return 0;
@@ -1127,13 +1145,22 @@ async function cmdConnect(args: string[], io: { log: (s: string) => void; error:
 // Entry point when invoked as a binary (not imported by tests).
 const invokedDirectly = process.argv[1] && /cli\.(ts|js)$/.test(process.argv[1]);
 if (invokedDirectly) {
-  main(process.argv.slice(2)).then(
-    (code) => process.exit(code),
-    (err) => {
-      console.error(err);
-      process.exit(1);
-    },
-  );
+  // Exit only once stdout and stderr have drained: on a pipe their writes
+  // are asynchronous, and process.exit() right after a large write (a
+  // `--json` report) would cut it off. An empty write's callback runs after
+  // everything queued before it.
+  const exitAfterFlush = (code: number) => {
+    let pending = 2;
+    const done = () => {
+      if (--pending === 0) process.exit(code);
+    };
+    process.stdout.write("", done);
+    process.stderr.write("", done);
+  };
+  main(process.argv.slice(2)).then(exitAfterFlush, (err) => {
+    console.error(err);
+    exitAfterFlush(1);
+  });
 }
 
 /**

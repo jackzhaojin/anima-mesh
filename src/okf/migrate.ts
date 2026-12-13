@@ -495,7 +495,7 @@ function bundleFromTexts(texts: Map<string, string>): Bundle {
     if (!relPath.endsWith(".md")) continue;
     try {
       const parsed = parseConcept(raw);
-      concepts.push({ path: relPath, relPath, frontmatter: parsed?.frontmatter ?? {}, body: parsed?.body ?? raw, missingFrontmatter: parsed === null });
+      concepts.push({ path: relPath, relPath, frontmatter: parsed?.frontmatter ?? {}, body: parsed?.body ?? raw, missingFrontmatter: parsed === null, chars: raw.length });
     } catch (err) {
       concepts.push({ path: relPath, relPath, frontmatter: {}, body: raw, missingFrontmatter: false, parseError: String(err) });
     }
@@ -569,6 +569,39 @@ function migrate32(
     inferred.set(c.relPath, { date, from: fromName && isDated(fromName) ? "the file name" : "generated.at" });
   }
 
+  // An absent `date` may still be a key with no value (`date:`, `date: ~`).
+  // The inferred date replaces that line, and the stale flag with it, so the
+  // rewrite never writes the key twice.
+  const withInferredDate = (lines: string[], date: string): string[] => {
+    const kept = lines.filter((l) => !/^date\s*:/.test(l) && !new RegExp(`^${escapeRe(DATE_INFERRED_KEY)}\\s*:`).test(l));
+    const at = dateInsertAt(kept);
+    return [...kept.slice(0, at), `date: ${date}`, `${DATE_INFERRED_KEY}: true`, ...kept.slice(at)];
+  };
+  // Pre-check each inferred date on its own, before any citer copies it to
+  // an edge: a target whose rewrite would fail keeps no date, so no citer
+  // records an as-of the target never received.
+  for (const [rel, inf] of [...inferred]) {
+    const raw = texts.get(rel)!;
+    const split = splitFrontmatter(raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"));
+    const c = bundle.concepts.find((x) => x.relPath === rel)!;
+    const expected: Record<string, unknown> = JSON.parse(JSON.stringify(c.frontmatter));
+    expected.date = inf.date;
+    expected[DATE_INFERRED_KEY] = true;
+    let ok = false;
+    try {
+      const after = split ? parseConcept(join(withInferredDate(split.fm.split("\n"), inf.date).join("\n"), split.body)) : null;
+      ok = after !== null && canon(after.frontmatter) === canon(expected);
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      inferred.delete(rel);
+      dates.delete(rel);
+      undatedLeft++;
+      leftovers.push({ path: rel, rule: "undated-truth", detail: `could not add \`date: ${inf.date}\` in place safely - add the day it was true or observed by hand` });
+    }
+  }
+
   // Pass 2: rewrite each concept that gains a date or edge as-of dates.
   for (const c of bundle.concepts) {
     if (!isConcept(c)) continue;
@@ -586,8 +619,7 @@ function migrate32(
 
     const inf = inferred.get(c.relPath);
     if (inf) {
-      const at = dateInsertAt(lines);
-      lines = [...lines.slice(0, at), `date: ${inf.date}`, `${DATE_INFERRED_KEY}: true`, ...lines.slice(at)];
+      lines = withInferredDate(lines, inf.date);
       expected.date = inf.date;
       expected[DATE_INFERRED_KEY] = true;
       what.push(`date: ${inf.date} inferred from ${inf.from} (x-animamesh-date-inferred: true until a person confirms it)`);
@@ -700,7 +732,19 @@ function migrate32(
       const bom = root.startsWith("\uFEFF") ? "\uFEFF" : "";
       const crlf = root.includes("\r\n");
       const text = root.slice(bom.length).replace(/\r\n/g, "\n");
-      const next = text.replace(/^(---\n(?:[\s\S]*?\n)?okf_version:[^\n]*\n)/, `$1${OKF_PROFILE_KEY}: "${OKF_PROFILE_3_2}"\n`);
+      // An existing marker with another value ("3.2.0", "3.1") is replaced,
+      // never joined by a second key; the result must parse with the marker.
+      const existing = new RegExp(`^(---\\n(?:[\\s\\S]*?\\n)?)${escapeRe(OKF_PROFILE_KEY)}\\s*:[^\\n]*\\n`);
+      const marked = existing.test(text)
+        ? text.replace(existing, `$1${OKF_PROFILE_KEY}: "${OKF_PROFILE_3_2}"\n`)
+        : text.replace(/^(---\n(?:[\s\S]*?\n)?okf_version:[^\n]*\n)/, `$1${OKF_PROFILE_KEY}: "${OKF_PROFILE_3_2}"\n`);
+      let parses = false;
+      try {
+        parses = isMarker32Value(parseConcept(marked)?.frontmatter[OKF_PROFILE_KEY]);
+      } catch {
+        parses = false;
+      }
+      const next = parses ? marked : text;
       if (next !== text) {
         files.set("index.md", bom + (crlf ? next.replace(/\n/g, "\r\n") : next));
         changes.push({ path: "index.md", what: `index: ${OKF_PROFILE_KEY} "${OKF_PROFILE_3_2}" (the v3.2 rules apply from here: an undated source of truth is an error)` });

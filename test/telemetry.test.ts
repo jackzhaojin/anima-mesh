@@ -30,7 +30,7 @@ async function makeInstance(config: Record<string, unknown> = {}, extra: Record<
     "bundle/log.md": concept("log", {}, "# Log\n"),
     "bundle/constitution.md": concept("constitution", { immutable: true }, "# Constitution\n"),
     "bundle/agents/scout.md": concept("agent", { name: "scout", title: "Scout", level: "L1", model: "test-model", harness: "fake" }, "Report what needs the principal today."),
-    "bundle/facts/rate.md": concept("fact", { title: "Rate", date: "2026-12-01" }, "# Rate\n\nThe day rate is 1200.\n"),
+    "bundle/facts/rate.md": concept("fact", { title: "Rate", date: "2026-12-01" }, "# Rate\n\nThe day rate is RATE-BODY-TEXT.\n"),
     ...extra,
   });
   roots.push(root);
@@ -82,7 +82,7 @@ describe("telemetry on: OTLP JSON Lines next to the ledger", () => {
     expect(await hook(hookEvent(root, { tool_name: "Write", tool_use_id: "toolu_02" }))).toEqual({ code: 0, err: "" });
     const file = path.join(traces(root), "session-sess-42.otlp.jsonl");
     const text = readFileSync(file, "utf8");
-    expect(text).not.toContain("1200"); // the fact's content never lands in a span
+    expect(text).not.toContain("RATE-BODY-TEXT"); // the fact's content never lands in a span
     const spans = parseTraceLines(text);
     expect(spans.map((s) => s.name)).toEqual(["execute_tool Edit", "execute_tool Write"]);
     expect(new Set(spans.map((s) => s.traceId)).size).toBe(1); // one session, one trace
@@ -153,6 +153,21 @@ describe("okf trace and okf lineage read the files", () => {
     expect(text).toMatch(/run dir-7 \(focus-updated\)/);
     out.length = 0;
     expect(await main(["okf", "trace", "nope", "--instance", root], io)).toBe(2);
+  });
+});
+
+describe("okf trace ids and damaged files", () => {
+  it("an exact id wins over longer ids it prefixes; a damaged line costs that line, not the file", async () => {
+    const root = await makeInstance(ON);
+    const dir = traces(root);
+    await mkdir(dir, { recursive: true });
+    const one = (sessionId: string) => JSON.stringify(editSpan({ sessionId, tool: "Edit", file: "bundle/x.md", at: "2026-12-01T10:00:00.000Z" }));
+    await writeFile(path.join(dir, "session-beat-1.otlp.jsonl"), `null\n{"resourceSpans":[null]}\n{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"a","spanId":"b","name":"x","attributes":[{"key":"k","value":null}]}]}]}]}\n${one("beat-1")}\n`);
+    await writeFile(path.join(dir, "session-beat-10.otlp.jsonl"), `${one("beat-10")}\n`);
+    const out: string[] = [];
+    const io = { log: (s: string) => out.push(s), error: (s: string) => out.push(s) };
+    expect(await main(["okf", "trace", "beat-1", "--instance", root], io)).toBe(0);
+    expect(out.join("\n")).toMatch(/session beat-1: 2 span\(s\)/);
   });
 });
 

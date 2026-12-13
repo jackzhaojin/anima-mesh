@@ -182,16 +182,9 @@ export function brainConfigProblems(config: InstanceConfig): string[] {
           problems.push(`${at}.email must be an email address`);
         }
         if (m.brain !== undefined && !isSlug(m.brain)) problems.push(`${at}.brain must be a brain id`);
-        if (m.aliases !== undefined && (!Array.isArray(m.aliases) || !m.aliases.every((x) => typeof x === "string" && x.trim()))) {
-          problems.push(`${at}.aliases must be a list of handles`);
-        }
       }
       if (owners === 0) problems.push("identity.members needs at least one owner");
     }
-  }
-  const agents = config.identity?.agents;
-  if (agents !== undefined && (!Array.isArray(agents) || !agents.every((x) => typeof x === "string" && x.trim()))) {
-    problems.push("identity.agents must be a list of agent actor patterns, e.g. [\"claude-code/*\"]");
   }
   return problems;
 }
@@ -212,14 +205,29 @@ export function brainConfigProblems(config: InstanceConfig): string[] {
  * Advisory: a typed `human:` id proves nothing until identities are signed.
  */
 export function actorIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[] {
-  const declared = config.identity?.members;
-  const members = Array.isArray(declared) && declared.length ? declared : null;
-  const patterns = Array.isArray(config.identity?.agents) ? config.identity!.agents! : null;
-  if (!members && !patterns) return [];
+  // Advisory knobs: a malformed one is a warning here, never a config error
+  // that would stop linked-brain reads, and never a crash (the shapes are
+  // read from raw JSON).
+  const issues: BrainIssue[] = [];
+  const shape = (message: string) => issues.push({ level: "warning", rule: "animamesh/actor-member", message });
+  const declared = config.identity?.members as unknown;
+  const members = Array.isArray(declared) && declared.length ? (declared as unknown[]) : null;
+  const rawAgents = config.identity?.agents as unknown;
+  if (rawAgents !== undefined && (!Array.isArray(rawAgents) || !rawAgents.every((x) => typeof x === "string" && x.trim()))) {
+    shape('identity.agents must be a list of agent actor patterns, e.g. ["claude-code/*"]; the agent half of the actor check uses only the string entries');
+  }
+  const patterns = Array.isArray(rawAgents) ? rawAgents.filter((x): x is string => typeof x === "string" && x.trim() !== "") : null;
+  if (!members && !patterns) return issues;
   const humans = new Set<string>();
-  for (const m of members ?? []) {
-    humans.add(m.id.toLowerCase());
-    for (const a of m.aliases ?? []) humans.add(a.trim().toLowerCase());
+  for (const [i, m] of (members ?? []).entries()) {
+    if (typeof m !== "object" || m === null) continue; // brains/config reports it
+    const member = m as { id?: unknown; aliases?: unknown };
+    if (typeof member.id === "string") humans.add(member.id.toLowerCase());
+    if (member.aliases === undefined) continue;
+    if (!Array.isArray(member.aliases) || !member.aliases.every((x) => typeof x === "string" && x.trim())) {
+      shape(`identity.members[${i}].aliases must be a list of handles; only its string entries count`);
+    }
+    for (const a of Array.isArray(member.aliases) ? member.aliases : []) if (typeof a === "string" && a.trim()) humans.add(a.trim().toLowerCase());
   }
   const cognition = new Set<string>();
   for (const c of bundle.concepts) {
@@ -234,7 +242,6 @@ export function actorIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
   const glob = (p: string) => new RegExp(`^${p.split("*").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
   const agentOk = (raw: string) =>
     raw.startsWith("anima-mesh/") || cognition.has(raw) || (patterns ?? []).some((p) => glob(p.trim()).test(raw));
-  const issues: BrainIssue[] = [];
   for (const c of bundle.concepts) {
     if (c.parseError || c.missingFrontmatter) continue;
     const fm = c.frontmatter;

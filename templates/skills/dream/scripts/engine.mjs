@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** The brain root: the nearest folder at or above `start` holding animamesh.config.json. */
 export function findBrain(start = process.cwd()) {
@@ -34,19 +35,43 @@ export function findEngine(brainRoot) {
   return null;
 }
 
-/** Run `anima-mesh <args>` with this node: the built CLI when there is one, else the engine's tsx. */
+/**
+ * Run `anima-mesh <args>` with this node. A source checkout runs its
+ * current source through its tsx, the way the edit hook does, so a
+ * leftover build never wins over newer source; a built-only engine runs
+ * dist/cli.js.
+ */
 export function runEngine(engine, args) {
-  const built = path.join(engine, "dist", "cli.js");
-  const argv = existsSync(built) ? [built, ...args] : [path.join(engine, "node_modules", "tsx", "dist", "cli.mjs"), path.join(engine, "src", "cli.ts"), ...args];
+  const src = path.join(engine, "src", "cli.ts");
+  const tsx = path.join(engine, "node_modules", "tsx", "dist", "cli.mjs");
+  const argv = existsSync(src) && existsSync(tsx) ? [tsx, src, ...args] : [path.join(engine, "dist", "cli.js"), ...args];
   const r = spawnSync(process.execPath, argv, { stdio: "inherit" });
   return r.status ?? 1;
 }
 
+/**
+ * The brain to act on: an explicit `--instance <dir>` wins; else the brain
+ * this skill is installed in (`<brain>/.claude/skills/dream/scripts/`);
+ * else the brain around the working folder.
+ */
+export function resolveBrain(args, scriptDir = path.dirname(fileURLToPath(import.meta.url))) {
+  const rest = [...args];
+  const i = rest.indexOf("--instance");
+  if (i !== -1) {
+    const value = rest[i + 1];
+    rest.splice(i, 2);
+    return { brain: value ? findBrain(path.resolve(value)) : null, rest, explicit: true };
+  }
+  const installed = path.resolve(scriptDir, "..", "..", "..", "..");
+  const own = existsSync(path.join(installed, "animamesh.config.json")) ? installed : null;
+  return { brain: own ?? findBrain(), rest, explicit: false };
+}
+
 /** The shared entry point of plan.mjs and check.mjs. */
 export function main(command, args) {
-  const brain = findBrain();
+  const { brain, rest, explicit } = resolveBrain(args);
   if (!brain) {
-    console.error("Run this from inside a brain (a folder with animamesh.config.json, or below one).");
+    console.error(explicit ? "--instance names no brain (a folder with animamesh.config.json, or below one)." : "Run this from inside a brain (a folder with animamesh.config.json, or below one), or pass --instance <brain>.");
     return 2;
   }
   const engine = findEngine(brain);
@@ -56,11 +81,11 @@ export function main(command, args) {
         "Could not find the AnimaMesh engine. Either:",
         '  - set "engine": { "localPath": "<engine checkout, relative to this brain>" } in animamesh.config.json, or',
         "  - set ANIMA_MESH_ENGINE to the engine checkout, or",
-        `  - run it by hand from an engine checkout: pnpm cli okf dream ${command} --instance <this brain> ${args.join(" ")}`.trimEnd(),
+        `  - run it by hand from an engine checkout: pnpm cli okf dream ${command} --instance <this brain> ${rest.join(" ")}`.trimEnd(),
         "Without the engine, follow the references by hand; the check runs wherever the engine runs for this brain.",
       ].join("\n"),
     );
     return 3;
   }
-  return runEngine(engine, ["okf", "dream", command, "--instance", brain, ...args]);
+  return runEngine(engine, ["okf", "dream", command, "--instance", brain, ...rest]);
 }

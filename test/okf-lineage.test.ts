@@ -1,4 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { spawnSync } from "node:child_process";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadBundle } from "../src/okf/bundle.js";
 import { checkConformance } from "../src/okf/conformance.js";
 import { upstream, downstream, flaggedReport, formatFlagged, formatLineage, resolvePathField } from "../src/okf/lineage.js";
@@ -310,6 +313,31 @@ describe("v3.2: dated facts and dream-safe lineage", () => {
     expect(report.counts.absorbedEdges).toBe(3);
   });
 
+  it("keeps a flag a dependent's edge had into a note before the dream absorbed it (a dream never clears a flag)", async () => {
+    const note = fm([
+      "type: reference",
+      "memory-layer: working",
+      "date: 2026-11-15",
+      'generated: { by: human:ada, at: "2026-11-20T10:00:00Z" }',
+      "status: deprecated",
+      "superseded_by: ../topics/pricing.md",
+    ]);
+    const bundle = await loadBundle(
+      await tree(
+        dreamed({
+          "notes/new.md": note,
+          // read the note before its last rewrite: "upstream changed" before the dream, and after it
+          "work/late.md": fm(["type: proposal", 'generated: { by: human:ada, at: "2026-11-25T10:00:00Z" }', "sources:", '  - { id: n, resource: ../notes/new.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-11-15, last_modified: "2026-11-01T10:00:00Z" }']),
+        }),
+      ),
+    );
+    const edge = upstream(bundle, getConcept(bundle, "work/late.md")!)[0]!;
+    expect(edge.absorbedInto).toEqual(["topics/pricing.md"]);
+    expect(edge.upstreamChanged).toBe(true);
+    // the page's newer date never flags it: only the note itself is compared
+    expect(edge.factChanged).toBeNull();
+  });
+
   it("flags every dependent of an absorbed note once an original under the page changes (fact changed in place)", async () => {
     const changed = original([
       "x-animamesh-history:",
@@ -471,6 +499,16 @@ describe("v3.2: dated facts and dream-safe lineage", () => {
     const k = flaggedReport(bundle).counts;
     expect(k).toMatchObject({ unreadExternalEvidence: 1, inferredDates: 1, absorbedEdges: 3 });
   });
+
+  it("the CLI binary flushes a large --json report through a pipe before it exits", async () => {
+    const files: Record<string, string> = { ...minimalOkfFiles(), "facts/f.md": fm(["type: fact", "date: 2026-12-01", 'generated: { by: human:a, at: "2026-12-01T10:00:00Z" }']) };
+    for (let i = 0; i < 120; i++) files[`notes/n${i}.md`] = fm(["type: reference", `title: Note ${i} with a long enough title to make the report large`, 'generated: { by: human:a, at: "2026-11-01T10:00:00Z" }', "sources: [{ id: f, resource: ../facts/f.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-01 }]"]);
+    const root = await tree(files);
+    const engine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const r = spawnSync(process.execPath, [path.join(engine, "node_modules/tsx/dist/cli.mjs"), path.join(engine, "src/cli.ts"), "okf", "lineage", "--flagged", "--json", "--instance", root], { encoding: "utf8", maxBuffer: 2 ** 26 });
+    expect(r.stdout.length).toBeGreaterThan(8192);
+    expect(JSON.parse(r.stdout).counts.flaggedEdges).toBe(120);
+  }, 30_000);
 
   it("CLI: --flagged and --strict exit codes, --json schema, usage errors", async () => {
     const changed = original(["x-animamesh-history:", '  - { as_of: 2026-09-01, was: "Rate 140 per hour" }'])

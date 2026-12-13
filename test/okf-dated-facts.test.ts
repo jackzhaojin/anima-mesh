@@ -172,6 +172,13 @@ describe("x-animamesh-history (02, R21)", () => {
     expect(checkHistory(getConcept(b, "facts/undated.md")!).join()).toMatch(/needs the concept's current `date`/);
   });
 
+  it("a bare number is a value: `was: 140` is kept and named", async () => {
+    const b = await bundleOf({ ...minimalOkfFiles(), "facts/rate.md": fm(["type: fact", "date: 2026-12-01", "x-animamesh-history: [{ as_of: 2026-10-01, was: 140 }]"]) });
+    const c = getConcept(b, "facts/rate.md")!;
+    expect(checkHistory(c)).toEqual([]);
+    expect(valueAsOf(c.frontmatter, "2026-11-01")?.was).toBe("140");
+  });
+
   it("two entries may share an as_of: a dream keeps both notes' values for one date", async () => {
     const b = await bundleOf({
       ...minimalOkfFiles(),
