@@ -26,6 +26,13 @@ concept into `.claude/agents/` and `.opencode/agents/` artifacts, so the
 persona that writes the daily brief is also a conversation in a coding
 terminal — same concept file, gates and ladder binding unchanged, the
 bundle read-only in sessions. Details in [local-agents.md](local-agents.md).
+Since v3.2 `export-local` also installs the engine's skills into the brain
+(the `dream` skill first), so a local session can fold working notes into
+fewer pages; `okf dream check` is the deterministic gate after it
+([dreaming.md](dreaming.md)). Memory over time is traceable: dated facts
+with history, "fact changed since cited" in `okf lineage`, and opt-in
+traces of which session or run wrote a concept, as files next to the
+ledger ([telemetry.md](telemetry.md)).
 
 **The heartbeat Worker** hosts two Durable Objects:
 

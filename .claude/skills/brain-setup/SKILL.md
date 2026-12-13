@@ -157,15 +157,23 @@ Walk the user through, in order (each exists for a reason — say the reason):
    to their persona directly with `claude --agent <persona-first-name>` or
    a Tab-switch in opencode, from the brain repo, and regenerate any time
    with `pnpm cli export-local` ([docs/local-agents.md](../../../docs/local-agents.md)).
+   The same step installed the engine's skills into `.claude/skills/`
+   (v3.2: the `dream` skill, stamped; `.agents/skills` links them for
+   Codex), so the brain can fold working notes later
+   ([docs/dreaming.md](../../../docs/dreaming.md)). A new brain starts on
+   the 3.2 rules (its root index carries `x-animamesh-okf-profile: "3.2"`):
+   sources of truth carry an as-of `date`.
 5. **Seed the bundle.** The scaffold leaves deliberate placeholders: the
    compliance calendar's first hard deadline, the watch-list's first subject,
    and `organization/identity/organization.md` (or
    `personal/identity/person.md`), unverified (no `verified:` key) until
    checked against source documents. Point the user at them — an empty
    calendar makes a boring brief. Every memory file after that follows
-   the OKF v0.2 writing conventions in
-   [docs/okf-v0.2.md](../../../docs/okf-v0.2.md): copy that pointer into
-   the new brain's `CLAUDE.md` / `AGENTS.md`. Also copy the
+   the OKF v0.3 writing conventions in
+   [docs/okf-v0.3.md](../../../docs/okf-v0.3.md), which init already
+   summarized in the new brain's `CLAUDE.md` (dated facts, history, edge
+   as-of dates, footnoted claims, working notes); keep that pointer in
+   `CLAUDE.md` / `AGENTS.md`. Also copy the
    [two-tier memory and indexing convention](../../../docs/memory-layout.md):
    an area, then a calendar year for time-sensitive memory or a topic for
    evergreen memory, then at most one more level (never a fourth folder);

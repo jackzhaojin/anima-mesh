@@ -93,7 +93,14 @@ src/
                 against a git baseline, v3.0.1) · schema.ts
                 (concept-type schemas: the ontology contract; `status` is
                 reserved for lifecycle) · ontology.ts (derived type catalog
-                + link graph)
+                + link graph) · v3.2: facts.ts (Workers-safe: dated sources
+                of truth, x-animamesh-history, edge as-of, successors,
+                the 3.2 marker, V32_RULES) · claims.ts (footnote coverage
+                checks, derived claim tiers, okf credit) · dream.ts (`okf
+                dream plan` and `okf dream check`, rules D1-D16; the
+                skill does the dreaming) · lineage.ts adds "fact changed
+                since cited", "absorbed into" and "upstream changed via";
+                migrate.ts adds `--to 3.2` (opt-in marker)
   ledger/       append-only JSONL ledger + integrity/completeness assertions;
                 synced brains (v2.4) append per-machine shards, reads merge
                 every shard and conflict copy, dedup exact lines, order by ts
@@ -164,7 +171,13 @@ src/
   local/        the interactive tier: agents-core.ts composes any agent
                 concept + instance identity into .claude/agents/ +
                 .opencode/agents/ artifacts (export-local; init runs it
-                when the roster has a hub)
+                when the roster has a hub) · skills.ts (v3.2) installs the
+                engine's skills (templates/skills/<name>/, the dream skill)
+                into .claude/skills/, stamped, never their evals/
+  telemetry/    v3.2, opt-in: otlp-core.ts (Workers-safe OTLP/JSON built by
+                hand: run spans from the ledger, one execute_tool span per
+                edit-hook edit) · files.ts (Node: traces/ next to the
+                ledger, okf trace, "written in" for okf lineage)
   defects/      report-core.ts (identity-leak guard, title dedup, 2/run cap,
                 issue creation — Workers-safe) · file.ts (promote fallback
                 drafts: `defect list|file`)
@@ -185,6 +198,8 @@ workers/web/    the principal's dashboard Worker: in-Worker Google OIDC,
                 email allowlist re-checked per request, narrow env (no
                 cognition/persona secrets) — see workers/web/README.md
 templates/agents/   the shipped roster (see templates/README.md)
+templates/skills/   engine skills every brain gets via export-local (dream;
+                    its evals/ stay in the engine)
 test/               regression suite (see test/README.md)
 references/poc/     read-only PoC examples — NOT engine code, excluded from tsconfig
 ```

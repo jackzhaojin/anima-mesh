@@ -48,8 +48,9 @@ pnpm cli okf dream plan --instance <brain>
 ```
 
 The plan lists candidates by folder, with words and markings, and flags
-any cited as evidence. It reports undated sources of truth (never invent a
-date), the flagged edges in the brain (a dream keeps every flag it
+any cited as evidence. It reports undated sources of truth (a date comes only from a file
+name or `generated.at`, marked `x-animamesh-date-inferred: true`; never
+invent one), the flagged edges in the brain (a dream keeps every flag it
 touches), and sizes. It writes nothing in the brain: it copies the bundle
 to a folder outside it, `$TMPDIR/anima-mesh-dream-<brain id>-<date-time>/`
 (or `--baseline-out <folder>`), and prints the path. `--json` prints the
@@ -126,3 +127,36 @@ before the commit. `--json` prints `schema: "anima-mesh/dream-check@1"`.
 note reads "absorbed into <page>" and flags only when an original under
 the page changes. Agents read the page, not the notes. See
 [lineage.md](lineage.md#after-a-dream).
+
+## How to run one
+
+1. **Install the skill.** `anima-mesh export-local --instance <brain>`
+   puts the `dream` skill in `.claude/skills/dream/` (and links
+   `.agents/skills` for Codex). It travels with the brain.
+2. **Tag, if nothing is tagged yet** (above), in its own commit.
+3. **Ask for it** in a local session in the brain: "dream the working
+   notes in `notes/talk/`", or "these drafts are piling up, compact them".
+   The skill runs eight steps: plan, group, read, write the page, retire
+   the notes, amplify (add evidence edges the notes lacked, where the
+   original in the brain states the claim), write the log entry, check.
+4. **Review and commit** once `okf dream check` says PASS. The log entry
+   says what was folded and the files and words before and after; the
+   closing message names any edges it proposes on other concepts (it never
+   edits them).
+
+The skill's references are self-contained, so on a machine that runs
+nothing new the agent can follow them by hand and the check runs wherever
+the engine runs for that brain. A full worked example, with real plan and
+check output, is in the skill
+(`templates/skills/dream/references/worked-example.md`); the sample brain
+has a dreamed workspace
+([audit prep](sample-brain/bundle/crm/engagements/2026-harborlight-content-audit/audit-prep.md)).
+
+**How the skill is tested.** Seven fictional brains in
+`templates/skills/dream/evals/` (a talk prep, a fact that changed, marked
+notes, two topics in one folder, thin lineage to amplify, things a dream
+must not absorb, and a needle-recall set), each dreamed three times with
+the skill and three times without it, graded by `okf dream check` and the
+other deterministic checks in `grade.mjs`, and by a grader for
+faithfulness, citation support, recall, amplify and split.
+

@@ -56,7 +56,7 @@ describe("agentic init — the acceptance test from the PRD", () => {
     expect(readFileSync(path.join(target, "bundle/index.md"), "utf8")).toContain('x-animamesh-okf-profile: "3.2"');
     expect(report.issues.filter((i) => V32_RULES.has(i.rule))).toEqual([]);
     expect(checkConformance(bundle, "okf").issues).toEqual([]);
-    expect(readFileSync(path.join(target, "CLAUDE.md"), "utf8")).toMatch(/x-animamesh-history[\s\S]*x-animamesh-as-of/);
+    expect(readFileSync(path.join(target, "CLAUDE.md"), "utf8")).toMatch(/x-animamesh-history[\s\S]*x-animamesh-as-of[\s\S]*memory-layer: working[\s\S]*okf dream check/);
     // v3.2.0: a hub brain comes with the engine's skills, stamped, without their evals.
     expect(existsSync(path.join(target, ".claude/skills/dream/SKILL.md"))).toBe(true);
     expect(existsSync(path.join(target, ".claude/skills/dream/.anima-mesh-skill.json"))).toBe(true);

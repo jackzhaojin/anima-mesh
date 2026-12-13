@@ -57,7 +57,8 @@ specifics (those live in each instance's own repo — see the boundary doc).
     Dated facts, claims and tiers, and lineage after a dream (v3.2):
     [lineage.md](lineage.md); folding working notes into fewer pages
     without losing lineage: [dreaming.md](dreaming.md); traces as files:
-    [telemetry.md](telemetry.md)
+    [telemetry.md](telemetry.md); moving a brain to v3.2:
+    [upgrading-to-v3.2.md](upgrading-to-v3.2.md)
 14. [learnings/](learnings/README.md) - hard-won platform knowledge with
     evidence; **check here first when a vendor edge misbehaves**
 

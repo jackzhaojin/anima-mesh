@@ -50,6 +50,15 @@ everything builds in temp dirs via `helpers.ts` and runs against
   `okf dream check`, one failing test per rule (D1 to D15, D12a), plus the
   skill's deterministic grader `grade.mjs` writing skill-creator's
   `grading.json`.
+- **sample-brain.test.ts** - v3.2: `docs/sample-brain` (fictional) shows
+  every example the docs point at and stays at 0 errors and 0 warnings in
+  both profiles: the 3.2 marker with every source of truth dated, members
+  with aliases (a stranger would warn), a fact changed in place whose
+  claim is flagged with the old value and the draft built on it listed,
+  the dreamed prep workspace (the dream undone in a temp copy passes
+  `okf dream check`), an output with stated, sourced and inferred claims
+  (the inference confirmed), `okf credit` with two people and two agents,
+  and the trace files ("written in session").
 - **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
   writes `invoke_agent` with a child per ledger action; an edit appends one
   `execute_tool` span with no file text; a failing trace write leaves the

@@ -117,6 +117,15 @@ raw memory that a dream folds into fewer pages, and a dreamed page carries
 `date`, only when another concept cites it as `evidence`. See
 [lineage.md](lineage.md#dated-facts-v32).
 
+The tag is what makes a note a dream candidate: `working` for drafts,
+research, prep and running notes, `episodic` for records of what happened
+(meeting notes, retros). Leave originals (documents, transcripts, facts,
+decisions, events) untagged: a dream cites them and never absorbs them. A
+dreamed page lives where its notes' topic lives, usually beside the
+workspace it summarizes, and the retired notes stay in place with a
+pointer to it ([dreaming.md](dreaming.md)). Agents that declare a
+workspace folder in `reads:` then read the page instead of the notes.
+
 Keep current summaries authoritative and index the supporting history
 separately. Declare specific summary files under agent `reads:` when a
 workspace is large; recursively inlining every draft consumes bounded

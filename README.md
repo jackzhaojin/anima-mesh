@@ -148,6 +148,20 @@ deliberately type-agnostic beyond that: a new operational domain is a folder
 of new concept types under the same validator, and every agent can read it
 the moment it exists — no schema migration, no plugin, no vendor API.
 
+**v3.2 makes memory traceable over time.** A source of truth carries its
+as-of `date`; a fact that changes is edited in place and keeps its old value
+in `x-animamesh-history`; an edge records the date it relied on, so `okf
+lineage --flagged` shows every claim whose fact changed since it was cited,
+and everything built on it. **Dreaming** folds working notes into fewer
+pages without losing lineage: the `dream` skill (installed into every brain
+by `export-local`) does the reading and writing, `okf dream check` is the
+deterministic gate. Claims are footnoted sentences with derived tiers
+(stated, sourced, inferred; `okf lineage --claims`), `okf credit` says who
+contributed, and opt-in traces record which session or run wrote a concept
+([docs/dreaming.md](docs/dreaming.md), [docs/lineage.md](docs/lineage.md),
+[docs/telemetry.md](docs/telemetry.md)). The opt-in is `okf migrate --to
+3.2` ([docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md)).
+
 **The first domain shelf is CRM** ([docs/okf-crm-domain.md](docs/okf-crm-domain.md)):
 `crm-org`, `crm-person`, `crm-engagement`, and append-only `crm-interaction`
 concepts, with relationship-first lifecycle stages and — the part no SaaS CRM
@@ -387,7 +401,10 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 | [docs/engine-vs-instance.md](docs/engine-vs-instance.md) | The sorting rule: what belongs in this public engine vs a private brain |
 | [docs/okf-v0.3.md](docs/okf-v0.3.md) | OKF v0.3 in AnimaMesh: provenance, trust, lifecycle, lineage; how AI writes a memory file |
 | [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md) | Upgrading an existing brain from OKF v0.2 (engine 2.x) to v0.3 (engine 3.0) |
-| [docs/lineage.md](docs/lineage.md) | Lineage: why a brain shows its work, the three buckets (sources of truth, claims, output), and a worked chain with an animation |
+| [docs/lineage.md](docs/lineage.md) | Lineage: why a brain shows its work, the three buckets (sources of truth, claims, output), a worked chain with an animation; dated facts, claim tiers and credit (v3.2) |
+| [docs/dreaming.md](docs/dreaming.md) | Dreaming (v3.2): folding working notes into fewer pages without losing lineage; the skill, the plan and the check |
+| [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md) | Upgrading a brain to v3.2: the opt-in migration, the conventions, skills, the hook, the first dream |
+| [docs/telemetry.md](docs/telemetry.md) | Traces as files (v3.2, opt-in): OTLP JSON next to the ledger, `okf trace` |
 | [docs/storage.md](docs/storage.md) | Where a brain lives: git, or a synced OneDrive / Google Drive / Dropbox folder, and `doctor` |
 | [docs/local-only.md](docs/local-only.md) | Local mode: a brain for proprietary knowledge that never leaves the machine |
 | [docs/focus.md](docs/focus.md) | The focus file (what matters right now) and the three-line brief |
