@@ -11,6 +11,7 @@ import type { ProviderImage, ProviderResult } from "../providers/types.js";
 import { parseConcept } from "../okf/frontmatter.js";
 import { successorRefs } from "../okf/facts.js";
 import { lifecycle } from "../okf/trust.js";
+import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
 
 /**
  * Ask-driven retrieval (v0.17.0) — the third propose/dispose surface beside
@@ -39,7 +40,7 @@ import { lifecycle } from "../okf/trust.js";
 const BLOCK_RE = /```read-request\s*\r?\n([\s\S]*?)```/g;
 
 export const MAX_REQUEST_FILES = 4;
-export const PER_FILE_CHARS = 12_000;
+export const PER_FILE_CHARS = DECLARED_READ_MAX_CHARS;
 export const TOTAL_READ_CHARS = 32_000;
 export const MAX_DRIVE_READ_ROUNDS = 4;
 export const MAX_DRIVE_READ_REQUESTS = 8;

@@ -1,4 +1,6 @@
 import { successors } from "../okf/facts.js";
+import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
+import { ENGINE_VERSION } from "../version.js";
 import { findAgent, agentsFromBundle, assertActivatable, effectiveCognition, type AgentConcept } from "../agents/concept.js";
 import { loadGatedTypes, assertActionAllowed, GateViolation } from "../gates/gatekeeper.js";
 import { parseScheduleRequest, mutateSchedule, scheduleFromBundle } from "./schedule.js";
@@ -432,7 +434,7 @@ async function buildPrompt(
   sections.push(
     `You are "${agent.title}" (${agent.name}), an agent in ${meshPhrase(config)}.`,
     `Today is ${dateStamp}. Autonomy level: ${agent.level} (${levelMeaning(agent.level)}).`,
-    `Configured engine pin: ${config.engine?.ref ?? "not declared by this instance"}.`,
+    `Running engine: anima-mesh v${ENGINE_VERSION}. Configured engine pin: ${config.engine?.ref ?? "not declared by this instance"}.`,
     "",
     "## Your job",
     agent.job,
@@ -727,7 +729,7 @@ export async function bundleContext(
   return parts.join("\n");
 }
 
-const MAX_READ_CHARS = 6000;
+const MAX_READ_CHARS = DECLARED_READ_MAX_CHARS;
 const MAX_DIR_FILES = 20;
 
 /**

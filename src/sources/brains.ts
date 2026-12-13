@@ -11,6 +11,7 @@ import {
   INVERSE_RELATION,
   type BrainExport,
 } from "../brains/core.js";
+import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
 
 /**
  * The 'brains' source - what LINKED brains share with this one, inlined
@@ -30,7 +31,8 @@ import {
 
 export const BRAINS_SOURCE = "brains";
 
-const PER_CONCEPT_CHARS = 6_000;
+// a shared concept is cut where a declared read is, so a dream page arrives whole (v3.2.1)
+const PER_CONCEPT_CHARS = DECLARED_READ_MAX_CHARS;
 const BRIEF_CHARS = 8_000;
 const PER_LINK_CHARS = 30_000;
 

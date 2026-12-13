@@ -22,6 +22,7 @@ import {
   typedSourcesOfTruth,
 } from "./facts.js";
 import { flaggedReport, lineageIndex, upstream } from "./lineage.js";
+import { DECLARED_READ_MAX_CHARS } from "./limits.js";
 import { serializeConcept } from "./frontmatter.js";
 import { asList, generatedAt, isAbsent, lifecycle, LINEAGE_ROLE_KEY, parseActor } from "./trust.js";
 import { runBundleGates, type UpgradeCheck } from "./upgrade-check.js";
@@ -255,8 +256,8 @@ function actorMatches(actor: string, pattern: string): boolean {
 
 const FOOTNOTE_REF_RE = /\[\^([^\]\s]+)\](?!:)/g;
 
-/** The cap at which an agent's declared read is cut (run-core MAX_READ_CHARS): a dream page fits under it. */
-export const DREAM_PAGE_MAX_CHARS = 6000;
+/** The cap at which an agent's declared read is cut (`DECLARED_READ_MAX_CHARS`): a dream page fits under it. */
+export const DREAM_PAGE_MAX_CHARS = DECLARED_READ_MAX_CHARS;
 /** The keys retiring may change on an absorbed note. */
 const LIFECYCLE_KEYS = new Set(["status", "superseded_by", SUPERSEDED_BY_KEY, RETIRED_REASON_KEY]);
 

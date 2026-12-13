@@ -2,9 +2,9 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as path from "node:path";
 import { main } from "../src/cli.js";
 import { loadBundle } from "../src/okf/bundle.js";
-import { getConcept } from "../src/okf/bundle-core.js";
+import { getConcept, type Concept } from "../src/okf/bundle-core.js";
 import { checkConformance } from "../src/okf/conformance.js";
-import { checkClaims, claimTiers, credit, conceptTier } from "../src/okf/claims.js";
+import { checkClaims, claimTiers, claimsOf, credit, conceptTier, sentencesOf } from "../src/okf/claims.js";
 import { actorIssues, brainConfigProblems, brainIssues } from "../src/brains/core.js";
 import { runEditHook } from "../src/okf/edit-hook.js";
 import type { InstanceConfig } from "../src/instance/config-core.js";
@@ -235,6 +235,40 @@ describe("one file, one lineage: the checks (warnings, scoped)", () => {
     );
     expect(checkClaims(b, getConcept(b, "work/d.md")!, []).map((i) => i.rule)).toEqual(["animamesh/intent-only-claim"]);
     expect(claimTiers(b, "work/d.md")![0]!.tier).toBe("unknown");
+  });
+});
+
+describe("sentences (v3.2.1): a stop inside quotes does not end one", () => {
+  const texts = (body: string) => claimsOf({ body } as Concept).map((c) => c.text);
+
+  it("keeps a quoted form label whole, so the claim does not start mid-label", () => {
+    const unit = 'Q5 "Where is your studio? (Town, Region)" (short text); Q6 "What do you make?" (short text).[^form]';
+    expect(sentencesOf(unit)).toEqual([unit]);
+    expect(texts(`- ${unit}`)).toEqual(['Q5 "Where is your studio? (Town, Region)" (short text); Q6 "What do you make?" (short text).']);
+  });
+
+  it("does the same inside curly quotes", () => {
+    expect(sentencesOf("The form asks “Why join? Tell us more.” in full.[^form] Next one.[^b]")).toEqual([
+      "The form asks “Why join? Tell us more.” in full.[^form]",
+      "Next one.[^b]",
+    ]);
+  });
+
+  it("still ends sentences outside quotes, footnote markers kept with their sentence", () => {
+    expect(sentencesOf('Rate 150.[^r] The "slot" is 20 minutes![^s] Why? Nobody said.')).toEqual([
+      "Rate 150.[^r]",
+      'The "slot" is 20 minutes![^s]',
+      "Why?",
+      "Nobody said.",
+    ]);
+  });
+
+  it("an unpaired quote protects nothing, so a stray inch mark never swallows the paragraph", () => {
+    expect(sentencesOf('A 5" screen. It ships in May.[^r] The case is extra.[^c]')).toEqual([
+      'A 5" screen.',
+      "It ships in May.[^r]",
+      "The case is extra.[^c]",
+    ]);
   });
 });
 

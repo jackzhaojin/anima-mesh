@@ -7,6 +7,8 @@ import { agentFromConcept } from "../src/agents/concept.js";
 import { parseConcept } from "../src/okf/frontmatter.js";
 import { FsInstanceStore } from "../src/instance/store-fs.js";
 import { focusRecordsSection, loadFocus } from "../src/harness/focus.js";
+import { DECLARED_READ_MAX_CHARS } from "../src/okf/limits.js";
+import { DREAM_PAGE_MAX_CHARS } from "../src/okf/dream.js";
 
 /**
  * The issue #5 regression suite.
@@ -161,12 +163,27 @@ describe("role-declared reads in the prompt (issue #5)", () => {
   it("clips an oversized file with a visible truncation note", async () => {
     const root = await makeInstance(
       { reads: ["ops/pipeline.md"] },
-      { "bundle/ops/pipeline.md": "x".repeat(9000) },
+      { "bundle/ops/pipeline.md": "x".repeat(DECLARED_READ_MAX_CHARS + 3000) },
     );
     const prompt = await promptFor(root);
 
     expect(prompt).toContain("…(truncated by the harness)");
-    expect(prompt).not.toContain("x".repeat(6001));
+    expect(prompt).toContain("x".repeat(DECLARED_READ_MAX_CHARS));
+    expect(prompt).not.toContain("x".repeat(DECLARED_READ_MAX_CHARS + 1));
+  });
+
+  it("inlines a 9,000-character file whole (v3.2.1: the cut moved from 6,000 to 12,000)", async () => {
+    expect(DECLARED_READ_MAX_CHARS).toBe(12_000);
+    // a dream page may hold exactly what a declared read inlines, never more
+    expect(DREAM_PAGE_MAX_CHARS).toBe(DECLARED_READ_MAX_CHARS);
+    const root = await makeInstance(
+      { reads: ["ops/pipeline.md"] },
+      { "bundle/ops/pipeline.md": "y".repeat(9000) },
+    );
+    const prompt = await promptFor(root);
+
+    expect(prompt).toContain("y".repeat(9000));
+    expect(prompt).not.toContain("…(truncated by the harness)");
   });
 });
 

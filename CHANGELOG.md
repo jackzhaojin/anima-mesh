@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.2.x] - traceable memory
 
-**Latest tag: v3.2.0 · 2026-12-13**
+**Latest tag: v3.2.1 · 2026-12-13**
 
 A brain is written by agents over months, and its facts change. v3.1 could
 say what a concept was made from; it could not say *when* the fact under a
@@ -100,11 +100,26 @@ relies on: the v3.2 rules wait for the 3.2 marker that `okf migrate --to
 it said under v3.1.0 (tested). `validate` shows the new warnings by hand.
 New brains start on the 3.2 rules.
 
+**v3.2.1 - a page that fits its topic.** A dream page may hold 12000
+characters, twice v3.2.0's cap. That cap is where the harness cuts a file
+an agent reads, so the cut moved with it: one constant
+(`DECLARED_READ_MAX_CHARS`, `src/okf/limits.ts`) now sets D16, declared
+reads, on-demand reads (already 12000) and the concepts a linked brain
+shares. A dream keeps at most half its notes' words, so a topic that
+v3.2.0 had to split across pages now fits on one. Two fixes from the first
+rollout: a stop inside a quoted label (`"Where is your studio? (Town)"`)
+no longer ends a claim's sentence, so `okf lineage --claims` and the
+claims checks see the whole sentence; and the run prompt names the engine
+build that ran (`Running engine: anima-mesh v3.2.1`) beside the configured
+pin. A brain on v3.2.0 moves its pin, runs `export-local` to refresh the
+dream skill, and redeploys a cloud Worker so its agents get the longer
+reads.
+
 ### Upgrade from v3.1
 
 The full procedure is [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md):
 
-1. Move `engine.ref` to `v3.2.0`. Nothing changes yet.
+1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.1`). Nothing changes yet.
 2. `okf migrate --to 3.2` (dry run), then `--write`: dates what it can from
    file names or `generated.at` (marked inferred), adds edge as-of dates,
    sets the marker; holds the marker while anything needs a person.

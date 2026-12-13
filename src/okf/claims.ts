@@ -128,12 +128,55 @@ function proseUnits(body: string): string[] {
   return units;
 }
 
+/** A sentence ends at . ! or ?, with its footnote markers either side of the stop. */
+const SENTENCE_BREAK_RE = /(?<=[.!?](?:\[\^[^\]\s]+\])*)\s+(?=\S)/g;
+
+/**
+ * Where a prose unit's double-quoted spans run. Straight quotes pair in
+ * order and curly quotes by nesting; quotes that do not pair up in the unit
+ * protect nothing, so a stray inch mark never swallows a paragraph.
+ */
+function quotedSpans(unit: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  const straight = [...unit.matchAll(/"/g)].map((m) => m.index);
+  if (straight.length % 2 === 0) for (let k = 0; k < straight.length; k += 2) spans.push([straight[k]!, straight[k + 1]!]);
+  const curly: Array<[number, number]> = [];
+  let depth = 0;
+  let open = -1;
+  for (const m of unit.matchAll(/[“”]/g)) {
+    if (m[0] === "“") {
+      if (depth === 0) open = m.index;
+      depth++;
+    } else if (--depth === 0) curly.push([open, m.index]);
+    else if (depth < 0) break;
+  }
+  if (depth === 0) spans.push(...curly);
+  return spans;
+}
+
+/**
+ * The sentences of one prose unit. A stop inside a quoted span does not end
+ * the sentence: a quoted form label such as "Where is your studio? (Town,
+ * Region)" stays whole, so its claim does not start mid-label.
+ */
+export function sentencesOf(unit: string): string[] {
+  const spans = quotedSpans(unit);
+  const out: string[] = [];
+  let start = 0;
+  for (const m of unit.matchAll(SENTENCE_BREAK_RE)) {
+    if (spans.some(([a, b]) => m.index > a && m.index < b)) continue;
+    out.push(unit.slice(start, m.index));
+    start = m.index + m[0].length;
+  }
+  out.push(unit.slice(start));
+  return out;
+}
+
 /** The footnoted sentences of a concept's body (footnote definitions and code excluded). */
 export function claimsOf(c: Concept): Claim[] {
   const out: Claim[] = [];
   for (const unit of proseUnits(c.body)) {
-    // A sentence ends at . ! or ?, with its footnote markers either side of the stop.
-    for (const sentence of unit.split(/(?<=[.!?](?:\[\^[^\]\s]+\])*)\s+(?=\S)/)) {
+    for (const sentence of sentencesOf(unit)) {
       const ids = [...new Set([...sentence.matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
       if (!ids.length) continue;
       const text = sentence.replace(FOOTNOTE_REF_RE, "").replace(/^[\s>*+#|-]+/, "").replace(/\s+/g, " ").trim();

@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { main } from "../src/cli.js";
 import { loadBundle } from "../src/okf/bundle.js";
-import { dreamCheck, dreamPlan } from "../src/okf/dream.js";
+import { DREAM_PAGE_MAX_CHARS, dreamCheck, dreamPlan } from "../src/okf/dream.js";
 import { checkConformance } from "../src/okf/conformance.js";
 import { makeTree, cleanup, concept, minimalAnimaMeshFiles } from "./helpers.js";
 
@@ -387,9 +387,19 @@ describe("okf dream check: rules the build added (02, WP3 review)", () => {
   });
 
   it("D16: a page past the read cap fails", async () => {
-    const long = `${S_BODY}\n\n${"Filler sentence that repeats.[^c] ".repeat(220)}`;
+    const filler = "Filler sentence that repeats.[^c] ";
+    const long = `${S_BODY}\n\n${filler.repeat(Math.ceil(DREAM_PAGE_MAX_CHARS / filler.length))}`;
     const r = await sCheck(sAfter({ "topics/talk.md": fm(S_PAGE, long) }));
     expect(failing(r)).toEqual(["D16"]);
+  });
+
+  it("D16 (v3.2.1): a page of about 9,000 characters, past the old 6,000 cap, passes", async () => {
+    const filler = "Filler sentence that repeats.[^c] ";
+    const page = fm(S_PAGE, `${S_BODY}\n\n${filler.repeat(Math.ceil(9000 / filler.length))}`);
+    expect(page.length).toBeGreaterThan(9000);
+    expect(page.length).toBeLessThan(DREAM_PAGE_MAX_CHARS);
+    const r = await sCheck(sAfter({ "topics/talk.md": page }));
+    expect(failing(r)).toEqual([]);
   });
 
   it("a git baseline that fails to load leaves no temp folder behind", async () => {

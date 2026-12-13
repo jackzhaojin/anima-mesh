@@ -20,8 +20,8 @@ What is new, and where it is explained:
 
 ## 1. Move the pin
 
-Point the brain at the tag: `"engine": { "ref": "v3.2.0" }` in
-`animamesh.config.json` (and check out `v3.2.0` in the engine checkout the
+Point the brain at the latest v3.2.x tag, `"engine": { "ref": "v3.2.1" }` in
+`animamesh.config.json` (and check out `v3.2.1` in the engine checkout the
 brain runs from). Nothing changes yet. `anima-mesh validate <brain>` may
 now show new **warnings** (claims coverage, dated sources of truth); they
 are advice, and the edit hook does not report them until step 2.
@@ -112,7 +112,7 @@ rules on the file just written.
 
 The heartbeat Worker builds from the engine working tree, so deploy it only
 from a **clean checkout at the tag** (`git status` empty, `git describe`
-says `v3.2.0`). Then confirm the next beat in the ledger. Cloud runs write
+says `v3.2.1`). Then confirm the next beat in the ledger. Cloud runs write
 no traces; the ledger stays their record.
 
 ## 7. Before the first dream: tag the supporting notes

@@ -170,7 +170,7 @@ a draft; find it. Under half with a fact missing, put the fact back: a
 number, date, name, decision, reason or open question is never the price
 of a shorter page.
 
-The whole file, frontmatter included, stays under 6000 characters. That
+The whole file, frontmatter included, stays under 12000 characters. That
 is where the engine cuts a file that an agent reads through its `reads:`
 list, and the cut counts the frontmatter too. Each absorbed note adds a
 `prior` entry, so a big topic reaches the cap sooner than its body

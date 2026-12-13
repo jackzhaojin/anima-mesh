@@ -165,7 +165,7 @@ What the page does, line by line:
 - Every sentence is footnoted, and every `prior` and `evidence` entry is
   cited at least once.
 - 149 words against 348 before, and 1,817 characters, far under the
-  6000-character cap. The chatter in the notes ("I thought about a
+  12000-character cap. The chatter in the notes ("I thought about a
   banner") is dropped; every number, date, name and decision is kept.
 
 ```markdown

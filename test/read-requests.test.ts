@@ -8,6 +8,7 @@ import { FsInstanceStore } from "../src/instance/store-fs.js";
 import { FakeProvider } from "../src/providers/fake.js";
 import { parseReadRequests, stripReadRequests, MAX_DRIVE_READ_ROUNDS, TOTAL_READ_CHARS } from "../src/harness/read-requests.js";
 import { createAnthropicApiProvider } from "../src/providers/anthropic-api.js";
+import { ENGINE_VERSION } from "../src/version.js";
 
 /**
  * Ask-driven retrieval (v0.17.0). The inline heuristics can't know what THIS
@@ -256,6 +257,8 @@ describe("the retrieval loop — beat runs", () => {
     expect(provider.calls[0]!.prompt).toContain("On-demand reads (one round)");
     expect(provider.calls[0]!.prompt).toContain("omitted role reads remain requestable");
     expect(provider.calls[0]!.prompt).toContain("Configured engine pin:");
+    // v3.2.1: the build that ran sits beside the pin, so an agent can tell them apart
+    expect(provider.calls[0]!.prompt).toContain(`Running engine: anima-mesh v${ENGINE_VERSION}. Configured engine pin:`);
     expect(provider.calls[1]!.prompt).toContain("## Requested reads (served at your request)");
     expect(provider.calls[1]!.prompt).toContain("ALPHA-42");
     expect(provider.calls[1]!.prompt).toContain("produce your complete final output now");

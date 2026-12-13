@@ -123,11 +123,11 @@ has an edge that flags.
 
 ## A page too long to read
 
-Agents get the first 6000 characters of each file they read through
+Agents get the first 12000 characters of each file they read through
 `reads:`, frontmatter included, and the harness cuts the rest. A fact
 past that point is invisible to them.
 
-- Keep each page's whole file under 6000 characters; D16 fails a page
+- Keep each page's whole file under 12000 characters; D16 fails a page
   past it. The frontmatter counts: each `sources` entry is about 100 to
   150 characters, so a page that absorbs ten notes spends about 1,500 on
   them. Measure it: `wc -m topics/talk-prep.md`.

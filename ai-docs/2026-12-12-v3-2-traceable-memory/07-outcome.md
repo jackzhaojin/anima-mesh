@@ -143,6 +143,11 @@ From this build:
   The skill needs a rule for that case (split an event into its parts,
   each a full page, with a short page that points to them, or a higher
   cap for dream pages), a big-topic fixture, and an eval rerun.
+  v3.2.1 took the higher cap (operator, 2026-12-13: "maybe we can go
+  12,000"): 12000 characters, with the declared-read cut moved to match,
+  so a topic up to about twice the old size fits one page at half its
+  words. A bigger one still splits by sub-topic; the big-topic fixture is
+  still open.
 - **The evals** (`06-dream-eval-results.md`, "Follow-ups from the
   graders"): a leak assertion for marked notes, one page and every key
   fact on talk-prep, readability judged on the page an agent lands on,
@@ -161,11 +166,12 @@ From this build:
   outside the dream that cited a split note gained an "upstream changed
   via" flag (check whether that ripple is intended), and
   `okf lineage --claims` breaks a sentence at "? " inside a quoted label,
-  so label fragments read as claims with no footnote.
+  so label fragments read as claims with no footnote (fixed in v3.2.1).
 - **The personal brain's claims warnings from before the upgrade**
   (uncited sources, intent-only claims) are fixed as each file is next
   edited for content; the edit hook now reports them on that file.
 - **The engine version in the run prompt.** In the first beat on v3.2.0,
-  as on earlier beats, an agent that tracks the brain's engine pin said it could not tell
-  whether the running engine matched the pin. The run prompt names the
-  OKF version but not the engine's; it could name both.
+  as on earlier beats, an agent that tracks the brain's engine pin said
+  it could not tell whether the running engine matched the pin. The run
+  prompt named the configured pin but not the build that ran; v3.2.1
+  names both (`Running engine:` beside the pin).
