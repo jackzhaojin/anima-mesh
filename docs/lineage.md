@@ -653,6 +653,45 @@ A person's confirmation of an old claim covers the claim's sentence. An
 argument an agent wrote later is not confirmed by it, and the converted
 file says so near the top.
 
+#### A team's proposal: assumptions, reuse, and who wrote what
+
+Several people working fast, each with their own agent, is where nobody
+has read everything. The [proposal sample](sample-brain-proposal/README.md)
+(four people, one request for proposals) uses nothing new in the engine,
+only three habits:
+
+- **An assumption is a claim.** Every number a price or a schedule rests
+  on gets its own section, and the tiers above say how strong it is: a
+  record (`sourced`), a working from records that a person checked
+  (`inferred`, with `x-animamesh-confirmed`), or one person's judgment
+  (`stated`). The Limits line says what moves if it is wrong.
+
+  ```text
+  E2. A box holds about 2,400 pages
+     inferred (confirmed by human:mei) <- [^closeout] evidence: /firm/port-wren-2025-closeout.md (sourced); [^per-box] source: worked out from the Port Wren closeout: 1,536,000 pages in 640 boxes is 2,400 pages a box (inferred); ...
+  E3. About one page in twelve is too fragile for the feed scanner
+     stated <- [^fragile] evidence: Mei, 2026-10-13: for bound land ledgers I would plan on one page in twelve ... (stated); ...
+  ```
+
+- **Reused text says where it came from, and why it still applies.** A
+  claim that borrows a sentence from an earlier proposal cites that
+  proposal as `prior` on a line of its own:
+  `- Reused: the sentence is from section 3 of our 2025 proposal.[^old-proposal] It may be reused because the procedure it describes is still the one in force.`
+  The engine keeps that footnote with the claim and does not count it as
+  support: an old proposal shows what was offered then, never that
+  something is true now. The Evidence line still needs a record, and a
+  claim left with only the `Reused:` line is reported incomplete.
+- **One file, one writer.** `generated.by` names one writer per file,
+  and nothing records who changed which line inside it. So the team keeps
+  one claims file per owner and one proposal section per file: the file
+  says whose agent wrote it, its `intent` source says who asked, and
+  `okf credit` adds them up for any section.
+
+Whether two owners' files agree with each other is not something code
+checks. In the sample it is a fourth person's agent, reviewing all three
+files before anyone signs, that finds the approach promising two shifts
+where the estimate planned one.
+
 **Credit.** `anima-mesh okf credit <path>` rolls up who contributed what
 to one output, from the bundle alone (never git): footnotes per source,
 credited to the source's `author` or to whoever wrote the cited concept;

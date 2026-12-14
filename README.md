@@ -182,7 +182,14 @@ nothing ([docs/lineage.md](docs/lineage.md#a-claim-as-its-own-section-v324)).
 The [household sample](docs/sample-brain-household/README.md) shows it
 with two people: a joint tax return, each person's own facts, a second
 agent's review, both sign-offs, and one corrected figure traced to the
-claim, the outputs and the signatures it touches.
+claim, the outputs and the signatures it touches. The
+[proposal sample](docs/sample-brain-proposal/README.md) shows it with a
+team of four, each with their own agent, answering a request for
+proposals: what the firm can do and has done, every assumption behind
+the price as a claim of its own, text reused from last year's proposal
+with its reason, a review that catches two agents writing two different
+staffing plans, and the client's late answer traced to the three claims
+and three sections it reaches.
 
 **The first domain shelf is CRM** ([docs/okf-crm-domain.md](docs/okf-crm-domain.md)):
 `crm-org`, `crm-person`, `crm-engagement`, and append-only `crm-interaction`

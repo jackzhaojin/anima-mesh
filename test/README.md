@@ -107,7 +107,18 @@ everything builds in temp dirs via `helpers.ts` and runs against
   and two agents, the claims file human-reviewed, one corrected fact
   flagged with its old value, and the correction worked through on a
   copy (the claim clears, its three outputs flag, both sign-offs stop
-  counting, the untouched claim keeps its confirmation). The illustrated
+  counting, the untouched claim keeps its confirmation).
+  `docs/sample-brain-proposal` (a team of four, one proposal, also 0
+  and 0): one claims file per owner with its writer, twelve whole
+  claims, the estimate's tiers (a record, a checked working, a person's
+  word) and who confirmed each working, text reused from an old proposal
+  cited as prior and never as support (and a claim left with only that
+  is reported incomplete), credit naming four people and three agents,
+  three files human-reviewed, the client's changed count flagged with
+  its old value and exactly the review and three sections built on it,
+  the count worked through on a copy (three sections flag, one file's
+  sign-offs stop counting, the check of the old working goes with it),
+  and the dreamed lessons page behind the question that was asked. The illustrated
   page `docs/lineage-explained.html` is held to the samples too: every
   command it lists runs, the figures it prints for the household match
   the engine's, and it fetches nothing from the network.

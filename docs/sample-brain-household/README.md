@@ -5,7 +5,9 @@ with two members) and file their 2025 return together. It shows what the
 other two samples cannot: **several people's facts behind one output, and
 how each person signs for their own part.**
 
-Read it with the [company sample](../sample-brain/README.md) and the
+Read it with the [proposal sample](../sample-brain-proposal/README.md)
+(four people, one claims file each), the
+[company sample](../sample-brain/README.md) and the
 [founder's own brain](../sample-brain-person/README.md), and with
 [docs/lineage.md](../lineage.md#a-claim-as-its-own-section-v324). A tax
 return is the kind of work the shape is for: being wrong is expensive,

@@ -30,7 +30,22 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-- Nothing yet.
+- A fourth sample brain, `docs/sample-brain-proposal`: a fictional team
+  of four, each with their own agent, answering a request for proposals.
+  One claims file per owner, so a file names the agent that wrote it.
+  Every assumption behind the price is its own claim, and the three
+  strengths the engine already reads show side by side: a record, a
+  working from records that a person checked (`x-animamesh-premises` and
+  `x-animamesh-confirmed`), and one person's judgment. Text reused from
+  last year's proposal is cited as `prior` on a `Reused:` line with the
+  reason it still applies, and is never the support. A fourth agent's
+  review finds two files giving two staffing plans. The sample is frozen
+  as the client's answer raises the box count, so `okf lineage
+  --flagged` names the estimate, `okf claims report` the three claims on
+  the old count and the three sections that took them, and the tests
+  work it through on a copy. Dreaming sits in the background: last
+  year's notes are one page, and that page is why the question was
+  asked. No engine code changed.
 
 ## [v3.2.x] - traceable memory
 

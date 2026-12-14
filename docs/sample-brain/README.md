@@ -171,7 +171,9 @@ The regression suite exercises filing with a mocked GitHub API.
   it ([docs/lineage.md](../lineage.md#a-claim-as-its-own-section-v324)).
   For claims that rest on several people's facts, a second agent's
   review and each person's sign-off, see the
-  [household sample](../sample-brain-household/README.md).
+  [household sample](../sample-brain-household/README.md). For a team
+  where each person's agent writes its own claims file, see the
+  [proposal sample](../sample-brain-proposal/README.md).
 - **Traces as files (v3.2).** Telemetry is on (`"telemetry": { "traces":
   "files" }`): [ledger/traces/](ledger/traces/) holds the July runs and
   the session that wrote the agenda. `pnpm cli okf trace 5f0c --instance

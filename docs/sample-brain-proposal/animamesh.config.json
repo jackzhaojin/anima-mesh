@@ -1,0 +1,87 @@
+{
+  "bundle": "bundle",
+  "ledger": "ledger/actions.jsonl",
+  "approvals": "approvals",
+  "reports": "reports",
+  "drafts": "drafts",
+  "engine": {
+    "repo": "github.com/jackzhaojin/anima-mesh",
+    "ref": "v3.2.4",
+    "localPath": "../.."
+  },
+  "identity": {
+    "principal": {
+      "name": "Priya Nair",
+      "email": "priya@fernhill.example"
+    },
+    "members": [
+      {
+        "id": "priya",
+        "name": "Priya Nair",
+        "email": "priya@fernhill.example",
+        "role": "owner"
+      },
+      {
+        "id": "tomas",
+        "name": "Tomas Reyes",
+        "email": "tomas@fernhill.example",
+        "role": "contributor"
+      },
+      {
+        "id": "mei",
+        "name": "Mei Tanaka",
+        "email": "mei@fernhill.example",
+        "role": "contributor"
+      },
+      {
+        "id": "jordan",
+        "name": "Jordan Blake",
+        "email": "jordan@fernhill.example",
+        "role": "approver"
+      }
+    ],
+    "agents": [
+      "claude-code/*",
+      "codex/*",
+      "opencode/*"
+    ]
+  },
+  "brain": {
+    "id": "fernhill-pursuits",
+    "kind": "team",
+    "name": "Fernhill pursuit team"
+  },
+  "links": [],
+  "activation": {
+    "boundaryMapVerified": false,
+    "optionTrigger": null,
+    "founderWaiver": false
+  },
+  "delivery": {
+    "channels": [
+      "console"
+    ]
+  },
+  "cognition": {
+    "overrides": {
+      "anthropic-api": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "opencode": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "claude-code": {
+        "harness": "fake",
+        "model": "fake"
+      }
+    }
+  },
+  "okf": {
+    "outwardTypes": [
+      "proposal-section",
+      "letter"
+    ]
+  }
+}
