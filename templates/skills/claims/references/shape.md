@@ -153,9 +153,9 @@ Warnings in `validate` and the edit hook:
 | K2 | Every claim has footnoted evidence, an argument and what it serves; ids are unique. |
 | K3 | Every footnote names a source of this file. |
 | K4 | No source was dropped or changed since the version before. (One that had no id may gain one.) |
-| K5 | Every footnote cited before is still cited. |
+| K5 | Every footnote cited before is still cited, by the claim that cited it, and no claim reads weaker than it did. |
 | K6 | Every claim id from before is still a claim. |
-| K7 | Every claim says what it said before, word for word: a heading, a row of a claims table, or the bold lead of a list item. |
+| K7 | Every claim says what it said before, word for word: a heading, a row of a claims table, or the bold lead of a list item. A list is converted whole: a bold item left behind beside converted ones is a skipped claim. |
 | K8 | Every date, number and code from before is still there, at least as often. |
 | K9 | The rest of the frontmatter (markings, dates, grants, lifecycle) is as it was, and no `verified` event from before still counts over rewritten text. |
 | K10 | Every claim id a live output names (`x-animamesh-claims`) is a claim in this file. |

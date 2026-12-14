@@ -543,7 +543,7 @@ number is not a loss.
 | K2 | Every claim has footnoted evidence, an argument and what it serves; ids are unique. |
 | K3 | Every footnote names a source of this file. |
 | K4 | No source was dropped or changed since the version before. |
-| K5 | Every footnote cited before is still cited. |
+| K5 | Every footnote cited before is still cited, by the claim that cited it, and no claim reads weaker than it did. |
 | K6 | Every claim id from before is still a claim. |
 | K7 | Every claim says what it said before, word for word. |
 | K8 | Every date, number and code from before is still there, at least as often. |

@@ -249,6 +249,13 @@ export function selectLocalAgents(
     }
     return { agents, skipped };
   }
+  // v3.2.4: a brain whose roster has no hub (a household, a team with one
+  // operations agent) exports no interactive agent by default, and says
+  // so. It used to be an error, which also kept the engine's skills from
+  // installing there. A list the brain configured still fails loudly.
+  if (!config.localAgents?.agents && !byName.has(localHubName(config))) {
+    return { agents: [], skipped: [{ name: localHubName(config), reason: "this brain's roster has no such agent, so there is no interactive agent to export (name one with --agents)" }] };
+  }
   const defaults = config.localAgents?.agents ?? [localHubName(config)];
   return selectLocalAgents(all, config, { names: defaults });
 }

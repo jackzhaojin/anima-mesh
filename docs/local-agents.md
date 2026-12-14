@@ -80,6 +80,11 @@ fewer pages without losing lineage ([dreaming.md](dreaming.md)). `claims`
 claim with its argument
 ([lineage.md](lineage.md#a-claim-as-its-own-section-v324)).
 
+A brain whose roster has no hub agent (a household, a team with one
+operations agent) exports no interactive agent by default and still gets
+the skills (v3.2.4; it used to stop with an error before installing
+them).
+
 ```bash
 pnpm cli export-local --instance ../my-brain
 # installed skill .claude/skills/claims

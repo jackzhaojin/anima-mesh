@@ -258,6 +258,25 @@ function claimParts(c: Concept): Part[] | null {
   return labelled ? parts : null;
 }
 
+/**
+ * A concept's prose outside any claim section, as stretches of prose units:
+ * one stretch per run between sections (a file that is not a sectioned
+ * claims file is one stretch, its whole body).
+ */
+export function looseStretchesOf(c: Concept): string[][] {
+  const parts = claimParts(c);
+  if (!parts) return [proseUnits(c.body)];
+  const out: string[][] = [[]];
+  for (const p of parts) {
+    if ("unit" in p) out[out.length - 1]!.push(p.unit);
+    else out.push([]);
+  }
+  return out.filter((x) => x.length);
+}
+
+/** How strong a tier is, weakest first: unknown, inferred, stated, sourced. */
+export const tierRank = (t: ClaimTier): number => RANK[t];
+
 /** The claim sections of a sectioned claims file; empty for every other file. */
 export function claimSectionsOf(c: Concept): ClaimSection[] {
   return (claimParts(c) ?? []).flatMap((p) => ("section" in p ? [p.section] : []));

@@ -1,6 +1,6 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept, isConcept } from "./bundle-core.js";
-import { claimHeadingOf, claimIdsOf, claimSectionsOf, claimUsers, claimsOf, footnoteRefsOf, proseUnits, sectionProblems } from "./claims.js";
+import { claimHeadingOf, claimIdsOf, claimSectionsOf, claimTier, claimUsers, claimsOf, footnoteRefsOf, looseStretchesOf, proseUnits, sectionProblems, tierRank } from "./claims.js";
 import { isFrozen, resolvePathField, sourceIdOf } from "./facts.js";
 import { asList, currentVerifications } from "./trust.js";
 
@@ -156,34 +156,40 @@ const words = (s: string): string =>
     .trim()
     .replace(/[.]$/, "");
 
+const refsIn = (text: string): string[] => [...new Set([...text.matchAll(/\[\^([^\]\s]+)\](?!:)/g)].map((m) => m[1]!))];
+
 interface OldClaim {
   /** Its id, when the version before gave it one. */
   id?: string;
   text: string;
-  /** How it was written: a heading, a row of a claims table, or the bold lead of a list item. */
+  /** How it was written: a claim section, a row of a claims table, or the bold lead of a list item. */
   from: "heading" | "row" | "list";
+  /** Every footnote it carried. */
+  ids: string[];
+  /** The footnotes that supported it (for a section: all but Limits and Serves). */
+  support: string[];
+  /** For a list item: which list it was in. A list is converted whole or not at all. */
+  list?: number;
 }
 
 /**
- * The claims a body states, in any of the three shapes a claims layer
- * takes: claim headings, rows of a table whose first column is the ids
+ * The claims a concept states, in any of the three shapes a claims layer
+ * takes: claim sections, rows of a table whose first column is the ids
  * (headed Id, Ref, No, # or Claim id), and list items that open with the
- * claim in bold. A table of anything else is not read as claims.
+ * claim in bold. A table of anything else is not read as claims, and
+ * nothing inside a claim section is read as a list of claims.
  */
-function claimsIn(body: string): OldClaim[] {
+function claimsIn(c: Concept): OldClaim[] {
   const out: OldClaim[] = [];
-  const lines = proseLines(body);
+  const sections = claimSectionsOf(c);
+  for (const s of sections) out.push({ id: s.id, text: words(s.text), from: "heading", ids: [...new Set([...s.ids, ...s.limitsIds])], support: s.ids });
+  const lines = proseLines(c.body);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const h = claimHeadingOf(line);
-    if (h) {
-      out.push({ id: h.id, text: words(h.rest), from: "heading" });
-      continue;
-    }
-    const lead = /^\s*(?:[-*+]|\d{1,3}[.)])\s+(\*\*|__)(.+?)\1/.exec(line);
-    if (lead) {
-      out.push({ text: words(lead[2]!), from: "list" });
-      continue;
+    if (!sections.length) {
+      // an id heading in a file that is not a sectioned claims file: its id and words still count
+      const h = claimHeadingOf(line);
+      if (h) out.push({ id: h.id, text: words(h.rest), from: "heading", ids: refsIn(h.rest), support: refsIn(h.rest) });
     }
     // a table: its header row, a separator row, then its rows
     if (!/^\s*\|/.test(line) || !/^\s*\|?\s*:?-{3,}/.test(lines[i + 1] ?? "")) continue;
@@ -195,9 +201,23 @@ function claimsIn(body: string): OldClaim[] {
       if (!isClaims) continue;
       const cells = cellsOf(lines[j]!);
       const id = words(cells[0] ?? "");
-      if (ID_RE.test(id)) out.push({ id, text: words(cells[claimCol] ?? ""), from: "row" });
+      if (ID_RE.test(id)) out.push({ id, text: words(cells[claimCol] ?? ""), from: "row", ids: refsIn(lines[j]!), support: refsIn(lines[j]!) });
     }
     i = j - 1;
+  }
+  // List items that open in bold, read as whole items (a wrapped lead is one
+  // lead) and grouped by the list they sit in.
+  let list = 0;
+  for (const stretch of looseStretchesOf(c)) {
+    list++;
+    for (const unit of stretch) {
+      if (!/^\s*(?:[-*+]|\d{1,3}[.)])\s+/.test(unit)) {
+        list++;
+        continue;
+      }
+      const lead = /^\s*(?:[-*+]|\d{1,3}[.)])\s+(\*\*|__)(.+?)\1/.exec(unit);
+      if (lead) out.push({ text: words(lead[2]!), from: "list", ids: refsIn(unit), support: refsIn(unit), list });
+    }
   }
   return out;
 }
@@ -246,7 +266,7 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
 
   const sections = claimSectionsOf(c);
   const sectionIds = new Set(sections.map((s) => s.id));
-  const here = claimsIn(c.body);
+  const here = claimsIn(c);
 
   // K1 - the shape: a claims file, one section per claim, no claim left in a table.
   const k1: string[] = [];
@@ -289,7 +309,7 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   const prior = before ? getConcept(before, relPath) : undefined;
   const titles: Array<[string, string]> = [
     ["K4", "no source was dropped or changed"],
-    ["K5", "every footnote cited before is still cited"],
+    ["K5", "every footnote is still cited, by the claim that cited it, and no claim reads weaker"],
     ["K6", "every claim id from before is still a claim"],
     ["K7", "every claim says what it said before, word for word"],
     ["K8", "every date and number from before is still there"],
@@ -323,18 +343,32 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   }
   rule("K4", titles[0]![1], k4);
 
-  // K5 - every footnote the version before cited is still cited.
+  // K5 - every footnote the version before cited is still cited, and by the
+  // claim that cited it: a footnote that moved to another claim, or a claim
+  // that now leans on something weaker, changes what the claim rests on
+  // without changing a word of it.
+  const was = claimsIn(prior);
   const cited = new Set(footnoteRefsOf(c));
-  rule(
-    "K5",
-    titles[1]![1],
-    footnoteRefsOf(prior)
-      .filter((id) => !cited.has(id))
-      .map((id) => `[^${id}] was cited before and is cited nowhere now`),
-  );
+  const k5 = footnoteRefsOf(prior)
+    .filter((id) => !cited.has(id))
+    .map((id) => `[^${id}] was cited before and is cited nowhere now`);
+  const sectionById = new Map(sections.map((s) => [s.id, s]));
+  const sectionByText = new Map(sections.map((s) => [words(s.text), s]));
+  for (const old of was) {
+    const now = old.id !== undefined ? sectionById.get(old.id) : sectionByText.get(old.text);
+    if (!now || !old.ids.length) continue; // a claim that is gone is K6's or K7's to name
+    const name = old.id ?? `"${old.text.slice(0, 50)}"`;
+    const have = new Set([...now.ids, ...now.limitsIds]);
+    const moved = old.ids.filter((id) => cited.has(id) && !have.has(id));
+    if (moved.length) k5.push(`${name} cited ${moved.map((id) => `[^${id}]`).join(", ")} before and does not now`);
+    if (!old.support.length) continue;
+    const t0 = claimTier(before, prior, { index: 0, text: old.text, ids: old.support }).tier;
+    const t1 = claimTier(after, c, { index: 0, text: now.text, ids: now.ids }).tier;
+    if (tierRank(t1) < tierRank(t0)) k5.push(`${name} read ${t0} before and reads ${t1} now: what it rests on got weaker`);
+  }
+  rule("K5", titles[1]![1], k5);
 
   // K6 - claim ids are what outputs cite: every id from before is a claim section now.
-  const was = claimsIn(prior.body);
   const lostIds = [...new Set(was.filter((x) => x.id !== undefined).map((x) => x.id!))].filter((id) => !sectionIds.has(id));
   rule("K6", titles[2]![1], lostIds.length ? [`${lostIds.length} id(s) from before are not claim sections now: ${some(lostIds, 30)}`] : []);
 
@@ -344,15 +378,20 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   const byId = new Map(sections.map((s) => [s.id, words(s.text)]));
   const headings = new Set(byId.values());
   // A bold-lead list item that is still there, as it was, was not a claim to
-  // convert (a list of what cannot be claimed yet): nothing was lost.
+  // convert (a list of what cannot be claimed yet): nothing was lost. But a
+  // list is converted whole: once one of its items is a claim heading, an
+  // item left behind in bold is a claim that was skipped.
   const stillListed = new Set(here.filter((x) => x.from === "list").map((x) => x.text));
+  const converted = new Set(was.filter((x) => x.from === "list" && headings.has(x.text)).map((x) => x.list));
   const k7: string[] = [];
   for (const old of was) {
     if (!old.text) continue;
     if (old.id !== undefined) {
       const now = byId.get(old.id);
       if (now !== undefined && now !== old.text) k7.push(`${old.id} was "${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" and its heading now says something else`);
-    } else if (!headings.has(old.text) && !stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" was a claim and is no claim heading now`);
+    } else if (headings.has(old.text)) continue;
+    else if (converted.has(old.list) && stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" is still a list item, and other items of its list are claim sections now: convert it too`);
+    else if (!stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" was a claim and is no claim heading now`);
   }
   rule("K7", titles[3]![1], k7);
 

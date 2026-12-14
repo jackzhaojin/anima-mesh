@@ -252,6 +252,19 @@ What shipped, and how the work was split:
   check first time, and listed twelve places where the skill was unclear.
   All twelve are fixed.
 
+- **A rehearsal on a real claims layer** (60 claims kept as tables in a
+  file of another type, on a scratch copy): all 60 converted, ids and
+  confirmations kept, the same warnings and the same tier for every
+  claim before and after. It found a false failure in the word-for-word
+  rule and a dozen more gaps in the skill. An advisor's read then added
+  two rules: a footnote must stay on the claim that cited it and no
+  claim may read weaker (a file-wide count could not see either), and a
+  list is converted whole.
+- **`export-local` in a brain with no hub agent** stopped with an error
+  before installing the skills. Found when the household sample, which
+  has no hub, could not be given the claims skill. It now exports no
+  agent, says so, and installs them.
+
 Still open:
 
 - **A footnote to a `prior` source counts as support** in a claim's tier

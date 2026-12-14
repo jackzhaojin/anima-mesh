@@ -299,9 +299,11 @@ describe("engine skills in every brain (v3.2, 02 R18)", () => {
 
   it("export-local installs the engine's skills (the dream skill among them)", async () => {
     const root = await brainRoot({ "bundle/log.md": "# Log\n" });
-    const r = await exportLocalAgents(root).catch(() => null);
-    // a bare instance has no hub; the skills still install
-    const skills = r?.skills ?? installEngineSkills(root);
+    // v3.2.4: a brain with no hub exports no agent, says so, and still gets the skills
+    const r = await exportLocalAgents(root);
+    expect(r.written).toEqual([]);
+    expect(r.skipped).toEqual([{ name: "chief-of-staff", reason: expect.stringContaining("no interactive agent to export") }]);
+    const skills = r.skills;
     expect(skills.installed).toContain(".claude/skills/dream");
     expect(existsSync(path.join(root, ".claude/skills/dream/SKILL.md"))).toBe(true);
     expect(existsSync(path.join(root, ".claude/skills/dream/evals"))).toBe(false);

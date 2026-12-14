@@ -200,8 +200,9 @@ with good and bad examples to judge against. Code does what code can:
 `okf claims check <path>` is the gate before the commit. Its rules K1 to
 K10 say the shape is whole and that a rewrite lost nothing (every source,
 footnote, claim id, claim sentence, date and number of the version
-before is still there, the rest of the frontmatter did not move, and no
-earlier `verified` event still counts over rewritten text). It counts
+before is still there, each footnote is still on the claim that cited it
+and no claim reads weaker, the rest of the frontmatter did not move, and
+no earlier `verified` event still counts over rewritten text). It counts
 and compares; it never says an argument is good, and its last line says
 so. Both sample claims files are
 converted, and the sample outputs name their claims.

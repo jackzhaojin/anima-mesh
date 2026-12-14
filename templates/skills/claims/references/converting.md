@@ -123,9 +123,12 @@ right, and why.
 ## After
 
 1. `node <this skill>/scripts/check.mjs <bundle path>` until it passes.
-   K4 to K9 are the "nothing was lost" rules. If K7 names a claim, its
-   heading no longer says what the old file said: restore the words. If
-   K8 names a date or a number, you dropped it: put it back where it was.
+   K4 to K9 are the "nothing was lost" rules. If K5 names a claim, a
+   footnote it had is now on another claim, or it leans on something
+   weaker than before: give it back what it rested on. If K7 names a
+   claim, its heading no longer says what the old file said: restore the
+   words. If K8 names a date or a number, you dropped it: put it back
+   where it was.
    The check counts and compares; it does not read, so a pass is not the
    review.
 2. Review (`review.md`).

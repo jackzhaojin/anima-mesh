@@ -534,6 +534,36 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
     expect(status(r)).toMatchObject({ K1: "pass", K6: "pass", K8: "pass" });
   });
 
+  it("K5: a footnote that moved to another claim, and a claim that now reads weaker, are named though no word changed", async () => {
+    // A1 cited [^talks] and A2 cited [^rate]. Swap them: every footnote is still cited somewhere.
+    const swapped = sectioned().replace("the talks record.[^talks]", "the talks record.[^rate]").replace("the rate record.[^rate]", "the rate record.[^talks]");
+    const r = checkClaimsFile(await loadBundle(await tree(after(swapped))), "work/claims.md", await loadBundle(await tree(before())))!;
+    expect(status(r)).toMatchObject({ K5: "fail", K6: "pass", K7: "pass", K8: "pass" });
+    expect(r.rules.find((x) => x.id === "K5")!.details).toEqual(["A1 cited [^talks] before and does not now", "A2 cited [^rate] before and does not now"]);
+    // A2 keeps [^rate] and gains a source that is only somebody's description: it read sourced, and reads unknown
+    const head = ["type: claims", "date: 2026-08-06", "markings: [finance]", ...SOURCES, '  - { id: hearsay, resource: "something heard at a dinner" }'];
+    const weaker = sectioned().replace("the rate record.[^rate]", "the rate record,[^rate] and what was said at dinner.[^hearsay]");
+    const w = checkClaimsFile(await loadBundle(await tree(after(weaker, head))), "work/claims.md", await loadBundle(await tree(before())))!;
+    expect(w.rules.find((x) => x.id === "K5")!.details).toEqual(["A2 read sourced before and reads unknown now: what it rests on got weaker"]);
+    // the same source on the Limits line bounds the claim and is not support: nothing got weaker
+    const bounded = sectioned().replace("- Serves: PRICE.", "- Limits: not what was said at dinner.[^hearsay]\n- Serves: PRICE.");
+    const ok = checkClaimsFile(await loadBundle(await tree(after(bounded, head))), "work/claims.md", await loadBundle(await tree(before())))!;
+    expect(ok.rules.find((x) => x.id === "K5")!.status).toBe("pass");
+  });
+
+  it("K7: a list is converted whole - one item made a section and its neighbour left in bold is a skipped claim", async () => {
+    const list = ["# Claims", "", "1. **We answer within a day.** The log shows", "   it.[^talks]", "2. **We never work", "   weekends.** The same log.[^talks]", "", "[^talks]: Log"].join("\n");
+    const section = ["## C1. We answer within a day", "", "- Evidence: the log shows it.[^talks]", "- Argument: the log is ours.", "- Serves: the ask.", ""];
+    const left = ["2. **We never work", "   weekends.** The same log.[^talks]", ""];
+    const was = await loadBundle(await tree(before(list, "claims")));
+    // left behind above the sections, where it still reads as a list item
+    const above = checkClaimsFile(await loadBundle(await tree(after(["# Claims", "", ...left, ...section, "[^talks]: Log"].join("\n")))), "work/claims.md", was)!;
+    expect(above.rules.find((x) => x.id === "K7")!.details).toEqual(['"We never work weekends" is still a list item, and other items of its list are claim sections now: convert it too']);
+    // left behind under the section, where it reads as part of C1: still named
+    const under = checkClaimsFile(await loadBundle(await tree(after(["# Claims", "", ...section, ...left, "[^talks]: Log"].join("\n")))), "work/claims.md", was)!;
+    expect(under.rules.find((x) => x.id === "K7")!.details).toEqual(['"We never work weekends" was a claim and is no claim heading now']);
+  });
+
   it("K7: a bold list of things that are not claims, left as it was, is not a lost claim", async () => {
     const notYet = ["", "## Not claimable yet", "", "- **A big client logo.** No source.", "- **An award.** No source.", ""].join("\n");
     const kept = checkClaimsFile(await loadBundle(await tree(after(sectioned() + notYet))), "work/claims.md", await loadBundle(await tree(before(table + notYet))))!;

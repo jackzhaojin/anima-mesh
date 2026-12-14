@@ -88,6 +88,9 @@ What to look for:
 The [claims skill](../../templates/skills/claims/SKILL.md)'s fourth job,
 maintain, is this moment
 ([maintaining.md](../../templates/skills/claims/references/maintaining.md)).
+To hand it to an agent, copy this folder somewhere of its own, run
+`pnpm cli export-local --instance <the copy>` to install the skill there,
+and ask the agent to use the claims skill on the flagged claims file.
 Working the correction through:
 
 - T1 becomes "Our wages for 2025 total 149,600", with its evidence line
