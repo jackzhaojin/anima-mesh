@@ -14,6 +14,13 @@ A brain keeps three layers, and each has one job:
 - **An output** (the email, the answer, the proposal) takes claims and
   argues nothing new.
 
+The shape is borrowed from safety engineering, where an assurance case
+ties every claim to evidence through a stated argument (the claims,
+arguments, evidence pattern, and Goal Structuring Notation). Here it is
+used at the size of one email or one filing. It is worth the effort where
+being wrong is expensive or several people contributed: a return, a
+proposal, an application. A quick note does not need it.
+
 This skill is about the middle layer. In a claims file every claim is its
 own section:
 

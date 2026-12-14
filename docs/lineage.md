@@ -55,6 +55,79 @@ Why three, and not "the agent wrote it from the brain":
   the claims built on it are flagged, and someone re-reads them before the
   next output uses them.
 
+## Where the shape comes from: assurance cases
+
+None of this is new. Safety engineering has worked this way for decades.
+Before an aircraft system, a railway signal or a medical device goes into
+service, the people who built it write an **assurance case**: one top
+claim ("safe to operate, in this setting"), broken into smaller claims,
+each tied by a stated argument to evidence someone else can inspect. An
+assessor who did not write it reads it one step at a time.
+
+Two notations carry most of that work:
+
+- **Claims, Arguments, Evidence (CAE)**, from Adelard: a claim is a
+  statement that can be judged true or false, supported by sub-claims,
+  arguments or evidence
+  ([adelard.com](https://www.adelard.com/asce/cae/)).
+- **Goal Structuring Notation (GSN)**, developed at the University of
+  York in the 1990s and now a free community standard kept by the
+  Safety-Critical Systems Club (Version 3, 2021): goals, strategies and
+  solutions, with context, assumptions and justifications
+  ([scsc.uk/gsn](https://scsc.uk/gsn)).
+
+Both stand on Stephen Toulmin's model of an argument (1958): a claim, the
+grounds for it, the warrant that connects them, and the qualifier that
+says how far it goes. ISO/IEC/IEEE 15026-2 sets the least an assurance
+case must contain, and says plainly that it fixes the structure of a
+case and not the quality of what is in it.
+
+A claims file here is that idea at the size of one email or one filing:
+
+| Assurance cases call it | Here it is |
+|---|---|
+| Claim (GSN: goal) | The heading of a claim section |
+| Argument (GSN: strategy; Toulmin: warrant) | The `Argument:` line |
+| Evidence (GSN: solution; Toulmin: grounds) | The `Evidence:` line, footnoted to sources of truth |
+| Qualifier, assumptions (Toulmin, GSN) | The `Limits:` line |
+| Context, and the top goal the case exists for | The ask (`intent`), the rules (`guidance`), and each claim's `Serves:` line |
+| The assessor who did not write the case | The review: a second agent, then the people who sign |
+| A standard that fixes structure, not quality | `okf claims check`, which counts and compares and says it does not judge an argument |
+
+What is different, and why this is not a safety case tool:
+
+- **Small and frequent.** An assurance case is written once for one
+  system and kept for years. A claims file is written for one note, one
+  proposal, one return, many times a month, mostly by agents.
+- **The evidence is shared and it moves.** Facts live once, dated, with
+  their history, and many claims files stand on the same ones. When a
+  fact changes, the claims that cited its old value are flagged, and so
+  are the outputs built on them. Keeping a case current is the usual
+  hard part; here it is the default.
+- **The output is separate.** An assurance case is the deliverable. Here
+  the note or the filing is written from the claims and names the ones it
+  took, so one set of claims serves several outputs.
+- **Several people, and their agents.** Each fact names who put it in,
+  each claim reads as stated or sourced, each person signs for the claims
+  that rest on their own facts, and `okf credit` says whose agent did
+  what.
+- **Text, not diagrams.** Markdown an agent writes and a person reads. It
+  borrows the idea and makes no claim to conform to CAE, GSN or 15026.
+
+The tradition also knows its own failure: a case written toward a
+conclusion already assumed, paperwork that reassures and proves nothing.
+Three rules here are aimed at that. An ask is never evidence. When the
+evidence shows less than the claim says, the claim is narrowed and the
+argument is never stretched. And the reviewer is someone who did not
+write the file.
+
+**When it is worth it.** Not every sentence needs a claims file. The
+rigor pays where being wrong is expensive or where nobody could otherwise
+say where a figure came from: a tax return, a proposal, an application, a
+filing, and anything several people and their agents put together. A
+quick note to a friend does not need it. A number two people will sign
+does.
+
 ## How a brain records it
 
 OKF v0.3 says a `sources` entry that points at another concept is already

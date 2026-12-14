@@ -26,7 +26,14 @@ its brain gives it, does the preparable work, and reports back: *"here's
 what I found, here's the draft, approve or edit."*
 
 The initiative inverts: **you stop driving the work and start reviewing
-it.** And because every brain is an **OKF knowledge bundle** (typed markdown
+it.** Reviewing only works if the work shows its reasoning, so what
+leaves a brain is built the way safety engineers build an assurance
+case: **evidence** that says what is so, **claims** that each carry an
+argument for why that evidence supports them, and an **output** written
+only from the claims. It is the rigor and traceability that high-stakes
+work needs (a tax return, a proposal, anything several people and their
+agents put together), where otherwise nobody can say where a figure came
+from ([docs/lineage.md](docs/lineage.md#where-the-shape-comes-from-assurance-cases)). And because every brain is an **OKF knowledge bundle** (typed markdown
 concepts under one validator, with optional schemas that make each type a
 contract), a brain grows by adding *concept types*, not software: the first
 front-office domain shelf is a [CRM](docs/okf-crm-domain.md) that lives in

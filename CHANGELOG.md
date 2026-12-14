@@ -207,6 +207,14 @@ and compares; it never says an argument is good, and its last line says
 so. Both sample claims files are
 converted, and the sample outputs name their claims.
 
+The shape has a name and a history, and the docs now say so:
+[docs/lineage.md](docs/lineage.md#where-the-shape-comes-from-assurance-cases)
+places it beside safety engineering's assurance cases (claims, arguments,
+evidence; Goal Structuring Notation; Toulmin's model under both), maps
+each part across, says what is different here (small and frequent,
+shared evidence that moves, a separate output, several people and their
+agents, text) and when the rigor is worth it.
+
 A third sample brain shows the part two samples could not: several
 people's facts behind one output. `docs/sample-brain-household` is a
 fictional household of two filing a joint return: each person's own

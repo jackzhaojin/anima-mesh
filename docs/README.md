@@ -63,7 +63,10 @@ specifics (those live in each instance's own repo — see the boundary doc).
     [okf-v0.3.md#checked-as-you-write-v310](okf-v0.3.md#checked-as-you-write-v310)
     Dated facts, claims and tiers, and lineage after a dream (v3.2):
     [lineage.md](lineage.md); lineage across linked brains (v3.2.3):
-    [lineage.md#across-brains-v323](lineage.md#across-brains-v323); a claim as its own section with
+    [lineage.md#across-brains-v323](lineage.md#across-brains-v323); where the shape comes from
+    (safety engineering's assurance cases) and when the rigor is worth it:
+    [lineage.md#where-the-shape-comes-from-assurance-cases](lineage.md#where-the-shape-comes-from-assurance-cases);
+    a claim as its own section with
     its argument, and the skill that writes, converts and reviews them (v3.2.4):
     [lineage.md#a-claim-as-its-own-section-v324](lineage.md#a-claim-as-its-own-section-v324); folding working notes into fewer pages
     without losing lineage: [dreaming.md](dreaming.md); traces as files:
