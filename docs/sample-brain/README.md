@@ -150,7 +150,10 @@ The regression suite exercises filing with a mocked GitHub API.
   kept here as [a fact](bundle/facts/founder-talks.md) that Casey
   contributed and Dana wrote down, with the public event page beside it,
   and [the proof points](bundle/crm/proof-points.md) are claims with their
-  arguments on top of it:
+  arguments on top of it. A
+  [note for Harborlight's managing editor](bundle/crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md)
+  is written only from those claims: an email that began in one member's
+  own brain, with a chain every member can follow.
   `pnpm cli okf lineage crm/proof-points.md --instance docs/sample-brain`
   ([docs/lineage.md](../lineage.md#across-brains-v323)).
 - **Traces as files (v3.2).** Telemetry is on (`"telemetry": { "traces":

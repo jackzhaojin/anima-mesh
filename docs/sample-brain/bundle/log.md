@@ -6,6 +6,15 @@ This file is the story of the company's operating system.
 
 ## 2026-12-13
 
+### An email built from a contributed copy
+
+New, fictional: a [note for Harborlight's managing editor](crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md)
+(2026-08-07, stage drafted), drafted by the mesh at Dana's ask and written
+only from the [proof points](crm/proof-points.md). Its chain runs output,
+claims with their arguments, then the [founder's talks](facts/founder-talks.md)
+that Casey contributed: an output that began in one member's own brain,
+with nothing in it that needs that brain to follow.
+
 ### The pair, reshaped: a shared brain keeps copies
 
 A correction to the entry below, the same day. The proof points no longer

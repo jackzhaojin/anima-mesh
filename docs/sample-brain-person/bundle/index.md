@@ -22,6 +22,7 @@ paths stay stable.
 | [Events](events/index.md) | Dated, append-only history |
 | [Agents](agents/index.md) | Roles and approved capabilities |
 | [Finance](finance/index.md) | Money plans; marked `finance`, never shared |
+| [Decisions](decisions/index.md) | Casey's own dated decisions |
 | [Professional](professional/index.md) | Talks and public work, by year |
 
 ## Linked brains

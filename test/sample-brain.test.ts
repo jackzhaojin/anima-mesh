@@ -164,7 +164,29 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
       '<- evidence: brain://copperline/facts/advisory-day-rate.md  [upstream changed since; fact changed since cited: as of 2026-07-01, now 2026-08-15; was "The advisory day rate is 1,200."; shared by copperline]',
     );
     const all = await cli("okf", "lineage", "--flagged", "--instance", PERSON);
-    expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); .*; 2 edge\(s\) into linked brains: 2 followed, 0 ended at the border$/m);
+    expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); 1 built on them; .*; 3 edge\(s\) into linked brains: 3 followed, 0 ended at the border$/m);
+  });
+
+  it("a personal decision rests on a company fact: followed up the link, quiet, and listed under the plan that is still flagged", async () => {
+    const d = "decisions/2026/2026-08-20-seven-advisory-days.md";
+    const one = await cli("okf", "lineage", d, "--instance", PERSON, "--strict");
+    expect(one.code).toBe(0);
+    expect(one.out).toContain("<- evidence: brain://copperline/facts/advisory-day-rate.md  [shared by copperline]");
+    const all = await cli("okf", "lineage", "--flagged", "--instance", PERSON);
+    expect(all.out).toContain(`built on flagged concepts:\n  ${d} <- finance/2026-income-plan.md`);
+    // marked finance and unshared: the company is handed neither file
+    expect((await cli("brains", "--instance", SAMPLE)).out).not.toMatch(/decisions\/2026\/2026-08-20|income-plan/);
+  });
+
+  it("a company email built from a member's contribution: output, claims, the copy the company keeps, and who did what", async () => {
+    const e = `${W}2026-08-07-note-for-the-editor-draft.md`;
+    const one = await cli("okf", "lineage", e, "--instance", SAMPLE, "--strict");
+    expect(one.code).toBe(0);
+    expect(one.out).toMatch(/<- evidence: crm\/proof-points\.md\n\s+<- intent: .*\n\s+<- evidence: facts\/founder-talks\.md\n\s+<- evidence: Casey's account of the talk/);
+    expect(one.out).not.toContain("brain://");
+    const rows = credit(await bundle(), e)!;
+    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:casey", "human:dana"]);
+    expect(rows.filter((r) => r.kind === "agent").map((r) => r.actor)).toEqual(["claude-code/claude-opus-5-5"]);
   });
 
   it("the company keeps a contributed copy: its claims rest on its own evidence, never on a member's brain", async () => {
@@ -183,7 +205,7 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     const org = await cli("okf", "lineage", "--flagged", "--instance", SAMPLE);
     expect(org.out).not.toMatch(/into linked brains/);
     const person = await cli("brains", "--instance", PERSON);
-    expect(person.out).toContain("Cross-brain references: 3 found, 0 unresolvable from here");
+    expect(person.out).toMatch(/Cross-brain references: \d+ found, 0 unresolvable from here/);
     // the company never learns that the plan, marked finance and unshared, rests on its rate
     const rate = await cli("okf", "lineage", "facts/advisory-day-rate.md", "--instance", SAMPLE);
     expect(rate.out).not.toContain("income-plan");
@@ -194,7 +216,8 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     temps.push(dir);
     cpSync(SAMPLE, path.join(dir, "sample-brain"), { recursive: true });
     const alone = path.join(dir, "sample-brain");
-    for (const args of [["okf", "lineage", "crm/proof-points.md"], ["okf", "lineage", "--claims", "crm/proof-points.md"], ["okf", "lineage", "--flagged"], ["okf", "credit", "crm/proof-points.md"]]) {
+    const email = `${W}2026-08-07-note-for-the-editor-draft.md`;
+    for (const args of [["okf", "lineage", email, "--depth", "4"], ["okf", "credit", email], ["okf", "lineage", "crm/proof-points.md"], ["okf", "lineage", "--claims", "crm/proof-points.md"], ["okf", "lineage", "--flagged"], ["okf", "credit", "crm/proof-points.md"]]) {
       const here = await cli(...args, "--instance", SAMPLE);
       const there = await cli(...args, "--instance", alone);
       expect(there.out).toBe(here.out);

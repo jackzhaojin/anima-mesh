@@ -82,8 +82,11 @@ everything builds in temp dirs via `helpers.ts` and runs against
   the old rate, the company's claims resting on its own contributed copy
   (never on the member's brain) and reading the same with that brain
   deleted, a warning when the company cites the member's brain, a marking
-  cutting the edge in a temp copy, and the person's agent prompt carrying
-  the shared records and the words on citing them.
+  cutting the edge in a temp copy, the person's agent prompt carrying
+  the shared records and the words on citing them, a personal decision
+  that rests on a company fact (followed, quiet, listed under the flagged
+  plan), and a company email whose chain is output, claims, contributed
+  evidence, with credit naming two people and the agent that drafted it.
 - **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
   writes `invoke_agent` with a child per ledger action; an edit appends one
   `execute_tool` span with no file text; a failing trace write leaves the

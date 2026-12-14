@@ -43,10 +43,16 @@ pnpm cli prompt chief-of-staff --instance docs/sample-brain-person | grep -E '^#
 pnpm cli okf lineage finance/2026-income-plan.md --instance docs/sample-brain-person
 pnpm cli okf lineage --flagged --instance docs/sample-brain-person
 
-# 4. the copy the company keeps: claims, their arguments, and evidence every member can open
+# 4. a personal decision that rests on a company fact
+pnpm cli okf lineage decisions/2026/2026-08-20-seven-advisory-days.md --instance docs/sample-brain-person
+
+# 5. the copy the company keeps: claims, their arguments, and evidence every member can open
 pnpm cli okf lineage crm/proof-points.md --instance docs/sample-brain
 pnpm cli okf lineage --claims crm/proof-points.md --instance docs/sample-brain
-pnpm cli okf credit crm/proof-points.md --instance docs/sample-brain
+
+# 6. a company email built from what a member contributed, and who did what
+pnpm cli okf lineage crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md --instance docs/sample-brain --depth 4
+pnpm cli okf credit crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md --instance docs/sample-brain
 ```
 
 `pnpm cli run chief-of-staff --instance docs/sample-brain-person` runs the
@@ -65,13 +71,27 @@ delete those two folders afterwards.
   officer. Its snapshot matches the company's current text, so the edge is
   followed and not flagged: `--flagged` reports "2 edge(s) into linked
   brains: 2 followed" and one flag.
+- **A personal decision on top of a company fact.** After the rate moved,
+  Casey [decided](bundle/decisions/2026/2026-08-20-seven-advisory-days.md)
+  to work one day a month fewer. The decision cites the company's rate as
+  of 2026-08-15, so that edge is followed and quiet, and it cites the
+  income plan, which is still flagged, so `--flagged` lists the decision
+  under "built on flagged concepts". It is marked `finance`: the company
+  sees none of it.
+- **A company email that began in one member's brain.** Step 6 is
+  [a note the mesh drafted](../sample-brain/bundle/crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md)
+  for Dana to send. Its chain is output, claims with their arguments, then
+  the copy of Casey's talk the company keeps. `okf credit` answers "whose
+  AI did what, based on what" from the files alone: Dana asked and wrote
+  the claims, an agent drafted the email, and Casey is the author of the
+  account it all rests on.
 - **The company keeps a copy, and it stands alone.** Casey's talk lives in
   Casey's brain. The company's record of it is
   [a fact of its own](../sample-brain/bundle/facts/founder-talks.md):
   Casey contributed the facts, Dana wrote them down with Casey as the
   author of the source, and the public event page sits beside it. Take
-  this folder away and step 4 prints exactly the same; a new employee with
-  no access to Casey's brain reads the whole chain.
+  this folder away and steps 5 and 6 print exactly the same; a new
+  employee with no access to Casey's brain reads the whole chain.
 - **Evidence is reusable; a claim carries its argument.** The talk fact
   says what happened and nothing about why it matters.
   [The proof points](../sample-brain/bundle/crm/proof-points.md) are
@@ -79,10 +99,9 @@ delete those two folders afterwards.
   its argument ("one talk shows it has been done once, not that it is
   regular"), footnoted to the evidence. Another claims file can use the
   same fact for another purpose.
-- **Who did what.** Step 4's last two commands show it from the files
-  alone: both sentences about the talk trace to something Casey stated,
-  the rule about client work to a company record, and Dana wrote both
-  files.
+- **How strong each claim is.** Step 5's second command shows it from the
+  files alone: both sentences about the talk trace to something Casey
+  stated, and the rule about client work to a company record.
 - **The guard.** Add a `brain://casey/...` line to the `sources` of a
   company file and `pnpm cli validate docs/sample-brain` warns with
   `animamesh/source-not-open`: a reader of this org brain cannot be assumed

@@ -4,6 +4,14 @@ What changed in this bundle, grouped by date, newest first (OKF §9).
 
 ## 2026-12-13
 
+### A personal decision that rests on the company
+
+New, fictional: [seven advisory days a month from September](decisions/2026/2026-08-20-seven-advisory-days.md)
+(2026-08-20, marked `finance`), Casey's own decision after the company
+raised its day rate. It cites the company's rate across the link as of
+2026-08-15 and the income plan here, so `okf lineage` follows it into the
+company brain, and lists it as built on the plan that is still flagged.
+
 ### The pair, reshaped: links go up, copies come down
 
 A correction to the entry below, the same day. The company no longer
