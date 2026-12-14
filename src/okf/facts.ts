@@ -77,6 +77,10 @@ export const V32_RULES: ReadonlySet<string> = new Set([
   "animamesh/okf-config",
   // v3.2.3: a shared brain citing a brain its readers cannot be assumed to open
   "animamesh/source-not-open",
+  // v3.2.4: a claim section missing its evidence, argument or what it serves;
+  // a source entry naming a claim its claims file does not have
+  "animamesh/claim-incomplete",
+  "animamesh/claim-not-found",
 ]);
 
 /**

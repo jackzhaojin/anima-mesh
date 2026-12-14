@@ -96,7 +96,15 @@ src/
                 + link graph) · v3.2: facts.ts (Workers-safe: dated sources
                 of truth, x-animamesh-history, edge as-of, successors,
                 the 3.2 marker, V32_RULES) · claims.ts (footnote coverage
-                checks, derived claim tiers, okf credit) · dream.ts (`okf
+                checks, derived claim tiers, okf credit; v3.2.4: in a
+                `type: claims` file a heading that opens with an id and has
+                Evidence/Argument/Limits/Serves lines under it is ONE claim, and
+                `x-animamesh-claims` names the claims an output took;
+                nothing else is read differently) · claims-check.ts
+                (v3.2.4: `okf claims plan` and `okf claims check`, rules
+                K1-K10 - the shape is whole and a rewrite lost nothing;
+                the claims skill does the writing and the reviewing) ·
+                dream.ts (`okf
                 dream plan` and `okf dream check`, rules D1-D16; the
                 skill does the dreaming) · lineage.ts adds "fact changed
                 since cited", "absorbed into" and "upstream changed via",
@@ -206,8 +214,9 @@ workers/web/    the principal's dashboard Worker: in-Worker Google OIDC,
                 email allowlist re-checked per request, narrow env (no
                 cognition/persona secrets) — see workers/web/README.md
 templates/agents/   the shipped roster (see templates/README.md)
-templates/skills/   engine skills every brain gets via export-local (dream;
-                    its evals/ stay in the engine)
+templates/skills/   engine skills every brain gets via export-local (dream,
+                    whose evals/ stay in the engine; claims, v3.2.4:
+                    write, convert and review a claims file)
 test/               regression suite (see test/README.md)
 references/poc/     read-only PoC examples — NOT engine code, excluded from tsconfig
 ```

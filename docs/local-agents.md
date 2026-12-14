@@ -74,12 +74,15 @@ the session runs.
 
 `export-local` also installs the engine's skills, and `init` does the same
 for a new brain whose roster has a hub. The engine ships them in
-`templates/skills/<name>/`; the first is `dream`, which folds working and
-episodic notes into fewer pages without losing lineage
-([dreaming.md](dreaming.md)).
+`templates/skills/<name>/`. `dream` folds working and episodic notes into
+fewer pages without losing lineage ([dreaming.md](dreaming.md)). `claims`
+(v3.2.4) writes, converts and reviews a claims file, one section per
+claim with its argument
+([lineage.md](lineage.md#a-claim-as-its-own-section-v324)).
 
 ```bash
 pnpm cli export-local --instance ../my-brain
+# installed skill .claude/skills/claims
 # installed skill .claude/skills/dream
 # linked .agents/skills -> ../.claude/skills (Codex finds the skills there)
 ```

@@ -178,11 +178,25 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     expect((await cli("brains", "--instance", SAMPLE)).out).not.toMatch(/decisions\/2026\/2026-08-20|income-plan/);
   });
 
+  it("claims as sections (v3.2.4): both claims files are whole, and each output names the claims it took", async () => {
+    const plan = await cli("okf", "claims", "plan", "--instance", SAMPLE);
+    expect(plan.out).toContain(`sections   ${W}2026-07-29-audit-claims.md: 5 claim(s), all complete`);
+    expect(plan.out).toContain("sections   crm/proof-points.md: 2 claim(s), all complete");
+    expect(plan.out).not.toContain("name no claims");
+    const tiers = claimTiers(await bundle(), `${W}2026-07-29-audit-claims.md`)!;
+    expect(tiers.map((t) => t.claim.id)).toEqual(["H1", "H2", "H3", "H4", "H5"]);
+    // the follow-up took H1 to H4; H5 (the price) is true and unused
+    expect(tiers.map((t) => t.usedBy!.length)).toEqual([1, 1, 1, 1, 0]);
+    const draft = await cli("okf", "lineage", `${W}2026-07-30-follow-up-draft.md`, "--instance", SAMPLE);
+    expect(draft.out).toContain(`<- evidence: ${W}2026-07-29-audit-claims.md  [claims H1, H2, H3, H4]`);
+  });
+
   it("a company email built from a member's contribution: output, claims, the copy the company keeps, and who did what", async () => {
     const e = `${W}2026-08-07-note-for-the-editor-draft.md`;
     const one = await cli("okf", "lineage", e, "--instance", SAMPLE, "--strict");
     expect(one.code).toBe(0);
-    expect(one.out).toMatch(/<- evidence: crm\/proof-points\.md\n\s+<- intent: .*\n\s+<- evidence: facts\/founder-talks\.md\n\s+<- evidence: Casey's account of the talk/);
+    // v3.2.4: the edge names the claims the email took
+    expect(one.out).toMatch(/<- evidence: crm\/proof-points\.md {2}\[claims C1, C2\]\n\s+<- intent: .*\n\s+<- evidence: facts\/founder-talks\.md\n\s+<- evidence: Casey's account of the talk/);
     expect(one.out).not.toContain("brain://");
     const rows = credit(await bundle(), e)!;
     expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:casey", "human:dana"]);
@@ -196,10 +210,15 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     expect(claims.out).toMatch(/<- evidence: Casey's account of the talk.*\[described, not a path\]/);
     expect(claims.out).toContain("https://riverbendmakers.example/nights/2026-08");
     expect(claims.out).not.toContain("brain://");
-    // claim, argument, evidence: both sentences of claim 1 cite the same reusable fact, which a person stated
+    // v3.2.4, one section per claim: two claims, each with its argument and what it serves, and who used it
     const b = await bundle();
     const tiers = claimTiers(b, "crm/proof-points.md")!;
-    expect(tiers.map((t) => t.tier)).toEqual(["stated", "stated", "sourced"]);
+    expect(tiers.map((t) => [t.claim.id, t.tier])).toEqual([["C1", "stated"], ["C2", "sourced"]]);
+    expect(tiers[0]!.claim.argument).toMatch(/something a stranger can check/);
+    expect(tiers[0]!.claim.limits).toMatch(/"has spoken", never "speaks often"/);
+    expect(tiers[0]!.claim.serves).toMatch(/^Dana's ask/);
+    expect(tiers[0]!.claim.servesIds).toEqual(["ask"]);
+    expect(tiers.map((t) => t.usedBy)).toEqual([[`${W}2026-08-07-note-for-the-editor-draft.md`], [`${W}2026-08-07-note-for-the-editor-draft.md`]]);
     expect(actorIssues(b, loadInstance(SAMPLE).config)).toEqual([]);
     // nothing in the company brain crosses the link for lineage; the person's brain points up at the copy
     const org = await cli("okf", "lineage", "--flagged", "--instance", SAMPLE);
@@ -265,5 +284,101 @@ describe("the sample pair: a person's brain linked to the sample company (v3.2.3
     expect(r.out).toContain("Shared with this brain: 4 of ");
     // said in words, per link: a person's brain may cite the company it belongs to
     expect(r.out).toContain("You may cite these as sources (`brain://copperline/<path>`)");
+  });
+});
+
+/**
+ * v3.2.4, the third sample (docs/sample-brain-household, all fictional): a
+ * household of two filing a joint return. Evidence from two people, one
+ * claims file, three outputs, a second agent's review, both sign-offs, and
+ * one corrected fact. It is frozen at the moment the correction arrived.
+ */
+describe("the household sample: a joint return, two people, sign-off (v3.2.4)", () => {
+  const HOUSE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/sample-brain-household");
+  const CLAIMS = "taxes/2025/return-claims.md";
+  const OUTPUTS = ["taxes/2025/federal-worksheet.md", "taxes/2025/note-to-preparer.md", "taxes/2025/state-worksheet.md"];
+  async function cli(...args: string[]): Promise<{ code: number; out: string }> {
+    const out: string[] = [];
+    const code = await main(args, { log: (x: string) => out.push(x), error: (x: string) => out.push(x) });
+    return { code, out: out.join("\n") };
+  }
+
+  it("validates clean under both profiles, and names no one who is not a member", async () => {
+    expect(await validate(HOUSE)).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
+    expect(await validate(path.join(HOUSE, "bundle"), "okf")).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
+    const { config } = loadInstance(HOUSE);
+    expect(config.brain).toMatchObject({ id: "ortiz-household", kind: "group" });
+    expect(config.identity?.members?.map((m) => [m.id, m.role])).toEqual([["ana", "owner"], ["ben", "approver"]]);
+    expect(actorIssues(await loadBundle(path.join(HOUSE, "bundle")), config)).toEqual([]);
+  });
+
+  it("four claims, each whole: who each rests on, how strong it is, and which outputs took it", async () => {
+    const plan = await cli("okf", "claims", "plan", "--instance", HOUSE);
+    expect(plan.out).toContain(`sections   ${CLAIMS}: 4 claim(s), all complete`);
+    expect(plan.out).not.toContain("name no claims");
+    const tiers = claimTiers(await loadBundle(path.join(HOUSE, "bundle")), CLAIMS)!;
+    // T1 and T4 rest on each person's own word; T2 and T3 on a record
+    expect(tiers.map((t) => [t.claim.id, t.tier])).toEqual([["T1", "stated"], ["T2", "sourced"], ["T3", "sourced"], ["T4", "stated"]]);
+    // one set of claims, three outputs: the state return takes T1 and T3 only
+    expect(tiers.map((t) => t.usedBy)).toEqual([OUTPUTS, OUTPUTS.slice(0, 2), OUTPUTS, OUTPUTS.slice(0, 2)]);
+    const report = await cli("okf", "claims", "report", CLAIMS, "--instance", HOUSE);
+    expect(report.out).toContain("  T1. Our wages for 2025 total 148,200\n     stated <- [^wages-ana] evidence: wages-ana.md (stated); [^wages-ben] evidence: wages-ben.md (stated)");
+    expect((await cli("okf", "claims", "check", CLAIMS, "--shape", "--instance", HOUSE)).code).toBe(0);
+  });
+
+  it("whose AI did what: two people and two agents, from the files alone", async () => {
+    const rows = credit(await loadBundle(path.join(HOUSE, "bundle")), OUTPUTS[0]!)!;
+    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:ana", "human:ben"]);
+    // one agent wrote the claims and the worksheet; the other reviewed the claims and its review shaped them
+    expect(rows.filter((r) => r.kind === "agent").map((r) => r.actor).sort()).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6"]);
+    const tree = await cli("okf", "lineage", OUTPUTS[0]!, "--depth", "3", "--instance", HOUSE);
+    expect(tree.out).toContain(`<- evidence: ${CLAIMS}  [claims T1, T2, T3, T4]`);
+    expect(tree.out).toContain("<- guidance: taxes/2025/2026-02-02-review-of-return-claims.md");
+  });
+
+  it("both signed: the claims file reads human-reviewed", async () => {
+    const trust = await cli("okf", "trust", "--instance", HOUSE);
+    expect(trust.out).toMatch(/tiers: +1 human-reviewed/);
+  });
+
+  it("one corrected fact: the claim on its old value is flagged, with the old value, and its outputs are listed", async () => {
+    const report = flaggedReport(await loadBundle(path.join(HOUSE, "bundle")));
+    expect(report.flagged.map((f) => f.path)).toEqual([CLAIMS]);
+    const edge = report.flagged[0]!.edges.find((e) => e.target === "taxes/2025/wages-ana.md")!;
+    expect(edge.factChanged).toEqual({ citedAsOf: "2026-01-28", currentAsOf: "2026-02-20", was: "Ana's wages for 2025 were 91,000." });
+    for (const o of OUTPUTS) expect(report.builtOn.map((x) => x.path)).toContain(o);
+    const all = await cli("okf", "lineage", "--flagged", "--instance", HOUSE);
+    expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); 4 built on them; .*; 0 external evidence citation\(s\) with no read date/m);
+  });
+
+  it("working the correction through: the claim clears, its three outputs flag, and both sign-offs stop counting", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sample-house-"));
+    temps.push(dir);
+    cpSync(HOUSE, dir, { recursive: true });
+    const file = path.join(dir, "bundle", CLAIMS);
+    let text = readFileSync(file, "utf8");
+    for (const [old, now] of [
+      ['generated: { by: claude-code/claude-opus-5-5, at: "2026-02-02T17:40:00-05:00" }', 'generated: { by: claude-code/claude-opus-5-5, at: "2026-02-21T09:00:00-05:00" }'],
+      ["date: 2026-02-02\n", "date: 2026-02-21\n"],
+      ["wages-ana.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-01-28", "wages-ana.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-02-20"],
+      ["## T1. Our wages for 2025 total 148,200", "## T1. Our wages for 2025 total 149,600"],
+      ["Ana's wage statement shows 91,000,[^wages-ana]", "Ana's corrected wage statement shows 92,400,[^wages-ana]"],
+      ["- Confirmed: Ana 2026-02-02; Ben 2026-02-03\n\n## T2.", "- Confirmed: not yet. Changed 2026-02-21 (was 148,200, confirmed by Ana\n  2026-02-02 and Ben 2026-02-03).\n\n## T2."],
+    ] as const) {
+      expect(text, old).toContain(old);
+      text = text.replace(old, now);
+    }
+    writeFileSync(file, text);
+    expect(await validate(dir)).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
+    // a corrected number is not a loss: the shape check passes
+    expect((await cli("okf", "claims", "check", CLAIMS, "--shape", "--instance", dir)).code).toBe(0);
+    const after = flaggedReport(await loadBundle(path.join(dir, "bundle")));
+    // the claims file is current again, and every output that took its claims now needs a re-read
+    expect(after.flagged.map((f) => f.path)).toEqual(OUTPUTS);
+    expect(after.flagged.every((f) => f.edges.some((e) => e.target === CLAIMS && e.upstreamChanged))).toBe(true);
+    // the file was rewritten after both checks, so neither counts any more
+    expect((await cli("okf", "trust", "--instance", dir)).out).toMatch(/tiers: +0 human-reviewed/);
+    // T2, which only Ben signed and the correction never touched, still says so
+    expect(text).toContain("- Confirmed: Ben 2026-02-03\n\n## T3.");
   });
 });

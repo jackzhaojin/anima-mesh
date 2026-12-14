@@ -7,7 +7,7 @@ stage: drafted
 generated: { by: claude-code/claude-opus-5-5, at: 2026-08-07T09:20:00-04:00 }
 sources:
   - { id: ask, resource: "Dana in chat, 2026-08-07: draft a short note Sam can forward to the managing editor before the readout", author: human:dana, x-animamesh-role: intent }
-  - { id: claims, resource: /crm/proof-points.md, x-animamesh-role: evidence, last_modified: 2026-08-06T11:00:00-04:00, x-animamesh-as-of: 2026-08-06 }
+  - { id: claims, resource: /crm/proof-points.md, x-animamesh-role: evidence, x-animamesh-claims: [C1, C2], last_modified: 2026-08-06T11:00:00-04:00, x-animamesh-as-of: 2026-08-06 }
   - { id: rules, resource: /crm/taxonomy.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-06-01 }
 ---
 
@@ -32,4 +32,4 @@ claims argue from [the founder's talks](../../../facts/founder-talks.md),
 the copy the company keeps of what Casey contributed. Nothing in the
 chain is in Casey's brain, so anyone here can follow all of it.
 
-[^claims]: Proof points for outreach, 2026-08-06, claims 1 and 2
+[^claims]: Proof points for outreach, 2026-08-06, claims C1 and C2

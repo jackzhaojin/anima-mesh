@@ -6,6 +6,19 @@ This file is the story of the company's operating system.
 
 ## 2026-12-13
 
+### Claims as sections, each with its argument
+
+Both claims files now have one section per claim (engine v3.2.4): the
+[audit claims](crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md)
+(H1 to H5) and the [proof points](crm/proof-points.md) (C1, C2). Each
+claim's words, sources, footnotes, dates and numbers are as they were;
+the Argument, Limits and Serves lines are new. The
+[follow-up draft](crm/engagements/2026-harborlight-content-audit/2026-07-30-follow-up-draft.md)
+names H1 to H4 and the
+[note for the editor](crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md)
+names C1 and C2 (`x-animamesh-claims`). `okf claims check` passes on both
+files against the version before.
+
 ### An email built from a contributed copy
 
 New, fictional: a [note for Harborlight's managing editor](crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md)

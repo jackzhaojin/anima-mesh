@@ -50,6 +50,19 @@ everything builds in temp dirs via `helpers.ts` and runs against
   `okf dream check`, one failing test per rule (D1 to D15, D12a), plus the
   skill's deterministic grader `grade.mjs` writing skill-creator's
   `grading.json`.
+- **okf-claims-sections.test.ts** - v3.2.4, a claim as its own section.
+  The fence first: the same body under another type, and a claims file in
+  the older shape, read exactly as before. Then the section (every label
+  form, any heading level, Serves never support), the tier, the two new
+  warnings (`claim-incomplete`, `claim-not-found`), naming claims from an
+  output (the lineage edge, "used by"), `okf claims plan`, and
+  `okf claims check` rule by rule (K1 to K10): a table converted to
+  sections passes, and a claim left as a row, a changed source, a
+  footnote no longer cited, a reworded or dropped claim, a number that
+  went missing, a moved marking and an old check still counting over new
+  text each fail. One block holds what a review found before the tag: an
+  older claims file whose headings look like ids reads as before, labels
+  are read line by line, a long line costs its length.
 - **okf-lineage-linked.test.ts** - v3.2.3, lineage across linked brains:
   a `brain://` source is followed through what the linked brain shares
   and nowhere else. Without linked brains it reads as before ("outside
@@ -87,6 +100,14 @@ everything builds in temp dirs via `helpers.ts` and runs against
   that rests on a company fact (followed, quiet, listed under the flagged
   plan), and a company email whose chain is output, claims, contributed
   evidence, with credit naming two people and the agent that drafted it.
+  v3.2.4: both claims files have one section per claim and each output
+  names the claims it took; and `docs/sample-brain-household` (a
+  household of two, a joint return, also 0 and 0): four claims with their
+  tiers and which of three outputs took each, credit naming two people
+  and two agents, the claims file human-reviewed, one corrected fact
+  flagged with its old value, and the correction worked through on a
+  copy (the claim clears, its three outputs flag, both sign-offs stop
+  counting, the untouched claim keeps its confirmation).
 - **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
   writes `invoke_agent` with a child per ledger action; an edit appends one
   `execute_tool` span with no file text; a failing trace write leaves the

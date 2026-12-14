@@ -166,7 +166,16 @@ lineage crosses a link between brains: a source written
 person's brain hears when a fact its company owns has changed. Links go
 up and copies come down: a shared brain never rests on a member's own
 brain, and keeps a contributed copy of what it relies on
-([docs/lineage.md](docs/lineage.md#across-brains-v323)).
+([docs/lineage.md](docs/lineage.md#across-brains-v323)). From v3.2.4 a
+claim in a claims file is its own section: the claim as the heading, then
+its evidence, its argument, its limits and what it serves. An agent
+writes, converts and reviews them with the `claims` skill, and
+`okf claims check` says the shape is whole and that a rewrite lost
+nothing ([docs/lineage.md](docs/lineage.md#a-claim-as-its-own-section-v324)).
+The [household sample](docs/sample-brain-household/README.md) shows it
+with two people: a joint tax return, each person's own facts, a second
+agent's review, both sign-offs, and one corrected figure traced to the
+claim, the outputs and the signatures it touches.
 
 **The first domain shelf is CRM** ([docs/okf-crm-domain.md](docs/okf-crm-domain.md)):
 `crm-org`, `crm-person`, `crm-engagement`, and append-only `crm-interaction`
@@ -437,7 +446,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.2.3 (2026-12-13). Package name on npm to be confirmed; pinned consumers
+v3.2.4 (2026-12-13). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

@@ -95,13 +95,16 @@ delete those two folders afterwards.
 - **Evidence is reusable; a claim carries its argument.** The talk fact
   says what happened and nothing about why it matters.
   [The proof points](../sample-brain/bundle/crm/proof-points.md) are
-  claims made for one purpose, outreach: each is a claim in bold and then
-  its argument ("one talk shows it has been done once, not that it is
-  regular"), footnoted to the evidence. Another claims file can use the
-  same fact for another purpose.
-- **How strong each claim is.** Step 5's second command shows it from the
-  files alone: both sentences about the talk trace to something Casey
-  stated, and the rule about client work to a company record.
+  claims made for one purpose, outreach, one section each (v3.2.4): the
+  claim as the heading, then its evidence, its argument ("a talk given in
+  public is something a stranger can check"), its limits ("one talk is
+  not a habit") and what it serves. Another claims file can use the same
+  fact for another purpose.
+- **How strong each claim is, and who used it.** Step 5's second command
+  shows it from the files alone: the claim about the talk traces to
+  something Casey stated, the rule about client work to a company
+  record, and both are used by the note in step 6, whose trace names
+  them on the edge: `[claims C1, C2]`.
 - **The guard.** Add a `brain://casey/...` line to the `sources` of a
   company file and `pnpm cli validate docs/sample-brain` warns with
   `animamesh/source-not-open`: a reader of this org brain cannot be assumed

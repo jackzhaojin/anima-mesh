@@ -122,7 +122,7 @@ The regression suite exercises filing with a mocked GitHub API.
   the 3.2 marker. The
   [advisory day rate](bundle/facts/advisory-day-rate.md) went from 1,200
   to 1,400 on 2026-08-15, the old value kept in `x-animamesh-history`.
-  Claim 5 of the audit claims cites it as of 2026-07-01, so
+  Claim H5 of the audit claims cites it as of 2026-07-01, so
   `pnpm cli okf lineage --flagged --instance docs/sample-brain` shows it
   as "fact changed since cited", with the old value, and lists the
   follow-up draft built on it.
@@ -149,13 +149,29 @@ The regression suite exercises filing with a mocked GitHub API.
   shared brain rests only on what every member can open. Casey's talk is
   kept here as [a fact](bundle/facts/founder-talks.md) that Casey
   contributed and Dana wrote down, with the public event page beside it,
-  and [the proof points](bundle/crm/proof-points.md) are claims with their
-  arguments on top of it. A
+  and [the proof points](bundle/crm/proof-points.md) are claims on top of
+  it, one section each (v3.2.4): the claim, its evidence, its argument,
+  its limits and what it serves. A
   [note for Harborlight's managing editor](bundle/crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md)
   is written only from those claims: an email that began in one member's
   own brain, with a chain every member can follow.
   `pnpm cli okf lineage crm/proof-points.md --instance docs/sample-brain`
   ([docs/lineage.md](../lineage.md#across-brains-v323)).
+- **Claims as sections (v3.2.4).** Both claims files,
+  [the audit claims](bundle/crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md)
+  and [the proof points](bundle/crm/proof-points.md), have one section
+  per claim, and each output names the claims it took
+  (`x-animamesh-claims`). `pnpm cli okf lineage --claims crm/proof-points.md
+  --instance docs/sample-brain` prints each claim with its tier,
+  argument, limits, what it serves and who used it;
+  `pnpm cli okf claims plan --instance docs/sample-brain` lists the files
+  by shape; `pnpm cli okf claims check crm/proof-points.md --instance
+  docs/sample-brain --since v3.2.3` shows the conversion lost nothing.
+  The fifth audit claim (the price) is true and unused: no output names
+  it ([docs/lineage.md](../lineage.md#a-claim-as-its-own-section-v324)).
+  For claims that rest on several people's facts, a second agent's
+  review and each person's sign-off, see the
+  [household sample](../sample-brain-household/README.md).
 - **Traces as files (v3.2).** Telemetry is on (`"telemetry": { "traces":
   "files" }`): [ledger/traces/](ledger/traces/) holds the July runs and
   the session that wrote the agenda. `pnpm cli okf trace 5f0c --instance

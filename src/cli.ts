@@ -32,6 +32,7 @@ import { trustDigest, OKF_VERSION } from "./okf/trust.js";
 import { BLOCKING_LEFTOVERS, migrateBundle } from "./okf/migrate.js";
 import { checkUpgrade, formatUpgradeChecks } from "./okf/upgrade-check.js";
 import { claimTiers, credit, formatClaimTiers, formatCredit } from "./okf/claims.js";
+import { checkClaimsFile, claimsPlan, formatClaimsCheck, formatClaimsPlan } from "./okf/claims-check.js";
 import { formatTrace, portableId, writtenIn } from "./telemetry/otlp-core.js";
 import { listTraceFiles, readAllSpans, readTraceFile, telemetryOn } from "./telemetry/files.js";
 import { dreamCheck, dreamPlan, formatDreamCheck, formatDreamPlan } from "./okf/dream.js";
@@ -174,7 +175,8 @@ function usage(): string {
     "  anima-mesh okf lineage --flagged [--instance dir] [--json] [--strict] [--no-links]",
     "                        every flagged edge in the bundle, then what was built on them (--strict: exit 1 on a flag)",
     "  anima-mesh okf lineage --claims <bundle path> [--instance dir] [--json]",
-    "                        each footnoted claim with its derived tier: stated, sourced, inferred (advisory)",
+    "                        each claim with its derived tier: stated, sourced, inferred (advisory); in a claims",
+    "                        file with one section per claim, also its argument, limits, what it serves, who used it",
     "  anima-mesh okf trace <run or session id> | --list [--instance dir] [--json]",
     "                        a run's or a Claude Code session's spans from traces/ (telemetry: { traces: \"files\" })",
     "  anima-mesh okf credit <bundle path> [--instance dir] [--json]",
@@ -185,6 +187,14 @@ function usage(): string {
     "  anima-mesh okf dream check [--instance dir] [--baseline <folder> | --since <rev>] [--dreamer <actor>] [--json]",
     "                        the gate before a dream's commit (default --since HEAD): nothing deleted, lineage kept,",
     "                        markings, dates and history carried, the log entry (exit 1 on any failure)",
+    "  anima-mesh okf claims plan [--instance dir] [--json]",
+    "                        the claims files and their shape: one section per claim, or the older footnoted sentences",
+    "  anima-mesh okf claims check <bundle path> [--instance dir] [--since <rev> | --baseline <folder> | --shape] [--json]",
+    "                        one claims file: every claim has evidence, an argument and what it serves, and nothing",
+    "                        from the version before was lost (default --since HEAD in a git brain; --shape checks",
+    "                        the shape alone, after a claim was changed on purpose; exit 1 on a failure)",
+    "  anima-mesh okf claims report <bundle path> [--instance dir] [--json]",
+    "                        the same report as `okf lineage --claims <bundle path>`",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
     "                        dated names yyyymmdd-slug -> yyyy-mm-dd-slug, links follow (dry run unless --write)",
     "  anima-mesh okf hook install|remove [--instance dir] [--dry-run]",
@@ -594,7 +604,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
   const positional = args.filter((a, i) => !a.startsWith("--") && !OKF_VALUE_FLAGS.has(args[i - 1] ?? ""));
   const sub = positional[0];
   if (sub === "hook") return cmdOkfHook(positional[1], args, io);
-  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" || sub === "credit" || sub === "trace" || sub === "dream" ? undefined : positional[1]) ?? ".");
+  const target = path.resolve(flag(args, "instance") ?? (sub === "lineage" || sub === "credit" || sub === "trace" || sub === "dream" || sub === "claims" ? undefined : positional[1]) ?? ".");
   const instance = existsSync(path.join(target, CONFIG_FILENAME)) ? loadInstance(target) : undefined;
   const bundleDir = instance?.bundleDir ?? target;
   if (sub === "lineage") {
@@ -712,6 +722,71 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     }
   }
   if (sub === "dream") return cmdOkfDream(positional[1], args, instance, bundleDir, target, io);
+  if (sub === "claims") {
+    // v3.2.4: the code half of the claims skill (docs/lineage.md). The plan
+    // says which claims files are in which shape; the check says a rewritten
+    // one is whole and lost nothing. Writing and judging arguments is not code.
+    const action = positional[1];
+    const root = instance?.root ?? target;
+    if ((action === "plan" || action === "check" || action === "report") && !existsSync(path.join(bundleDir, "index.md"))) {
+      io.error(`okf claims ${action}: ${target} is not a brain or an OKF bundle (no ${CONFIG_FILENAME}, no index.md) - pass --instance <brain>`);
+      return 2;
+    }
+    if (action === "plan") {
+      const plan = claimsPlan(await loadBundle(bundleDir));
+      io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/claims-plan@1", ...plan }, null, 2) : formatClaimsPlan(plan));
+      return 0;
+    }
+    if (action === "check") {
+      const rel = positional[2]?.replace(/^\/+/, "").replace(/^bundle\//, "");
+      if (!rel) {
+        io.error("okf claims check: name one claims file by its bundle path, e.g. `okf claims check crm/proof-points.md`");
+        return 2;
+      }
+      // The version before: what the caller names, else HEAD in a git brain.
+      // A brain without git and without --baseline checks the shape alone.
+      // --shape: K1 to K3 only, for a claim changed on purpose (a corrected
+      // number is not a loss, and the comparison would call it one).
+      const shapeOnly = hasFlag(args, "shape");
+      const named = flag(args, "since") !== undefined || flag(args, "baseline") !== undefined;
+      if (shapeOnly && named) {
+        io.error("okf claims check: --shape checks the shape alone - drop it, or drop --since/--baseline");
+        return 2;
+      }
+      // HEAD is the default only when it holds this bundle: a brain that sits
+      // untracked inside some other repository has no version before there.
+      const bundleRel = path.relative(root, bundleDir).split(path.sep).join("/") || ".";
+      const inGit = !named && !shapeOnly && spawnSync("git", ["-C", root, "cat-file", "-e", `HEAD:./${bundleRel === "." ? "" : `${bundleRel}/`}index.md`]).status === 0;
+      const base = named || inGit ? await withBaseline("okf claims check", args, root, bundleDir, io, { required: true, ...(inGit ? { defaultSince: "HEAD" } : {}) }) : null;
+      if (typeof base === "number") return base;
+      try {
+        const result = checkClaimsFile(await loadBundle(bundleDir), rel, base?.bundle ?? null);
+        if (!result) {
+          io.error(`okf claims check: no concept at ${rel} - check the bundle path`);
+          return 2;
+        }
+        io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/claims-check@1", ...result, against: base?.shown ?? null }, null, 2) : formatClaimsCheck(result, base?.shown ?? null));
+        return result.rules.some((r) => r.status === "fail") ? 1 : 0;
+      } finally {
+        base?.cleanup();
+      }
+    }
+    if (action === "report") {
+      // The same report as `okf lineage --claims <path>`, under the name the skill uses.
+      const rel = positional[2]?.replace(/^\/+/, "").replace(/^bundle\//, "");
+      const bundle = rel ? await loadBundle(bundleDir) : null;
+      const results = rel && bundle ? claimTiers(bundle, rel) : null;
+      if (!rel || !bundle || !results) {
+        io.error(rel ? `okf claims report: no concept at ${rel} - check the bundle path` : "okf claims report: name one claims file by its bundle path, e.g. `okf claims report crm/proof-points.md`");
+        return 2;
+      }
+      const title = bundle.concepts.find((c) => c.relPath === rel)?.frontmatter.title;
+      io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/claims@1", path: rel, claims: results }, null, 2) : formatClaimTiers(rel, typeof title === "string" ? title : undefined, results));
+      return 0;
+    }
+    io.error("okf claims: say `plan`, `check <bundle path>` or `report <bundle path>`, e.g. `okf claims plan --instance <brain>`");
+    return 2;
+  }
   if (sub === "trace") {
     // v3.2: one run's or session's trace from `traces/` (telemetry on).
     if (!instance) {

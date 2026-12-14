@@ -1,5 +1,6 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept } from "./bundle-core.js";
+import { claimIdsOf } from "./claims.js";
 import {
   asOfDate,
   DATE_INFERRED_KEY,
@@ -170,6 +171,8 @@ export interface LineageEdge {
   retired: boolean;
   /** "Upstream changed via <successor>" (v3.2): the successor this edge reached a flag through. */
   via: string | null;
+  /** The claim ids the entry names (`x-animamesh-claims`, v3.2.4): which claims of the cited claims file this concept took. */
+  claims?: string[];
 }
 
 /** A flag a person should act on: a re-read, or a rewrite. */
@@ -308,6 +311,7 @@ function baseEdges(scope: Scope, concept: Concept, home: Bundle = scope.bundle, 
       absorbedInto: others.length ? others.map((p) => (sameScope ? p : brainResource(srcScope!.brain ?? linked!.self, p))) : null,
       retired: succ !== null && succ.live.length === 0,
       via: null,
+      ...(claimIdsOf(e as unknown as Record<string, unknown>).length ? { claims: claimIdsOf(e as unknown as Record<string, unknown>) } : {}),
     });
   }
   return out;
@@ -507,6 +511,7 @@ function linkedNote(l: LinkedTarget): string {
 export function edgeNotes(e: LineageEdge & { cycle?: boolean }, brain: string | null = null): string[] {
   const notes: string[] = [];
   const named = (p: string) => (BRAIN_RESOURCE_RE.test(p) ? p : keyOf(brain, p));
+  if (e.claims?.length) notes.push(`claim${e.claims.length > 1 ? "s" : ""} ${e.claims.join(", ")}`);
   if (e.upstreamChanged) notes.push("upstream changed since");
   if (e.factChanged) {
     const f = e.factChanged;

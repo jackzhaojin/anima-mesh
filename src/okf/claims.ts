@@ -21,10 +21,22 @@ import { asList, isAbsent, isReservedFile, LINEAGE_ROLE_KEY, parseActor, type Li
  *    the graph; a claim that cites only `intent` sources reads `unknown`.
  *    Advisory: `author` is typed text, so a tier is only as honest as its
  *    writer until identities are signed.
+ *  - v3.2.4, a claim as its own section. In a `type: claims` file a heading
+ *    that opens with an id (`## C1. The claim.`) is one claim, and the
+ *    labelled lines under it are its parts: `Evidence:` (footnoted),
+ *    `Argument:` (why the evidence supports it), `Limits:` (how far it
+ *    goes) and `Serves:` (which part of the ask or which rule it answers).
+ *    The section is ONE claim: its tier comes from the footnotes on the
+ *    heading and on every line but `Serves`, which names what the claim
+ *    answers and is never support. Nothing changes for any other file, or
+ *    for a claims file where no id heading has such a line under it:
+ *    there a claim is still a footnoted sentence.
  */
 
 export const PREMISES_KEY = "x-animamesh-premises";
 export const CONFIRMED_KEY = "x-animamesh-confirmed";
+/** On a source entry (v3.2.4): the claim ids this file took from the claims file it cites. */
+export const CLAIMS_KEY = "x-animamesh-claims";
 
 export type ClaimTier = "unknown" | "inferred" | "stated" | "sourced";
 const RANK: Record<ClaimTier, number> = { unknown: 0, inferred: 1, stated: 2, sourced: 3 };
@@ -65,8 +77,208 @@ export interface Claim {
   index: number;
   /** The sentence, footnote markers removed. */
   text: string;
-  /** The footnote ids it carries, in order, unique. */
+  /** The footnote ids it carries, in order, unique. For a claim section: the ids that support it. */
   ids: string[];
+  /** v3.2.4, a claim section: its id (`C1`). Absent on a footnoted sentence. */
+  id?: string;
+  /** A claim section's `Evidence:` lines, footnote markers removed. */
+  evidence?: string[];
+  argument?: string;
+  limits?: string;
+  serves?: string;
+  /** Footnotes on the `Serves:` line: what the claim answers, never support. */
+  servesIds?: string[];
+}
+
+/** A claim written as its own section of a claims file (v3.2.4). */
+export interface ClaimSection {
+  id: string;
+  /** The claim: the heading's sentence, footnote markers removed. */
+  text: string;
+  evidence: string[];
+  argument: string | null;
+  limits: string | null;
+  serves: string | null;
+  /** Footnotes that support the claim: on the heading and on every line but `Serves`. */
+  ids: string[];
+  servesIds: string[];
+}
+
+/** `## C1. ` - the opening of a claim heading: level 2 to 6, an id (letters, then a number), a stop or a colon. */
+const CLAIM_HEAD_RE = /^\s{0,3}#{2,6}\s+([A-Za-z]{1,6}\d{1,4}[a-z]?)[.:]\s+(?=\S)/;
+const HEADING_LINE_RE = /^\s{0,3}#{1,6}(?:\s|$)/;
+
+/**
+ * A claim heading, `## C1. The claim.`: its id and the claim's words (a
+ * closing run of `#` is markup). Null for any other line. Done with string
+ * steps after an anchored prefix, so a long line costs its length.
+ */
+export function claimHeadingOf(line: string): { id: string; rest: string } | null {
+  const m = CLAIM_HEAD_RE.exec(line);
+  if (!m) return null;
+  let rest = line.slice(m[0].length).trimEnd();
+  let end = rest.length;
+  while (end > 0 && rest[end - 1] === "#") end--;
+  if (end < rest.length && (end === 0 || /\s/.test(rest[end - 1]!))) rest = rest.slice(0, end).trimEnd();
+  return rest ? { id: m[1]!, rest } : null;
+}
+
+const SECTION_LIST_RE = /^\s?(?:[-*+]|\d{1,3}[.)])\s+/;
+/** One of the four labels a claim section reads, at the left margin: `- Evidence: ...`, `**Argument.** ...`, `Serves: ...`. */
+const KNOWN_LABEL_RE = /^\s?(?:[-*+]\s+|\d{1,3}[.)]\s+)?(\*\*|__|\*|_)?(evidence|argument|limits|serves)(?:\s*[:.]\s*\1|\1\s*[:.]|\s*[:.])\s*(.*)$/i;
+/** Any other labelled line (`**Confirmed:** ...`, `Confirmed: ...`): it starts a part of its own, so it never runs on from the label above. */
+const OTHER_LABEL_RE = /^\s?(?:(\*\*|__)[A-Za-z][A-Za-z ]{0,30}(?:[:.]\1|\1[:.])|[A-Z][A-Za-z]{1,20}(?: [A-Za-z]{1,20}){0,2}:\s)/;
+
+const idsIn = (s: string): string[] => [...new Set([...s.matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
+const plain = (s: string): string => s.replace(FOOTNOTE_REF_RE, "").replace(/\s+/g, " ").trim();
+
+type Part = { unit: string } | { section: ClaimSection };
+
+/** Which body lines are real headings: outside code fences and HTML comments, and not quoted. */
+function headingLines(lines: readonly string[]): boolean[] {
+  const out: boolean[] = [];
+  let fence = false;
+  let comment = false;
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fence = !fence;
+      out.push(false);
+      continue;
+    }
+    if (fence) {
+      out.push(false);
+      continue;
+    }
+    const was = comment;
+    for (let i = 0; ; ) {
+      const at = line.indexOf(comment ? "-->" : "<!--", i);
+      if (at === -1) break;
+      comment = !comment;
+      i = at + 3;
+    }
+    out.push(!was && HEADING_LINE_RE.test(line));
+  }
+  return out;
+}
+
+/** One claim section, read line by line: a labelled line owns what follows it, up to the next labelled line. */
+function readSection(id: string, headingRest: string, lines: readonly string[]): { section: ClaimSection; labelled: boolean } {
+  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: idsIn(headingRest), servesIds: [] };
+  const parts: Array<{ label: "evidence" | "argument" | "limits" | "serves" | "other"; text: string[] }> = [];
+  let fence = false;
+  let comment = false;
+  for (const raw of lines) {
+    if (/^\s*(```|~~~)/.test(raw)) {
+      fence = !fence;
+      continue;
+    }
+    if (fence) continue;
+    // a line inside an HTML comment, or one that opens or closes it, is not part of the claim
+    const was = comment;
+    for (let i = 0; ; ) {
+      const at = raw.indexOf(comment ? "-->" : "<!--", i);
+      if (at === -1) break;
+      comment = !comment;
+      i = at + 3;
+    }
+    if (was || comment || !raw.trim() || FOOTNOTE_DEF_RE.test(raw)) continue;
+    const line = raw.replace(INLINE_CODE_RE, " ");
+    const known = KNOWN_LABEL_RE.exec(line);
+    if (known) parts.push({ label: known[2]!.toLowerCase() as "evidence", text: [known[3]!] });
+    else if (SECTION_LIST_RE.test(line) || OTHER_LABEL_RE.test(line) || !parts.length) parts.push({ label: "other", text: [line] });
+    // a wrapped line, a nested bullet, a further paragraph: it belongs to the label above
+    else parts[parts.length - 1]!.text.push(line.replace(/^\s*(?:[-*+]|\d{1,3}[.)])\s+/, ""));
+  }
+  const text: Record<"argument" | "limits" | "serves", string[]> = { argument: [], limits: [], serves: [] };
+  for (const part of parts) {
+    const joined = part.text.join(" ");
+    if (part.label === "serves") s.servesIds.push(...idsIn(joined));
+    else s.ids.push(...idsIn(joined)); // every line but Serves supports the claim, labelled or not
+    if (part.label === "evidence") {
+      if (plain(joined)) s.evidence.push(plain(joined));
+    } else if (part.label !== "other" && plain(joined)) text[part.label].push(plain(joined));
+  }
+  s.ids = [...new Set(s.ids)];
+  s.servesIds = [...new Set(s.servesIds)];
+  s.argument = text.argument.length ? text.argument.join(" ") : null;
+  s.limits = text.limits.length ? text.limits.join(" ") : null;
+  s.serves = text.serves.length ? text.serves.join(" ") : null;
+  return { section: s, labelled: parts.some((part) => part.label !== "other") };
+}
+
+/**
+ * A sectioned claims file, in reading order: its claim sections and the
+ * prose units outside them. Null for every other file, so nothing about
+ * how those are read changes:
+ *  - any type but `claims`;
+ *  - a claims file where no id heading has a labelled line under it. An
+ *    older claims file may well have a heading like `## Q3: Pipeline`;
+ *    what makes a section a claim is the Evidence, Argument, Limits or
+ *    Serves line beneath it.
+ * Once a file is sectioned, every id heading in it is a claim, so one that
+ * was left without its lines is reported as incomplete.
+ */
+function claimParts(c: Concept): Part[] | null {
+  if (String(c.frontmatter?.type ?? "") !== "claims") return null;
+  const lines = c.body.split("\n");
+  const isHeading = headingLines(lines);
+  const heads = lines.map((line, i) => (isHeading[i] ? claimHeadingOf(line) : null));
+  if (!heads.some(Boolean)) return null;
+  const parts: Part[] = [];
+  let labelled = false;
+  let loose: string[] = [];
+  const flush = () => {
+    if (loose.length) for (const unit of proseUnits(loose.join("\n"))) parts.push({ unit });
+    loose = [];
+  };
+  for (let i = 0; i < lines.length; ) {
+    const head = heads[i];
+    if (!head) {
+      loose.push(lines[i]!);
+      i++;
+      continue;
+    }
+    flush();
+    let end = i + 1;
+    while (end < lines.length && !isHeading[end]) end++;
+    const read = readSection(head.id, head.rest, lines.slice(i + 1, end));
+    labelled ||= read.labelled;
+    parts.push({ section: read.section });
+    i = end;
+  }
+  flush();
+  return labelled ? parts : null;
+}
+
+/** The claim sections of a sectioned claims file; empty for every other file. */
+export function claimSectionsOf(c: Concept): ClaimSection[] {
+  return (claimParts(c) ?? []).flatMap((p) => ("section" in p ? [p.section] : []));
+}
+
+/** The claim ids a source entry names (`x-animamesh-claims`), trimmed and unique. */
+export function claimIdsOf(entry: Record<string, unknown>): string[] {
+  return [...new Set(asList(entry[CLAIMS_KEY]).map(scalarText).filter((x): x is string => x !== null))];
+}
+
+/** What a set of claim sections is missing, one line per claim, then ids used twice. */
+export function sectionProblems(sections: readonly ClaimSection[]): string[] {
+  const out: string[] = [];
+  const count = new Map<string, number>();
+  for (const s of sections) {
+    count.set(s.id, (count.get(s.id) ?? 0) + 1);
+    const missing: string[] = [];
+    if (!s.ids.length) missing.push("no footnoted evidence (footnote the Evidence line to a source of this file)");
+    if (!s.argument) missing.push("no Argument line (why the evidence supports it)");
+    if (!s.serves) missing.push("no Serves line (which part of the ask, or which rule, it answers)");
+    if (missing.length) out.push(`claim ${s.id} ("${s.text.slice(0, 60)}"): ${missing.join("; ")}`);
+  }
+  for (const [id, n] of count) if (n > 1) out.push(`claim id ${id} is used ${n} times: an id names one claim`);
+  return out;
+}
+
+/** Every footnote id the body cites, in order, unique (code and footnote definitions excluded). */
+export function footnoteRefsOf(c: Concept): string[] {
+  return idsIn(proseOnly(c.body));
 }
 
 /**
@@ -74,7 +286,7 @@ export interface Claim {
  * list item, heading, quote or table row on its own. Code fences and
  * footnote definitions are skipped.
  */
-function proseUnits(body: string): string[] {
+export function proseUnits(body: string): string[] {
   const units: string[] = [];
   let cur = "";
   let kind: "text" | "quote" | "one" = "text";
@@ -175,13 +387,38 @@ export function sentencesOf(unit: string): string[] {
 /** The footnoted sentences of a concept's body (footnote definitions and code excluded). */
 export function claimsOf(c: Concept): Claim[] {
   const out: Claim[] = [];
-  for (const unit of proseUnits(c.body)) {
+  const clip = (text: string) => (text.length > 200 ? `${text.slice(0, 197)}...` : text);
+  const sentences = (unit: string) => {
     for (const sentence of sentencesOf(unit)) {
       const ids = [...new Set([...sentence.matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
       if (!ids.length) continue;
       const text = sentence.replace(FOOTNOTE_REF_RE, "").replace(/^[\s>*+#|-]+/, "").replace(/\s+/g, " ").trim();
-      out.push({ index: out.length + 1, text: text.length > 200 ? `${text.slice(0, 197)}...` : text, ids });
+      out.push({ index: out.length + 1, text: clip(text), ids });
     }
+  };
+  const parts = claimParts(c);
+  if (!parts) {
+    for (const unit of proseUnits(c.body)) sentences(unit);
+    return out;
+  }
+  // v3.2.4: a claim section is one claim; prose outside the sections reads as before.
+  for (const p of parts) {
+    if ("unit" in p) {
+      sentences(p.unit);
+      continue;
+    }
+    const s = p.section;
+    out.push({
+      index: out.length + 1,
+      text: clip(s.text),
+      ids: s.ids,
+      id: s.id,
+      evidence: s.evidence,
+      ...(s.argument ? { argument: s.argument } : {}),
+      ...(s.limits ? { limits: s.limits } : {}),
+      ...(s.serves ? { serves: s.serves } : {}),
+      servesIds: s.servesIds,
+    });
   }
   return out;
 }
@@ -189,7 +426,13 @@ export function claimsOf(c: Concept): Claim[] {
 /** The files the claims checks look at (02, R24): claims files, outward outputs, and anything already footnoted. */
 export function inClaimsScope(c: Concept, outwardTypes: readonly string[]): boolean {
   const t = String(c.frontmatter.type ?? "");
-  return t === "claims" || outwardTypes.includes(t) || /\[\^[^\]\s]+\](?!:)/.test(proseOnly(c.body));
+  return (
+    t === "claims" ||
+    outwardTypes.includes(t) ||
+    /\[\^[^\]\s]+\](?!:)/.test(proseOnly(c.body)) ||
+    // v3.2.4: a file that names the claims it took is checked for those names
+    entriesOf(c).some((e) => !isAbsent(e[CLAIMS_KEY]))
+  );
 }
 
 export interface ClaimIssue {
@@ -212,6 +455,7 @@ export function checkClaims(bundle: Bundle, c: Concept, outwardTypes: readonly s
   const byId = new Map(entries.filter((e) => sourceIdOf(e) !== null).map((e) => [sourceIdOf(e)!, e]));
   const refs = [...new Set([...proseOnly(c.body).matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
   const claims = claimsOf(c);
+  const sections = claimSectionsOf(c);
 
   // 1. footnotes in a scoped file that declares no source ids (v3.1's rule fires only when it has some).
   if (refs.length && byId.size === 0) {
@@ -239,7 +483,9 @@ export function checkClaims(bundle: Bundle, c: Concept, outwardTypes: readonly s
   // disjoint sources, and notes and hub pages are many-sourced by nature;
   // sources alone cannot tell a topic apart there.
   const t = String(c.frontmatter.type ?? "");
-  const oneTopic = c.frontmatter[MEMORY_LAYER_KEY] === "semantic" || t === "claims" || outwardTypes.includes(t);
+  // A sectioned claims file (v3.2.4) is bound by its ask, not by shared
+  // sources: each claim says what it serves, and its evidence is its own.
+  const oneTopic = !sections.length && (c.frontmatter[MEMORY_LAYER_KEY] === "semantic" || t === "claims" || outwardTypes.includes(t));
   const big = oneTopic ? claimGroups(bundle, c, claims, byId).filter((g) => g.claims >= 2) : [];
   if (big.length >= 2) {
     out.push({
@@ -260,9 +506,28 @@ export function checkClaims(bundle: Bundle, c: Concept, outwardTypes: readonly s
     if (cited.length && cited.every((e) => roleOf(e) === "intent")) {
       out.push({
         rule: "animamesh/intent-only-claim",
-        message: `claim ${claim.index} ("${claim.text.slice(0, 60)}") cites only intent sources, so its tier reads unknown: an ask is not support - cite the evidence or guidance it rests on (never relabel the ask as evidence)`,
+        message: `claim ${claim.id ?? claim.index} ("${claim.text.slice(0, 60)}") cites only intent sources, so its tier reads unknown: an ask is not support - cite the evidence or guidance it rests on (never relabel the ask as evidence)`,
       });
     }
+  }
+  // 6. v3.2.4, a claim section says what it rests on, why, and what it serves.
+  for (const message of sectionProblems(sections)) out.push({ rule: "animamesh/claim-incomplete", message });
+  // 7. v3.2.4, a source entry that names claims names ones that exist.
+  for (const e of entries) {
+    const named = claimIdsOf(e);
+    if (!named.length) continue;
+    const target = resolvePathField(bundle, c.relPath, e.resource);
+    const cited = target ? getConcept(bundle, target) : undefined;
+    if (!cited) continue; // outside this bundle: nothing here to check against
+    const have = new Set(claimSectionsOf(cited).map((s) => s.id));
+    const gone = have.size ? named.filter((id) => !have.has(id)) : named;
+    if (!gone.length) continue;
+    out.push({
+      rule: "animamesh/claim-not-found",
+      message: have.size
+        ? `\`${CLAIMS_KEY}\` names ${gone.join(", ")}, and ${target} has no such claim (it has ${[...have].slice(0, 12).join(", ")}${have.size > 12 ? ", ..." : ""})`
+        : `\`${CLAIMS_KEY}\` names ${gone.join(", ")}, and ${target} has no claim sections: only a claims file with one section per claim has ids to name`,
+    });
   }
   return out;
 }
@@ -328,6 +593,8 @@ export interface ClaimTierResult {
   confirmedBy: string[];
   /** Per footnote: the source and its tier. */
   sources: Array<{ id: string; resource: string; role: LineageRole | null; tier: ClaimTier | "no support" | "missing" }>;
+  /** v3.2.4, a claim section: the concepts whose sources name this claim (`x-animamesh-claims`). */
+  usedBy?: string[];
 }
 
 /** The tier of one source entry, walking into an in-bundle concept (weakest wins). */
@@ -411,7 +678,29 @@ export function claimTiers(bundle: Bundle, relPath: string): ClaimTierResult[] |
   const c = getConcept(bundle, relPath);
   if (!c || !isConcept(c)) return null;
   const memo = new Map<string, ClaimTier>();
-  return claimsOf(c).map((cl) => claimTier(bundle, c, cl, memo));
+  const users = claimSectionsOf(c).length ? claimUsers(bundle, relPath) : null;
+  return claimsOf(c).map((cl) => {
+    const r = claimTier(bundle, c, cl, memo);
+    return cl.id !== undefined && users ? { ...r, usedBy: users.get(cl.id) ?? [] } : r;
+  });
+}
+
+/** Which concepts name each claim of a claims file: claim id to the paths whose sources list it. */
+export function claimUsers(bundle: Bundle, relPath: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const x of bundle.concepts) {
+    if (!isConcept(x) || x.relPath === relPath) continue;
+    for (const e of entriesOf(x)) {
+      const ids = claimIdsOf(e);
+      if (!ids.length || resolvePathField(bundle, x.relPath, e.resource) !== relPath) continue;
+      for (const id of ids) {
+        const list = out.get(id) ?? [];
+        if (!list.includes(x.relPath)) list.push(x.relPath);
+        out.set(id, list);
+      }
+    }
+  }
+  return out;
 }
 
 export function formatClaimTiers(relPath: string, title: string | undefined, results: ClaimTierResult[]): string {
@@ -419,11 +708,18 @@ export function formatClaimTiers(relPath: string, title: string | undefined, res
   const counts: Record<ClaimTier, number> = { unknown: 0, inferred: 0, stated: 0, sourced: 0 };
   for (const r of results) {
     counts[r.tier]++;
-    lines.push(`  ${r.claim.index}. ${r.claim.text}`);
+    lines.push(`  ${r.claim.id ?? r.claim.index}. ${r.claim.text}`);
     lines.push(
       `     ${r.tier}${r.confirmedBy.length ? ` (confirmed by ${r.confirmedBy.join(", ")})` : ""} <- ` +
-        r.sources.map((s) => `[^${s.id}] ${s.role ?? "source"}: ${s.resource || "(no such source)"} (${s.tier})`).join("; "),
+        (r.sources.map((s) => `[^${s.id}] ${s.role ?? "source"}: ${s.resource || "(no such source)"} (${s.tier})`).join("; ") || "(no footnoted evidence)"),
     );
+    if (r.claim.id !== undefined) {
+      // v3.2.4: the claim's own section - why it holds, how far, what it answers, who used it.
+      lines.push(`     argument: ${r.claim.argument ?? "(none written)"}`);
+      if (r.claim.limits) lines.push(`     limits: ${r.claim.limits}`);
+      lines.push(`     serves: ${r.claim.serves ?? "(not said)"}`);
+      if (r.usedBy?.length) lines.push(`     used by: ${r.usedBy.join(", ")}`);
+    }
   }
   if (results.length) {
     const weakestTier = results.map((r) => r.tier).reduce(weakest);

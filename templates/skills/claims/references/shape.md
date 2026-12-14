@@ -1,0 +1,164 @@
+# The shape of a claims file
+
+A claims file is `type: claims`. Its `sources` list is its whole lineage:
+the ask (`x-animamesh-role: intent`), the facts it rests on (`evidence`),
+the rules it must satisfy (`guidance`). Every footnote in the body names
+one of those sources by its `id`.
+
+```markdown
+---
+type: claims
+title: "Proof points for outreach - the claims we may make"
+description: What we may say about ourselves when we introduce ourselves to a media company.
+date: 2026-08-06
+generated: { by: human:dana, at: "2026-08-06T11:00:00-04:00" }
+sources:
+  - { id: ask, resource: "Dana in chat, 2026-08-06: what may we point to when we introduce ourselves", author: human:dana, x-animamesh-role: intent }
+  - { id: talks, resource: /facts/founder-talks.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-08-04 }
+  - { id: boundary, resource: /facts/founder-boundary.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-03-10 }
+---
+
+# Proof points for outreach
+
+Claims, made for one purpose: introducing the company to a media company.
+
+## C1. The founder has explained this work to a room
+
+- Evidence: Casey gave a 20 minute talk at Riverbend Makers Night on
+  2026-08-04, to about 60 people.[^talks]
+- Argument: a talk given in public, on a named night, is something a
+  stranger can check, so it shows the work has been explained to people
+  outside the company.
+- Limits: one talk shows it has been done once, not that it is regular,
+  so the wording is "has spoken", never "speaks often".
+- Serves: Dana's ask for something we may point to when we introduce
+  ourselves.[^ask]
+
+## C2. A talk is never offered as client work
+
+- Evidence: the founder's boundary rules out client delivery.[^boundary]
+- Argument: a talk is the founder explaining an idea, and delivery is
+  the founder doing a client's work. The boundary allows the first and
+  rules out the second, so a talk may open a conversation and is never
+  described as an engagement.
+- Serves: the boundary every outreach note has to satisfy.[^boundary]
+
+[^ask]: Dana's question, 2026-08-06
+[^talks]: Founder's talks, as of 2026-08-04
+[^boundary]: Founder day-job boundary
+```
+
+## The grammar
+
+**The claim heading.** A heading of level 2 to 6 that opens with an id,
+then a stop or a colon, then the claim:
+
+```
+## C1. The founder has explained this work to a room
+### H4: Research and recommendations only
+```
+
+- The id is one to six letters, then a number, with an optional small
+  letter after it: `C1`, `H4`, `REQ3`, `B4a`. Pick a letter that means
+  something in the file (a group, the client, the topic).
+- The claim is one sentence a reader could quote. No trailing stop is
+  needed. Keep it short enough to read as a heading.
+- A heading with no id is an ordinary heading. Use those to group claims
+  (`## A. What we have done`) and put the claims one level below (`### A1.`).
+  In a claims file written this way, every heading that opens with an id
+  is read as a claim, so do not give a group heading a number
+  (`## Q3: Pipeline` would be read as claim Q3).
+- A section ends at the next heading of any level.
+
+**The lines under it.** Four labels are read by the engine. Each may be a
+list item (`- Evidence: ...`), a plain line (`Evidence: ...`) or a bold
+or italic lead (`**Evidence.** ...`, `**Evidence:** ...`). Capitals do
+not matter. A label starts at the left margin, and it owns everything
+after it up to the next labelled line: wrapped lines, nested bullets, a
+second paragraph. A label may appear more than once; the lines join.
+
+| Label | Holds | Footnotes |
+|---|---|---|
+| `Evidence:` | What the sources say, in a few words, nothing more. | Required: at least one, to a source that is not the ask. |
+| `Argument:` | Why that evidence lets us say the claim. | Only if it leans on another source. |
+| `Limits:` | Where the claim stops: the date it is true as of, the scope, the count, the wording to use and to avoid. | Rarely. |
+| `Serves:` | Which part of the ask, or which rule, the claim answers. | To the ask or the rule. Never counts as support. |
+
+`Limits:` is the only optional one. Leave it out when the claim has no
+edge worth naming, and never write "none".
+
+**Other lines.** A section may hold other labelled lines the engine does
+not read, for what the brain needs to keep with the claim. Write each as
+its own list item or labelled line, so it starts a part of its own and
+never runs on from the label above it. The common one:
+
+```
+- Confirmed: yes, Casey, 2026-08-06 (for outreach, not for the proposal)
+```
+
+`Confirmed:` records a person's own yes to the claim, in their words and
+with their date. It covers the claim's sentence and nothing you added
+later. Any footnote on a line that is not `Serves:` counts as support.
+
+**Outside the sections.** An opening paragraph, group headings, a section
+on how to use the file, a list of things that cannot be claimed yet: all
+fine, and all read the way any other file is read.
+
+## What the engine makes of it
+
+- **One section is one claim.** `node <this skill>/scripts/report.mjs
+  <path>` (`okf claims report`, the same as `okf lineage --claims`)
+  prints each claim by its id with its tier, argument, limits, what it
+  serves and who used it.
+- **The tier** comes from the footnotes on the heading and on every line
+  but `Serves:`. Weakest wins: `stated` (a person said it), `sourced` (a
+  record says it), `inferred` (worked out from named premises),
+  `unknown` (nothing to stand on).
+- **A claims file where no id heading has a labelled line under it** is
+  read the older way, sentence by sentence. So is every file that is not
+  `type: claims`.
+
+## Naming claims from an output
+
+An output that cites the claims file says which claims it took, on that
+source entry:
+
+```yaml
+sources:
+  - { id: claims, resource: /crm/proof-points.md, x-animamesh-role: evidence, x-animamesh-claims: [C1, C2] }
+```
+
+`okf lineage <output>` then shows `[claims C1, C2]` on the edge, and
+`okf lineage --claims <claims file>` shows `used by:` under each claim. A
+claim nobody uses is still true: true is not the same as used.
+
+## What is checked
+
+Warnings in `validate` and the edit hook:
+
+- `animamesh/claim-incomplete`: a claim with no footnoted evidence, no
+  Argument line, or no Serves line; or an id used twice.
+- `animamesh/claim-not-found`: `x-animamesh-claims` names an id the
+  claims file does not have.
+- `animamesh/intent-only-claim` (from before): a claim whose only
+  evidence is the ask.
+
+`okf claims check <path>` (exit 1 on a failure):
+
+| Rule | Says |
+|---|---|
+| K1 | It is a claims file with one section per claim, and no claim is left as a row of a claims table. |
+| K2 | Every claim has footnoted evidence, an argument and what it serves; ids are unique. |
+| K3 | Every footnote names a source of this file. |
+| K4 | No source was dropped or changed since the version before. (One that had no id may gain one.) |
+| K5 | Every footnote cited before is still cited. |
+| K6 | Every claim id from before is still a claim. |
+| K7 | Every claim says what it said before, word for word: a heading, a row of a claims table, or the bold lead of a list item. |
+| K8 | Every date, number and code from before is still there, at least as often. |
+| K9 | The rest of the frontmatter (markings, dates, grants, lifecycle) is as it was, and no `verified` event from before still counts over rewritten text. |
+| K10 | Every claim id a live output names (`x-animamesh-claims`) is a claim in this file. |
+
+K4 to K9 compare with the version before: HEAD in a git brain, or the
+copy you pass with `--baseline`. For a new file they are skipped. With
+`--shape` only K1 to K3 and K10 run: use it after changing a claim on purpose,
+where a corrected number is not a loss (`maintaining.md`).

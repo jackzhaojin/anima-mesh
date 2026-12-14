@@ -1,0 +1,74 @@
+{
+  "bundle": "bundle",
+  "ledger": "ledger/actions.jsonl",
+  "approvals": "approvals",
+  "reports": "reports",
+  "drafts": "drafts",
+  "engine": {
+    "repo": "github.com/jackzhaojin/anima-mesh",
+    "ref": "v3.2.4",
+    "localPath": "../.."
+  },
+  "identity": {
+    "principal": {
+      "name": "Ana Ortiz",
+      "email": "ana@ortiz.example"
+    },
+    "members": [
+      {
+        "id": "ana",
+        "name": "Ana Ortiz",
+        "email": "ana@ortiz.example",
+        "role": "owner"
+      },
+      {
+        "id": "ben",
+        "name": "Ben Ortiz",
+        "email": "ben@ortiz.example",
+        "role": "approver"
+      }
+    ],
+    "agents": [
+      "claude-code/*",
+      "codex/*"
+    ]
+  },
+  "brain": {
+    "id": "ortiz-household",
+    "kind": "group",
+    "name": "Ortiz household"
+  },
+  "links": [],
+  "activation": {
+    "boundaryMapVerified": false,
+    "optionTrigger": null,
+    "founderWaiver": false
+  },
+  "delivery": {
+    "channels": [
+      "console"
+    ]
+  },
+  "cognition": {
+    "overrides": {
+      "anthropic-api": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "opencode": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "claude-code": {
+        "harness": "fake",
+        "model": "fake"
+      }
+    }
+  },
+  "okf": {
+    "outwardTypes": [
+      "worksheet",
+      "letter"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { rm, readFile, mkdtemp, writeFile } from "node:fs/promises";
-import { existsSync, lstatSync, readlinkSync } from "node:fs";
+import { readFileSync, existsSync, lstatSync, readlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { makeTree, concept } from "./helpers.js";
@@ -305,6 +305,15 @@ describe("engine skills in every brain (v3.2, 02 R18)", () => {
     expect(skills.installed).toContain(".claude/skills/dream");
     expect(existsSync(path.join(root, ".claude/skills/dream/SKILL.md"))).toBe(true);
     expect(existsSync(path.join(root, ".claude/skills/dream/evals"))).toBe(false);
+    // v3.2.4: the claims skill, with its four references and its scripts
+    expect(skills.installed).toContain(".claude/skills/claims");
+    for (const f of ["SKILL.md", "references/shape.md", "references/arguments.md", "references/converting.md", "references/review.md", "references/maintaining.md", "scripts/plan.mjs", "scripts/check.mjs", "scripts/report.mjs", "scripts/engine.mjs"]) {
+      expect(existsSync(path.join(root, ".claude/skills/claims", f)), f).toBe(true);
+    }
+    // its engine script runs `okf claims`, never the dream commands it was modelled on
+    const engine = readFileSync(path.join(root, ".claude/skills/claims/scripts/engine.mjs"), "utf8");
+    expect(engine).toContain('["okf", "claims", command, "--instance", brain');
+    expect(engine).not.toContain("dream");
   });
 });
 

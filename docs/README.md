@@ -27,7 +27,11 @@ specifics (those live in each instance's own repo — see the boundary doc).
    piece ties into the daily loop. Next to it,
    [sample-brain-person/](sample-brain-person/README.md) is the founder's
    own brain, linked to that company: who can see what, and lineage
-   across the link (v3.2.3)
+   across the link (v3.2.3). A third,
+   [sample-brain-household/](sample-brain-household/README.md), is a
+   household of two filing a joint return: several people's facts behind
+   one output, a second agent's review, and how each person signs for
+   their own part (v3.2.4)
 7. [starting-a-company.md](starting-a-company.md) — empty directory → a
    mesh running a real company; opens with the two-repo topology diagram
    (what's in the engine vs. what's in your brain); the
@@ -59,7 +63,9 @@ specifics (those live in each instance's own repo — see the boundary doc).
     [okf-v0.3.md#checked-as-you-write-v310](okf-v0.3.md#checked-as-you-write-v310)
     Dated facts, claims and tiers, and lineage after a dream (v3.2):
     [lineage.md](lineage.md); lineage across linked brains (v3.2.3):
-    [lineage.md#across-brains-v323](lineage.md#across-brains-v323); folding working notes into fewer pages
+    [lineage.md#across-brains-v323](lineage.md#across-brains-v323); a claim as its own section with
+    its argument, and the skill that writes, converts and reviews them (v3.2.4):
+    [lineage.md#a-claim-as-its-own-section-v324](lineage.md#a-claim-as-its-own-section-v324); folding working notes into fewer pages
     without losing lineage: [dreaming.md](dreaming.md); traces as files:
     [telemetry.md](telemetry.md); moving a brain to v3.2:
     [upgrading-to-v3.2.md](upgrading-to-v3.2.md)

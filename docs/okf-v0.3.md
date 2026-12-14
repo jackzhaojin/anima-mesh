@@ -130,6 +130,13 @@ sources:
 - What the principal told you is a source with `author: human:<id>`.
 - **Cite claims with footnotes keyed to `sources[].id`**:
   `EIN issued 2025-07-09.[^ein-letter]` plus `[^ein-letter]: IRS CP575 notice`.
+- **In a claims file, one section per claim** (v3.2.4). The heading is the
+  claim after an id that never changes (`## C1. The claim`); under it,
+  `Evidence:` (footnoted), `Argument:` (why the evidence supports it),
+  `Limits:` (how far it goes, optional) and `Serves:` (which part of the
+  ask or which rule it answers). An output that cites the claims file
+  names the claims it took: `x-animamesh-claims: [C1, C2]` on that source
+  entry ([lineage.md](lineage.md#a-claim-as-its-own-section-v324)).
 
 ### 3. Trust: `verified` is a record of a check, never a hope
 

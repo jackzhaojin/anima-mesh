@@ -17,23 +17,58 @@ sources:
 # Harborlight audit - the claims we make
 
 The middle layer between what Copperline knows and what it sends. Each
-claim is true on its own and names what it rests on: the facts about us,
-the facts about Harborlight, and what Sam asked for. The follow-up note
-says nothing that is not here.
+claim is its own section: the evidence it rests on, the argument for it,
+how far it goes and which part of the ask it answers. Each is true on its
+own, and the follow-up note says nothing that is not here.
 
-1. **The audit covers every vertical, the new one included.** Harborlight
-   publishes several consumer verticals,[^org] and the research note of
-   2026-07-14 found a new one.[^engagement]
-2. **It ends with the three changes that would cut the backlog the most.**
-   The backlog is the problem Sam raised himself,[^call] and the outline
-   promised three changes.[^outline]
-3. **Two weeks, a written report and a one-hour readout.** The scope the
-   outline offered.[^outline]
-4. **Research and recommendations only: we never touch production.** The
-   founder's boundary rules out client delivery.[^boundary]
-5. **Five advisory days, 6,000 in all.** Two weeks of research at the
-   advisory day rate of 1,200.[^rate]
+## H1. The audit covers every vertical, the new one included
 
+- Evidence: Harborlight publishes several consumer verticals,[^org] and
+  the research note of 2026-07-14 found a new one.[^engagement]
+- Argument: the org record gives the verticals Harborlight had, and the
+  research note adds the one launched since. "Every vertical" is those
+  two together, with nothing counted twice.
+- Limits: the verticals on record on 2026-07-14, not one launched later.
+- Serves: Casey's ask for a follow-up that recaps the shape.[^ask]
+
+## H2. It ends with the three changes that would cut the backlog the most
+
+- Evidence: the outline promised three changes.[^outline]
+- Argument: the backlog is the problem Sam raised himself,[^call] so the
+  result is stated in his terms, and it is the promise already made, not
+  a new one.
+- Limits: three recommendations, not a promise that the backlog falls.
+- Serves: the recap, and the problem Sam named on the call.[^ask][^call]
+
+## H3. Two weeks, a written report and a one-hour readout
+
+- Evidence: the scope the outline offered.[^outline]
+- Argument: these are the terms Sam already holds in writing, so the
+  note may repeat them and changes none of them.
+- Serves: the recap.[^ask]
+
+## H4. Research and recommendations only: we never touch production
+
+- Evidence: the founder's boundary rules out client delivery.[^boundary]
+- Argument: touching production would be doing the client's work, which
+  is delivery. "Research and recommendations only" is the boundary
+  applied to this audit.
+- Serves: the boundary every engagement is screened against.[^boundary]
+
+## H5. Five advisory days, 6,000 in all
+
+- Evidence: two weeks of research at the advisory day rate of
+  1,200.[^rate]
+- Argument: five days at that rate is the total. The record gives the
+  rate. It does not give the number of days.
+- Limits: that two weeks of research is five advisory days is in no
+  record here; it is Casey's estimate, to confirm before a proposal
+  quotes it. The rate is as of 2026-07-01: a later rate changes the
+  total, and the lineage flags this claim when it does.
+- Serves: the price line of a proposal, if Sam says yes. The follow-up
+  names no price and does not use this claim.
+
+[^ask]: Casey's direction, 2026-07-28
 [^org]: Harborlight Media org record
 [^engagement]: Engagement record, research note of 2026-07-14
 [^call]: Casey's call with Sam, 2026-06-28

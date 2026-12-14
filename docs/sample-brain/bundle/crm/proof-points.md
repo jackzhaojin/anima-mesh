@@ -13,18 +13,34 @@ sources:
 # Proof points for outreach
 
 Claims, made for one purpose: introducing Copperline to a media company.
-Every item is a **claim** in bold, then its **argument**: the sentences
-that say why the evidence supports it and how far it goes. The evidence
-is in the facts files, written with no purpose in mind, so another claims
-file can use the same facts for a different purpose.
+Each claim is its own section. The heading is the claim. Under it:
+the **evidence** it rests on, the **argument** (why that evidence
+supports it), its **limits** (how far it goes) and what it **serves**
+(which part of the ask, or which rule, it answers). The evidence is in
+the facts files, written with no purpose in mind, so another claims file
+can use the same facts for a different purpose.
 
-1. **The founder has explained this work to a room.** Casey gave a
-   20 minute talk at Riverbend Makers Night on 2026-08-04, to about 60
-   people.[^talks] One talk shows it has been done once, not that it is
-   regular, so the wording is "has spoken", never "speaks often".[^talks]
-2. **A talk is never offered as client work.** The founder's boundary
-   rules out client delivery, so a talk may open a conversation and is
-   never described as an engagement.[^boundary]
+## C1. The founder has explained this work to a room
 
+- Evidence: Casey gave a 20 minute talk at Riverbend Makers Night on
+  2026-08-04, to about 60 people.[^talks]
+- Argument: a talk given in public, on a named night, is something a
+  stranger can check, so it shows the work has been explained to people
+  outside the company.
+- Limits: one talk shows it has been done once, not that it is regular,
+  so the wording is "has spoken", never "speaks often".
+- Serves: Dana's ask for something we may point to when we introduce
+  ourselves.[^ask]
+
+## C2. A talk is never offered as client work
+
+- Evidence: the founder's boundary rules out client delivery.[^boundary]
+- Argument: a talk is the founder explaining an idea, and delivery is
+  the founder doing a client's work. The boundary allows the first and
+  rules out the second, so a talk may open a conversation and is never
+  described as an engagement.
+- Serves: the boundary every outreach note has to satisfy.[^boundary]
+
+[^ask]: Dana's question, 2026-08-06
 [^talks]: Founder's talks, as of 2026-08-04
 [^boundary]: Founder day-job boundary

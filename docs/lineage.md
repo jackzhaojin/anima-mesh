@@ -33,11 +33,13 @@ claims-arguments-evidence pattern in mind, the layers have plain jobs:
   piece of work, with a different purpose, can stand on the same fact.
 - **A claim is made for a purpose**, and a claim needs an **argument**:
   why this evidence supports this statement, and how far it goes. The
-  argument is written in the claims file, right after the claim: the claim
-  in bold, then the sentences that argue it, each footnoted to its
-  evidence. "One talk shows it has been done once, not that it is
-  regular" is an argument. An argument that derives something new names
-  what it was derived from (the inferred tier, below).
+  argument is written in the claims file, with the claim. From v3.2.4 a
+  claim is its own section: the claim is the heading, and under it are
+  its evidence, its argument, its limits and what it serves
+  ([below](#a-claim-as-its-own-section-v324)). "A talk given in public is
+  something a stranger can check" is an argument; "one talk is not a
+  habit" is a limit. An argument that derives something new names what it
+  was derived from (the inferred tier, below).
 - **An output takes claims.** It argues nothing new.
 
 Why three, and not "the agent wrote it from the brain":
@@ -95,7 +97,7 @@ type: crm-outreach
 stage: drafted
 sources:
   - { id: ask, resource: "founder direction in chat, 2026-07-28", author: human:casey, x-animamesh-role: intent }
-  - { id: claims, resource: 2026-07-29-audit-claims.md, x-animamesh-role: evidence, last_modified: 2026-07-29T09:30:00-04:00 }
+  - { id: claims, resource: 2026-07-29-audit-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [H1, H2, H3, H4], last_modified: 2026-07-29T09:30:00-04:00 }
   - { id: rules, resource: /crm/taxonomy.md, x-animamesh-role: guidance }
 ```
 
@@ -112,20 +114,23 @@ sources:
 ```
 
 One sentence of the note, "we look at every vertical, the new one
-included", is claim 1, which rests on the Harborlight org record and the
-engagement's research note. Read the whole chain:
+included", is claim H1, which rests on the Harborlight org record and the
+engagement's research note. The note names the four claims it took
+(`x-animamesh-claims`, v3.2.4), so the edge shows them. Read the whole
+chain:
 
 ```text
 $ anima-mesh okf lineage crm/engagements/2026-harborlight-content-audit/2026-07-30-follow-up-draft.md --instance docs/sample-brain --depth 2
 crm/engagements/2026-harborlight-content-audit/2026-07-30-follow-up-draft.md - Harborlight follow-up - draft
   <- intent: founder direction in chat, 2026-07-28  [described, not a path]
-  <- evidence: crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md
+  <- evidence: crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md  [claims H1, H2, H3, H4]
      <- intent: founder direction in chat, 2026-07-28  [described, not a path]
      <- evidence: crm/orgs/harborlight-media.md
      <- evidence: crm/engagements/2026-harborlight-content-audit.md
      <- evidence: crm/engagements/2026-harborlight-content-audit/2026-07-17-audit-outline-sent.md
      <- guidance: call with Sam Tran, 2026-06-28  [described, not a path]
      <- guidance: facts/founder-boundary.md
+     <- evidence: facts/advisory-day-rate.md  [upstream changed since; fact changed since cited: as of 2026-07-01, now 2026-08-15; was "The advisory day rate is 1,200."]
   <- guidance: crm/taxonomy.md
 ```
 
@@ -137,7 +142,7 @@ whole tree:
      <- evidence: crm/orgs/harborlight-media.md  [upstream changed since]
 ```
 
-Someone re-reads the record. If claim 1 still holds, they move that edge's
+Someone re-reads the record. If claim H1 still holds, they move that edge's
 `last_modified` to the record's new `generated.at` and the flag clears; if
 it does not, they rewrite the claim, and the output that cites it is next.
 
@@ -393,9 +398,10 @@ built on flagged concepts:
 
 A claim is a footnoted sentence: `[^id]`, where the id is one of the
 file's own `sources[].id`. Claims usually live inside the output; a
-separate `type: claims` file is for claims several outputs reuse. One
-file, one lineage: a file's `sources` is its whole lineage, and its claims
-cite into it.
+separate `type: claims` file is for claims several outputs reuse, and
+there (v3.2.4) each claim is its own section with its argument
+([below](#a-claim-as-its-own-section-v324)). One file, one lineage: a
+file's `sources` is its whole lineage, and its claims cite into it.
 
 **The checks** are warnings, never errors, and look only at claims files,
 outward outputs (the types listed in the brain's `okf.outwardTypes`) and
@@ -410,6 +416,8 @@ footnotes is never flagged, and neither is a frozen or retired file.
 | `animamesh/split-candidate` | a dream page, outward output or claims file has claims in two or more groups that share no lineage |
 | `animamesh/unsourced-output` | an outward output has no `sources`, or no footnotes |
 | `animamesh/intent-only-claim` | a claim cites only `intent` sources: an ask is not support |
+| `animamesh/claim-incomplete` (v3.2.4) | a claim section has no footnoted evidence, no Argument line or no Serves line, or an id is used twice |
+| `animamesh/claim-not-found` (v3.2.4) | a source entry's `x-animamesh-claims` names an id its claims file does not have |
 
 For an uncited source, footnote the sentence it supports, or give it
 `x-animamesh-role: guidance` if it only shaped the file. Never drop a
@@ -446,6 +454,110 @@ out/2026-12-02-note.md: 3 claim(s)
 
 weakest: inferred (1 sourced, 1 stated, 1 inferred, 0 unknown). Tiers are advisory: `author` is typed text.
 ```
+
+### A claim as its own section (v3.2.4)
+
+A footnoted sentence says what a claim rests on. It does not say why
+that evidence supports it, how far it goes, or which part of the ask it
+answers, and a reader of the claims report could not tell a claim from
+the sentences arguing it. So in a claims file each claim is a section:
+
+```markdown
+## C1. The founder has explained this work to a room
+
+- Evidence: Casey gave a 20 minute talk at Riverbend Makers Night on
+  2026-08-04, to about 60 people.[^talks]
+- Argument: a talk given in public, on a named night, is something a
+  stranger can check, so it shows the work has been explained to people
+  outside the company.
+- Limits: one talk shows it has been done once, not that it is regular,
+  so the wording is "has spoken", never "speaks often".
+- Serves: Dana's ask for something we may point to when we introduce
+  ourselves.[^ask]
+```
+
+- **The heading is the claim**, after an id that never changes (letters,
+  then a number: `C1`, `H4`). Outputs cite the id.
+- **Evidence** is what the sources say, footnoted. It sets the tier.
+- **Argument** is the step from that evidence to the claim. It adds no
+  fact.
+- **Limits** is where the claim stops: a date, a count, a scope, the
+  wording to use and to avoid. The one optional line.
+- **Serves** is which part of the ask, or which rule, the claim answers.
+  A footnote there names the ask and never counts as support, so it does
+  not trip `intent-only-claim`.
+
+The engine reads a section as ONE claim, and only in a `type: claims`
+file where at least one id heading has such a line under it. Every other
+file, and a claims file in the older shape (even one whose ordinary
+headings look like ids, `## Q3: Pipeline`), reads exactly as before. An output says which claims it
+took with `x-animamesh-claims: [C1, C2]` on the source entry that cites
+the claims file; the lineage tree shows that on the edge, and the claims
+report shows who used each claim:
+
+```text
+$ anima-mesh okf lineage --claims crm/proof-points.md --instance docs/sample-brain
+crm/proof-points.md - Proof points for outreach - the claims we may make: 2 claim(s)
+  C1. The founder has explained this work to a room
+     stated <- [^talks] evidence: /facts/founder-talks.md (stated)
+     argument: a talk given in public, on a named night, is something a stranger can check, so it shows the work has been explained to people outside the company.
+     limits: one talk shows it has been done once, not that it is regular, so the wording is "has spoken", never "speaks often".
+     serves: Dana's ask for something we may point to when we introduce ourselves.
+     used by: crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md
+  C2. A talk is never offered as client work
+     sourced <- [^boundary] guidance: /facts/founder-boundary.md (sourced)
+     ...
+```
+
+**Who does what.** Writing a claim and its argument is judgment, and so
+is deciding whether an argument is a good one. Neither is code. The
+engine ships a skill for it (`claims`, installed in every brain by
+`export-local`) with four jobs: write a new claims file, convert an
+older one (a numbered list, a table, prose), review one, and maintain
+one over time (a fact under a claim changes, a changed claim loses its
+sign-off, each person signs for the claims that rest on their facts;
+its worked example is a joint tax return with two people, three outputs
+and one corrected fact). The reviewer
+is a second agent that did not write the file: it opens every cited
+source, asks eight questions of each claim, and returns `holds`, `fix`,
+`narrow` or `cut`. It edits nothing.
+
+Code does the two things code can do, before and after:
+
+```text
+$ anima-mesh okf claims plan --instance <brain>
+$ anima-mesh okf claims check <bundle path> --instance <brain>
+```
+
+`plan` lists the claims files by shape, and the outputs that cite a
+sectioned one without naming claims. `check` is the gate before the
+commit (exit 1 on a failure). In a git brain it compares with HEAD; a
+brain without git passes `--baseline <a copy taken before>`. After a
+claim was changed on purpose, `--shape` runs K1 to K3 alone: a corrected
+number is not a loss.
+
+| Rule | Says |
+|---|---|
+| K1 | It is a claims file with one section per claim, and no claim is left as a row of a claims table. |
+| K2 | Every claim has footnoted evidence, an argument and what it serves; ids are unique. |
+| K3 | Every footnote names a source of this file. |
+| K4 | No source was dropped or changed since the version before. |
+| K5 | Every footnote cited before is still cited. |
+| K6 | Every claim id from before is still a claim. |
+| K7 | Every claim says what it said before, word for word. |
+| K8 | Every date, number and code from before is still there, at least as often. |
+| K9 | The rest of the frontmatter (markings, dates, grants, lifecycle) is as it was, and no `verified` event from before still counts over rewritten text. |
+| K10 | Every claim id a live output names (`x-animamesh-claims`) is a claim in this file. |
+
+`okf claims report <bundle path>` is the claims report above under the
+name the skill uses. K4 to K9 are how a person trusts a conversion they did not watch: an
+agent rewrote the file, and nothing it held was lost. The check counts
+and compares; it does not read, and it never says an argument is good.
+It says so in its last line.
+
+A person's confirmation of an old claim covers the claim's sentence. An
+argument an agent wrote later is not confirmed by it, and the converted
+file says so near the top.
 
 **Credit.** `anima-mesh okf credit <path>` rolls up who contributed what
 to one output, from the bundle alone (never git): footnotes per source,

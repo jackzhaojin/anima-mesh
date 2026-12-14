@@ -7,7 +7,7 @@ stage: drafted
 generated: { by: claude-code/claude-opus-5-5, at: 2026-07-30T10:15:00-04:00 }
 sources:
   - { id: ask, resource: "founder direction in chat, 2026-07-28", author: human:casey, x-animamesh-role: intent }
-  - { id: claims, resource: 2026-07-29-audit-claims.md, x-animamesh-role: evidence, last_modified: 2026-07-29T09:30:00-04:00, x-animamesh-as-of: 2026-07-29 }
+  - { id: claims, resource: 2026-07-29-audit-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [H1, H2, H3, H4], last_modified: 2026-07-29T09:30:00-04:00, x-animamesh-as-of: 2026-07-29 }
   - { id: rules, resource: /crm/taxonomy.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-06-01 }
 ---
 
@@ -30,4 +30,4 @@ this note is the output; it cites only the [claims](2026-07-29-audit-claims.md)
 (`evidence`), Casey's ask (`intent`) and the CRM rules (`guidance`); each
 claim cites the sources of truth under it.
 
-[^claims]: Harborlight audit claims, 2026-07-29, claims 1 to 4
+[^claims]: Harborlight audit claims, 2026-07-29, claims H1 to H4

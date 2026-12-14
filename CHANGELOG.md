@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.2.3**.
+one. The latest tag is **v3.2.4**.
 
 ## Upgrade procedure
 
@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.2.x] - traceable memory
 
-**Latest tag: v3.2.3 · 2026-12-13**
+**Latest tag: v3.2.4 · 2026-12-13**
 
 A brain is written by agents over months, and its facts change. v3.1 could
 say what a concept was made from; it could not say *when* the fact under a
@@ -164,11 +164,64 @@ A `brain://` edge is compared the way a local one is (its snapshot, or
 without one its own concept's `generated.at`), so `okf lineage --flagged`
 may show drift across a link that it could not see before.
 
+**v3.2.4 - a claim is its own section, with its argument.** v3.2.3 said
+in words that a claim needs an argument and that it is written in the
+claims file. Nothing read it: to the engine a claim was any footnoted
+sentence, so a file written as two claims reported three, the argument
+counted as a claim of its own, and nothing said which part of the ask a
+claim answered. Now, in a `type: claims` file, a heading that opens with
+an id (`## C1. The claim`) and has a labelled line under it is one
+claim, and those lines are its parts: `Evidence:` (footnoted, it sets the tier), `Argument:`
+(why the evidence supports the claim), `Limits:` (how far it goes) and
+`Serves:` (which part of the ask or which rule it answers; a footnote
+there names the ask and is never support). `okf lineage --claims` prints
+each claim by its id with all four. An output names the claims it took
+with `x-animamesh-claims: [C1, C2]` on the source entry, which shows on
+the lineage edge and as "used by" under each claim. Two warnings join the
+v3.2 rule set: `animamesh/claim-incomplete` and
+`animamesh/claim-not-found`. Every other file, and a claims file in the
+older shape, reads exactly as before (checked: identical `validate`,
+flagged report and per-file claims output on two real brains before and
+after).
+
+Most of the patch is not code. Writing an argument is judgment, and so is
+judging one, so the engine ships a second skill, **`claims`**, installed
+in every brain by `export-local`. It has four jobs: write a new claims
+file, convert an older one (a numbered list, a table, prose) without
+changing a claim's words, review one, and maintain one over time (what to
+do when the lineage flags it, how a changed claim loses its sign-off, and
+how each person in a shared brain signs for the claims that rest on their
+facts, with a joint tax return as the worked example). The reviewer is a
+second agent
+that did not write the file; it opens every cited source, asks eight
+questions of each claim and returns `holds`, `fix`, `narrow` or `cut`,
+with good and bad examples to judge against. Code does what code can:
+`okf claims plan` lists the claims files by shape, and
+`okf claims check <path>` is the gate before the commit. Its rules K1 to
+K10 say the shape is whole and that a rewrite lost nothing (every source,
+footnote, claim id, claim sentence, date and number of the version
+before is still there, the rest of the frontmatter did not move, and no
+earlier `verified` event still counts over rewritten text). It counts
+and compares; it never says an argument is good, and its last line says
+so. Both sample claims files are
+converted, and the sample outputs name their claims.
+
+A third sample brain shows the part two samples could not: several
+people's facts behind one output. `docs/sample-brain-household` is a
+fictional household of two filing a joint return: each person's own
+evidence, four claims, a second agent's review that caught a wrong
+figure before anyone signed, both sign-offs, three outputs from the one
+claims file, and one corrected wage statement. It is frozen at the
+moment the correction arrives, so `okf lineage --flagged` names the one
+claim on the old value and the three outputs built on it, and the tests
+work the correction through on a copy: the claim clears, its outputs
+flag, and both whole-file checks stop counting.
+
 ### Upgrade from v3.1
 
 The full procedure is [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md):
 
-1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.3`). Nothing changes yet.
+1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.4`). Nothing changes yet.
 2. `okf migrate --to 3.2` (dry run), then `--write`: dates what it can from
    file names or `generated.at` (marked inferred), adds edge as-of dates,
    sets the marker; holds the marker while anything needs a person.

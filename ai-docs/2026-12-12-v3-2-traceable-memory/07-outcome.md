@@ -213,3 +213,55 @@ From this build:
   it could not tell whether the running engine matched the pin. The run
   prompt named the configured pin but not the build that ran; v3.2.1
   names both (`Running engine:` beside the pin).
+
+## v3.2.4: a claim is its own section, with its argument (2026-12-13)
+
+The operator read the claims report on the v3.2.3 sample and asked the
+question that started this patch: if a claim needs an argument, should a
+claim not be its own section, with what it claims from the source and how
+it supports the ask? A scratch run agreed with him: the engine had no
+claim unit. A file written as two claims reported three, and a sectioned
+version reported the evidence and argument lines and none of the claims.
+
+What shipped, and how the work was split:
+
+- **Agentic, in words.** The `claims` skill (write, convert, review),
+  with the rule that an argument adds no fact, that a claim is narrowed
+  and an argument never stretched, that ids are forever, and that a
+  person's confirmation covers the claim's sentence and not an argument
+  written later. The review is a second agent with eight questions and
+  good and bad examples; it edits nothing.
+- **Deterministic, small.** A parser that reads a claim section as one
+  claim (only in a `type: claims` file that has one), two warnings, the
+  claim ids on a lineage edge and "used by" in the claims report, and
+  `okf claims plan` and `okf claims check` (K1 to K10). The check caught
+  its own author: converting the sample audit claims dropped an as-of
+  date from a footnote definition, and the numbers rule named it.
+- **The fence.** `validate`, the flagged report and every file's claims
+  output were identical on two real brains before and after the parser
+  change. A review before the tag then broke it with a file those brains
+  did not have: an older claims file whose ordinary headings look like
+  ids (`## Q3: Pipeline`). A section is now a claim only when a labelled
+  line sits under an id heading. The same review found ten more defects
+  (labels read only at the start of a paragraph, a table of anything
+  read as claims, a dropped claim that carried no number passing the
+  check, an old human check still counting over new text, a quadratic
+  regex); all are fixed and tested.
+- **Tested the way it will be run.** A fresh agent given only the skill
+  converted the sample's two claims files, chose the same ids, passed the
+  check first time, and listed twelve places where the skill was unclear.
+  All twelve are fixed.
+
+Still open:
+
+- **A footnote to a `prior` source counts as support** in a claim's tier
+  and not in a concept's, so a record that cites its own earlier draft
+  can read `unknown` and pull down what cites it (the sample's audit
+  claims H2 and H3). Left alone here: fixing it changes how existing
+  files read.
+- **Claims layers under other types** are found by reading; the plan
+  lists only `type: claims` files.
+- **No evals for the claims skill yet.** The dream skill has graded
+  fixtures; this one was tested by fresh agents on scratch copies.
+- **Signed identities** would let a `Confirmed:` line be more than text.
+
