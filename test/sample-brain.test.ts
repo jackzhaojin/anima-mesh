@@ -382,3 +382,52 @@ describe("the household sample: a joint return, two people, sign-off (v3.2.4)", 
     expect(text).toContain("- Confirmed: Ben 2026-02-03\n\n## T3.");
   });
 });
+
+/**
+ * docs/lineage-explained.html is the illustrated edition of docs/lineage.md.
+ * It is written by hand from what the engine prints for the samples, so it
+ * is held to them here: a page that drifts from the engine is worse than
+ * no page.
+ */
+describe("the illustrated page stays true to the samples (v3.2.4)", () => {
+  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const page = readFileSync(path.join(ROOT, "docs/lineage-explained.html"), "utf8");
+
+  it("is one self-contained file: nothing is fetched from the network", () => {
+    expect(page).not.toMatch(/https?:\/\//);
+    expect(page).not.toMatch(/<link\b|<script[^>]*\bsrc=|@import/);
+  });
+
+  it("every command it lists runs against the samples", async () => {
+    const commands = page.split("\n").filter((l) => /(^|>)pnpm cli /.test(l)).map((l) => l.replace(/<[^>]+>/g, "").trim());
+    expect(commands.length).toBeGreaterThanOrEqual(8);
+    for (const command of commands) {
+      const args = command.replace(/^pnpm cli /, "").split(/\s+/).map((a) => (a.startsWith("docs/sample-brain") ? path.join(ROOT, a) : a));
+      const out: string[] = [];
+      const code = await main(args, { log: (x: string) => out.push(x), error: (x: string) => out.push(x) });
+      expect(code, `${command}\n${out.join("\n").slice(0, 400)}`).toBe(0);
+    }
+  });
+
+  it("the household figures it prints are the engine's", async () => {
+    const HOUSE = path.join(ROOT, "docs/sample-brain-household");
+    const b = await loadBundle(path.join(HOUSE, "bundle"));
+    // the credit table
+    const rows = credit(b, "taxes/2025/federal-worksheet.md")!;
+    const cell = (actor: string) => {
+      const r = rows.find((x) => x.actor === actor)!;
+      return `<td class="num">${r.footnotes}</td><td class="num">${r.wrote.length}</td><td class="num">${r.authored}</td>`;
+    };
+    expect(page).toContain(`<td>Ana's agent</td><td>agent</td>${cell("claude-code/claude-opus-5-5")}`);
+    expect(page).toContain(`<td>Ana</td><td>person</td>${cell("human:ana")}`);
+    expect(page).toContain(`<td>Ben</td><td>person</td>${cell("human:ben")}`);
+    expect(page).toContain(`<td>Ben's agent</td><td>agent</td>${cell("codex/gpt-6")}`);
+    // the strength bar: two sourced, two stated
+    const tiers = claimTiers(b, "taxes/2025/return-claims.md")!.map((t) => t.tier).sort();
+    expect(tiers).toEqual(["sourced", "sourced", "stated", "stated"]);
+    expect(page).toContain('aria-label="4 claims: 2 sourced, 2 stated, 0 inferred, 0 unknown"');
+    // the flag it shows on the tax chain
+    expect(page).toContain("Fact changed since cited: as of 2026-01-28, now 2026-02-20. Was 91,000.");
+  });
+});
+

@@ -17,6 +17,7 @@ What is new, and where it is explained:
 | Claims coverage, claim tiers, `okf credit`, the actor check | [lineage.md](lineage.md#claims-tiers-and-credit-v32) |
 | Engine skills in every brain (`export-local`) | [local-agents.md](local-agents.md#engine-skills-in-every-brain-v32) |
 | Lineage across linked brains (v3.2.3): `okf lineage` follows `brain://` sources | [lineage.md](lineage.md#across-brains-v323) |
+| All of v3.2 on one page, with pictures (open in a browser) | [lineage-explained.html](lineage-explained.html) |
 | A claim as its own section with its argument (v3.2.4): the `claims` skill, `okf claims plan` and `okf claims check` | [lineage.md](lineage.md#a-claim-as-its-own-section-v324) |
 | Traces as files (opt-in) | [telemetry.md](telemetry.md) |
 

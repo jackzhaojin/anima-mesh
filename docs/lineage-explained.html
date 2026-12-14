@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineage, claims and evidence: AnimaMesh v3.2 explained</title>
+<meta name="description" content="An illustrated explainer for AnimaMesh v3.2: evidence, claims with their arguments, and outputs; where the shape comes from (assurance cases); lineage across linked brains; and five worked chains from the fictional sample brains.">
+<style>
+/* Layout idea: one reading column on cool paper; every chain is an indented trace, output on top, one labelled arrow per step. */
+:root {
+  --paper: #f2f5f8;
+  --card: #ffffff;
+  --ink: #15202c;
+  --muted: #56636f;
+  --line: #d3dbe3;
+  --accent: #0b6f73;
+  --intent: #a35f00;
+  --evidence: #0b6f73;
+  --guidance: #4651a8;
+  --prior: #66727e;
+  --plain: #7a6a52;
+  --flag: #b93a12;
+  --flag-bg: #fdebe4;
+  --display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #10171e; --card: #18222c; --ink: #e6edf3; --muted: #9aa8b5; --line: #2c3945;
+    --accent: #58c4c0; --intent: #e0a44a; --evidence: #58c4c0; --guidance: #9aa4ef; --prior: #9aa8b5;
+    --plain: #c2ae8e; --flag: #ff8a63; --flag-bg: #3a1d14;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #10171e; --card: #18222c; --ink: #e6edf3; --muted: #9aa8b5; --line: #2c3945;
+  --accent: #58c4c0; --intent: #e0a44a; --evidence: #58c4c0; --guidance: #9aa4ef; --prior: #9aa8b5;
+  --plain: #c2ae8e; --flag: #ff8a63; --flag-bg: #3a1d14;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+main { max-width: 880px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 34px; }
+h2 { font-size: 24px; }
+h3 { font-size: 17px; font-family: var(--body); font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.dek { font-size: 18px; color: var(--muted); }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+code, .path { font-family: var(--mono); font-size: 13px; }
+.path { color: var(--muted); overflow-wrap: anywhere; }
+
+.layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.layer { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+.layer b { font-family: var(--display); font-size: 18px; }
+.layer small { color: var(--muted); font-size: 14px; }
+.layer .ask { font-size: 14px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.layer:not(:last-child)::after { content: "→"; position: absolute; right: -12px; top: 18px; width: 12px; text-align: center; color: var(--muted); font-size: 14px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tile p { font-size: 15px; }
+.tile .eg { font-size: 14px; color: var(--muted); }
+
+.chip { display: inline-block; font-family: var(--mono); font-size: 12px; line-height: 1; padding: 4px 7px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.r-intent { color: var(--intent); } .r-evidence { color: var(--evidence); } .r-guidance { color: var(--guidance); }
+.r-prior { color: var(--prior); } .r-source { color: var(--plain); }
+
+.bar { display: flex; height: 26px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.bar span { display: block; }
+.bar .s { background: var(--evidence); } .bar .t { background: var(--intent); } .bar .u { background: var(--prior); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs button { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+.tabs button:hover { border-color: var(--accent); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tabs button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chain { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.chain .where { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.tag { font-family: var(--mono); font-size: 12px; padding: 3px 7px; border-radius: 3px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); }
+.trace { overflow-x: auto; }
+.root { border-left: 4px solid var(--ink); padding: 4px 0 4px 12px; }
+.root b { font-family: var(--display); font-size: 19px; display: block; }
+ul.edges { list-style: none; margin: 10px 0 0 6px; padding: 0 0 0 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 300px; }
+ul.edges ul.edges { margin-top: 8px; }
+.edge { display: grid; grid-template-columns: 82px 1fr; gap: 10px; align-items: start; }
+.edge .what { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.edge .t { font-weight: 500; }
+.edge .n { font-size: 14px; color: var(--muted); }
+.kind { font-size: 12px; font-family: var(--mono); color: var(--muted); }
+.flagged { background: var(--flag-bg); color: var(--flag); border: 1px solid var(--flag); border-radius: 4px; padding: 5px 8px; font-size: 13px; width: fit-content; max-width: 100%; }
+.cut { border: 1px dashed var(--prior); color: var(--muted); border-radius: 4px; padding: 5px 8px; font-size: 13px; width: fit-content; max-width: 100%; }
+.built { font-size: 14px; border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 4px; }
+.notice { font-size: 15px; }
+.cmd { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; overflow-x: auto; font-family: var(--mono); font-size: 13px; white-space: pre; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 13px; color: var(--muted); }
+td.num, th.num { text-align: right; padding-right: 20px; }
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 66ch; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 28px; }
+  .layers, .grid2 { grid-template-columns: 1fr; }
+  .layer:not(:last-child)::after { content: "↓"; right: auto; left: 16px; top: auto; bottom: -13px; }
+  .edge { grid-template-columns: 1fr; gap: 4px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <section>
+    <span class="eyebrow">AnimaMesh v3.2, traceable memory</span>
+    <h1>Lineage: where a brain's words come from</h1>
+    <p class="dek">For any sentence a brain writes, you can ask where it came from and follow the answer one step at a time. This page shows how, with the three fictional sample brains that ship with the engine: a small company, its founder, and a household of two.</p>
+  </section>
+</header>
+
+<section aria-labelledby="h-layers">
+  <h2 id="h-layers">Three layers, each built only from the one before</h2>
+  <div class="layers">
+    <div class="layer">
+      <b>Evidence</b>
+      <small>Sources of truth: something a person said, or a record. Dated, and written with no purpose in mind, so any later work can reuse it.</small>
+      <span class="ask">The reviewer asks: is this true, and who checked it?</span>
+    </div>
+    <div class="layer">
+      <b>Claims, with their arguments</b>
+      <small>What one piece of work is allowed to say. Each claim is its own section: the claim, its evidence, the argument for it, its limits and what it serves.</small>
+      <span class="ask">Does the argument hold?</span>
+    </div>
+    <div class="layer">
+      <b>Output</b>
+      <small>The thing that leaves: a note, a proposal, a filing, a plan. Written only from the claims.</small>
+      <span class="ask">Does it say anything the claims do not?</span>
+    </div>
+  </div>
+  <p>First what is known, then what one piece of work may say, then the thing itself. Checking a finished document against a whole brain is too much to do well. Checking an output against four claims, and each claim against two sources, is not. When an agent does the writing, this is how a person stays the reviewer.</p>
+  <p>Evidence is reusable because it argues nothing. The argument belongs to the claim and is written under it. One claims file can feed several outputs, and the same evidence can feed many claims files.</p>
+</section>
+
+<section aria-labelledby="h-origin">
+  <h2 id="h-origin">Where the shape comes from: assurance cases</h2>
+  <p>This is a known pattern. Before an aircraft system or a medical device goes into service, its makers write an assurance case: one top claim, broken into smaller claims, each tied by a stated argument to evidence an assessor can inspect. Safety engineering calls it Claims, Arguments, Evidence, or draws it in Goal Structuring Notation. A claims file here is that idea at the size of one email or one tax return.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Assurance cases call it</th><th>Here it is</th></tr></thead>
+      <tbody>
+        <tr><td>Claim (a goal, in GSN)</td><td>The heading of a claim section</td></tr>
+        <tr><td>Argument (a strategy, a warrant)</td><td>The Argument line: why this evidence lets us say this</td></tr>
+        <tr><td>Evidence (a solution, the grounds)</td><td>The Evidence line, footnoted to facts and documents</td></tr>
+        <tr><td>Qualifier, assumptions</td><td>The Limits line: a date, a count, a scope, the wording to avoid</td></tr>
+        <tr><td>Context and the top goal</td><td>The ask, the rules, and each claim's Serves line</td></tr>
+        <tr><td>The assessor who did not write the case</td><td>The review: a second agent, then the people who sign</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cmd">## T1. Our wages for 2025 total 148,200
+
+- Evidence: Ana's wage statement shows 91,000, and Ben's shows 57,200.
+  Each of us had one employer all year.
+- Argument: one employer each means one statement each, so the two
+  figures added together are all of our wages, with nothing counted twice.
+- Limits: as the statements stood on 2026-01-30. A corrected statement
+  changes the total.
+- Serves: the wages line of the federal return and of the state return.
+- Confirmed: Ana 2026-02-02; Ben 2026-02-03</div>
+  <div class="grid2">
+    <div class="tile"><h3>What is different here</h3><p class="eg">An assurance case is written once and kept for years. A claims file is written for one note or one filing, often, mostly by agents. The evidence is shared and dated, so a changed fact flags the claims on it. The output is separate and names the claims it took. Several people sign, each for their own facts. It borrows the idea and does not claim to conform to any of those standards.</p></div>
+    <div class="tile"><h3>When it is worth it</h3><p class="eg">Where being wrong is expensive, or nobody could otherwise say where a figure came from: a tax return, a proposal, an application, anything several people and their agents put together. A quick note does not need it. A number two people will sign does.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-claim">
+  <h2 id="h-claim">How strong a claim is</h2>
+  <p>What a claim's footnotes point at decides how strong it is. The engine works that out each time you ask and never stores it. The weakest source wins.</p>
+  <div class="grid2">
+    <div class="tile">
+      <h3>Stated: a person said it</h3>
+      <p>The source is someone's own words, with them as the author.</p>
+      <p class="eg">In the household, Ana and Ben each say they had one employer all year. The claim that adds up their wages leans on that, so it reads stated.</p>
+    </div>
+    <div class="tile">
+      <h3>Sourced: a record says it</h3>
+      <p>The source is a document or another file in the brain.</p>
+      <p class="eg">The interest claim rests on the bank's statement. The gifts claim rests on four receipts.</p>
+    </div>
+    <div class="tile">
+      <h3>Inferred: the agent worked it out</h3>
+      <p>The source names the facts it was worked out from. A person can confirm it, and the origin stays inferred.</p>
+      <p class="eg">The company has one: the length of a readout, worked out from the readout plan and the client's email, then confirmed by a person.</p>
+    </div>
+    <div class="tile">
+      <h3>Unknown: nothing to stand on</h3>
+      <p>The footnote points only at the ask, or at a description nobody put their name to.</p>
+      <p class="eg">An ask is why a claim is being made. It is never why the claim is true.</p>
+    </div>
+  </div>
+  <h3>The household's four claims</h3>
+  <div class="bar" role="img" aria-label="4 claims: 2 sourced, 2 stated, 0 inferred, 0 unknown">
+    <span class="s" style="width:50%"></span><span class="t" style="width:50%"></span>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--evidence)"></i>2 sourced</span>
+    <span><i style="background:var(--intent)"></i>2 stated</span>
+    <span>0 inferred</span>
+    <span>0 unknown</span>
+  </div>
+</section>
+
+<section aria-labelledby="h-words">
+  <h2 id="h-words">Four words on the arrows</h2>
+  <p>Every arrow points backward, from a thing to what it was made from. Each arrow carries one of four words. An older file may have plain arrows, and they still trace.</p>
+  <div class="grid2">
+    <div class="tile"><span class="chip r-intent">intent</span><p>The ask for this piece of work.</p><p class="eg">"Draft a short note the client can forward to the managing editor."</p></div>
+    <div class="tile"><span class="chip r-evidence">evidence</span><p>Facts and documents the work rests on.</p><p class="eg">The wage statements. The bank's interest statement. The outline as it was sent.</p></div>
+    <div class="tile"><span class="chip r-guidance">guidance</span><p>Rules that shaped it, yours or the other side's.</p><p class="eg">The preparer's checklist. The founder's day-job boundary. A review that led to fixes.</p></div>
+    <div class="tile"><span class="chip r-prior">prior</span><p>An earlier version this one replaced.</p><p class="eg">The first draft of an outline. The notes a dream folded into one page.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-vocab">
+  <h2 id="h-vocab">The whole vocabulary, and where each thing lives</h2>
+  <p>There are two sets of words. The layers say what a file is. The words on the arrows say what one thing did for another. Intent, evidence and guidance are not three kinds of file: they are three labels on the list of sources at the top of the file that was made.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Word</th><th>What it means</th><th>Where it lives</th></tr></thead>
+      <tbody>
+        <tr><td><b>Evidence</b></td><td>What is true, with nothing about why it matters. Reusable.</td><td>A file when the brain keeps the record (a fact, an event, a decision). Otherwise one line in a sources list that names a page, a document in a shared drive or something a person said.</td></tr>
+        <tr><td><b>Intent</b></td><td>The ask for this piece of work. It picks which claims get made. It never supports one.</td><td>Never a file. One line in the sources list of the thing that was made: what was asked, when, and by whom.</td></tr>
+        <tr><td><b>Guidance</b></td><td>The rules the work must satisfy: the other side's criteria, or the brain's own.</td><td>A file when the rule is the brain's own (a boundary, a decision). A line naming the form or the checklist when it is someone else's.</td></tr>
+        <tr><td><b>Prior</b></td><td>An earlier version this one replaced.</td><td>The retired file stays in place and the new one points back at it.</td></tr>
+        <tr><td><b>Claim</b></td><td>One statement a piece of work is allowed to make.</td><td>In a claims file, a section of its own with an id that never changes. Anywhere else, a footnoted sentence in the file that makes it.</td></tr>
+        <tr><td><b>Argument</b></td><td>Why the evidence supports the claim. It adds no fact.</td><td>A line under the claim. With it: Limits, how far the claim goes, and Serves, which part of the ask it answers.</td></tr>
+        <tr><td><b>Output</b></td><td>The thing made from the claims.</td><td>A file when the brain keeps it (a draft note, a worksheet). It names the claim ids it took.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid2">
+    <div class="tile"><h3>What a trace can tell you</h3><p class="eg"><b>Upstream changed</b>: the source was rewritten after it was read. <b>Fact changed since cited</b>: its date moved, with the old value shown. <b>Absorbed into</b>: a dream folded the note into a page. <b>Not shared</b>: the other brain does not give it to this one.</p></div>
+    <div class="tile"><h3>Who writes, who checks</h3><p class="eg">An agent writes the claims and their arguments from a skill. A second agent that did not write them opens every source and returns a verdict per claim. Code checks the two things code can: the shape is whole, and a rewrite lost nothing. It says in its own output that it does not judge an argument.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-direction">
+  <h2 id="h-direction">Between brains: links go up, copies come down</h2>
+  <p>A brain's lineage may rest only on what every reader of that brain can open. A shared drive does not depend on files in one person's own drive, and a shared brain does not depend on one member's own brain.</p>
+  <div class="grid2">
+    <div class="tile"><h3>A person's own brain</h3><p>It has one reader, who can open the brains they belong to. So it may cite those, with the date or version it read.</p><p class="eg">The founder's income plan rests on the company's day rate. When the company changes the rate, the plan is flagged in the founder's brain, and the company is told nothing.</p></div>
+    <div class="tile"><h3>A shared brain: a company, a team, a household</h3><p>It never cites a member's own brain. What it needs from a member, the member contributes: the facts are written into the shared brain with that person as the author, next to evidence every reader there can open.</p><p class="eg">The founder's talk is in the company brain as the founder's own account plus the public event page. Delete the founder's brain and the company's chain prints the same.</p></div>
+  </div>
+  <p>The engine warns when a shared brain cites a member's brain, and tells a shared brain's agent the same in words: context only, never a source.</p>
+</section>
+
+<section aria-labelledby="h-chains">
+  <h2 id="h-chains">Five chains you can follow</h2>
+  <p>All from the sample brains, as the engine prints them: a note written only from claims, a flag crossing up a link, a personal decision that rests on a company fact, a company email built from what a member contributed, and a joint tax return that two people sign.</p>
+  <div class="tabs" role="tablist" aria-label="Chains" id="tabs"></div>
+  <div class="chain" id="chain" role="tabpanel"></div>
+</section>
+
+<section aria-labelledby="h-credit">
+  <h2 id="h-credit">Whose AI did what</h2>
+  <p>One brain has several writers: more than one person, and more than one agent. The credit report counts, from the files alone, whose sources the footnotes point at and who wrote the files underneath. This is the household's federal worksheet.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Contributor</th><th>Kind</th><th class="num">Footnotes</th><th class="num">Files written</th><th class="num">Sources authored</th></tr></thead>
+      <tbody>
+        <tr><td>Ana's agent</td><td>agent</td><td class="num">4</td><td class="num">2</td><td class="num">0</td></tr>
+        <tr><td>Ana</td><td>person</td><td class="num">0</td><td class="num">5</td><td class="num">4</td></tr>
+        <tr><td>Ben</td><td>person</td><td class="num">0</td><td class="num">2</td><td class="num">3</td></tr>
+        <tr><td>Ben's agent</td><td>agent</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Ana's agent wrote the claims and the worksheet. Ana and Ben each put in their own facts. Ben's agent wrote the review that caught a wrong figure before anyone signed. The names are typed text until identities are signed, so the report is advisory.</p>
+</section>
+
+<section aria-labelledby="h-honest">
+  <h2 id="h-honest">What is not finished</h2>
+  <ul class="plain">
+    <li>Sign-off is partly a rule in words. The engine counts a whole-file check only while the text is unchanged, and it gates anything that leaves. It does not read the Confirmed line under a claim, one approver can open a gate, and nothing lists what is waiting on a person.</li>
+    <li>Claim strength and the credit report stop at the edge of a brain. The trace crosses a link; those two do not yet.</li>
+    <li>A footnote to an earlier draft counts toward a claim's strength, so a record that cites its own first draft can read unknown and pull down what cites it. Two of the company's audit claims show this.</li>
+    <li>A claims layer kept under another type (a table in a fact file) is found by reading. The plan command lists only claims files.</li>
+    <li>Who wrote what is typed text. Nothing is signed yet.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-run">
+  <h2 id="h-run">Run it yourself</h2>
+  <p>From the engine folder. Every brain here is fictional and ships with the engine.</p>
+  <div class="cmd">pnpm cli okf lineage crm/engagements/2026-harborlight-content-audit/2026-07-30-follow-up-draft.md --instance docs/sample-brain --depth 2
+pnpm cli okf claims report crm/proof-points.md --instance docs/sample-brain
+pnpm cli okf lineage finance/2026-income-plan.md --instance docs/sample-brain-person
+pnpm cli okf lineage decisions/2026/2026-08-20-seven-advisory-days.md --instance docs/sample-brain-person
+pnpm cli okf lineage crm/engagements/2026-harborlight-content-audit/2026-08-07-note-for-the-editor-draft.md --instance docs/sample-brain --depth 4
+pnpm cli okf lineage --flagged --instance docs/sample-brain-household
+pnpm cli okf claims report taxes/2025/return-claims.md --instance docs/sample-brain-household
+pnpm cli okf credit taxes/2025/federal-worksheet.md --instance docs/sample-brain-household</div>
+</section>
+
+<footer>Every name, figure and document on this page is fictional, and none of it is tax advice. The traces are as the engine prints them for the three sample brains in docs/. The written reference is docs/lineage.md.</footer>
+</main>
+
+<script>
+const CHAINS = [
+  {
+    id: "note", tab: "A note written only from claims",
+    where: ["the company", "one person and one agent"],
+    root: { t: "Follow-up note to the client (draft)", p: "docs/sample-brain: crm/engagements/2026-harborlight-content-audit/2026-07-30-follow-up-draft.md" },
+    edges: [
+      { r: "intent", k: "the founder asked", t: "Direction in chat, 2026-07-28" },
+      { r: "evidence", k: "claims file, takes H1 to H4", t: "The audit claims", n: "Five claims, one section each. The note took four.", p: "2026-07-29-audit-claims.md", edges: [
+        { r: "evidence", k: "file in the brain", t: "The client's record" },
+        { r: "evidence", k: "file in the brain", t: "The engagement record" },
+        { r: "evidence", k: "file in the brain", t: "The outline as it was sent" },
+        { r: "guidance", k: "the founder said it", t: "The call with the client, 2026-06-28" },
+        { r: "guidance", k: "file in the brain", t: "The founder's day-job boundary" },
+        { r: "evidence", k: "file in the brain", t: "The advisory day rate", flag: "Fact changed since cited: as of 2026-07-01, now 2026-08-15. Was \"The advisory day rate is 1,200.\"" }
+      ] },
+      { r: "guidance", k: "file in the brain", t: "The CRM rules" }
+    ],
+    built: [
+      "The note took H1 to H4. H5, the price, is true and unused: no output names it.",
+      "The flag is on the rate, and only H5 rests on the rate. The claims report shows the note never took the flagged claim.",
+      "H5 handles a gap honestly. The record gives the rate and not the number of days, so its Limits line says the five days are an estimate to confirm."
+    ],
+    notice: "The smallest complete chain: an ask, a claims file, a note that says nothing the claims do not. Each step can be checked on its own, which is how a person stays the reviewer when an agent does the writing."
+  },
+  {
+    id: "flag", tab: "A flag up a link",
+    where: ["the founder and the company"],
+    root: { t: "2026 income plan, in the founder's own brain", p: "docs/sample-brain-person: finance/2026-income-plan.md" },
+    edges: [
+      { r: "evidence", k: "company brain, shared", t: "The company's advisory day rate", flag: "Upstream changed, and fact changed since cited: the plan relied on it as of 2026-07-01, it is now dated 2026-08-15, and it was \"The advisory day rate is 1,200.\"", edges: [
+        { r: "source", k: "the founder said it", t: "The rate review of 2026-08-15" }
+      ] },
+      { r: "evidence", k: "the founder said it", t: "A planning note of 2026-07-01", n: "Eight advisory days a month." }
+    ],
+    built: [
+      "The company cannot see that this plan depends on its rate. The plan is marked finance and is not shared.",
+      "Add a finance marking to the company's rate and the arrow reads \"not shared with this brain (or does not exist)\" instead."
+    ],
+    notice: "The company raised its rate. Nobody told the founder's brain, and the plan built on the old rate is flagged with the value it relied on. This is the direction links are allowed to go: from a person up to the company they belong to."
+  },
+  {
+    id: "decision", tab: "A personal decision on a company fact",
+    where: ["the founder and the company", "the founder's own brain"],
+    root: { t: "Seven advisory days a month from September, not eight", p: "docs/sample-brain-person: decisions/2026/2026-08-20-seven-advisory-days.md" },
+    edges: [
+      { r: "intent", k: "the founder said it", t: "A note to self, 2026-08-20", n: "The target was the point, never the day count." },
+      { r: "evidence", k: "company brain, shared", t: "The company's advisory day rate", n: "Cited as of 2026-08-15, the current value. Followed across the link, and quiet." },
+      { r: "evidence", k: "file in the founder's brain", t: "The 2026 income plan", flag: "The plan itself is still flagged: it was built on the old rate.", edges: [
+        { r: "evidence", k: "company brain, shared", t: "The company's advisory day rate, as of 2026-07-01" }
+      ] }
+    ],
+    built: [
+      "The whole-brain report lists this decision under \"built on flagged concepts\", with the way back to the plan.",
+      "It is marked finance and not shared. The company is handed neither the decision nor the plan."
+    ],
+    notice: "A decision made in a personal brain that rests on a fact the company owns. If the company changes the rate again, this decision is flagged in the founder's brain. The company is told nothing."
+  },
+  {
+    id: "email", tab: "A company email from a contributed copy",
+    where: ["the company", "two people and two agents"],
+    root: { t: "A note for the client's managing editor (draft email)", p: "docs/sample-brain: crm/engagements/.../2026-08-07-note-for-the-editor-draft.md" },
+    edges: [
+      { r: "intent", k: "a second member asked", t: "Dana, 2026-08-07", n: "Draft a short note Sam can forward to the managing editor." },
+      { r: "evidence", k: "claims file in the company brain, takes C1 and C2", t: "Proof points for outreach", n: "Claims made for one purpose, one section each.", p: "crm/proof-points.md", edges: [
+        { r: "evidence", k: "file in the company brain", t: "Founder's talks", n: "Reusable evidence: the copy the company keeps of what the founder contributed.", edges: [
+          { r: "evidence", k: "the founder said it", t: "The founder's account, given to Dana from the founder's own records" },
+          { r: "evidence", k: "public page, anyone can open it", t: "The public event page" }
+        ] },
+        { r: "guidance", k: "file in the company brain", t: "The founder's day-job boundary" }
+      ] },
+      { r: "guidance", k: "file in the company brain", t: "The CRM rules" }
+    ],
+    built: [
+      "Claim C1: the founder has explained this work to a room.",
+      "Argument: a talk given in public, on a named night, is something a stranger can check.",
+      "Limits: one talk shows it has been done once, not that it is regular, so the wording is \"has spoken\", never \"speaks often\".",
+      "Who did what, from the files alone: Dana asked and wrote the claims, an agent drafted the email, and the founder is the author of the account it rests on.",
+      "Delete the founder's own brain and this chain prints exactly the same. The engine's tests check that."
+    ],
+    notice: "An email that leaves the company and began in one member's own brain. The founder contributed the facts, a second member wrote them down, the claims argue from them, and an agent drafted the note from the claims. Anyone in the company can follow every step without access to anyone's own brain."
+  },
+  {
+    id: "tax", tab: "A joint tax return",
+    where: ["the household", "two people and two agents"],
+    root: { t: "2025 federal return, worksheet", p: "docs/sample-brain-household: taxes/2025/federal-worksheet.md" },
+    edges: [
+      { r: "intent", k: "both asked", t: "Ana and Ben, 2026-01-31", n: "Put together what goes on our joint return, so each of us can check our own part before it is filed." },
+      { r: "evidence", k: "claims file, takes T1 to T4", t: "What we claim", n: "Four claims, each with its evidence, argument, limits, what it serves and who confirmed it.", p: "taxes/2025/return-claims.md", edges: [
+        { r: "evidence", k: "Ana put it in", t: "Ana's wages", flag: "Fact changed since cited: as of 2026-01-28, now 2026-02-20. Was 91,000.", edges: [
+          { r: "evidence", k: "document in the shared drive", t: "Her corrected wage statement" },
+          { r: "evidence", k: "Ana said it", t: "One employer all year" }
+        ] },
+        { r: "evidence", k: "Ben put it in", t: "Ben's wages" },
+        { r: "evidence", k: "Ben keeps the receipts", t: "Gifts to charity, four receipts" },
+        { r: "evidence", k: "the bank's statement", t: "Savings interest" },
+        { r: "evidence", k: "each of them said it", t: "Estimated payments: none" },
+        { r: "guidance", k: "from the preparer", t: "The preparer's checklist" },
+        { r: "guidance", k: "their own rule", t: "Both of us sign before anything is filed" },
+        { r: "guidance", k: "written by Ben's agent", t: "The review of the claims", n: "Found 421 where the bank's statement says 412, and two claims with no limits. Fixed before anyone signed." }
+      ] },
+      { r: "guidance", k: "from the preparer", t: "The preparer's checklist" }
+    ],
+    built: [
+      "One set of claims, three outputs: the federal worksheet, the state worksheet and a note to the preparer. Each names the claims it took.",
+      "Then one wage statement is corrected. Only claim T1 rests on it. The report names T1, the old value and the three outputs built on it.",
+      "T1 loses both confirmations, because both said yes to 148,200. T2, which only Ben signed and the correction never touched, keeps his.",
+      "Rewriting the claims file makes both whole-file checks stop counting and flags the three outputs until they are redone. Nobody rereads the whole return.",
+      "Who did what, from the files alone: two people put in their own facts, one agent wrote the claims and the worksheet, the other person's agent reviewed them."
+    ],
+    notice: "Several people's facts behind one output. Each person signs for the claims that rest on their own facts, a second agent looks for holes before anyone signs, and when one fact changes the brain can say which claim, which outputs and which signatures it touches."
+  }
+];
+
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+function edgeList(edges) {
+  const ul = el("ul", "edges");
+  for (const e of edges) {
+    const li = el("li");
+    const row = el("div", "edge");
+    const chipBox = el("div");
+    chipBox.append(el("span", "chip r-" + e.r, e.r === "source" ? "source" : e.r));
+    const what = el("div", "what");
+    what.append(el("span", "t", e.t));
+    if (e.k) what.append(el("span", "kind", e.k));
+    if (e.p) what.append(el("span", "path", e.p));
+    if (e.n) what.append(el("span", "n", e.n));
+    if (e.flag) what.append(el("span", "flagged", "Flagged. " + e.flag));
+    if (e.cut) what.append(el("span", "cut", e.cut));
+    row.append(chipBox, what);
+    li.append(row);
+    if (e.edges) li.append(edgeList(e.edges));
+    ul.append(li);
+  }
+  return ul;
+}
+
+function show(id) {
+  const c = CHAINS.find((x) => x.id === id) || CHAINS[0];
+  const box = document.getElementById("chain");
+  box.replaceChildren();
+  const where = el("div", "where");
+  for (const w of c.where) where.append(el("span", "tag", w));
+  const trace = el("div", "trace");
+  const root = el("div", "root");
+  root.append(el("b", "", c.root.t), el("span", "path", c.root.p));
+  trace.append(root, edgeList(c.edges));
+  box.append(where, trace);
+  if (c.built) { const b = el("div", "built"); for (const line of c.built) b.append(el("span", "", line)); box.append(b); }
+  box.append(el("p", "notice", c.notice));
+  for (const btn of document.querySelectorAll("#tabs button")) btn.setAttribute("aria-selected", String(btn.dataset.id === c.id));
+}
+
+const tabs = document.getElementById("tabs");
+for (const c of CHAINS) {
+  const b = el("button", "", c.tab);
+  b.type = "button"; b.dataset.id = c.id; b.setAttribute("role", "tab");
+  b.addEventListener("click", () => { show(c.id); try { history.replaceState(null, "", "#" + c.id); } catch (err) { /* the hash is a convenience */ } });
+  tabs.append(b);
+}
+const fromHash = () => show((location.hash || "").replace("#", "") || CHAINS[0].id);
+window.addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>

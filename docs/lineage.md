@@ -14,6 +14,14 @@ lineage is for. The rules are in
 [okf-v0.3.md](okf-v0.3.md#lineage-medium-and-opinionated); this page is
 the why, the shape that works, and one worked chain.
 
+**In pictures:** [lineage-explained.html](lineage-explained.html) is the
+whole of v3.2 on one page, with five chains from the sample brains to
+click through: the three layers, where the shape comes from, how strong
+a claim is, links between brains, whose AI did what, and what is not
+finished. It is one self-contained file with nothing fetched from the
+network. GitHub shows its source, so open it in a browser:
+`open docs/lineage-explained.html`.
+
 ## Three buckets: sources of truth, claims, output
 
 Work that leaves a brain goes best in three separate layers, each one

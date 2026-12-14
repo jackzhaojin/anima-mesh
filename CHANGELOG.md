@@ -215,6 +215,11 @@ each part across, says what is different here (small and frequent,
 shared evidence that moves, a separate output, several people and their
 agents, text) and when the rigor is worth it.
 
+All of v3.2 is on one page with pictures:
+[docs/lineage-explained.html](docs/lineage-explained.html), a
+self-contained file to open in a browser, with five chains from the
+sample brains to click through.
+
 A third sample brain shows the part two samples could not: several
 people's facts behind one output. `docs/sample-brain-household` is a
 fictional household of two filing a joint return: each person's own

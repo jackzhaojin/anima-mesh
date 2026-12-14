@@ -424,6 +424,7 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 | [docs/okf-v0.3.md](docs/okf-v0.3.md) | OKF v0.3 in AnimaMesh: provenance, trust, lifecycle, lineage; how AI writes a memory file |
 | [docs/upgrading-to-okf-v0.3.md](docs/upgrading-to-okf-v0.3.md) | Upgrading an existing brain from OKF v0.2 (engine 2.x) to v0.3 (engine 3.0) |
 | [docs/lineage.md](docs/lineage.md) | Lineage: why a brain shows its work, the three buckets (sources of truth, claims, output), a worked chain with an animation; dated facts, claim tiers and credit (v3.2); lineage across linked brains (v3.2.3) |
+| [docs/lineage-explained.html](docs/lineage-explained.html) | v3.2 explained on one page, with pictures: the three layers, where the shape comes from (assurance cases), how strong a claim is, lineage between brains, five chains from the fictional sample brains to click through, and what is not finished. Open it in a browser. |
 | [docs/dreaming.md](docs/dreaming.md) | Dreaming (v3.2): folding working notes into fewer pages without losing lineage; the skill, the plan and the check |
 | [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md) | Upgrading a brain to v3.2: the opt-in migration, the conventions, skills, the hook, the first dream |
 | [docs/telemetry.md](docs/telemetry.md) | Traces as files (v3.2, opt-in): OTLP JSON next to the ledger, `okf trace` |

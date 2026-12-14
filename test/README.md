@@ -107,7 +107,10 @@ everything builds in temp dirs via `helpers.ts` and runs against
   and two agents, the claims file human-reviewed, one corrected fact
   flagged with its old value, and the correction worked through on a
   copy (the claim clears, its three outputs flag, both sign-offs stop
-  counting, the untouched claim keeps its confirmation).
+  counting, the untouched claim keeps its confirmation). The illustrated
+  page `docs/lineage-explained.html` is held to the samples too: every
+  command it lists runs, the figures it prints for the household match
+  the engine's, and it fetches nothing from the network.
 - **telemetry.test.ts** - v3.2 traces as files: off writes nothing; a run
   writes `invoke_agent` with a child per ledger action; an edit appends one
   `execute_tool` span with no file text; a failing trace write leaves the

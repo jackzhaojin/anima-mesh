@@ -92,6 +92,7 @@ with HyperFrames from the sample brain and real CLI output.
 | Diagram | Shows | Used in |
 |---|---|---|
 | [traceable-memory.gif](traceable-memory.gif) · [traceable-memory.png](traceable-memory.png) | v3.2 in 20 seconds: a fact changes in place, the claim built on it flags, a dream folds four notes into one page and keeps the flag, `okf dream check` passes (GIF 960 px, 15 fps; still 1920 x 1080) | README, dreaming |
+| [lineage-explained.html](lineage-explained.html) | v3.2 on one page, to open in a browser: evidence, claims with their arguments, outputs; assurance cases; links between brains; five chains from the sample brains to click through; whose AI did what | lineage, CHANGELOG |
 | [lineage-trace.gif](lineage-trace.gif) · [lineage-map.png](lineage-map.png) | v3.0.4: one sentence traced to its claim and sources; an upstream change and a re-read | lineage |
 | [two-point-x.svg](two-point-x.svg) | 2.x at a glance: v2.0 to v2.3, by the numbers (16:9) | README, CHANGELOG |
 | [mesh-of-brains.svg](mesh-of-brains.svg) | person, org, team, group brains; links, grants, markings (16:9) | README, layered-brains |
