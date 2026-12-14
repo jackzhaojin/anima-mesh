@@ -257,6 +257,17 @@ What shipped, and how the work was split:
   Argument are support, `generated` only moves forward, a numbered claim
   keeps its number, and the word-for-word rule says so when it cannot be
   applied.
+- **A third review, narrower,** fuzzed the fence: 60,000 randomly
+  generated ordinary files read the same as in v3.2.3. It found one more
+  way in (one stray "Limits:" line under an id-like heading made that
+  heading, and the headings beside it, claims), a crash in `validate` on
+  a file whose type is not a string, and eight edge cases in the check.
+  A file is now sectioned only when it has a written claim (an Evidence
+  line and one more label), a list claim owns the footnotes on its
+  nested bullets, a table's first column is row numbers only when its
+  header says so, and the check's last line names what it compared
+  instead of saying nothing was lost. The reviewer's three fuzzers were
+  rerun on the fixed code: no difference, no throw.
 - **Tested the way it will be run.** A fresh agent given only the skill
   converted the sample's two claims files, chose the same ids, passed the
   check first time, and listed twelve places where the skill was unclear.

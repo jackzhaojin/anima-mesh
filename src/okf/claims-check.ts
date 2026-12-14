@@ -43,7 +43,7 @@ const objectEntries = (c: Concept): RawEntry[] =>
 export function claimsPlan(bundle: Bundle): ClaimsPlan {
   const files: ClaimsFile[] = [];
   for (const c of bundle.concepts) {
-    if (!isConcept(c) || String(c.frontmatter.type ?? "") !== "claims" || c.frontmatter.status === "deprecated") continue;
+    if (!isConcept(c) || c.frontmatter.type !== "claims" || c.frontmatter.status === "deprecated") continue;
     const sections = claimSectionsOf(c);
     const title = typeof c.frontmatter.title === "string" ? c.frontmatter.title : undefined;
     files.push({
@@ -213,17 +213,41 @@ function claimsIn(c: Concept): OldClaim[] {
     i = j - 1;
   }
   // List items that open in bold, read as whole items (a wrapped lead is one
-  // lead) and grouped by the list they sit in.
+  // lead) and grouped by the list they sit in: a list ends at anything
+  // that is not a list item, and at a change of marker (1. to -). A nested
+  // item under a claim adds its footnotes to that claim.
   let list = 0;
+  let kind = "";
+  let current: OldClaim | null = null;
   for (const stretch of looseStretchesOf(c)) {
     list++;
+    kind = "";
+    current = null;
     for (const unit of stretch) {
-      if (!/^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+/.test(unit)) {
+      const item = /^(\s*)([-*+]|\d{1,3}[.)])[ \t]+/.exec(unit);
+      if (!item) {
         list++;
+        kind = "";
+        current = null;
         continue;
       }
+      if (item[1]!.length >= 2 || item[1]!.includes("\t")) {
+        // a nested item: its footnotes belong to the claim it sits under
+        if (current) for (const id of refsIn(unit)) if (!current.ids.includes(id)) (current.ids.push(id), current.support.push(id));
+        continue;
+      }
+      const marker = /\d/.test(item[2]!) ? "1." : item[2]!;
+      if (kind && marker !== kind) list++;
+      kind = marker;
+      current = null;
       const lead = boldLead(unit);
-      if (lead !== null) out.push({ text: words(lead), from: "list", ids: refsIn(unit), support: refsIn(unit), list });
+      if (lead === null) continue;
+      const said = words(lead);
+      // a bold label ("Evidence:", "Confirmed:") is not a claim
+      if (!said || /[:]$/.test(said)) continue;
+      // a bold id and nothing else ("**A1.** The sentence"): the id is what must be kept
+      current = ID_RE.test(said) ? { id: said, text: "", from: "list", ids: refsIn(unit), support: refsIn(unit), list } : { text: said, from: "list", ids: refsIn(unit), support: refsIn(unit), list };
+      out.push(current);
     }
   }
   return out;
@@ -252,32 +276,43 @@ export function factTokens(body: string): Map<string, number> {
   const BULLET = /^(\s*)[-*+][ \t]+/;
   // Where a list item may begin, the way markdown reads it: after a blank
   // line, a heading, a table or the start; as the next item of the list we
-  // are in (no deeper than its marker); or as a nested list that starts
-  // at 1. Anything else that looks like "60. " is a number in a sentence.
+  // are in (no deeper than its marker); or at 1, which may start a list
+  // anywhere. Anything else that looks like "60. " is a number in a sentence.
   let inList = false;
   let afterBreak = true;
   let itemIndent = 0;
+  // the header row of the table we are in: its first column is row numbers only when it says so
+  let rowNumbers: boolean | null = null;
   for (const line of proseLines(body)) {
+    if (!/^\s*\|/.test(line)) rowNumbers = null;
     if (!line.trim()) {
       afterBreak = true;
       continue;
     }
-    if (/^\s*\[\^[^\]\s]+\]:/.test(line) || /^\s{0,3}#{1,6}(?:\s|$)/.test(line)) {
+    if (/^\s*\[\^[^\]\s]+\]:/.test(line)) {
       count(line);
+      inList = false;
+      afterBreak = true;
+      continue;
+    }
+    if (/^\s{0,3}#{1,6}(?:\s|$)/.test(line)) {
+      // a heading numbered like a list ("## 1. The claim"): the number is layout
+      count(line.replace(/^(\s{0,3}#{1,6}[ \t]+)\d{1,3}[.)][ \t]+/, "$1"));
       inList = false;
       afterBreak = true;
       continue;
     }
     if (/^\s*\|/.test(line)) {
       const cells = cellsOf(line);
-      count((/^\d{1,3}$/.test(cells[0] ?? "") ? cells.slice(1) : cells).join(" | "));
+      if (rowNumbers === null) rowNumbers = /^(#|no\.?|nr\.?|row)$/i.test((cells[0] ?? "").replace(/\*\*|__/g, "").trim());
+      count((rowNumbers && /^\d{1,4}[.)]?$/.test(cells[0] ?? "") ? cells.slice(1) : cells).join(" | "));
       inList = false;
       afterBreak = true;
       continue;
     }
     const ordinal = ORDINAL.exec(line);
     const bullet = BULLET.exec(line);
-    if (ordinal && (afterBreak || (inList && (ordinal[1]!.length <= itemIndent || ordinal[2] === "1")))) {
+    if (ordinal && (afterBreak || ordinal[2] === "1" || (inList && ordinal[1]!.length <= itemIndent))) {
       count(line.slice(ordinal[0].length));
       inList = true;
       itemIndent = ordinal[1]!.length;
@@ -317,7 +352,7 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
 
   // K1 - the shape: a claims file, one section per claim, no claim left in a table.
   const k1: string[] = [];
-  if (String(c.frontmatter.type ?? "") !== "claims") k1.push(`its type is ${JSON.stringify(c.frontmatter.type ?? null)}: a claims file is \`type: claims\``);
+  if (c.frontmatter.type !== "claims") k1.push(`its type is ${JSON.stringify(c.frontmatter.type ?? null)}: a claims file is \`type: claims\``);
   if (!sections.length && !k1.length) {
     k1.push("no claim section: a claim is a heading that opens with an id (`## C1. The claim`) with its Evidence, Argument and Serves lines under it");
   }
@@ -333,7 +368,11 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   rule("K1", "a claims file with one section per claim", k1);
 
   // K2 - every claim says what it rests on, why, and what it serves.
-  rule("K2", "every claim has footnoted evidence, an argument and what it serves", sectionProblems(sections));
+  const roleOf = new Map(objectEntries(c).map((e) => [sourceIdOf(e), e["x-animamesh-role"]] as const));
+  const onlyAsk = sections
+    .filter((s) => s.evidenceIds.length > 0 && s.evidenceIds.every((id) => roleOf.get(id) === "intent"))
+    .map((s) => `claim ${s.id} ("${s.text.slice(0, 60)}"): its Evidence cites only the ask, and an ask is why a claim is made, never why it is true`);
+  rule("K2", "every claim has footnoted evidence, an argument and what it serves", [...sectionProblems(sections), ...onlyAsk]);
 
   // K3 - every footnote names a source of this file.
   const ids = new Set(objectEntries(c).map(sourceIdOf).filter((x): x is string => x !== null));
@@ -385,7 +424,7 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   for (const raw of asList(prior.frontmatter.sources)) {
     const e = asEntry(raw);
     const id = sourceIdOf(e);
-    const name = id !== null ? `id ${id}` : `resource ${String(e.resource ?? canon(e))}`;
+    const name = id !== null ? `id ${id}` : `resource ${typeof e.resource === "string" ? e.resource : canon(e)}`;
     const same = (x: RawEntry) => (id !== null ? canon(x) === canon(e) : canon(x, "id") === canon(e, "id"));
     const at = nowEntries.findIndex((x, i) => !taken.has(i) && same(x));
     if (at !== -1) {
@@ -407,9 +446,10 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
     .filter((id) => !cited.has(id))
     .map((id) => `[^${id}] was cited before and is cited nowhere now`);
   const sectionById = new Map(sections.map((s) => [s.id, s]));
-  const sectionByText = new Map(sections.map((s) => [words(s.text), s]));
+  const sectionsByText = new Map<string, typeof sections>();
+  for (const sec of sections) sectionsByText.set(words(sec.text), [...(sectionsByText.get(words(sec.text)) ?? []), sec]);
   for (const old of was) {
-    const now = old.id !== undefined ? sectionById.get(old.id) : sectionByText.get(old.text);
+    const now = old.id !== undefined ? sectionById.get(old.id) : sectionsByText.get(old.text)?.shift();
     if (!now || !old.ids.length) continue; // a claim that is gone is K6's or K7's to name
     const name = old.id ?? now.id;
     const have = new Set([...now.ids, ...now.limitsIds, ...now.servesIds, ...now.otherIds]);
@@ -437,7 +477,7 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   // item) is a claim heading now, word for word.
   const byId = new Map(sections.map((s) => [s.id, words(s.text)]));
   const headings = new Set(byId.values());
-  const unread = !was.length && footnoteRefsOf(prior).length > 0;
+  const unread = !was.length && prior.body.trim().length > 0;
   // A bold-lead list item that is still there, as it was, was not a claim to
   // convert (a list of what cannot be claimed yet): nothing was lost. But a
   // list is converted whole: once one of its items is a claim heading, an
@@ -455,7 +495,7 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
     else if (!stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" was a claim and is no claim heading now`);
   }
   if (unread) {
-    skip("K7", titles[3]![1], "the version before states its claims in prose or a plain list, which this check cannot tell from other sentences: the review compares the claims, one by one, with the version before");
+    skip("K7", titles[3]![1], "the version before states its claims in a shape this check cannot tell from other text (prose, a plain list, a table with no id column): the review compares the claims, one by one, with the version before");
   } else rule("K7", titles[3]![1], k7);
 
   // K8 - every date, number and code from before appears at least as often now.
@@ -516,7 +556,7 @@ export function formatClaimsCheck(r: ClaimsCheckResult, against: string | null):
       : r.compared && r.rules.some((x) => x.status === "skip")
         ? "PASS, with a rule skipped - the shape is whole and what this check can count was kept. It could not tell the old claims apart, so it cannot say none was lost: that, and whether each argument is a good one, is the review step's call."
         : r.compared
-          ? "PASS - the shape is whole and nothing from before was lost. This check counts and compares; it does not read. Whether each argument is a good one is the review step's call."
+          ? "PASS - the shape is whole, and every source, footnote, claim it could recognize, date and number from before is still there. This check counts and compares; it does not read. Whether each argument is a good one is the review step's call."
         : "PASS - the shape is whole. Nothing was compared with a version before. Whether each argument is a good one is the review step's call.",
   );
   return lines.join("\n");

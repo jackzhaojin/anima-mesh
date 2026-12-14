@@ -577,9 +577,13 @@ file, and a wrapped line of older prose that happens to begin "limits."
 must never be taken for one.
 
 The engine reads a section as ONE claim, and only in a `type: claims`
-file where at least one id heading has such a line under it. Every other
-file, and a claims file in the older shape (even one whose ordinary
-headings look like ids, `## Q3: Pipeline`), reads exactly as before. An output says which claims it
+file with at least one written claim: an id heading with an `Evidence:`
+line and one more of the labels under it. Every other file, and a claims
+file in the older shape (even one whose ordinary headings look like ids,
+`## Q3: Pipeline`, or with a stray line that begins "Limits:"), reads
+exactly as before. That was checked by generating 60,000 ordinary files
+at random and comparing the reading with the previous release: no
+difference. An output says which claims it
 took with `x-animamesh-claims: [C1, C2]` on the source entry that cites
 the claims file; the lineage tree shows that on the edge, and the claims
 report shows who used each claim:
@@ -640,9 +644,10 @@ and K10 run): a corrected number is not a loss.
 
 `okf claims report <bundle path>` is the claims report above under the
 name the skill uses. K4 to K9 are how a person trusts a conversion they did not watch: an
-agent rewrote the file, and nothing it held was lost. The check counts
-and compares; it does not read, and it never says an argument is good.
-It says so in its last line.
+agent rewrote the file, and what code can count was kept: every source,
+footnote, claim it could recognize, date and number. The check counts and
+compares; it does not read, and it never says an argument is good. It
+says so in its last line, and it says when a rule could not be applied.
 
 A person's confirmation of an old claim covers the claim's sentence. An
 argument an agent wrote later is not confirmed by it, and the converted

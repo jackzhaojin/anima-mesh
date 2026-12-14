@@ -96,8 +96,10 @@ edge worth naming, and never write "none".
 
 **Other lines.** A section may hold other lines the engine does not
 read, for what the brain needs to keep with the claim. Write each as its
-own list item (or with a bold label), so it starts a part of its own; a
-plain unlabelled line runs on from the label above it. The common one:
+own list item (or with a bold label, `**Sign-off:** ...`), so it starts a
+part of its own; a plain unlabelled line runs on from the label above
+it. A rule (`---`) between sections is ignored, and a footnote inside
+code or inside an HTML comment is not a citation. The common one:
 
 ```
 - Confirmed: yes, Casey, 2026-08-06 (for outreach, not for the proposal)
@@ -123,9 +125,11 @@ fine, and all read the way any other file is read.
   the Argument, and from nothing else. Weakest wins: `stated` (a person said it), `sourced` (a
   record says it), `inferred` (worked out from named premises),
   `unknown` (nothing to stand on).
-- **A claims file where no id heading has a labelled line under it** is
-  read the older way, sentence by sentence. So is every file that is not
-  `type: claims`.
+- **A claims file with no written claim** (an id heading with an
+  `Evidence:` line and at least one more of the labels under it) is read
+  the older way, sentence by sentence. So is every file that is not
+  `type: claims`. One stray "Limits:" at the start of a line in an old
+  file does not make it a claim.
 
 ## Naming claims from an output
 
@@ -158,13 +162,13 @@ Warnings in `validate` and the edit hook:
 | Rule | Says |
 |---|---|
 | K1 | It is a claims file with one section per claim, and no claim is left as a row of a claims table (a table with an Id, Ref, No or # column and a Claim column). |
-| K2 | Every claim has footnoted evidence, an argument and what it serves; ids are unique. |
+| K2 | Every claim has footnoted evidence (not only the ask), an argument and what it serves; ids are unique. |
 | K3 | Every footnote names a source of this file. |
 | K4 | No source was dropped or changed since the version before. (One that had no id may gain one.) |
 | K5 | Every footnote cited before is still cited, by the claim that cited it, and no claim reads weaker than it did. |
 | K6 | Every claim id from before is still a claim. A claim that had a bare number keeps it: claim 3 becomes `H3`. |
 | K7 | Every claim says what it said before, word for word: a section, a row of a claims table, or the bold lead of a list item. A list is converted whole. When the old claims were prose or a plain list, the check cannot tell them apart: it skips this rule and says so. |
-| K8 | Every date, number and code from before is still there, at least as often. |
+| K8 | Every date, number and code from before is still there, at least as often. List ordinals, a numbered heading's number and a row-number column (headed # or No) are layout and are not counted. |
 | K9 | The rest of the frontmatter (markings, dates, grants, lifecycle) is as it was. `generated` is never removed or moved backward, and no `verified` event from before counts over rewritten text. |
 | K10 | Every claim id a live output names (`x-animamesh-claims`) is a claim in this file. |
 

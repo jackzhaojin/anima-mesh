@@ -29,6 +29,10 @@ afterEach(async () => {
 });
 const fm = (lines: string[], body = "Body.") => `---\n${lines.join("\n")}\n---\n\n${body}\n`;
 const loadBundleOf = async (files: Record<string, string>) => loadBundle(await tree(files));
+const sectionProblemsOf = (b: Awaited<ReturnType<typeof loadBundle>>, rel = "work/points.md") =>
+  checkClaims(b, getConcept(b, rel)!, [])
+    .filter((i) => i.rule === "animamesh/claim-incomplete")
+    .map((i) => i.message);
 const rules = (issues: { rule: string }[]) => issues.map((i) => i.rule).sort();
 function capture() {
   const out: string[] = [];
@@ -326,6 +330,61 @@ describe("what two reviews of v3.2.4 found, before the tag", () => {
     expect(rules(checkClaims(asClaims, c, []))).not.toContain("animamesh/claim-incomplete");
   });
 
+  it("what a third review found: one stray label is not a claim, and odd lines keep their place", async () => {
+    // An older file: three group headings that look like ids, and one line of prose that begins "Limits:".
+    const old = ["## Q1: Pipeline", "", "One lead.[^talks]", "", "## Q2: Pipeline", "", "Two leads.[^talks]", "", "## Q3: Pipeline", "", "Three leads.[^rate]", "Limits: signed deals only."].join("\n");
+    const asClaims = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(old) }));
+    const asNote = await loadBundle(await tree({ ...base(), "work/points.md": fm(["type: reference", ...SOURCES], old) }));
+    expect(claimSectionsOf(getConcept(asClaims, "work/points.md")!)).toEqual([]);
+    expect(claimsOf(getConcept(asClaims, "work/points.md")!)).toEqual(claimsOf(getConcept(asNote, "work/points.md")!));
+
+    const body = [
+      "Never write `<!--` in a claims file.[^ask]",
+      "",
+      "## C1. Odd lines",
+      "- Evidence: the record, as `[^ask]` would be written.[^talks] <!-- was [^rate] -->",
+      "- Argument: say `has spoken`, never `speaks often`.",
+      "**Sign-off (Ada):** yes, by email.[^boundary]",
+      "- Limits: never write `<!--` here.",
+      "- Serves: the ask.",
+      "",
+      "---",
+      "",
+      "## C2. The claim after it is still read",
+      "- Evidence:",
+      "- Argument: nothing was said above.",
+      "- Serves: the ask.",
+    ].join("\n");
+    const b = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
+    const [c1, c2] = claimSectionsOf(getConcept(b, "work/points.md")!);
+    expect(c1).toMatchObject({
+      // a footnote inside code or inside a one-line comment is not a citation
+      ids: ["talks"],
+      otherIds: ["boundary"],
+      // the text keeps its inline code, and the rule under the section is not part of it
+      argument: "say `has spoken`, never `speaks often`.",
+      limits: "never write `<!--` here.",
+      serves: "the ask.",
+    });
+    // an Evidence label with nothing after it is no evidence
+    expect(c2).toMatchObject({ id: "C2", evidence: [], evidenceIds: [] });
+    expect(sectionProblemsOf(b)).toEqual(['claim C2 ("The claim after it is still read"): no Evidence line (what the sources say, footnoted)']);
+  });
+
+  it("validate never throws on a file whose type is not a string, however it is cited", async () => {
+    const files = {
+      ...base(),
+      "work/odd.md": "---\ntype: { toString: 1 }\n---\n\n## C1. x\n- Evidence: y.[^a]\n- Argument: z.\n",
+      "out/a.md": fm(["type: note", "sources:", "  - { id: claims, resource: ../work/odd.md, x-animamesh-claims: [C1] }"], "Once.[^claims]"),
+    };
+    const root = await tree(files);
+    const v = await cli("validate", root);
+    expect(v.out).not.toMatch(/TypeError|Cannot convert/);
+    const b = await loadBundle(root);
+    expect(() => checkClaims(b, getConcept(b, "out/a.md")!, [])).not.toThrow();
+    expect(() => claimsPlan(b)).not.toThrow();
+  });
+
   it("a footnote keeps its role: a tab-indented bullet stays with its label, and only Evidence and Argument are support", async () => {
     const body = [
       "## C1. Two asks",
@@ -445,7 +504,7 @@ describe("okf claims plan", () => {
         ...base(),
         "work/new.md": claimsFile(NEW_BODY),
         "work/old.md": claimsFile(OLD_BODY),
-        "work/half.md": claimsFile("## C1. Half\n\n- Evidence: one talk.[^talks]\n"),
+        "work/half.md": claimsFile("## C1. Half\n\n- Evidence: one talk.[^talks]\n- Argument: it happened.\n"),
         "work/retired.md": claimsFile(OLD_BODY, ["status: deprecated"]),
         "out/a.md": fm(["type: note", "sources:", "  - { id: claims, resource: ../work/new.md, x-animamesh-role: evidence }"], "Once.[^claims]"),
         "out/b.md": fm(["type: note", "sources:", "  - { id: claims, resource: ../work/new.md, x-animamesh-claims: [C1] }"], "Once.[^claims]"),
@@ -529,7 +588,7 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
   });
 
   it("K2 and K3 need no baseline; a new file, or no baseline at all, skips the comparison", async () => {
-    const body = "## C1. Thin\n\n- Evidence: somewhere.[^nowhere]\n";
+    const body = "## C1. Thin\n\n- Evidence: somewhere.[^nowhere]\n- Limits: thin.\n";
     const now = await loadBundle(await tree(after(body)));
     const alone = checkClaimsFile(now, "work/claims.md", null)!;
     expect(status(alone)).toEqual({ K1: "pass", K2: "fail", K3: "fail", K4: "skip", K5: "skip", K6: "skip", K7: "skip", K8: "skip", K9: "skip", K10: "pass" });
@@ -546,7 +605,7 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
     const ok = await cli("okf", "claims", "check", "work/claims.md", "--instance", good, "--baseline", was);
     expect(ok.code, ok.out).toBe(0);
     expect(ok.out).toMatch(/^okf claims check work\/claims\.md against .*: 2 claim section\(s\)\nPASS K1 /);
-    expect(ok.out).toContain("PASS - the shape is whole and nothing from before was lost.");
+    expect(ok.out).toContain("PASS - the shape is whole, and every source, footnote, claim it could recognize, date and number from before is still there.");
     expect(ok.out).toContain("the review step's call");
     const lossy = await cli("okf", "claims", "check", "bundle/work/claims.md", "--instance", await tree(after(sectioned({ dropConfirm: true }))), "--baseline", was);
     expect(lossy.code).toBe(1);
@@ -713,6 +772,43 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
     const r = checkClaimsFile(await loadBundle(await tree(after(sectioned() + refs))), "work/claims.md", await loadBundle(await tree(before(table + refs))))!;
     expect(status(r)).toMatchObject({ K1: "pass", K6: "pass", K7: "pass" });
     expect(checkClaimsFile(await loadBundle(await tree(after(sectioned() + refs))), "work/claims.md", null)!.rules[0]!.status).toBe("pass");
+  });
+
+  it("what a third review found in the check: nested footnotes, a table's own numbers, the ask as evidence, two lists", async () => {
+    // K5: a list claim whose footnotes sit on nested bullets still owns them
+    const nested = ["# Claims", "", "1. **We answer within a day.**", "   - the log[^talks]", "2. **The day rate is 1,200.**", "   - the rate[^rate]", "", "[^talks]: Log", "[^rate]: Rate"].join("\n");
+    const sec = (id: string, text: string, note: string) => [`## ${id}. ${text}`, "", `- Evidence: the record.[^${note}]`, "- Argument: it is ours.", "- Serves: the ask.", ""];
+    const swapped = ["# Claims", "", ...sec("C1", "We answer within a day", "rate"), ...sec("C2", "The day rate is 1,200", "talks"), "[^talks]: Log", "[^rate]: Rate"].join("\n");
+    const was = await loadBundle(await tree(before(nested, "claims")));
+    expect(checkClaimsFile(await loadBundle(await tree(after(swapped))), "work/claims.md", was)!.rules.find((x) => x.id === "K5")!.details).toEqual([
+      "C1 cited [^talks] before and does not now",
+      "C2 cited [^rate] before and does not now",
+    ]);
+    // K8: a table's first column is row numbers only when its header says so
+    const people = (n: string) => `\n\n| Count | Who |\n|---|---|\n| ${n} | people |\n`;
+    const k8 = checkClaimsFile(await loadBundle(await tree(after(sectioned() + people("45")))), "work/claims.md", await loadBundle(await tree(before(table + people("60")))))!;
+    // (60 is also in claim A1, so the count goes from 2 to 1)
+    expect(k8.rules.find((x) => x.id === "K8")!.details[0]).toBe("1 value(s) appear less often than before: 60 (2 before, 1 now)");
+    // ...and layout numbers are not facts: a list right under a line of text, a numbered heading, a "1." cell
+    expect(Object.fromEntries(factTokens("The claims:\n1. **First.** 20 minutes.\n2. **Second.**\n\n## 3. A numbered heading, 60 people\n\n| No | Claim |\n|---|---|\n| 1. | one |\n"))).toEqual({ "20": 1, "60": 1 });
+    // K2: evidence that cites only the ask
+    const askOnly = ["## C1. We are wanted", "", "- Evidence: Ada asked.[^ask]", "- Argument: she asked.", "- Serves: the ask.", ""].join("\n");
+    expect(checkClaimsFile(await loadBundle(await tree(after(askOnly))), "work/claims.md", null)!.rules.find((x) => x.id === "K2")!.details).toEqual([
+      'claim C1 ("We are wanted"): its Evidence cites only the ask, and an ask is why a claim is made, never why it is true',
+    ]);
+    // K7: a numbered list of claims and a bullet list kept beside it are two lists; bold labels and bold ids are not claims
+    const two = ["# Claims", "", "1. **We answer within a day.** The log.[^talks]", "", "- **A big client logo.** No source.", "- **Evidence:** not a claim.", "", "[^talks]: Log"].join("\n");
+    const done = ["# Claims", "", ...sec("C1", "We answer within a day", "talks"), "## Not claimable yet", "", "- **A big client logo.** No source.", "- **Evidence:** not a claim.", "", "[^talks]: Log"].join("\n");
+    const r = checkClaimsFile(await loadBundle(await tree(after(done))), "work/claims.md", await loadBundle(await tree(before(two, "claims"))))!;
+    expect(r.rules.find((x) => x.id === "K7")).toMatchObject({ status: "pass", details: [] });
+    // K5: two claims that share their words are paired in order, each with its own footnotes
+    const same = ["# Claims", "", "1. **Yes.** The log.[^talks]", "2. **Yes.** The rate.[^rate]", "", "[^talks]: Log", "[^rate]: Rate"].join("\n");
+    const sameNow = ["# Claims", "", ...sec("C1", "Yes", "talks"), ...sec("C2", "Yes", "rate"), "[^talks]: Log", "[^rate]: Rate"].join("\n");
+    expect(checkClaimsFile(await loadBundle(await tree(after(sameNow))), "work/claims.md", await loadBundle(await tree(before(same, "claims"))))!.rules.find((x) => x.id === "K5")!.status).toBe("pass");
+    // K7 is skipped whenever no old claim could be recognized, footnotes or none
+    const bare = ["# Claims", "", "| Claim | Source |", "|---|---|", "| We answer within a day | the log |", "| We never work weekends | the log |"].join("\n");
+    const k7 = checkClaimsFile(await loadBundle(await tree(after(["# Claims", "", ...sec("C1", "We answer within a day", "talks")].join("\n")))), "work/claims.md", await loadBundle(await tree(before(bare, "claims"))))!;
+    expect(k7.rules.find((x) => x.id === "K7")!.status).toBe("skip");
   });
 
   it("K5: a footnote to the ask may move to the Serves line with the claim", async () => {
