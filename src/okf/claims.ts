@@ -27,8 +27,9 @@ import { asList, isAbsent, isReservedFile, LINEAGE_ROLE_KEY, parseActor, type Li
  *    `Argument:` (why the evidence supports it), `Limits:` (how far it
  *    goes) and `Serves:` (which part of the ask or which rule it answers).
  *    The section is ONE claim: its tier comes from the footnotes on the
- *    heading, the Evidence and the Argument. `Limits` cites what bounds
- *    the claim and `Serves` what it answers; neither is support. Nothing changes for any other file, or
+ *    heading, the Evidence and the Argument, and from nothing else.
+ *    `Limits` cites what bounds the claim, `Serves` what it answers, and
+ *    any other line (a confirmation) is cited and is not support. Nothing changes for any other file, or
  *    for a claims file where no id heading has such a line under it:
  *    there a claim is still a footnoted sentence.
  */
@@ -101,11 +102,15 @@ export interface ClaimSection {
   argument: string | null;
   limits: string | null;
   serves: string | null;
-  /** Footnotes that support the claim: on the heading and on every line but `Limits` and `Serves`. */
+  /** Footnotes that support the claim: on the heading, the Evidence lines and the Argument lines. Nothing else. */
   ids: string[];
+  /** The footnotes on the heading and the Evidence lines alone: a claim needs at least one. */
+  evidenceIds: string[];
   /** What bounds the claim: a record that narrows it is cited here, and is not support. */
   limitsIds: string[];
   servesIds: string[];
+  /** Footnotes on any other line of the section (a confirmation, a note): cited, and not support. */
+  otherIds: string[];
 }
 
 /** `## C1. ` - the opening of a claim heading: level 2 to 6, an id (letters, then a number), a stop or a colon. */
@@ -127,11 +132,30 @@ export function claimHeadingOf(line: string): { id: string; rest: string } | nul
   return rest ? { id: m[1]!, rest } : null;
 }
 
-const SECTION_LIST_RE = /^\s?(?:[-*+]|\d{1,3}[.)])\s+/;
-/** One of the four labels a claim section reads, at the left margin: `- Evidence: ...`, `**Argument.** ...`, `Serves: ...`. */
-const KNOWN_LABEL_RE = /^\s?(?:[-*+]\s+|\d{1,3}[.)]\s+)?(\*\*|__|\*|_)?(evidence|argument|limits|serves)(?:\s*[:.]\s*\1|\1\s*[:.]|\s*[:.])\s*(.*)$/i;
-/** Any other labelled line (`**Confirmed:** ...`, `Confirmed: ...`): it starts a part of its own, so it never runs on from the label above. */
-const OTHER_LABEL_RE = /^\s?(?:(\*\*|__)[A-Za-z][A-Za-z ]{0,30}(?:[:.]\1|\1[:.])|[A-Z][A-Za-z]{1,20}(?: [A-Za-z]{1,20}){0,2}:\s)/;
+/** A top-level list item of a section: at the left margin (one space at most; a tab or more is a nested line). */
+const SECTION_LIST_RE = /^ ?(?:[-*+]|\d{1,3}[.)])[ \t]+/;
+const LIST_PREFIX = String.raw`(?:[-*+][ \t]+|\d{1,3}[.)][ \t]+)?`;
+/**
+ * The four labels a claim section reads. Strict on purpose, because one
+ * such line is what makes a file a sectioned claims file: the label is
+ * capitalized, it starts at the left margin, and it ends in a colon
+ * (`- Evidence: ...`, `Evidence: ...`) or is set in bold or italics with a
+ * colon or a stop (`**Evidence.** ...`, `**Evidence:** ...`,
+ * `**Evidence**: ...`). A wrapped line of prose that happens to begin
+ * "limits. Three deals..." or "evidence.pdf" is not a label.
+ */
+const PLAIN_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(Evidence|Argument|Limits|Serves):(?=[ \t]|$)`);
+const EMPH_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(\*\*|__|\*|_)(Evidence|Argument|Limits|Serves)(?:[:.]\1|\1[:.])(?=[ \t]|$)`);
+type KnownLabel = "evidence" | "argument" | "limits" | "serves";
+/** A labelled line's label and the text after it. Anchored prefixes and a slice, so a long line costs its length. */
+function knownLabel(line: string): { label: KnownLabel; rest: string } | null {
+  const plainForm = PLAIN_LABEL_RE.exec(line);
+  if (plainForm) return { label: plainForm[1]!.toLowerCase() as KnownLabel, rest: line.slice(plainForm[0].length).trim() };
+  const emph = EMPH_LABEL_RE.exec(line);
+  return emph ? { label: emph[2]!.toLowerCase() as KnownLabel, rest: line.slice(emph[0].length).trim() } : null;
+}
+/** Any other line led by a bold label (`**Confirmed:** ...`): it starts a part of its own, so it never runs on from the label above. */
+const OTHER_LABEL_RE = /^ ?(\*\*|__)[A-Za-z][A-Za-z ]{0,30}(?:[:.]\1|\1[:.])/;
 
 const idsIn = (s: string): string[] => [...new Set([...s.matchAll(FOOTNOTE_REF_RE)].map((m) => m[1]!))];
 const plain = (s: string): string => s.replace(FOOTNOTE_REF_RE, "").replace(/\s+/g, " ").trim();
@@ -167,8 +191,9 @@ function headingLines(lines: readonly string[]): boolean[] {
 
 /** One claim section, read line by line: a labelled line owns what follows it, up to the next labelled line. */
 function readSection(id: string, headingRest: string, lines: readonly string[]): { section: ClaimSection; labelled: boolean } {
-  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: idsIn(headingRest), limitsIds: [], servesIds: [] };
-  const parts: Array<{ label: "evidence" | "argument" | "limits" | "serves" | "other"; text: string[] }> = [];
+  const headIds = idsIn(headingRest);
+  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: [...headIds], evidenceIds: [...headIds], limitsIds: [], servesIds: [], otherIds: [] };
+  const parts: Array<{ label: KnownLabel | "other"; text: string[] }> = [];
   let fence = false;
   let comment = false;
   for (const raw of lines) {
@@ -187,27 +212,30 @@ function readSection(id: string, headingRest: string, lines: readonly string[]):
     }
     if (was || comment || !raw.trim() || FOOTNOTE_DEF_RE.test(raw)) continue;
     const line = raw.replace(INLINE_CODE_RE, " ");
-    const known = KNOWN_LABEL_RE.exec(line);
-    if (known) parts.push({ label: known[2]!.toLowerCase() as "evidence", text: [known[3]!] });
+    const known = knownLabel(line);
+    if (known) parts.push({ label: known.label, text: [known.rest] });
     else if (SECTION_LIST_RE.test(line) || OTHER_LABEL_RE.test(line) || !parts.length) parts.push({ label: "other", text: [line] });
     // a wrapped line, a nested bullet, a further paragraph: it belongs to the label above
-    else parts[parts.length - 1]!.text.push(line.replace(/^\s*(?:[-*+]|\d{1,3}[.)])\s+/, ""));
+    else parts[parts.length - 1]!.text.push(line.replace(/^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+/, ""));
   }
   const text: Record<"argument" | "limits" | "serves", string[]> = { argument: [], limits: [], serves: [] };
   for (const part of parts) {
     const joined = part.text.join(" ");
-    // Serves names what the claim answers and Limits what bounds it: neither
-    // is support. Every other line is, labelled or not.
-    if (part.label === "serves") s.servesIds.push(...idsIn(joined));
-    else if (part.label === "limits") s.limitsIds.push(...idsIn(joined));
-    else s.ids.push(...idsIn(joined));
+    const cited = idsIn(joined);
+    // Only the heading, the Evidence and the Argument support the claim.
+    // Limits cites what bounds it, Serves what it answers, and any other
+    // line (a confirmation, a note) is cited and argues nothing.
     if (part.label === "evidence") {
-      if (plain(joined)) s.evidence.push(plain(joined));
-    } else if (part.label !== "other" && plain(joined)) text[part.label].push(plain(joined));
+      s.ids.push(...cited);
+      s.evidenceIds.push(...cited);
+      s.evidence.push(plain(joined));
+    } else if (part.label === "argument") s.ids.push(...cited);
+    else if (part.label === "limits") s.limitsIds.push(...cited);
+    else if (part.label === "serves") s.servesIds.push(...cited);
+    else s.otherIds.push(...cited);
+    if (part.label !== "evidence" && part.label !== "other" && plain(joined)) text[part.label].push(plain(joined));
   }
-  s.ids = [...new Set(s.ids)];
-  s.servesIds = [...new Set(s.servesIds)];
-  s.limitsIds = [...new Set(s.limitsIds)];
+  for (const key of ["ids", "evidenceIds", "limitsIds", "servesIds", "otherIds"] as const) s[key] = [...new Set(s[key])];
   s.argument = text.argument.length ? text.argument.join(" ") : null;
   s.limits = text.limits.length ? text.limits.join(" ") : null;
   s.serves = text.serves.length ? text.serves.join(" ") : null;
@@ -223,39 +251,48 @@ function readSection(id: string, headingRest: string, lines: readonly string[]):
  *    older claims file may well have a heading like `## Q3: Pipeline`;
  *    what makes a section a claim is the Evidence, Argument, Limits or
  *    Serves line beneath it.
- * Once a file is sectioned, every id heading in it is a claim, so one that
- * was left without its lines is reported as incomplete.
+ * In a sectioned file, an id heading with no such line is a claim only
+ * when its letters match a claim that has them (`C5` beside `C1` to `C4`
+ * is a claim not written yet, reported as incomplete). Any other id
+ * heading (`## Q3: Pipeline` in a file of `C` claims) is an ordinary
+ * heading and its text reads as loose prose.
  */
 function claimParts(c: Concept): Part[] | null {
   if (String(c.frontmatter?.type ?? "") !== "claims") return null;
-  const lines = c.body.split("\n");
+  const lines = c.body.split(/\r?\n/);
   const isHeading = headingLines(lines);
-  const heads = lines.map((line, i) => (isHeading[i] ? claimHeadingOf(line) : null));
-  if (!heads.some(Boolean)) return null;
+  const reads: Array<{ at: number; end: number; section: ClaimSection; labelled: boolean }> = [];
+  for (let i = 0; i < lines.length; i++) {
+    const head = isHeading[i] ? claimHeadingOf(lines[i]!) : null;
+    if (!head) continue;
+    let end = i + 1;
+    while (end < lines.length && !isHeading[end]) end++;
+    reads.push({ at: i, end, ...readSection(head.id, head.rest, lines.slice(i + 1, end)) });
+    i = end - 1;
+  }
+  if (!reads.some((r) => r.labelled)) return null;
+  const letters = (id: string) => /^[A-Za-z]+/.exec(id)![0].toUpperCase();
+  const families = new Set(reads.filter((r) => r.labelled).map((r) => letters(r.section.id)));
+  const claims = new Map(reads.filter((r) => r.labelled || families.has(letters(r.section.id))).map((r) => [r.at, r]));
   const parts: Part[] = [];
-  let labelled = false;
   let loose: string[] = [];
   const flush = () => {
     if (loose.length) for (const unit of proseUnits(loose.join("\n"))) parts.push({ unit });
     loose = [];
   };
   for (let i = 0; i < lines.length; ) {
-    const head = heads[i];
-    if (!head) {
+    const claim = claims.get(i);
+    if (!claim) {
       loose.push(lines[i]!);
       i++;
       continue;
     }
     flush();
-    let end = i + 1;
-    while (end < lines.length && !isHeading[end]) end++;
-    const read = readSection(head.id, head.rest, lines.slice(i + 1, end));
-    labelled ||= read.labelled;
-    parts.push({ section: read.section });
-    i = end;
+    parts.push({ section: claim.section });
+    i = claim.end;
   }
   flush();
-  return labelled ? parts : null;
+  return parts;
 }
 
 /**
@@ -294,7 +331,8 @@ export function sectionProblems(sections: readonly ClaimSection[]): string[] {
   for (const s of sections) {
     count.set(s.id, (count.get(s.id) ?? 0) + 1);
     const missing: string[] = [];
-    if (!s.ids.length) missing.push("no footnoted evidence (footnote the Evidence line to a source of this file)");
+    if (!s.evidence.length) missing.push("no Evidence line (what the sources say, footnoted)");
+    else if (!s.evidenceIds.length) missing.push("no footnote on its Evidence (footnote it to a source of this file)");
     if (!s.argument) missing.push("no Argument line (why the evidence supports it)");
     if (!s.serves) missing.push("no Serves line (which part of the ask, or which rule, it answers)");
     if (missing.length) out.push(`claim ${s.id} ("${s.text.slice(0, 60)}"): ${missing.join("; ")}`);

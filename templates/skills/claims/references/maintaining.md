@@ -42,6 +42,7 @@ words it was given for.
 5. **Check the shape:** `node <this skill>/scripts/check.mjs <path> --shape`.
    The full check compares with the version before and would call a
    corrected number a loss; `--shape` skips that comparison.
+   `generated` only ever moves forward: never remove it or date it back.
 6. **Review the changed claims** (`review.md`), then take them to the
    people who must sign.
 7. **The outputs.** Each output that used a changed claim is reworked

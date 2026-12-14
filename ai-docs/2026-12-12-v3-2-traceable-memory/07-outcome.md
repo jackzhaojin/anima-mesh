@@ -247,6 +247,16 @@ What shipped, and how the work was split:
   read as claims, a dropped claim that carried no number passing the
   check, an old human check still counting over new text, a quadratic
   regex); all are fixed and tested.
+- **A second review, of the fixes,** found that the fence still leaked
+  (a wrapped line of old prose beginning "limits." was a label), that
+  dating a file backward brought an old human check back to life, that a
+  dropped row of a numbered table and a changed year in a first column
+  passed, and that a tab-indented bullet or a plain "Note:" line could
+  move a footnote from one role to another. Labels are now strict
+  (capitalized, left margin, a colon), only the heading, Evidence and
+  Argument are support, `generated` only moves forward, a numbered claim
+  keeps its number, and the word-for-word rule says so when it cannot be
+  applied.
 - **Tested the way it will be run.** A fresh agent given only the skill
   converted the sample's two claims files, chose the same ids, passed the
   check first time, and listed twelve places where the skill was unclear.

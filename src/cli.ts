@@ -745,8 +745,8 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
       }
       // The version before: what the caller names, else HEAD in a git brain.
       // A brain without git and without --baseline checks the shape alone.
-      // --shape: K1 to K3 only, for a claim changed on purpose (a corrected
-      // number is not a loss, and the comparison would call it one).
+      // --shape: no comparison with a version before (K1 to K3 and K10 run),
+      // for a claim changed on purpose: a corrected number is not a loss.
       const shapeOnly = hasFlag(args, "shape");
       const named = flag(args, "since") !== undefined || flag(args, "baseline") !== undefined;
       if (shapeOnly && named) {

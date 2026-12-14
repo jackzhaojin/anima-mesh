@@ -137,8 +137,10 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
         limits: 'one talk is not a habit, so say "has spoken".',
         serves: "the ask for something to point to.",
         ids: ["talks"],
+        evidenceIds: ["talks"],
         limitsIds: [],
         servesIds: ["ask"],
+        otherIds: [],
       },
       {
         id: "C2",
@@ -148,8 +150,10 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
         limits: null,
         serves: "the price line, inside the boundary.",
         ids: ["rate"],
+        evidenceIds: ["rate"],
         limitsIds: [],
         servesIds: ["boundary"],
+        otherIds: [],
       },
     ]);
     // prose outside the sections is still read sentence by sentence, in reading order
@@ -190,7 +194,7 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
   });
 });
 
-describe("what a review of v3.2.4 found, before the tag", () => {
+describe("what two reviews of v3.2.4 found, before the tag", () => {
   it("the fence: an older claims file whose ordinary headings look like ids reads exactly as before", async () => {
     const body = [
       "# Outlook",
@@ -228,13 +232,32 @@ describe("what a review of v3.2.4 found, before the tag", () => {
     expect(rules(checkClaims(asClaims, c, []))).toEqual(["animamesh/split-candidate"]);
   });
 
-  it("once one id heading has a labelled line, every id heading is a claim; a quoted or commented one never is", async () => {
-    const body = ["## C1. Real", "- Evidence: one talk.[^talks]", "- Argument: it happened.", "- Serves: the ask.", "", "## Q3: Pipeline", "", "Prose.", "", "> ## C9. quoted", "", "<!--", "## C8. commented", "-->"].join("\n");
+  it("in a sectioned file, an id heading with no lines is a claim only beside claims with its letters", async () => {
+    const body = [
+      "## C1. Real",
+      "- Evidence: one talk.[^talks]",
+      "- Argument: it happened.",
+      "- Serves: the ask.",
+      "",
+      "## Q3: Pipeline",
+      "",
+      "Three leads.[^rate]",
+      "",
+      "## C5. Not written yet",
+      "",
+      "> ## C9. quoted",
+      "",
+      "<!--",
+      "## C8. commented",
+      "-->",
+    ].join("\n");
     const b = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
     const c = getConcept(b, "work/points.md")!;
-    expect(claimSectionsOf(c).map((x) => x.id)).toEqual(["C1", "Q3"]);
+    // Q3 is a group heading an older file had: left alone, its prose read as before. C5 is a claim someone started.
+    expect(claimSectionsOf(c).map((x) => x.id)).toEqual(["C1", "C5"]);
+    expect(claimsOf(c).map((x) => x.id ?? x.text)).toEqual(["C1", "Three leads.", "C5"]);
     expect(checkClaims(b, c, []).filter((i) => i.rule === "animamesh/claim-incomplete").map((i) => i.message)).toEqual([
-      'claim Q3 ("Pipeline"): no footnoted evidence (footnote the Evidence line to a source of this file); no Argument line (why the evidence supports it); no Serves line (which part of the ask, or which rule, it answers)',
+      'claim C5 ("Not written yet"): no Evidence line (what the sources say, footnoted); no Argument line (why the evidence supports it); no Serves line (which part of the ask, or which rule, it answers)',
     ]);
   });
 
@@ -257,9 +280,10 @@ describe("what a review of v3.2.4 found, before the tag", () => {
       "",
       "  A second paragraph of evidence.[^talks]",
       "- Argument: it adds up.",
-      "- Confirmed: yes, Ada, 2026-08-06",
+      "- Confirmed: yes, Ada, 2026-08-06, as she wrote.[^ask]",
       "- Limits: as of 2026-07-01, and the boundary narrows it.[^boundary]",
-      "Confirmed: again, as a plain line",
+      "Note: a plain line after a label runs on from it.",
+      "**Checked:** a bold label starts a line of its own.[^talks]",
     ].join("\n");
     const b = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
     const [c1, c2, c3] = claimSectionsOf(getConcept(b, "work/points.md")!);
@@ -268,18 +292,73 @@ describe("what a review of v3.2.4 found, before the tag", () => {
     expect(c3).toMatchObject({
       evidence: ["the rate, wrapped onto a second line. A second paragraph of evidence."],
       argument: "it adds up.",
-      limits: "as of 2026-07-01, and the boundary narrows it.",
+      limits: "as of 2026-07-01, and the boundary narrows it. Note: a plain line after a label runs on from it.",
       serves: "the price line the boundary",
-      // a record cited to bound the claim is not support, and neither is what the claim serves
+      // Support is the heading, the Evidence and the Argument. A record cited to bound the claim, what the
+      // claim serves, and any other line (a confirmation, a check) are cited and are not support.
       ids: ["rate", "talks"],
+      evidenceIds: ["rate", "talks"],
       limitsIds: ["boundary"],
       servesIds: ["ask", "boundary"],
+      otherIds: ["ask", "talks"],
     });
     expect(checkClaims(b, getConcept(b, "work/points.md")!, [])).toEqual([]);
   });
 
+  it("the fence again: prose that happens to begin with a label word is not a label", async () => {
+    // an older claims file: an id-like heading, and wrapped lines that start "limits.", "evidence:" and "- evidence.pdf"
+    const body = [
+      "## FY26: Outlook",
+      "",
+      "We tested the model to its",
+      "limits. Three deals signed.[^talks]",
+      "evidence: the rate held.[^rate] It is the rate we quote.[^rate]",
+      "",
+      "- evidence.pdf is in the drive.[^talks]",
+      "- Serves us well.[^rate]",
+      "- argument: none worth having.[^talks]",
+    ].join("\n");
+    const asClaims = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
+    const asNote = await loadBundle(await tree({ ...base(), "work/points.md": fm(["type: reference", ...SOURCES], body) }));
+    const c = getConcept(asClaims, "work/points.md")!;
+    expect(claimSectionsOf(c)).toEqual([]);
+    expect(claimsOf(c)).toEqual(claimsOf(getConcept(asNote, "work/points.md")!));
+    expect(rules(checkClaims(asClaims, c, []))).not.toContain("animamesh/claim-incomplete");
+  });
+
+  it("a footnote keeps its role: a tab-indented bullet stays with its label, and only Evidence and Argument are support", async () => {
+    const body = [
+      "## C1. Two asks",
+      "- Evidence: the talks record.",
+      "- Argument: it happened.",
+      "- Limits: outreach only.",
+      "Note: the boundary says so.[^boundary]",
+      "- Serves: two asks",
+      "\t- Ada's[^ask]",
+      "## C2. Argument alone",
+      "- Argument: the rule says so.[^boundary]",
+      "- Serves: the ask.",
+    ].join("\n");
+    const b = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
+    const [c1, c2] = claimSectionsOf(getConcept(b, "work/points.md")!);
+    // the note runs on from Limits and the nested bullet from Serves: neither footnote became support
+    expect(c1).toMatchObject({ ids: [], evidenceIds: [], limitsIds: ["boundary"], servesIds: ["ask"], limits: "outreach only. Note: the boundary says so.", serves: "two asks Ada's" });
+    expect(c2).toMatchObject({ ids: ["boundary"], evidenceIds: [], evidence: [] });
+    expect(checkClaims(b, getConcept(b, "work/points.md")!, []).filter((i) => i.rule === "animamesh/claim-incomplete").map((i) => i.message)).toEqual([
+      'claim C1 ("Two asks"): no footnote on its Evidence (footnote it to a source of this file)',
+      'claim C2 ("Argument alone"): no Evidence line (what the sources say, footnoted)',
+    ]);
+  });
+
+  it("a file with Windows line endings reads the same", async () => {
+    const unix = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(NEW_BODY) }));
+    const windows = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(NEW_BODY).replace(/\n/g, "\r\n") }));
+    expect(claimSectionsOf(getConcept(windows, "work/points.md")!)).toEqual(claimSectionsOf(getConcept(unix, "work/points.md")!));
+    expect(claimSectionsOf(getConcept(windows, "work/points.md")!)).toHaveLength(2);
+  });
+
   it("a very long heading or line costs its length, not its square", () => {
-    const body = `## C1. a${" ".repeat(20000)}b\n- Evidence: x.[^talks]\n${"z".repeat(200000)}\n`;
+    const body = `## C1. a${" ".repeat(20000)}b\n- Evidence:${" ".repeat(20000)}x.[^talks]\n- Evidence :${" ".repeat(20000)}\u2028y\n${"z".repeat(200000)}\n| ${"**a ".repeat(20000)} |\n`;
     const started = performance.now();
     const c = { relPath: "w.md", body, frontmatter: { type: "claims" } } as unknown as Parameters<typeof claimsOf>[0];
     expect(claimsOf(c)).toHaveLength(1);
@@ -309,7 +388,7 @@ describe("animamesh/claim-incomplete (a warning, v3.2 rule set)", () => {
     const b = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
     const issues = checkClaims(b, getConcept(b, "work/points.md")!, []).filter((i) => i.rule === "animamesh/claim-incomplete");
     expect(issues.map((i) => i.message)).toEqual([
-      'claim C2 ("No evidence"): no footnoted evidence (footnote the Evidence line to a source of this file)',
+      'claim C2 ("No evidence"): no Evidence line (what the sources say, footnoted)',
       'claim C3 ("No argument and no serves"): no Argument line (why the evidence supports it); no Serves line (which part of the ask, or which rule, it answers)',
       "claim id C1 is used 2 times: an id names one claim",
     ]);
@@ -586,14 +665,63 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
     expect(r.rules.find((x) => x.id === "K7")!.details).toEqual(['A2 was "The day rate is 1,200, set 2026-07-01" and its heading now says something else']);
   });
 
-  it("K8: a row-number column and a re-wrapped paragraph are layout, not losses", async () => {
+  it("K8: a row-number column and a re-wrapped paragraph are layout; a year in a first column is data", async () => {
     const numbered = table.replace("| Id | Claim |", "| # | Id | Claim |").replace("|---|---|---|---|---|", "|---|---|---|---|---|---|").replace("| A1 |", "| 1 | A1 |").replace("| A2 |", "| 2 | A2 |");
-    const was = before(numbered + "\n\nWe began in\n2026. It went well for 3 of us.\n");
-    const now = after(sectioned() + "\n\nWe began in 2026. It went\nwell for\n3 of us.\n");
+    // before: the numbers sit mid-line. after: a re-wrap puts "60." and "2026." at the start of a line.
+    const was = before(numbered + "\n\nWe began in 2026. It was about 60. It was full.\n\n1. A list item.\n");
+    const now = after(sectioned() + "\n\nWe began in\n2026. It was about\n60. It was full.\n\n- A list item.\n");
+    expect(Object.fromEntries(factTokens("about\n60. It was full\n\n60. A list item\n"))).toEqual({ "60": 1 });
+    // the next item of a list is an ordinal even after a wrapped line; a number wrapped inside an item is not
+    expect(Object.fromEntries(factTokens("1. First, 20 minutes,\n   wrapped to 60\n   people.\n2. Second.\n"))).toEqual({ "20": 1, "60": 1 });
+    expect(Object.fromEntries(factTokens("- about\n  60. It was full\n  1. nested\n  2. list\n"))).toEqual({ "60": 1 });
     const r = checkClaimsFile(await loadBundle(await tree(now)), "work/claims.md", await loadBundle(await tree(was)))!;
-    // (a table whose first column is a row number is not read as a claims table, so K6 has nothing to hold)
     expect(status(r)).toMatchObject({ K8: "pass" });
+    // a year heading a table's rows is a fact, not a row number
+    const years = (y: string) => `\n\n| Year | Deals |\n|---|---|\n| ${y} | one |\n`;
+    const changed = checkClaimsFile(await loadBundle(await tree(after(sectioned() + years("2025")))), "work/claims.md", await loadBundle(await tree(before(table + years("2024")))))!;
+    expect(changed.rules.find((x) => x.id === "K8")!.details[0]).toBe("1 value(s) appear less often than before: 2024 (1 before, 0 now)");
   });
+
+  it("a claims table numbered 1, 2, 3: each row is a claim, its number is kept, and a dropped one is named", async () => {
+    const numbered = ["# Claims", "", "| No | Claim | Sources |", "|---|---|---|", "| 1 | We answer within a day. | [^talks] |", "| 2 | We never work weekends. | [^talks] |", "", "[^talks]: Log"].join("\n");
+    const sec = (id: string, text: string) => [`## ${id}. ${text}`, "", "- Evidence: the log.[^talks]", "- Argument: the log is ours.", "- Serves: the ask.", ""];
+    const was = await loadBundle(await tree(before(numbered, "claims")));
+    const whole = ["# Claims", "", ...sec("W1", "We answer within a day"), ...sec("W2", "We never work weekends"), "[^talks]: Log"].join("\n");
+    expect(new Set(Object.values(status(checkClaimsFile(await loadBundle(await tree(after(whole))), "work/claims.md", was)!)))).toEqual(new Set(["pass"]));
+    // the second row dropped: no number went with it, and the check still names it
+    const dropped = checkClaimsFile(await loadBundle(await tree(after(["# Claims", "", ...sec("W1", "We answer within a day"), "[^talks]: Log"].join("\n")))), "work/claims.md", was)!;
+    expect(status(dropped)).toMatchObject({ K6: "fail", K7: "fail" });
+    expect(dropped.rules.find((x) => x.id === "K6")!.details[0]).toMatch(/^1 numbered claim\(s\) from before have no section whose id keeps the number: 2 /);
+    expect(dropped.rules.find((x) => x.id === "K7")!.details).toEqual(['"We never work weekends" was a claim and is no claim heading now']);
+    // renumbered: the words are there, the number an output cites is not
+    const renumbered = ["# Claims", "", ...sec("W1", "We answer within a day"), ...sec("W7", "We never work weekends"), "[^talks]: Log"].join("\n");
+    expect(status(checkClaimsFile(await loadBundle(await tree(after(renumbered))), "work/claims.md", was)!)).toMatchObject({ K6: "fail", K7: "pass" });
+  });
+
+  it("K7 is skipped, and the pass line says so, when the old claims were prose the check cannot tell apart", async () => {
+    const prose = ["# Claims", "", "We answer within a day.[^talks] We never work weekends.[^talks]", "", "[^talks]: Log"].join("\n");
+    const one = ["# Claims", "", "## C1. We answer within a day", "", "- Evidence: the log.[^talks]", "- Argument: the log is ours.", "- Serves: the ask.", "", "[^talks]: Log"].join("\n");
+    const r = checkClaimsFile(await loadBundle(await tree(after(one))), "work/claims.md", await loadBundle(await tree(before(prose, "claims"))))!;
+    expect(r.rules.find((x) => x.id === "K7")).toMatchObject({ status: "skip" });
+    const text = (await import("../src/okf/claims-check.js")).formatClaimsCheck(r, "the copy");
+    expect(text).toContain("PASS, with a rule skipped");
+    expect(text).toContain("it cannot say none was lost");
+  });
+
+  it("a table that is not a claims table is never read as claims, whatever its first column holds", async () => {
+    const refs = ["", "| Ref | Document |", "|---|---|", "| W2 | Wage statement |", "| B1 | Bank letter |", ""].join("\n");
+    const r = checkClaimsFile(await loadBundle(await tree(after(sectioned() + refs))), "work/claims.md", await loadBundle(await tree(before(table + refs))))!;
+    expect(status(r)).toMatchObject({ K1: "pass", K6: "pass", K7: "pass" });
+    expect(checkClaimsFile(await loadBundle(await tree(after(sectioned() + refs))), "work/claims.md", null)!.rules[0]!.status).toBe("pass");
+  });
+
+  it("K5: a footnote to the ask may move to the Serves line with the claim", async () => {
+    const withAsk = table.replace("| [^talks] | yes 2026-08-06 |", "| [^talks] [^ask] | yes 2026-08-06 |");
+    const moved = sectioned().replace("- Serves: ROOM, the ask for a room.", "- Serves: ROOM, the ask for a room.[^ask]");
+    const r = checkClaimsFile(await loadBundle(await tree(after(moved))), "work/claims.md", await loadBundle(await tree(before(withAsk))))!;
+    expect(r.rules.find((x) => x.id === "K5")).toMatchObject({ status: "pass" });
+  });
+
 
   it("K9: generated may be restamped, and must be when a check that still counts sits over rewritten text", async () => {
     const stamp = (gen: string, verified?: string) => ["type: claims", "date: 2026-08-06", "markings: [finance]", `generated: { by: human:ada, at: "${gen}" }`, ...(verified ? [`verified: ${verified}`] : []), ...SOURCES];
@@ -606,11 +734,21 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
     expect((await k9(now("2026-12-13T10:00:00Z"), was())).status).toBe("pass");
     // a human check from before would still read "human-reviewed" over the new arguments
     const carried = await k9(now("2026-08-06T10:00:00Z", ev), was(ev));
-    expect(carried.details).toEqual(["1 `verified` event(s) from before still count toward trust, and the text under them was rewritten: set `generated` to you and now (the events stay as history)"]);
+    expect(carried.details).toEqual(["1 `verified` event(s) from before count toward trust, and the text under them was rewritten: set `generated` to you and now (the events stay as history)"]);
     // restamped: the event stays as history and no longer counts
     expect((await k9(now("2026-12-13T10:00:00Z", ev), was(ev))).status).toBe("pass");
     // removing the event to get there is not the way
     expect((await k9(now("2026-12-13T10:00:00Z"), was(ev))).details).toEqual(["1 `verified` event(s) from before were removed or changed: they stay in the file as history"]);
+    // An old check that no longer counted (it predates the last rewrite) must not be brought back to life
+    // by dating the file backward, or by dropping `generated` altogether.
+    const stale = '[{ by: human:ada, at: "2026-08-01T10:00:00Z", note: read }]';
+    expect((await k9(now("2026-08-06T10:00:00Z", stale), was(stale))).status).toBe("pass");
+    expect((await k9(now("2026-07-01T10:00:00Z", stale), was(stale))).details).toEqual([
+      "`generated.at` moved backward or can no longer be read: it only ever moves forward",
+      "1 `verified` event(s) from before count toward trust, and the text under them was rewritten: set `generated` to you and now (the events stay as history)",
+    ]);
+    const noGen = loadBundleOf({ ...base(), "work/claims.md": fm(stamp("x", stale).filter((l) => !l.startsWith("generated:")), sectioned()) });
+    expect((await k9(noGen, was(stale))).details.slice(0, 2)).toEqual(["`generated` was removed: a file keeps saying who wrote it and when", "`generated.at` moved backward or can no longer be read: it only ever moves forward"]);
   });
 
   it("the default version before is HEAD only when HEAD holds this bundle", async () => {

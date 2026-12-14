@@ -559,7 +559,8 @@ the sentences arguing it. So in a claims file each claim is a section:
 
 - **The heading is the claim**, after an id that never changes (letters,
   then a number: `C1`, `H4`). Outputs cite the id.
-- **Evidence** is what the sources say, footnoted. It sets the tier.
+- **Evidence** is what the sources say, footnoted. Required, and it sets
+  the tier, with any source the argument leans on.
 - **Argument** is the step from that evidence to the claim. It adds no
   fact.
 - **Limits** is where the claim stops: a date, a count, a scope, the
@@ -568,6 +569,12 @@ the sentences arguing it. So in a claims file each claim is a section:
 - **Serves** is which part of the ask, or which rule, the claim answers.
   A footnote there names the ask and never counts as support, so it does
   not trip `intent-only-claim`.
+
+The labels are written capitalized, at the left margin, with a colon
+(`- Evidence: ...`). The engine is strict about that on purpose: one
+such line under an id heading is what makes a file a sectioned claims
+file, and a wrapped line of older prose that happens to begin "limits."
+must never be taken for one.
 
 The engine reads a section as ONE claim, and only in a `type: claims`
 file where at least one id heading has such a line under it. Every other
@@ -615,8 +622,8 @@ $ anima-mesh okf claims check <bundle path> --instance <brain>
 sectioned one without naming claims. `check` is the gate before the
 commit (exit 1 on a failure). In a git brain it compares with HEAD; a
 brain without git passes `--baseline <a copy taken before>`. After a
-claim was changed on purpose, `--shape` runs K1 to K3 alone: a corrected
-number is not a loss.
+claim was changed on purpose, `--shape` skips the comparison (K1 to K3
+and K10 run): a corrected number is not a loss.
 
 | Rule | Says |
 |---|---|
@@ -625,10 +632,10 @@ number is not a loss.
 | K3 | Every footnote names a source of this file. |
 | K4 | No source was dropped or changed since the version before. |
 | K5 | Every footnote cited before is still cited, by the claim that cited it, and no claim reads weaker than it did. |
-| K6 | Every claim id from before is still a claim. |
-| K7 | Every claim says what it said before, word for word. |
+| K6 | Every claim id from before is still a claim, and a numbered claim keeps its number. |
+| K7 | Every claim says what it said before, word for word. Skipped, and said so, when the old claims were prose the check cannot tell apart. |
 | K8 | Every date, number and code from before is still there, at least as often. |
-| K9 | The rest of the frontmatter (markings, dates, grants, lifecycle) is as it was, and no `verified` event from before still counts over rewritten text. |
+| K9 | The rest of the frontmatter is as it was; `generated` never goes away or backward, and no `verified` event from before counts over rewritten text. |
 | K10 | Every claim id a live output names (`x-animamesh-claims`) is a claim in this file. |
 
 `okf claims report <bundle path>` is the claims report above under the

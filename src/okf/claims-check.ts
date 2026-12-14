@@ -140,13 +140,12 @@ function proseLines(body: string): string[] {
 
 const ID_RE = /^[A-Za-z]{1,6}\d{1,4}[a-z]?$/;
 /** A table row's cells; an escaped pipe stays inside its cell. */
-const cellsOf = (line: string): string[] =>
-  line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|\s*$/, "")
-    .split(/(?<!\\)\|/)
-    .map((x) => x.trim());
+function cellsOf(line: string): string[] {
+  let t = line.trim();
+  if (t.startsWith("|")) t = t.slice(1);
+  if (t.endsWith("|") && !t.endsWith("\\|")) t = t.slice(0, -1);
+  return t.split(/(?<!\\)\|/).map((x) => x.trim());
+}
 /** A claim's words as they compare: markup, footnote markers and the closing stop left out. */
 const words = (s: string): string =>
   s
@@ -155,53 +154,61 @@ const words = (s: string): string =>
     .replace(/\s+/g, " ")
     .trim()
     .replace(/[.]$/, "");
+/** The bold lead of a list item (`1. **The claim.** ...`), found with string steps. */
+function boldLead(unit: string): string | null {
+  const m = /^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+(\*\*|__)/.exec(unit);
+  if (!m) return null;
+  const end = unit.indexOf(m[1]!, m[0].length);
+  return end > m[0].length ? unit.slice(m[0].length, end) : null;
+}
 
 const refsIn = (text: string): string[] => [...new Set([...text.matchAll(/\[\^([^\]\s]+)\](?!:)/g)].map((m) => m[1]!))];
 
 interface OldClaim {
-  /** Its id, when the version before gave it one. */
+  /** Its id, when the version before gave it one (`A1`). */
   id?: string;
+  /** Its number, when a claims table numbers its rows with no letter (`3`). */
+  num?: string;
   text: string;
   /** How it was written: a claim section, a row of a claims table, or the bold lead of a list item. */
   from: "heading" | "row" | "list";
   /** Every footnote it carried. */
   ids: string[];
-  /** The footnotes that supported it (for a section: all but Limits and Serves). */
+  /** The footnotes that supported it (for a section: the heading, Evidence and Argument). */
   support: string[];
   /** For a list item: which list it was in. A list is converted whole or not at all. */
   list?: number;
 }
 
 /**
- * The claims a concept states, in any of the three shapes a claims layer
- * takes: claim sections, rows of a table whose first column is the ids
- * (headed Id, Ref, No, # or Claim id), and list items that open with the
- * claim in bold. A table of anything else is not read as claims, and
- * nothing inside a claim section is read as a list of claims.
+ * The claims a concept states, in the three shapes this check can read:
+ * claim sections; rows of a claims table (its first column is headed Id,
+ * Ref, No, # or Claim id, AND it has a column headed Claim); and list
+ * items that open with the claim in bold. A table of anything else is
+ * not read as claims, nothing inside a claim section is read as a list
+ * of claims, and claims written as prose or as a plain list are not
+ * recognized at all (K7 says so and is skipped).
  */
 function claimsIn(c: Concept): OldClaim[] {
   const out: OldClaim[] = [];
-  const sections = claimSectionsOf(c);
-  for (const s of sections) out.push({ id: s.id, text: words(s.text), from: "heading", ids: [...new Set([...s.ids, ...s.limitsIds])], support: s.ids });
+  for (const s of claimSectionsOf(c)) {
+    out.push({ id: s.id, text: words(s.text), from: "heading", ids: [...new Set([...s.ids, ...s.limitsIds, ...s.servesIds, ...s.otherIds])], support: s.ids });
+  }
   const lines = proseLines(c.body);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    if (!sections.length) {
-      // an id heading in a file that is not a sectioned claims file: its id and words still count
-      const h = claimHeadingOf(line);
-      if (h) out.push({ id: h.id, text: words(h.rest), from: "heading", ids: refsIn(h.rest), support: refsIn(h.rest) });
-    }
     // a table: its header row, a separator row, then its rows
-    if (!/^\s*\|/.test(line) || !/^\s*\|?\s*:?-{3,}/.test(lines[i + 1] ?? "")) continue;
+    if (!/^\s*\|/.test(line) || !/^\s*\|?[ \t]*:?-{3,}/.test(lines[i + 1] ?? "")) continue;
     const header = cellsOf(line).map((x) => words(x).toLowerCase());
-    const isClaims = /^(id|ref|no|#|claim id)$/.test(header[0] ?? "");
-    const claimCol = Math.max(header.indexOf("claim"), 1);
+    const claimCol = header.indexOf("claim");
+    const isClaims = claimCol > 0 && /^(id|ref|no|#|claim id)$/.test(header[0] ?? "");
     let j = i + 2;
     for (; j < lines.length && /^\s*\|/.test(lines[j]!); j++) {
       if (!isClaims) continue;
       const cells = cellsOf(lines[j]!);
-      const id = words(cells[0] ?? "");
-      if (ID_RE.test(id)) out.push({ id, text: words(cells[claimCol] ?? ""), from: "row", ids: refsIn(lines[j]!), support: refsIn(lines[j]!) });
+      const first = words(cells[0] ?? "");
+      const key = ID_RE.test(first) ? { id: first } : /^\d{1,4}$/.test(first) ? { num: String(Number(first)) } : null;
+      if (key) out.push({ ...key, text: words(cells[claimCol] ?? ""), from: "row", ids: refsIn(lines[j]!), support: refsIn(lines[j]!) });
     }
     i = j - 1;
   }
@@ -211,12 +218,12 @@ function claimsIn(c: Concept): OldClaim[] {
   for (const stretch of looseStretchesOf(c)) {
     list++;
     for (const unit of stretch) {
-      if (!/^\s*(?:[-*+]|\d{1,3}[.)])\s+/.test(unit)) {
+      if (!/^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+/.test(unit)) {
         list++;
         continue;
       }
-      const lead = /^\s*(?:[-*+]|\d{1,3}[.)])\s+(\*\*|__)(.+?)\1/.exec(unit);
-      if (lead) out.push({ text: words(lead[2]!), from: "list", ids: refsIn(unit), support: refsIn(unit), list });
+      const lead = boldLead(unit);
+      if (lead !== null) out.push({ text: words(lead), from: "list", ids: refsIn(unit), support: refsIn(unit), list });
     }
   }
   return out;
@@ -225,8 +232,12 @@ function claimsIn(c: Concept): OldClaim[] {
 /**
  * Every date, number and code-like token of a body (`2026-08-04`, `1,400`,
  * `A12`, `FY26`), counted. Left out as layout: footnote markers, the
- * ordinal that opens a list item, and a table's row-number column.
- * Footnote definitions are read: a date kept only there still counts.
+ * ordinal that opens a list item, and a small row number in a table's
+ * first column. Footnote definitions are read: a date kept only there
+ * still counts. A number that a re-wrap moved to the start of a line
+ * inside a paragraph is still a number: only a line that begins a list
+ * (after a blank line, a heading, a table or another list item) has an
+ * ordinal.
  */
 export function factTokens(body: string): Map<string, number> {
   const out = new Map<string, number>();
@@ -237,14 +248,50 @@ export function factTokens(body: string): Map<string, number> {
       if (token) out.set(token, (out.get(token) ?? 0) + 1);
     }
   };
-  // paragraphs joined, so a re-wrap never moves a number to a line start
-  for (const unit of proseUnits(body)) {
-    if (/^\s*\|/.test(unit)) {
-      const cells = cellsOf(unit);
-      count((/^\d{1,4}$/.test(cells[0] ?? "") ? cells.slice(1) : cells).join(" | "));
-    } else count(unit.replace(/^\s*\d{1,3}[.)]\s+/, " "));
+  const ORDINAL = /^(\s*)(\d{1,3})[.)][ \t]+/;
+  const BULLET = /^(\s*)[-*+][ \t]+/;
+  // Where a list item may begin, the way markdown reads it: after a blank
+  // line, a heading, a table or the start; as the next item of the list we
+  // are in (no deeper than its marker); or as a nested list that starts
+  // at 1. Anything else that looks like "60. " is a number in a sentence.
+  let inList = false;
+  let afterBreak = true;
+  let itemIndent = 0;
+  for (const line of proseLines(body)) {
+    if (!line.trim()) {
+      afterBreak = true;
+      continue;
+    }
+    if (/^\s*\[\^[^\]\s]+\]:/.test(line) || /^\s{0,3}#{1,6}(?:\s|$)/.test(line)) {
+      count(line);
+      inList = false;
+      afterBreak = true;
+      continue;
+    }
+    if (/^\s*\|/.test(line)) {
+      const cells = cellsOf(line);
+      count((/^\d{1,3}$/.test(cells[0] ?? "") ? cells.slice(1) : cells).join(" | "));
+      inList = false;
+      afterBreak = true;
+      continue;
+    }
+    const ordinal = ORDINAL.exec(line);
+    const bullet = BULLET.exec(line);
+    if (ordinal && (afterBreak || (inList && (ordinal[1]!.length <= itemIndent || ordinal[2] === "1")))) {
+      count(line.slice(ordinal[0].length));
+      inList = true;
+      itemIndent = ordinal[1]!.length;
+    } else if (bullet) {
+      count(line);
+      inList = true;
+      itemIndent = bullet[1]!.length;
+    } else {
+      count(line);
+      // a line of text after a break, back at the margin, has left the list
+      if (afterBreak && line.length - line.trimStart().length <= itemIndent) inList = false;
+    }
+    afterBreak = false;
   }
-  for (const line of proseLines(body)) if (/^\s*\[\^[^\]\s]+\]:/.test(line)) count(line);
   return out;
 }
 
@@ -274,7 +321,14 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   if (!sections.length && !k1.length) {
     k1.push("no claim section: a claim is a heading that opens with an id (`## C1. The claim`) with its Evidence, Argument and Serves lines under it");
   }
-  const stillRows = [...new Set(here.filter((x) => x.from === "row").map((x) => x.id!))].filter((id) => !sectionIds.has(id));
+  const sectionWords = new Set(sections.map((s) => words(s.text)));
+  const stillRows = [
+    ...new Set(
+      here
+        .filter((x) => x.from === "row" && (x.id !== undefined ? !sectionIds.has(x.id) : !sectionWords.has(x.text)))
+        .map((x) => x.id ?? `row ${x.num}`),
+    ),
+  ];
   if (stillRows.length) k1.push(`${stillRows.length} claim(s) are still table rows, not sections: ${some(stillRows, 20)}`);
   rule("K1", "a claims file with one section per claim", k1);
 
@@ -357,8 +411,8 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   for (const old of was) {
     const now = old.id !== undefined ? sectionById.get(old.id) : sectionByText.get(old.text);
     if (!now || !old.ids.length) continue; // a claim that is gone is K6's or K7's to name
-    const name = old.id ?? `"${old.text.slice(0, 50)}"`;
-    const have = new Set([...now.ids, ...now.limitsIds]);
+    const name = old.id ?? now.id;
+    const have = new Set([...now.ids, ...now.limitsIds, ...now.servesIds, ...now.otherIds]);
     const moved = old.ids.filter((id) => cited.has(id) && !have.has(id));
     if (moved.length) k5.push(`${name} cited ${moved.map((id) => `[^${id}]`).join(", ")} before and does not now`);
     if (!old.support.length) continue;
@@ -370,13 +424,20 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
 
   // K6 - claim ids are what outputs cite: every id from before is a claim section now.
   const lostIds = [...new Set(was.filter((x) => x.id !== undefined).map((x) => x.id!))].filter((id) => !sectionIds.has(id));
-  rule("K6", titles[2]![1], lostIds.length ? [`${lostIds.length} id(s) from before are not claim sections now: ${some(lostIds, 30)}`] : []);
+  const numberOf = (id: string) => String(Number(/\d+/.exec(id)![0]));
+  const numbersNow = new Set(sections.map((s) => numberOf(s.id)));
+  const lostNums = [...new Set(was.filter((x) => x.num !== undefined).map((x) => x.num!))].filter((n) => !numbersNow.has(n));
+  rule("K6", titles[2]![1], [
+    ...(lostIds.length ? [`${lostIds.length} id(s) from before are not claim sections now: ${some(lostIds, 30)}`] : []),
+    ...(lostNums.length ? [`${lostNums.length} numbered claim(s) from before have no section whose id keeps the number: ${some(lostNums, 30)} (claim 3 becomes a letter and 3, such as H3)`] : []),
+  ]);
 
   // K7 - a conversion never rewords a claim: each claim the version before
   // stated (a heading, a row of a claims table, the bold lead of a list
   // item) is a claim heading now, word for word.
   const byId = new Map(sections.map((s) => [s.id, words(s.text)]));
   const headings = new Set(byId.values());
+  const unread = !was.length && footnoteRefsOf(prior).length > 0;
   // A bold-lead list item that is still there, as it was, was not a claim to
   // convert (a list of what cannot be claimed yet): nothing was lost. But a
   // list is converted whole: once one of its items is a claim heading, an
@@ -393,7 +454,9 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
     else if (converted.has(old.list) && stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" is still a list item, and other items of its list are claim sections now: convert it too`);
     else if (!stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" was a claim and is no claim heading now`);
   }
-  rule("K7", titles[3]![1], k7);
+  if (unread) {
+    skip("K7", titles[3]![1], "the version before states its claims in prose or a plain list, which this check cannot tell from other sentences: the review compares the claims, one by one, with the version before");
+  } else rule("K7", titles[3]![1], k7);
 
   // K8 - every date, number and code from before appears at least as often now.
   const t0 = factTokens(prior.body);
@@ -415,11 +478,22 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   const events = new Set(asList(c.frontmatter.verified).map((v) => canon(v)));
   const gone = asList(prior.frontmatter.verified).filter((v) => !events.has(canon(v))).length;
   if (gone) k9.push(`${gone} \`verified\` event(s) from before were removed or changed: they stay in the file as history`);
+  const genAt = (fm: Record<string, unknown>): number | null => {
+    const g = fm.generated;
+    const at = typeof g === "object" && g !== null ? (g as Record<string, unknown>).at : undefined;
+    const ms = at instanceof Date ? at.getTime() : typeof at === "string" ? Date.parse(at) : NaN;
+    return Number.isFinite(ms) ? ms : null;
+  };
+  if ("generated" in prior.frontmatter && !("generated" in c.frontmatter)) k9.push("`generated` was removed: a file keeps saying who wrote it and when");
+  const [g0, g1] = [genAt(prior.frontmatter), genAt(c.frontmatter)];
+  if (g0 !== null && (g1 === null || g1 < g0)) k9.push("`generated.at` moved backward or can no longer be read: it only ever moves forward");
   if (prior.body !== c.body) {
+    // Any check recorded before this rewrite read other text. None of them
+    // may count now, whether or not it counted before.
     const current = new Set(currentVerifications(c.frontmatter).map((v) => canon(v)));
-    const carried = currentVerifications(prior.frontmatter).filter((v) => current.has(canon(v))).length;
+    const carried = asList(prior.frontmatter.verified).filter((v) => current.has(canon(v))).length;
     if (carried) {
-      k9.push(`${carried} \`verified\` event(s) from before still count toward trust, and the text under them was rewritten: set \`generated\` to you and now (the events stay as history)`);
+      k9.push(`${carried} \`verified\` event(s) from before count toward trust, and the text under them was rewritten: set \`generated\` to you and now (the events stay as history)`);
     }
   }
   rule("K9", titles[5]![1], k9);
@@ -439,8 +513,10 @@ export function formatClaimsCheck(r: ClaimsCheckResult, against: string | null):
     "",
     failed
       ? `FAIL - ${failed} rule(s) failed; fix and rerun before the commit`
-      : r.compared
-        ? "PASS - the shape is whole and nothing from before was lost. This check counts and compares; it does not read. Whether each argument is a good one is the review step's call."
+      : r.compared && r.rules.some((x) => x.status === "skip")
+        ? "PASS, with a rule skipped - the shape is whole and what this check can count was kept. It could not tell the old claims apart, so it cannot say none was lost: that, and whether each argument is a good one, is the review step's call."
+        : r.compared
+          ? "PASS - the shape is whole and nothing from before was lost. This check counts and compares; it does not read. Whether each argument is a good one is the review step's call."
         : "PASS - the shape is whole. Nothing was compared with a version before. Whether each argument is a good one is the review step's call.",
   );
   return lines.join("\n");
