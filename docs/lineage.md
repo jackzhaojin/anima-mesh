@@ -482,7 +482,8 @@ the sentences arguing it. So in a claims file each claim is a section:
 - **Argument** is the step from that evidence to the claim. It adds no
   fact.
 - **Limits** is where the claim stops: a date, a count, a scope, the
-  wording to use and to avoid. The one optional line.
+  wording to use and to avoid. The one optional line. A footnote there
+  names the record that sets the limit, and is not support.
 - **Serves** is which part of the ask, or which rule, the claim answers.
   A footnote there names the ask and never counts as support, so it does
   not trip `intent-only-claim`.

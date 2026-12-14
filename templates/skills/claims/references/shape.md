@@ -81,7 +81,7 @@ second paragraph. A label may appear more than once; the lines join.
 |---|---|---|
 | `Evidence:` | What the sources say, in a few words, nothing more. | Required: at least one, to a source that is not the ask. |
 | `Argument:` | Why that evidence lets us say the claim. | Only if it leans on another source. |
-| `Limits:` | Where the claim stops: the date it is true as of, the scope, the count, the wording to use and to avoid. | Rarely. |
+| `Limits:` | Where the claim stops: the date it is true as of, the scope, the count, the wording to use and to avoid. | To the record that sets the limit. Never counts as support. |
 | `Serves:` | Which part of the ask, or which rule, the claim answers. | To the ask or the rule. Never counts as support. |
 
 `Limits:` is the only optional one. Leave it out when the claim has no
@@ -98,7 +98,8 @@ never runs on from the label above it. The common one:
 
 `Confirmed:` records a person's own yes to the claim, in their words and
 with their date. It covers the claim's sentence and nothing you added
-later. Any footnote on a line that is not `Serves:` counts as support.
+later. A footnote on any line but `Limits:` and `Serves:` counts as
+support.
 
 **Outside the sections.** An opening paragraph, group headings, a section
 on how to use the file, a list of things that cannot be claimed yet: all
@@ -110,8 +111,9 @@ fine, and all read the way any other file is read.
   <path>` (`okf claims report`, the same as `okf lineage --claims`)
   prints each claim by its id with its tier, argument, limits, what it
   serves and who used it.
-- **The tier** comes from the footnotes on the heading and on every line
-  but `Serves:`. Weakest wins: `stated` (a person said it), `sourced` (a
+- **The tier** comes from the footnotes on the heading, the Evidence and
+  the Argument (and any other line but `Limits:` and `Serves:`). Weakest
+  wins: `stated` (a person said it), `sourced` (a
   record says it), `inferred` (worked out from named premises),
   `unknown` (nothing to stand on).
 - **A claims file where no id heading has a labelled line under it** is

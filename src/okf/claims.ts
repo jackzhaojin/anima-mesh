@@ -27,8 +27,8 @@ import { asList, isAbsent, isReservedFile, LINEAGE_ROLE_KEY, parseActor, type Li
  *    `Argument:` (why the evidence supports it), `Limits:` (how far it
  *    goes) and `Serves:` (which part of the ask or which rule it answers).
  *    The section is ONE claim: its tier comes from the footnotes on the
- *    heading and on every line but `Serves`, which names what the claim
- *    answers and is never support. Nothing changes for any other file, or
+ *    heading, the Evidence and the Argument. `Limits` cites what bounds
+ *    the claim and `Serves` what it answers; neither is support. Nothing changes for any other file, or
  *    for a claims file where no id heading has such a line under it:
  *    there a claim is still a footnoted sentence.
  */
@@ -88,6 +88,8 @@ export interface Claim {
   serves?: string;
   /** Footnotes on the `Serves:` line: what the claim answers, never support. */
   servesIds?: string[];
+  /** Footnotes on the `Limits:` line: what bounds the claim, never support. */
+  limitsIds?: string[];
 }
 
 /** A claim written as its own section of a claims file (v3.2.4). */
@@ -99,8 +101,10 @@ export interface ClaimSection {
   argument: string | null;
   limits: string | null;
   serves: string | null;
-  /** Footnotes that support the claim: on the heading and on every line but `Serves`. */
+  /** Footnotes that support the claim: on the heading and on every line but `Limits` and `Serves`. */
   ids: string[];
+  /** What bounds the claim: a record that narrows it is cited here, and is not support. */
+  limitsIds: string[];
   servesIds: string[];
 }
 
@@ -163,7 +167,7 @@ function headingLines(lines: readonly string[]): boolean[] {
 
 /** One claim section, read line by line: a labelled line owns what follows it, up to the next labelled line. */
 function readSection(id: string, headingRest: string, lines: readonly string[]): { section: ClaimSection; labelled: boolean } {
-  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: idsIn(headingRest), servesIds: [] };
+  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: idsIn(headingRest), limitsIds: [], servesIds: [] };
   const parts: Array<{ label: "evidence" | "argument" | "limits" | "serves" | "other"; text: string[] }> = [];
   let fence = false;
   let comment = false;
@@ -192,14 +196,18 @@ function readSection(id: string, headingRest: string, lines: readonly string[]):
   const text: Record<"argument" | "limits" | "serves", string[]> = { argument: [], limits: [], serves: [] };
   for (const part of parts) {
     const joined = part.text.join(" ");
+    // Serves names what the claim answers and Limits what bounds it: neither
+    // is support. Every other line is, labelled or not.
     if (part.label === "serves") s.servesIds.push(...idsIn(joined));
-    else s.ids.push(...idsIn(joined)); // every line but Serves supports the claim, labelled or not
+    else if (part.label === "limits") s.limitsIds.push(...idsIn(joined));
+    else s.ids.push(...idsIn(joined));
     if (part.label === "evidence") {
       if (plain(joined)) s.evidence.push(plain(joined));
     } else if (part.label !== "other" && plain(joined)) text[part.label].push(plain(joined));
   }
   s.ids = [...new Set(s.ids)];
   s.servesIds = [...new Set(s.servesIds)];
+  s.limitsIds = [...new Set(s.limitsIds)];
   s.argument = text.argument.length ? text.argument.join(" ") : null;
   s.limits = text.limits.length ? text.limits.join(" ") : null;
   s.serves = text.serves.length ? text.serves.join(" ") : null;
@@ -418,6 +426,7 @@ export function claimsOf(c: Concept): Claim[] {
       ...(s.limits ? { limits: s.limits } : {}),
       ...(s.serves ? { serves: s.serves } : {}),
       servesIds: s.servesIds,
+      limitsIds: s.limitsIds,
     });
   }
   return out;

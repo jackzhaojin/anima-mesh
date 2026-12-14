@@ -343,13 +343,16 @@ export function checkClaimsFile(after: Bundle, relPath: string, before: Bundle |
   // item) is a claim heading now, word for word.
   const byId = new Map(sections.map((s) => [s.id, words(s.text)]));
   const headings = new Set(byId.values());
+  // A bold-lead list item that is still there, as it was, was not a claim to
+  // convert (a list of what cannot be claimed yet): nothing was lost.
+  const stillListed = new Set(here.filter((x) => x.from === "list").map((x) => x.text));
   const k7: string[] = [];
   for (const old of was) {
     if (!old.text) continue;
     if (old.id !== undefined) {
       const now = byId.get(old.id);
       if (now !== undefined && now !== old.text) k7.push(`${old.id} was "${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" and its heading now says something else`);
-    } else if (!headings.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" was a claim and is no claim heading now`);
+    } else if (!headings.has(old.text) && !stillListed.has(old.text)) k7.push(`"${old.text.slice(0, 70)}${old.text.length > 70 ? "..." : ""}" was a claim and is no claim heading now`);
   }
   rule("K7", titles[3]![1], k7);
 

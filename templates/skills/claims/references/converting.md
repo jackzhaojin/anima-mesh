@@ -18,7 +18,11 @@ else: not a claim's words, not a source, not a date.
    Without git, copy the brain to a folder outside it and keep the path
    for `--baseline`.
 3. **Read the whole file and every source it cites** that you can open.
-   You cannot write an argument from a footnote label.
+   You cannot write an argument from a footnote label. A source too large
+   to read whole is searched: look for what the claim says (its names,
+   numbers and dates) and read around each hit. Keep a list of which
+   sources you read, which you searched and which you could not open; it
+   goes in your closing message.
 4. **Check what you may touch.** A file that is frozen (immutable, a
    decision, an event) or marked `nda` is not converted without the
    person's yes. Outputs that cite the file are never rewritten here.
@@ -27,17 +31,17 @@ else: not a claim's words, not a source, not a date.
 
 | The old file has | It becomes |
 |---|---|
-| The claim's sentence | The heading, after the id. **Word for word.** Drop only list or table markup, the bold and the closing stop. A sentence too long for a heading still goes there whole. |
+| The claim's sentence | The heading, after the id. **Word for word.** Drop only list or table markup, the bold and the closing stop. A cell too long for a heading, or with more than one sentence, still goes there whole, remarks included: the check compares the whole cell. |
 | An id with a letter (a table's Id column: `A1`, `B3`) | The same id. Never renumber. |
 | A bare number the outputs cite ("claims 1 to 4") | A letter that fits the file, then the same number: claim 3 becomes `H3`. |
 | No id at all | A letter that fits the file, then 1, 2, 3 in reading order. |
-| The source cell, or the footnoted sentences that state the facts | The `Evidence:` line: what those sources say, in the old file's own words, with every footnote kept. |
+| The source cell, or the footnoted sentences that state the facts | The `Evidence:` line: what those sources say, in the old file's own words, with every footnote kept. When the old row gives only footnotes, name each source in the words of its footnote definition or its title ("the certifications page"). Say what a source says only if you opened it and it says exactly that. |
 | Sentences that already argue the claim or say how far it goes | The `Argument:` or `Limits:` line, in their own words. They are the old writer's, not yours. Split a sentence that does both. |
-| A tag or column saying what the claim supports | The `Serves:` line. Keep the tag as written and spell it out from the file's own key. |
-| A person's confirmation (a tick, a date, a note) | A `Confirmed:` line, copied exactly. |
+| A tag or column saying what the claim supports | The `Serves:` line. Keep the tag as written and spell it out from the file's own key. If the file has no key, keep the tag alone and say so in your closing message: do not guess what a tag stands for. |
+| A person's confirmation (a tick, a date, a note) | A `Confirmed:` line, copied exactly, a question mark or a caveat included. An empty cell becomes `Confirmed: not recorded`. Never fill one in from a general statement elsewhere in the file. |
 | Remarks in the row ("working notes", "optional if space is tight") | Kept on the line they qualify: a remark on a source stays with the evidence, a remark on use goes to Limits. |
 | Group headings | Kept. Claims go one heading level below their group. |
-| Everything else (the opening, how to use the file, lists of what cannot be claimed, footnote definitions) | Left exactly as it is. Reword a sentence only where it describes the old layout ("the table below"). Add a footnote definition only for a footnote you now use and the file did not define (the ask, on Serves lines). |
+| Everything else (the opening, how to use the file, lists of what cannot be claimed, footnote definitions) | Left exactly as it is. Reword a sentence only where it describes the old layout ("the table below"). Add a footnote definition only for a footnote you now use and the file did not define (the ask, on Serves lines). If two passages contradict each other, leave both and report it: resolving it is the person's call. |
 
 Then add what is missing:
 
@@ -47,7 +51,9 @@ Then add what is missing:
 - **`Serves:`** from the ask as the file records it. If the ask is
   recorded too thinly to say which part a claim answers, say what the
   file says the claims are for, do not invent parts of an ask, and
-  mention it in your closing message.
+  mention it in your closing message. If no source carries the `intent`
+  role, the Serves line stands without a footnote: giving a source a role
+  it did not have changes the lineage, and that is the person's call.
 
 **A claim keeps the footnotes it had, and gets no new ones.** What a
 claim rests on decides its tier. An argument that reaches for one more
@@ -100,6 +106,13 @@ argument. Write the argument the evidence does support, put the gap in
 `Limits:` in plain words, and list the claim for the person in your
 closing message. Narrowing a claim someone confirmed is their call.
 
+Say what kind of gap it is without importing the detail: "the source
+gives a month and no year", "the source is his own entry, not a
+reviewer's". Whatever the file keeps out (amounts, other people's words,
+anything marked) stays out of your Limits line too. A footnote on a
+Limits line points at the record that sets the limit; it does not count
+as support, so citing a contrary record there does not weaken the tier.
+
 ## Do not split while converting
 
 A big file may want to be several files, one per purpose. That is a
@@ -124,7 +137,12 @@ right, and why.
    numbers up to the ids. Do not touch an output that is frozen:
    `immutable: true`, a decision or an event, or one whose own stage or
    status says it left (sent, filed, published).
-4. One log entry for the run, naming each file. Commit.
+4. Bring an index line or a description elsewhere that describes the old
+   layout ("with a sign-off column") up to date. Nothing else in those
+   files.
+5. `validate` the brain: the file's warnings should be no more than
+   before, apart from what the conversion was meant to fix.
+6. One log entry for the run, naming each file. Commit.
 
 ## Worked example
 

@@ -137,6 +137,7 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
         limits: 'one talk is not a habit, so say "has spoken".',
         serves: "the ask for something to point to.",
         ids: ["talks"],
+        limitsIds: [],
         servesIds: ["ask"],
       },
       {
@@ -147,6 +148,7 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
         limits: null,
         serves: "the price line, inside the boundary.",
         ids: ["rate"],
+        limitsIds: [],
         servesIds: ["boundary"],
       },
     ]);
@@ -256,7 +258,7 @@ describe("what a review of v3.2.4 found, before the tag", () => {
       "  A second paragraph of evidence.[^talks]",
       "- Argument: it adds up.",
       "- Confirmed: yes, Ada, 2026-08-06",
-      "- Limits: as of 2026-07-01.",
+      "- Limits: as of 2026-07-01, and the boundary narrows it.[^boundary]",
       "Confirmed: again, as a plain line",
     ].join("\n");
     const b = await loadBundle(await tree({ ...base(), "work/points.md": claimsFile(body) }));
@@ -266,9 +268,11 @@ describe("what a review of v3.2.4 found, before the tag", () => {
     expect(c3).toMatchObject({
       evidence: ["the rate, wrapped onto a second line. A second paragraph of evidence."],
       argument: "it adds up.",
-      limits: "as of 2026-07-01.",
+      limits: "as of 2026-07-01, and the boundary narrows it.",
       serves: "the price line the boundary",
+      // a record cited to bound the claim is not support, and neither is what the claim serves
       ids: ["rate", "talks"],
+      limitsIds: ["boundary"],
       servesIds: ["ask", "boundary"],
     });
     expect(checkClaims(b, getConcept(b, "work/points.md")!, [])).toEqual([]);
@@ -528,6 +532,15 @@ describe("okf claims check: the shape is whole, and a rewrite lost nothing", () 
     const data = ["", "| Quarter | Leads |", "|---|---|", "| Q1 | none |", "| Q3 | one |", ""].join("\n");
     const r = checkClaimsFile(await loadBundle(await tree(after(sectioned() + data))), "work/claims.md", await loadBundle(await tree(before(table + data))))!;
     expect(status(r)).toMatchObject({ K1: "pass", K6: "pass", K8: "pass" });
+  });
+
+  it("K7: a bold list of things that are not claims, left as it was, is not a lost claim", async () => {
+    const notYet = ["", "## Not claimable yet", "", "- **A big client logo.** No source.", "- **An award.** No source.", ""].join("\n");
+    const kept = checkClaimsFile(await loadBundle(await tree(after(sectioned() + notYet))), "work/claims.md", await loadBundle(await tree(before(table + notYet))))!;
+    expect(status(kept)).toMatchObject({ K7: "pass" });
+    // dropping one of them is still a loss
+    const dropped = checkClaimsFile(await loadBundle(await tree(after(sectioned() + notYet.replace("- **An award.** No source.\n", "")))), "work/claims.md", await loadBundle(await tree(before(table + notYet))))!;
+    expect(dropped.rules.find((x) => x.id === "K7")!.details).toEqual(['"An award" was a claim and is no claim heading now']);
   });
 
   it("K7: a claim that was dropped or reworded is named, even when no number went with it", async () => {
