@@ -409,7 +409,7 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     expect(await validate(path.join(TEAM, "bundle"), "okf")).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
     const { config } = loadInstance(TEAM);
     expect(config.brain).toMatchObject({ id: "fernhill-pursuits", kind: "team" });
-    expect(config.identity?.members?.map((m) => [m.id, m.role])).toEqual([["priya", "owner"], ["tomas", "contributor"], ["mei", "contributor"], ["jordan", "approver"]]);
+    expect(config.identity?.members?.map((m) => [m.id, m.role])).toEqual([["priya", "owner"], ["tomas", "contributor"], ["nora", "contributor"], ["jordan", "approver"]]);
     expect(actorIssues(await team(), config)).toEqual([]);
   });
 
@@ -432,18 +432,18 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     // a record; a working from records that a person checked; one person's judgment
     expect(tiers.map((t) => [t.claim.id, t.tier, t.confirmedBy])).toEqual([
       ["E1", "sourced", []],
-      ["E2", "inferred", ["human:mei"]],
+      ["E2", "inferred", ["human:nora"]],
       ["E3", "stated", []],
       ["E4", "sourced", []],
-      ["E5", "inferred", ["human:mei", "human:jordan"]],
-      ["E6", "inferred", ["human:mei"]],
+      ["E5", "inferred", ["human:nora", "human:jordan"]],
+      ["E6", "inferred", ["human:nora"]],
     ]);
     expect(claimTiers(b, FILES.Q)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "stated"]);
     expect(claimTiers(b, FILES.A)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced"]);
     // every assumption the price rests on reaches the county: E1 to E3 are in section 5, E4 to E6 in section 4
     expect(tiers.map((t) => t.usedBy)).toEqual([[SECTION(5)], [SECTION(5)], [SECTION(5)], [SECTION(4)], [SECTION(1), SECTION(4)], [SECTION(1), SECTION(4)]]);
     const report = await cli("okf", "claims", "report", FILES.E, "--instance", TEAM);
-    expect(report.out).toContain("  E3. About one page in twelve is too fragile for the feed scanner\n     stated <- [^fragile] evidence: Mei, 2026-10-13:");
+    expect(report.out).toContain("  E3. About one page in twelve is too fragile for the feed scanner\n     stated <- [^fragile] evidence: Nora, 2026-10-13:");
     expect(report.out).toContain("weakest: inferred (2 sourced, 1 stated, 3 inferred, 0 unknown).");
   });
 
@@ -470,11 +470,11 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
 
   it("whose AI did what: four people and three agents behind one paragraph", async () => {
     const rows = credit(await team(), SECTION(1))!;
-    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:jordan", "human:mei", "human:priya", "human:tomas"]);
+    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:jordan", "human:nora", "human:priya", "human:tomas"]);
     expect(rows.filter((r) => r.kind === "agent").map((r) => r.actor).sort()).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding"]);
     const tree = await cli("okf", "lineage", SECTION(4), "--depth", "3", "--instance", TEAM);
     expect(tree.out).toContain(`<- evidence: ${FILES.E}  [claims E4, E5, E6]`);
-    expect(tree.out).toContain("<- evidence: Mei, 2026-10-13: for bound land ledgers I would plan on one page in twelve being too fragile for the feed scanner");
+    expect(tree.out).toContain("<- evidence: Nora, 2026-10-13: for bound land ledgers I would plan on one page in twelve being too fragile for the feed scanner");
     // each owner signed their own file and the approver read all three
     expect((await cli("okf", "trust", "--instance", TEAM)).out).toMatch(/tiers: +3 human-reviewed/);
   });
@@ -507,9 +507,9 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
       [', x-animamesh-confirmed: { by: human:jordan, at: "2026-10-15T16:40:00-04:00" }', ""],
       ["## E1. The collection is 820 boxes", "## E1. The collection is 1,130 boxes"],
       ["attachment B of the request, counts\n  820 boxes.[^inventory]", "as raised by its addendum of 2026-10-21,\n  counts 1,130 boxes.[^inventory]"],
-      ["- Confirmed: Mei 2026-10-15\n\n## E2.", "- Confirmed: not yet. Changed 2026-10-22 (was 820, confirmed by Mei\n  2026-10-15).\n\n## E2."],
+      ["- Confirmed: Nora 2026-10-15\n\n## E2.", "- Confirmed: not yet. Changed 2026-10-22 (was 820, confirmed by Nora\n  2026-10-15).\n\n## E2."],
       ["## E5. The fixed price is 236,160", "## E5. The fixed price is 325,440"],
-      ["- Confirmed: Jordan 2026-10-15; Mei 2026-10-15", "- Confirmed: not yet. Changed 2026-10-22 (was 236,160)."],
+      ["- Confirmed: Jordan 2026-10-15; Nora 2026-10-15", "- Confirmed: not yet. Changed 2026-10-22 (was 236,160)."],
       ["## E6. Four operators on one shift finish in 26 weeks", "## E6. Four operators on one shift need 35 weeks"],
     ] as const) {
       expect(text, old).toContain(old);
@@ -526,9 +526,9 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     // the estimate was rewritten after its two checks, so neither counts; the other two files are untouched
     expect((await cli("okf", "trust", "--instance", dir)).out).toMatch(/tiers: +2 human-reviewed/);
     // Jordan checked the old working of the price, so that check went with it
-    expect(claimTiers(b, FILES.E)!.find((t) => t.claim.id === "E5")!.confirmedBy).toEqual(["human:mei"]);
+    expect(claimTiers(b, FILES.E)!.find((t) => t.claim.id === "E5")!.confirmedBy).toEqual(["human:nora"]);
     // E2, E3 and E4 still carry the confirmations their owners gave: nothing under them changed
-    expect(text).toContain("- Confirmed: Mei 2026-10-15\n\n## E3.");
+    expect(text).toContain("- Confirmed: Nora 2026-10-15\n\n## E3.");
     expect(text).toContain("- Confirmed: Jordan 2026-10-15\n\n## E5.");
   });
 

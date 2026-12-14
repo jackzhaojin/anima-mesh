@@ -21,7 +21,7 @@ sources:
 Jordan asked his agent to go through the three claims files before
 anyone signed: [experience](qualifications-claims.md), written by
 Priya's agent, [approach](approach-claims.md), by Tomas's, and
-[estimate](estimate-claims.md), by Mei's.[^qualifications][^approach][^estimate]
+[estimate](estimate-claims.md), by Nora's.[^qualifications][^approach][^estimate]
 The reviewer wrote none of them and changed nothing. This is what it
 handed back on 2026-10-15, about the versions of 2026-10-12 to 14.
 

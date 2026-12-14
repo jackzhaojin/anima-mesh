@@ -5,7 +5,7 @@ memory-layer: working
 status: deprecated
 superseded_by: lessons.md
 date: 2025-09-05
-generated: { by: human:mei, at: "2025-09-05T12:05:00-04:00" }
+generated: { by: human:nora, at: "2025-09-05T12:05:00-04:00" }
 ---
 
 # Midpoint notes

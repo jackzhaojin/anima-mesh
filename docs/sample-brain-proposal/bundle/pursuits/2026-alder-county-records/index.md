@@ -15,7 +15,7 @@ Claims, one file per owner, each claim with its evidence and argument:
 
 - [What we may say about our experience](qualifications-claims.md) - Q1 to Q3. Priya's agent wrote them.
 - [What we may say about how we would do the work](approach-claims.md) - A1 to A3. Tomas's agent wrote them.
-- [What the price and the schedule assume](estimate-claims.md) - E1 to E6, every assumption. Mei's agent wrote them.
+- [What the price and the schedule assume](estimate-claims.md) - E1 to E6, every assumption. Nora's agent wrote them.
 - [Review of the claims](2026-10-15-review-of-the-claims.md) - Jordan's agent went through all twelve before anyone signed.
 
 The proposal, one section per file, written only from the claims:
@@ -29,4 +29,4 @@ The proposal, one section per file, written only from the claims:
 Working notes, to be dreamed into one page once the proposal is in:
 
 - [Kickoff notes](2026-10-06-kickoff-notes.md) - Who owns what.
-- [Estimating notes](2026-10-13-estimating-notes.md) - Mei's working through the numbers.
+- [Estimating notes](2026-10-13-estimating-notes.md) - Nora's working through the numbers.

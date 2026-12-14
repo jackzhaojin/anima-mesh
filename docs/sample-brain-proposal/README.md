@@ -23,7 +23,7 @@ at the size of a bid.
 |---|---|---|
 | Priya Nair, pursuit lead (owner) | Experience, the reference, the summary | `claude-code/claude-opus-5-5` |
 | Tomas Reyes, operations lead | The county's request, the questions, the approach | `codex/gpt-6` |
-| Mei Tanaka, estimator | Every assumption behind the price and the schedule | `opencode/kimi-for-coding` |
+| Nora Bell, estimator | Every assumption behind the price and the schedule | `opencode/kimi-for-coding` |
 | Jordan Blake, commercial lead (approver) | The price section, and a review of everybody's claims | `claude-code/claude-sonnet-5-5` |
 
 ## The three layers
@@ -138,7 +138,7 @@ What to look for:
   strengths side by side.
 - **Step 3** walks from the price to the claims it took, then to the
   county's request, the rate card, last year's closeout, and the
-  sentence Mei said on 2026-10-13.
+  sentence Nora said on 2026-10-13.
 - **Step 4** lists four people and three agents for one paragraph.
 - **Step 5** shows three files as human-reviewed: the claims files,
   which their owners and the approver signed.

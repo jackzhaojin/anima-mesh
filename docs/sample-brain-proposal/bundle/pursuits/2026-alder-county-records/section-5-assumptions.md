@@ -6,7 +6,7 @@ date: 2026-10-17
 stage: drafted
 generated: { by: opencode/kimi-for-coding, at: "2026-10-17T10:20:00-04:00" }
 sources:
-  - { id: ask, resource: "Priya, 2026-10-16: Mei drafts section 5: every assumption the county should know about, from the claims and nothing else", author: human:priya, x-animamesh-role: intent }
+  - { id: ask, resource: "Priya, 2026-10-16: Nora drafts section 5: every assumption the county should know about, from the claims and nothing else", author: human:priya, x-animamesh-role: intent }
   - { id: estimate, resource: estimate-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [E1, E2, E3], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T15:05:00-04:00" }
   - { id: approach, resource: approach-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [A2], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T14:40:00-04:00" }
   - { id: rfp, resource: rfp.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-05 }

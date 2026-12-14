@@ -5,19 +5,19 @@ description: "Every assumption behind the Alder County price and schedule, one s
 date: 2026-10-15
 generated: { by: opencode/kimi-for-coding, at: "2026-10-15T15:05:00-04:00" }
 verified:
-  - { by: human:mei, at: "2026-10-15T16:50:00-04:00", note: "read E1 to E6 after the review fixes" }
+  - { by: human:nora, at: "2026-10-15T16:50:00-04:00", note: "read E1 to E6 after the review fixes" }
   - { by: human:jordan, at: "2026-10-16T09:30:00-04:00", note: "read E1 to E6; my agent's review is in this folder" }
 sources:
-  - { id: ask, resource: "Priya, 2026-10-06: Mei owns the estimate: write down every assumption behind the price and the schedule, so the rest of us can check it", author: human:priya, x-animamesh-role: intent }
+  - { id: ask, resource: "Priya, 2026-10-06: Nora owns the estimate: write down every assumption behind the price and the schedule, so the rest of us can check it", author: human:priya, x-animamesh-role: intent }
   - { id: rfp, resource: rfp.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-05 }
   - { id: inventory, resource: inventory.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-05 }
   - { id: closeout, resource: /firm/port-wren-2025-closeout.md, x-animamesh-role: evidence, x-animamesh-as-of: 2025-11-20 }
   - { id: rate, resource: /firm/rate-card.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-01-01 }
   - { id: capabilities, resource: /firm/capabilities.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
-  - { id: fragile, resource: "Mei, 2026-10-13: for bound land ledgers I would plan on one page in twelve being too fragile for the feed scanner", author: human:mei, x-animamesh-role: evidence, x-animamesh-read-at: 2026-10-13 }
-  - { id: per-box, resource: "worked out from the Port Wren closeout: 1,536,000 pages in 640 boxes is 2,400 pages a box", x-animamesh-premises: [closeout], x-animamesh-confirmed: { by: human:mei, at: "2026-10-14T16:30:00-04:00" } }
+  - { id: fragile, resource: "Nora, 2026-10-13: for bound land ledgers I would plan on one page in twelve being too fragile for the feed scanner", author: human:nora, x-animamesh-role: evidence, x-animamesh-read-at: 2026-10-13 }
+  - { id: per-box, resource: "worked out from the Port Wren closeout: 1,536,000 pages in 640 boxes is 2,400 pages a box", x-animamesh-premises: [closeout], x-animamesh-confirmed: { by: human:nora, at: "2026-10-14T16:30:00-04:00" } }
   - { id: price-sum, resource: "worked out: 820 boxes at 2,400 pages, one page in twelve by hand, at the 2026 rates", x-animamesh-premises: [inventory, closeout, fragile, rate], x-animamesh-confirmed: { by: human:jordan, at: "2026-10-15T16:40:00-04:00" } }
-  - { id: weeks, resource: "worked out: the pages at the Port Wren scanning rates, for four operators on one shift", x-animamesh-premises: [inventory, closeout, fragile, capabilities], x-animamesh-confirmed: { by: human:mei, at: "2026-10-15T16:45:00-04:00" } }
+  - { id: weeks, resource: "worked out: the pages at the Port Wren scanning rates, for four operators on one shift", x-animamesh-premises: [inventory, closeout, fragile, capabilities], x-animamesh-confirmed: { by: human:nora, at: "2026-10-15T16:45:00-04:00" } }
   - { id: rule, resource: /decisions/2026/2026-10-06-each-signs-their-own-part.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-06 }
 ---
 
@@ -31,7 +31,7 @@ An assumption is a claim like any other. Some rest on a record, some
 are worked out from records, and one is the estimator's own judgment,
 and each says which.
 
-Mei's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
+Nora's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
 [Jordan's agent reviewed them](2026-10-15-review-of-the-claims.md).
 
 ## E1. The collection is 820 boxes
@@ -45,7 +45,7 @@ Mei's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
   asked. If the count changes, so do the price and the schedule.
 - Serves: requirement 4.4, a fixed price, and requirement 4.3, the 30
   weeks.[^rfp]
-- Confirmed: Mei 2026-10-15
+- Confirmed: Nora 2026-10-15
 
 ## E2. A box holds about 2,400 pages
 
@@ -57,11 +57,11 @@ Mei's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
 - Limits: one job's average. Bound ledgers may run thicker or thinner
   than a historical society's papers.
 - Serves: requirement 4.4, a fixed price.[^rfp]
-- Confirmed: Mei 2026-10-15
+- Confirmed: Nora 2026-10-15
 
 ## E3. About one page in twelve is too fragile for the feed scanner
 
-- Evidence: Mei's estimate for bound land ledgers is one page in
+- Evidence: Nora's estimate for bound land ledgers is one page in
   twelve.[^fragile] At Port Wren the share was one in eleven.[^closeout]
 - Argument: nobody on the team has seen inside the county's boxes, so
   this is the estimator's judgment, set close to the one measured share
@@ -71,7 +71,7 @@ Mei's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
   page costs five times a fed page, so the price is sensitive to it. It
   is listed in the proposal's assumptions.
 - Serves: requirement 4.4, a fixed price.[^rfp]
-- Confirmed: Mei 2026-10-15
+- Confirmed: Nora 2026-10-15
 
 ## E4. A fed page is priced at 0.09 and a page scanned by hand at 0.45
 
@@ -94,7 +94,7 @@ Mei's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
   2026-10-05 and the rates of 2026.
 - Serves: criterion 5.3, price, and requirement 4.4, a fixed
   price.[^rfp]
-- Confirmed: Jordan 2026-10-15; Mei 2026-10-15
+- Confirmed: Jordan 2026-10-15; Nora 2026-10-15
 
 ## E6. Four operators on one shift finish in 26 weeks
 
@@ -109,14 +109,14 @@ Mei's agent wrote these on 2026-10-14 and fixed E3 on 2026-10-15, after
   Four weeks to spare against requirement 4.3. It moves with the count
   and with the fragile share.
 - Serves: requirement 4.3, finished within 30 weeks.[^rfp]
-- Confirmed: Mei 2026-10-15; Tomas 2026-10-15
+- Confirmed: Nora 2026-10-15; Tomas 2026-10-15
 
 [^inventory]: The county's box count, as of 2026-10-05
 [^closeout]: Port Wren, 2025: how the job turned out
 [^rate]: Rate card for 2026
 [^capabilities]: Capabilities, as of 2026-09-01
-[^fragile]: Mei, 2026-10-13
-[^per-box]: Worked out from the Port Wren closeout; Mei checked it on 2026-10-14
+[^fragile]: Nora, 2026-10-13
+[^per-box]: Worked out from the Port Wren closeout; Nora checked it on 2026-10-14
 [^price-sum]: Worked out from E1 to E4; Jordan checked it on 2026-10-15
-[^weeks]: Worked out from the page count and the Port Wren scanning rates; Mei checked it on 2026-10-15
+[^weeks]: Worked out from the page count and the Port Wren scanning rates; Nora checked it on 2026-10-15
 [^rfp]: The request for proposals, sections 4 and 5

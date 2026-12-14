@@ -3,7 +3,7 @@ type: reference
 title: "Estimating notes"
 memory-layer: working
 date: 2026-10-13
-generated: { by: human:mei, at: "2026-10-13T16:10:00-04:00" }
+generated: { by: human:nora, at: "2026-10-13T16:10:00-04:00" }
 ---
 
 # Estimating notes

@@ -3,7 +3,7 @@ type: decision
 title: "Each of us signs our own part before a proposal goes"
 description: Each owner keeps one claims file, another member's agent reviews all of them, each owner confirms their own claims, and nothing is sent until all four have.
 date: 2026-10-06
-decided-by: Priya Nair, Tomas Reyes, Mei Tanaka and Jordan Blake
+decided-by: Priya Nair, Tomas Reyes, Nora Bell and Jordan Blake
 generated: { by: human:priya, at: "2026-10-06T12:00:00-04:00" }
 ---
 
@@ -15,7 +15,7 @@ We each work with our own agent, and we move fast. None of us reads
 everything the others' agents write. So:
 
 - **One claims file per owner.** Experience is Priya's, approach is
-  Tomas's, the estimate is Mei's. A file names the agent that wrote it,
+  Tomas's, the estimate is Nora's. A file names the agent that wrote it,
   so nobody has to ask who put a claim there.
 - **An assumption is a claim.** Every number the price or the schedule
   rests on gets its own section: where it comes from, why it may be

@@ -12,7 +12,7 @@ What changed in this bundle, grouped by date, newest first (OKF §9).
 
 ## 2026-10-17
 
-- **Price, schedule and assumptions**: Jordan's agent drafted [section 4](pursuits/2026-alder-county-records/section-4-price-and-schedule.md) and Mei's agent [section 5](pursuits/2026-alder-county-records/section-5-assumptions.md), each from the claims only and each naming the claims it took.
+- **Price, schedule and assumptions**: Jordan's agent drafted [section 4](pursuits/2026-alder-county-records/section-4-price-and-schedule.md) and Nora's agent [section 5](pursuits/2026-alder-county-records/section-5-assumptions.md), each from the claims only and each naming the claims it took.
 
 ## 2026-10-16
 
@@ -20,11 +20,11 @@ What changed in this bundle, grouped by date, newest first (OKF §9).
 
 ## 2026-10-15
 
-- **A fourth agent reviewed all the claims**: at Jordan's ask, his agent went through the twelve claims against the evidence and against each other, and [handed back](pursuits/2026-alder-county-records/2026-10-15-review-of-the-claims.md) seven holds, four fixes and one claim to narrow. The approach promised two shifts where the estimate planned one; two claims had taken "six operators" from the 2025 proposal where the firm's record says four; one claim quoted last year's planned 12 weeks where the job took 17. Each writer's agent fixed its own file; the reviewer looked again and all hold. Priya, Tomas and Mei confirmed their own claims that evening.
+- **A fourth agent reviewed all the claims**: at Jordan's ask, his agent went through the twelve claims against the evidence and against each other, and [handed back](pursuits/2026-alder-county-records/2026-10-15-review-of-the-claims.md) seven holds, four fixes and one claim to narrow. The approach promised two shifts where the estimate planned one; two claims had taken "six operators" from the 2025 proposal where the firm's record says four; one claim quoted last year's planned 12 weeks where the job took 17. Each writer's agent fixed its own file; the reviewer looked again and all hold. Priya, Tomas and Nora confirmed their own claims that evening.
 
 ## 2026-10-14
 
-- **The estimate claims**: Mei's agent wrote [what the price and the schedule assume](pursuits/2026-alder-county-records/estimate-claims.md), six claims, every assumption its own section.
+- **The estimate claims**: Nora's agent wrote [what the price and the schedule assume](pursuits/2026-alder-county-records/estimate-claims.md), six claims, every assumption its own section.
 
 ## 2026-10-13
 

@@ -3,7 +3,7 @@ type: fact
 title: "Port Wren, 2025: how the job turned out"
 description: "The closeout of the Port Wren Historical Society job: how many boxes and pages, how fast, and how long against the plan."
 date: 2025-11-20
-generated: { by: human:mei, at: "2025-11-20T15:10:00-05:00" }
+generated: { by: human:nora, at: "2025-11-20T15:10:00-05:00" }
 sources:
   - { id: report, resource: "shared-drive:Jobs/2025-port-wren/closeout-report.pdf", title: "Closeout report, signed by the client 2025-11-19", x-animamesh-role: evidence, x-animamesh-read-at: 2025-11-20 }
 ---
