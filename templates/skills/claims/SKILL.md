@@ -70,8 +70,9 @@ Limits, which are new and yours.
 
 A reviewer is an agent that did not write the file. Give it the file's
 path and `references/review.md`, and nothing about how the file was
-written. It opens every cited source, judges each claim against the
-rubric, and returns one verdict per claim: `holds`, `fix` or `cut`. It
+written, and not the brain's README, log or earlier reviews to read
+first. It opens every cited source, judges each claim against the rubric,
+and returns one verdict per claim: `holds`, `fix`, `narrow` or `cut`. It
 edits nothing. The writer fixes what it found, and only the changed
 claims are reviewed again. In Claude Code the reviewer is a subagent; in
 any other tool it is a new session.

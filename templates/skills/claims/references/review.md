@@ -10,12 +10,21 @@ cannot read. You can.
 ## How to review
 
 1. Read the file's `sources` and its opening, so you know the ask.
-2. For **every** claim, open every source its Evidence line footnotes
-   and read what it says. A source you cannot open (a private document, a
-   page behind a sign-in, a described conversation) is noted as "not
-   opened", and the claim is judged on what the file says about it.
+2. For **every** claim, open every source footnoted anywhere in its
+   section (Evidence, Argument and Limits) and read what it says. When
+   that source is a file in the brain, look at what it cites too, one
+   step down. A source you cannot open (a private document, a page
+   behind a sign-in, a described conversation) is noted as "not opened",
+   and the claim is judged on what the file says about it.
 3. Judge the claim against the seven questions below.
 4. Give one verdict per claim, then a short summary.
+
+**Read the file, its sources and what they cite. Nothing else first.**
+Do not open the brain's README, its log, an earlier review or the
+outputs before you have your verdicts: they tell you what someone else
+concluded, and you are here to look for yourself. If something you come
+across suggests a source is out of date, say so under the table; it is
+not a verdict.
 
 Do not skim. A file of sixty claims gets sixty verdicts. If you cannot
 finish, say how far you got and which claims are unreviewed.
@@ -28,11 +37,15 @@ finish, say how far you got and which claims are unreviewed.
 | R2 | Is every fact in the Argument on the Evidence line or in a footnoted source? | A detail the reviewer cannot find in anything cited. |
 | R3 | Does the argument reason from the evidence to the claim, or only repeat one of them? | "Casey gave a talk" as the argument for a claim about a talk. A plain restatement is fine when the argument says it is one. |
 | R4 | Is every strong word and every number in the claim carried by the evidence or earned by the argument? | "Regularly" on one event. "Leads" where the record says "joined". "All" where the source lists some. |
-| R5 | Do the limits name the edges the evidence has: its date, its count, its scope, a weak source? | A figure that can change, with no "as of". Working notes cited as if they were a record. |
-| R6 | Does Serves name a real part of the ask, or a real rule? | "The application." A tag the file never explains. |
-| R7 | Does the file keep to its markings and its brain? | Marked detail in an unmarked file. In a shared brain, evidence only one member can open. |
+| R5 | Do the limits name the edges the evidence has: its date, its count, its scope, a weak source? | A rate, a price, a balance or a running count with no "as of". Working notes cited as if they were a record. (A total for a closed period, such as last year's wages, needs no date unless its source can be reissued.) |
+| R6 | Does Serves name a real part of the ask, or a real rule? | "The application." A tag the file never explains. Something neither the ask nor a rule contains. (A part the ask plainly implies, such as a line of the return it asked for, is fine.) |
+| R7 | Does the file keep to its markings and its brain? | Detail from a source whose frontmatter has `markings:` that this file's `markings:` does not carry. In a shared brain (`brain.kind` in `animamesh.config.json` is `org`, `team` or `group`), evidence that only one member can open: another person's own brain, a private drive. |
 
-For a converted file, one more:
+For a converted file, one more. You know it is one when the request says
+so, or when the file's opening says its claims were converted. The old
+version is in git (`git show HEAD~1:<path>`, or the commit the request
+names) or in the copy the request points to. If you cannot get at it,
+skip R8 and say so.
 
 | | Question | A "no" looks like |
 |---|---|---|
@@ -41,13 +54,18 @@ For a converted file, one more:
 ## Verdicts
 
 - **holds**: every question is a yes. Say nothing more.
-- **fix**: the claim can stand, and something under it must change. Name
-  the question and the change in one line: "R3: the argument repeats the
-  evidence; say why a public talk counts as explained to a room."
-- **cut**: the evidence does not support the claim and no rewording of
-  the argument will make it. Or, for a claim a person confirmed:
-  **narrow**, with the wording the evidence does support. Narrowing or
-  cutting a confirmed claim is the person's decision; you only say so.
+- **fix**: something must change and the claim can stand once it has: a
+  line under it, or a plain error in the claim itself (a wrong figure,
+  date or name against its own source). Name the question and the change
+  in one line: "R3: the argument repeats the evidence; say why a public
+  talk counts as explained to a room."
+- **narrow**: the evidence supports less than the claim says. Give the
+  wording it does support.
+- **cut**: the evidence does not support the claim at all.
+
+When a claim carries a person's confirmation, changing its sentence
+(a fix to the claim itself, a narrow, a cut) is that person's decision.
+You say what you found and the writer takes it to them.
 
 When you are unsure, the verdict is `fix`, with the question that
 troubles you. A reviewer who passes what they did not check is worse
@@ -55,7 +73,10 @@ than none.
 
 ## What you hand back
 
-A table, then at most five lines.
+A table, then at most five lines. "Sources opened" counts the distinct
+sources the claims footnote: say how many you opened and why not the
+rest. If the file says its claims carry confirmations and some have
+none, say that under the table; it is not a verdict.
 
 ```markdown
 | Claim | Verdict | Question | Why, and what to change |
