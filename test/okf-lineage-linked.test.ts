@@ -598,3 +598,68 @@ describe("a shared brain's lineage rests only on what every reader can open (v3.
   });
 });
 
+describe("the direction rule, what a second review found untested (v3.2.3)", () => {
+  const down = (id: string, extra: string[] = []) => fm(["type: fact", "date: 2026-08-06", ...extra, "sources:", `  - { id: t, resource: brain://${id}/notes/n.md, x-animamesh-role: evidence }`]);
+  async function peers(kind: "person" | "org") {
+    const root = await makeTree({
+      ...instance(
+        "brain-a",
+        { identity: { principal: { name: "A" } }, brain: { id: "a", kind, name: "A" }, links: [{ id: "b", relation: "peer-of", localPath: "../brain-b" }] },
+        {
+          "constitution.md": concept("constitution", { immutable: true }, "# C\n"),
+          "facts/live.md": down("b"),
+          "facts/retired.md": down("b", ["status: deprecated"]),
+          "facts/mirror.md": down("b", ['mirror-of: "brain://b/notes/n.md"']),
+          "decisions/frozen.md": down("b", ["immutable: true"]),
+        },
+      ),
+      ...instance("brain-b", { brain: { id: "b", kind: "person", name: "B" }, links: [{ id: "a", relation: "peer-of", localPath: "../brain-a" }] }, { "constitution.md": concept("constitution", { immutable: true }, "# C\n") }),
+    });
+    roots.push(root);
+    return path.join(root, "brain-a");
+  }
+  const run = async (...args: string[]) => {
+    const c = capture();
+    const code = await main(args, c.io);
+    return { code, text: c.out() + c.err() };
+  };
+
+  it("a person's brain may cite a peer; a shared brain may not, and only its live, unfrozen files are warned", async () => {
+    expect((await run("validate", await peers("person"))).text).not.toContain("source-not-open");
+    const org = (await run("validate", await peers("org"))).text.split("\n").filter((l) => l.includes("animamesh/source-not-open"));
+    expect(org).toHaveLength(1);
+    expect(org[0]).toMatch(/@ facts\/live\.md — a source rests on brain:\/\/b\/notes\/n\.md, in a peer brain: a reader of this org brain/);
+  });
+
+  it("validate reports a malformed link map instead of crashing on it", async () => {
+    const dir = await peers("org");
+    const cfg = path.join(dir, "animamesh.config.json");
+    for (const links of [[null], {}, [{ id: 42 }]]) {
+      const config = JSON.parse(await readFile(cfg, "utf8"));
+      config.links = links;
+      config.identity.members = [{ id: "a", name: "A", role: "owner", brain: "elsewhere" }];
+      await writeFile(cfg, JSON.stringify(config));
+      const r = await run("validate", dir);
+      expect(r.text).toContain("brains/config");
+      expect(r.text).not.toMatch(/TypeError|is not iterable|Cannot read properties/);
+    }
+  });
+
+  it("a member's brain that could not be read is still named context only", async () => {
+    const dir = await peers("org");
+    const cfg = path.join(dir, "animamesh.config.json");
+    const config = JSON.parse(await readFile(cfg, "utf8"));
+    config.links = [{ id: "gone", relation: "has-member", localPath: "../brain-gone" }];
+    await writeFile(cfg, JSON.stringify(config));
+    const { mkdir } = await import("node:fs/promises");
+    await mkdir(path.join(dir, "bundle/agents"), { recursive: true });
+    await writeFile(
+      path.join(dir, "bundle/agents/hub.md"),
+      concept("agent", { name: "hub", level: "L1", model: "fake", harness: "fake", heartbeat: "daily", whitelist: [], "context-sources": ["brains"], commercial: false }, "# Hub\n\nReport.\n"),
+    );
+    const r = await run("prompt", "hub", "--instance", dir);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toMatch(/### `gone` - NOT READ[\s\S]*CONTEXT ONLY\. Never list `brain:\/\/gone\/\.\.\.` as a source in this brain/);
+  });
+});
+

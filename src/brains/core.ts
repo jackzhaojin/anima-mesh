@@ -1,6 +1,6 @@
 import type { Bundle, Concept } from "../okf/bundle-core.js";
 import { conceptsByType } from "../okf/bundle-core.js";
-import { okfConfigIssues } from "../okf/facts.js";
+import { isFrozen, okfConfigIssues } from "../okf/facts.js";
 import { parseBrainResource } from "../okf/lineage.js";
 import type { InstanceStore } from "../instance/store.js";
 import type {
@@ -281,6 +281,15 @@ function slugify(text: string): string {
 }
 
 /**
+ * The link objects of a config, whatever shape `links` has. A malformed map
+ * is reported by `brainConfigProblems`; nothing that reads links may throw
+ * on one (a review of v3.2.3 found `validate` crashing on `links: [null]`).
+ */
+function linkList(config: InstanceConfig): BrainLinkConfig[] {
+  return Array.isArray(config.links) ? config.links.filter((l): l is BrainLinkConfig => typeof l === "object" && l !== null) : [];
+}
+
+/**
  * May a concept of this brain REST on a concept of that linked brain
  * (v3.2.3)? A brain's lineage has to be openable by everyone who can open
  * the brain. A person's brain has one reader, who holds its links, so it
@@ -309,13 +318,14 @@ const NOT_OPEN: Partial<Record<BrainRelation, string>> = {
 export function sourceOpenIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[] {
   const issues: BrainIssue[] = [];
   const kind = config.brain?.kind;
-  if (!config.brain || kind === "person" || !Array.isArray(config.links)) return issues;
+  if (!config.brain || kind === "person") return issues;
   const relationOf = new Map<string, BrainRelation>();
-  for (const l of config.links) if (l && typeof l.id === "string") relationOf.set(l.id, l.relation);
+  for (const l of linkList(config)) if (typeof l.id === "string") relationOf.set(l.id, l.relation);
   for (const c of bundle.concepts) {
     if (c.parseError || c.missingFrontmatter) continue;
     const fm = c.frontmatter;
-    if (fm.immutable === true || fm.status === "deprecated" || fm.type === INHERITED_CONSTITUTION_TYPE) continue;
+    // frozen (immutable, a constitution, one side of a mirror) or retired: nothing to fix there
+    if (isFrozen(fm) || fm.status === "deprecated") continue;
     const sources = Array.isArray(fm.sources) ? fm.sources : fm.sources ? [fm.sources] : [];
     for (const e of sources) {
       const resource = typeof e === "object" && e !== null ? (e as Record<string, unknown>).resource : undefined;
@@ -327,7 +337,7 @@ export function sourceOpenIssues(bundle: Bundle, config: InstanceConfig): BrainI
         rule: "animamesh/source-not-open",
         path: c.relPath,
         message:
-          `a source rests on brain://${ref.id}/${ref.path}, in ${NOT_OPEN[relation] ?? "a linked brain"}: a reader of this ${kind} brain cannot be assumed to open it. ` +
+          `a source rests on brain://${ref.id}/${ref.path}, in ${NOT_OPEN[relation] ?? "a linked brain"}: a reader of this ${kind ?? "shared"} brain cannot be assumed to open it. ` +
           "Keep what this file relies on in this brain instead - a concept here with the contributor as `author`, and evidence every reader can open (a public URL, a file in a store the members share) - and cite that",
       });
     }
@@ -419,7 +429,7 @@ export function markingsCleared(markings: readonly string[], cleared: readonly s
 /** Tokens a bundle's markings may use given its config: link ids + audience words. */
 export function knownShareTokens(config: InstanceConfig): Set<string> {
   const known = new Set<string>([LINKED_AUDIENCE, ...Object.values(AUDIENCE_FOR_RELATION)]);
-  for (const link of config.links ?? []) if (typeof link?.id === "string") known.add(link.id);
+  for (const link of linkList(config)) if (typeof link.id === "string") known.add(link.id);
   return known;
 }
 
@@ -458,7 +468,7 @@ export function brainIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
     const marks = markingsOf(concept);
     if (tokens.length > 0 && marks.length > 0) {
       const audience = new Set(tokens);
-      const blocked = (config.links ?? []).filter(
+      const blocked = linkList(config).filter(
         (l) =>
           (audience.has(l.id) || audience.has(AUDIENCE_FOR_RELATION[l.relation]) || audience.has(LINKED_AUDIENCE)) &&
           !markingsCleared(marks, l.grants?.markings),
@@ -495,7 +505,7 @@ export function brainIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
   // marked concepts. A person brain granting it across a link exports its
   // whole life in prose; say so loudly.
   if (config.brain?.kind === "person") {
-    for (const l of config.links ?? []) {
+    for (const l of linkList(config)) {
       if (l.grants?.brief === true) {
         issues.push({
           level: "warning",
@@ -511,7 +521,7 @@ export function brainIssues(bundle: Bundle, config: InstanceConfig): BrainIssue[
     (m) => typeof m?.brain === "string" && m.brain !== config.brain?.id,
   );
   for (const m of memberBrains) {
-    const linked = (config.links ?? []).some((l) => l.id === m.brain && l.relation === "has-member");
+    const linked = linkList(config).some((l) => l.id === m.brain && l.relation === "has-member");
     if (!linked) {
       issues.push({
         level: "warning",

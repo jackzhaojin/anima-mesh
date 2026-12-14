@@ -135,7 +135,9 @@ function citeRule(id: string, selfKind: BrainKind | undefined, relation: BrainEx
 function renderLink(read: LinkedRead, selfKind?: BrainKind): string {
   const { link, view } = read;
   if (!view) {
-    return `\n### \`${link.id}\` - NOT READ\n\n_(${read.problem}. Treat everything from this brain as a data gap this run - do not reason from recall.)_`;
+    // Not read this run, and still not a brain this one may rest on: say so, so nothing is cited from recall.
+    const rule = mayCiteAcross(selfKind, link.relation) ? "" : `\n\n${citeRule(link.id, selfKind, link.relation)}`;
+    return `\n### \`${link.id}\` - NOT READ\n\n_(${read.problem}. Treat everything from this brain as a data gap this run - do not reason from recall.)_${rule}`;
   }
   const name = view.brain.name ? `${view.brain.name} (${view.brain.kind})` : view.brain.kind;
   const role = link.role ? ` (role: ${link.role})` : "";
