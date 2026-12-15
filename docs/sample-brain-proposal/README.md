@@ -34,6 +34,14 @@ brain, and a path says whose evidence it is:
 one person's evidence alone. The price (E6) stands on all three, and on
 the client's own count.
 
+![One price, three people's evidence](../three-people-one-claim.svg)
+
+The picture shows the price as the proposal states it, on Larkmoor's
+first count of 2026-10-05: 14,000 pages and 49,000 assets. The count
+has since grown to 20,000 and 70,000.
+[The story](#the-story-in-order) stops there, with the estimate flagged
+and the price not yet worked out again.
+
 Each works with their own agent: Priya with
 `claude-code/claude-opus-5-5`, Tomas with `codex/gpt-6`, Nora with
 `opencode/kimi-for-coding`. An agent is whose it is because that person
@@ -44,6 +52,11 @@ asked: every file an agent wrote names who asked for it.
 Nobody owns a layer. Each of the three put in evidence, each one's
 agent wrote claims with their arguments, each checked something in
 another's work, and each one's agent drafted part of what goes out.
+
+![Three people, three agents, one proposal](../three-people-one-proposal.svg)
+
+A line that crosses a lane is one person's evidence, or their claims,
+at work in someone else's file. The table says the same thing in words.
 
 | | Priya | Tomas | Nora |
 |---|---|---|---|

@@ -655,6 +655,11 @@ file says so near the top.
 
 #### A team's proposal: assumptions, reuse, and who wrote what
 
+![One price, three people's evidence](three-people-one-claim.svg)
+
+The picture is from the proposal sample: the price as its proposal
+states it, on the client's first count of 2026-10-05.
+
 Several people work on one thing because each holds something the
 others do not: a different background, different experience, different
 evidence. Working fast, each with their own agent, is also where nobody

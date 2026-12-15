@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#218bff"/>
+    </marker>
+    <marker id="arrow-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a7f37"/>
+    </marker>
+    <marker id="arrow-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8250df"/>
+    </marker>
+    <marker id="arrow-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8c959f"/>
+    </marker>
+    <marker id="arrow-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#424a53"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+  <text x="40" y="46" font-size="22" fill="#1f2328" font-weight="700">One price, three people's evidence</text>
+  <text x="40" y="70" font-size="13.5" fill="#57606a">A fictional proposal team. The fixed price is one claim. It stands on what each of the three brought, and on the client's own count.</text>
+  <rect x="40" y="96" width="285" height="270" rx="10" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="56" y="128" font-size="18" fill="#0a5bd3" font-weight="700">Priya Nair</text>
+  <text x="56" y="148" font-size="14" fill="#0a5bd3" font-weight="600">client lead</text>
+  <text x="56" y="172" font-size="14" fill="#33445c">Eight years as the client,</text>
+  <text x="56" y="190" font-size="14" fill="#33445c">running a retailer's web team</text>
+  <rect x="345" y="96" width="285" height="270" rx="10" fill="#e9f5ee" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="361" y="128" font-size="18" fill="#116329" font-weight="700">Tomas Reyes</text>
+  <text x="361" y="148" font-size="14" fill="#116329" font-weight="600">engineering lead</text>
+  <text x="361" y="172" font-size="14" fill="#2f4a3a">Eleven years a front-end engineer.</text>
+  <text x="361" y="190" font-size="14" fill="#2f4a3a">Led last year's build.</text>
+  <rect x="650" y="96" width="285" height="270" rx="10" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="666" y="128" font-size="18" fill="#6639ba" font-weight="700">Nora Bell</text>
+  <text x="666" y="148" font-size="14" fill="#6639ba" font-weight="600">content lead</text>
+  <text x="666" y="172" font-size="14" fill="#3f3355">Began as a web editor. Has moved</text>
+  <text x="666" y="190" font-size="14" fill="#3f3355">three sites' content.</text>
+  <rect x="955" y="96" width="285" height="270" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="971" y="128" font-size="18" fill="#424a53" font-weight="700">Larkmoor</text>
+  <text x="971" y="148" font-size="14" fill="#424a53" font-weight="600">the client</text>
+  <text x="971" y="172" font-size="14" fill="#57606a">Asks for its website rebuilt,</text>
+  <text x="971" y="190" font-size="14" fill="#57606a">at a fixed price</text>
+  <rect x="54" y="204" width="257" height="148" rx="8" fill="#ffffff" stroke="#54aeff" stroke-width="1"/>
+  <text x="68" y="228" font-size="14.5" fill="#0a5bd3" font-weight="700">The rate card for 2026</text>
+  <text x="68" y="246" font-size="13.5" fill="#33445c">which she keeps</text>
+  <text x="68" y="292" font-size="14" fill="#33445c"><tspan fill="#0a5bd3" font-weight="700" font-size="26">1,200</tspan><tspan fill="#33445c" dx="6">a day, an engineer</tspan></text>
+  <text x="68" y="330" font-size="14" fill="#33445c"><tspan fill="#0a5bd3" font-weight="700" font-size="26">800</tspan><tspan fill="#33445c" dx="6">a day, a content specialist</tspan></text>
+  <rect x="359" y="204" width="257" height="148" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1"/>
+  <text x="373" y="228" font-size="14.5" fill="#116329" font-weight="700">His build log, Port Wren 2025</text>
+  <text x="373" y="246" font-size="13.5" fill="#2f4a3a">80 components took 1,920 hours</text>
+  <text x="373" y="300" font-size="14" fill="#2f4a3a"><tspan fill="#116329" font-weight="700" font-size="26">24 hours</tspan><tspan fill="#2f4a3a" dx="6">a component</tspan></text>
+  <text x="373" y="330" font-size="13.5" fill="#2f4a3a">worked out, and he checked it</text>
+  <rect x="664" y="204" width="257" height="92" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1"/>
+  <text x="678" y="226" font-size="14.5" fill="#6639ba" font-weight="700">Her content log, Port Wren 2025</text>
+  <text x="678" y="246" font-size="14" fill="#3f3355"><tspan fill="#6639ba" font-weight="700">10</tspan><tspan> pages a day moved by hand</tspan></text>
+  <text x="678" y="264" font-size="14" fill="#3f3355"><tspan fill="#6639ba" font-weight="700">175</tspan><tspan> pages a day checked</tspan></text>
+  <text x="678" y="282" font-size="14" fill="#3f3355"><tspan fill="#6639ba" font-weight="700">1,000</tspan><tspan> assets a day moved</tspan></text>
+  <rect x="664" y="304" width="257" height="48" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="678" y="324" font-size="14.5" fill="#6639ba" font-weight="700">Her own word, 2026-10-13</text>
+  <text x="678" y="342" font-size="14" fill="#3f3355"><tspan fill="#6639ba" font-weight="700">one page in eight</tspan><tspan> moves by hand</tspan></text>
+  <rect x="969" y="204" width="257" height="148" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+  <text x="983" y="228" font-size="14.5" fill="#424a53" font-weight="700">Its own count, 2026-10-05</text>
+  <text x="983" y="246" font-size="13.5" fill="#57606a">recorded by Priya's agent</text>
+  <text x="983" y="280" font-size="14" fill="#57606a"><tspan fill="#424a53" font-weight="700" font-size="20">300</tspan><tspan dx="6">web components</tspan></text>
+  <text x="983" y="308" font-size="14" fill="#57606a"><tspan fill="#424a53" font-weight="700" font-size="20">14,000</tspan><tspan dx="6">pages</tspan></text>
+  <text x="983" y="336" font-size="14" fill="#57606a"><tspan fill="#424a53" font-weight="700" font-size="20">49,000</tspan><tspan dx="6">assets</tspan></text>
+  <path d="M 182.5 369 L 182.5 401" fill="none" stroke="#218bff" stroke-width="2.6" marker-end="url(#arrow-p)"/>
+  <path d="M 487.5 369 L 487.5 401" fill="none" stroke="#1a7f37" stroke-width="2.6" marker-end="url(#arrow-t)"/>
+  <path d="M 792.5 369 L 792.5 401" fill="none" stroke="#8250df" stroke-width="2.6" marker-end="url(#arrow-n)"/>
+  <path d="M 1097.5 369 L 1097.5 401" fill="none" stroke="#8c959f" stroke-width="2.6" marker-end="url(#arrow-c)"/>
+  <rect x="40" y="404" width="1200" height="204" rx="10" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+  <text x="64" y="442" font-size="24" fill="#1f2328" font-weight="700">E6. The fixed price is 1,315,200</text>
+  <text x="438" y="441" font-size="14" fill="#57606a">written by Nora's agent, in her estimate file</text>
+  <rect x="778" y="420" width="438" height="30" rx="15" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="997" y="440" font-size="12.5" fill="#424a53" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">reads  inferred (confirmed by human:tomas, human:priya)</text>
+  <text x="64" y="480" font-size="11.5" fill="#57606a" font-weight="700">EVIDENCE</text>
+  <text x="160" y="480" font-size="17" fill="#1f2328"><tspan fill="#424a53" font-weight="700">300 components</tspan><tspan> × </tspan><tspan fill="#116329" font-weight="700">24 hours each</tspan><tspan> = 7,200 hours = 900 days of engineering</tspan></text>
+  <text x="160" y="506" font-size="17" fill="#1f2328"><tspan fill="#424a53" font-weight="700">14,000 pages and 49,000 assets</tspan><tspan>, </tspan><tspan fill="#6639ba" font-weight="700">one page in eight by hand</tspan><tspan>, at </tspan><tspan fill="#6639ba" font-weight="700">the rates in her log</tspan><tspan> = 294 days of content work</tspan></text>
+  <text x="160" y="532" font-size="17" fill="#1f2328"><tspan>900 days × </tspan><tspan fill="#0a5bd3" font-weight="700">1,200</tspan><tspan> + 294 days × </tspan><tspan fill="#0a5bd3" font-weight="700">800</tspan><tspan> = </tspan><tspan fill="#1f2328" font-weight="700">1,315,200</tspan><tspan fill="#57606a" dx="18" font-size="14">Priya checked the sum</tspan></text>
+  <text x="64" y="564" font-size="11.5" fill="#57606a" font-weight="700">ARGUMENT</text>
+  <text x="160" y="564" font-size="15.5" fill="#1f2328">Arithmetic on five assumptions and nothing else. No contingency and no discount were added.</text>
+  <text x="64" y="590" font-size="11.5" fill="#57606a" font-weight="700">LIMITS</text>
+  <text x="160" y="590" font-size="15.5" fill="#1f2328">It moves with any of the five. Good for the count of 2026-10-05 and the rates of 2026.</text>
+  <text x="40" y="652" font-size="20" fill="#1f2328" font-weight="700">Cover any one card and there is no price.</text>
+  <text x="40" y="678" font-size="15" fill="#57606a">No one of them could have written it alone, and anyone can follow each number back to who brought it.</text>
+  <rect x="1010" y="636" width="30" height="18" rx="4" fill="#ffffff" stroke="#57606a" stroke-width="1"/>
+  <text x="1050" y="650" font-size="14" fill="#57606a">a record</text>
+  <rect x="1010" y="664" width="30" height="18" rx="4" fill="#ffffff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="1050" y="678" font-size="14" fill="#57606a">a person's own word</text>
+</svg>

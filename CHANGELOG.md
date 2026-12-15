@@ -42,7 +42,11 @@ The ledger remains append-only; never "migrate" it by editing old entries.
   reads `sourced` where it read `stated`, and the proposal is one
   concept that cites its five sections, so `okf credit` and `okf
   lineage` answer for the whole of it. One claims file per owner, so a
-  file names the agent that wrote it.
+  file names the agent that wrote it. Two pictures go with it:
+  `docs/three-people-one-claim.svg` (one price on three people's
+  evidence and the client's first count, 14,000 pages) and
+  `docs/three-people-one-proposal.svg` (three people and their agents,
+  from evidence to claims to sections to one proposal).
   Every assumption behind the price is its own claim, and the three
   strengths the engine already reads show side by side: a record, a
   working from records that a person checked (`x-animamesh-premises` and

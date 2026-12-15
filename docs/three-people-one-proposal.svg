@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#218bff"/>
+    </marker>
+    <marker id="arrow-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a7f37"/>
+    </marker>
+    <marker id="arrow-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8250df"/>
+    </marker>
+    <marker id="arrow-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8c959f"/>
+    </marker>
+    <marker id="arrow-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#424a53"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+  <text x="40" y="46" font-size="22" fill="#1f2328" font-weight="700">Three people, three agents, one proposal</text>
+  <text x="40" y="70" font-size="13.5" fill="#57606a">Each person puts in what only they hold. Each one's agent writes claims on all three people's evidence. The sections are written only from claims.</text>
+  <text x="225" y="94" font-size="13.5" fill="#1f2328" font-weight="700">1. Evidence</text>
+  <text x="225" y="111" font-size="13" fill="#57606a">put in by the person who holds it</text>
+  <text x="600" y="94" font-size="13.5" fill="#1f2328" font-weight="700">2. Claims, each with its argument</text>
+  <text x="600" y="111" font-size="13" fill="#57606a">written by the owner's agent, reviewed by another's</text>
+  <text x="930" y="94" font-size="13.5" fill="#1f2328" font-weight="700">3. Sections</text>
+  <text x="930" y="111" font-size="13" fill="#57606a">each names the claims it took</text>
+  <text x="1190" y="94" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="middle">The proposal</text>
+  <rect x="40" y="120" width="1070" height="150" rx="10" fill="#edf5ff" stroke="#54aeff" stroke-width="1.2"/>
+  <text x="56" y="160" font-size="17" fill="#0a5bd3" font-weight="700">Priya Nair</text>
+  <text x="56" y="180" font-size="13" fill="#0a5bd3" font-weight="600">client lead</text>
+  <rect x="56" y="196" width="152" height="26" rx="13" fill="#ffffff" stroke="#54aeff" stroke-width="1"/>
+  <text x="132" y="213.5" font-size="12.5" fill="#0a5bd3" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">agent: claude-code</text>
+  <rect x="225" y="136" width="235" height="118" rx="8" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="239" y="160" font-size="13" fill="#0a5bd3" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">evidence/priya/</text>
+  <text x="239" y="184" font-size="13" fill="#33445c">What the client signed last year</text>
+  <text x="239" y="204" font-size="13" fill="#33445c">The rate card</text>
+  <text x="239" y="224" font-size="13" fill="#33445c">The reference's yes, in writing</text>
+  <rect x="600" y="136" width="240" height="118" rx="8" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="626" y="162" font-size="15" fill="#0a5bd3"><tspan fill="#0a5bd3" font-weight="700" font-size="15">Experience claims</tspan><tspan fill="#33445c" dx="10" font-size="13">Q1 to Q4</tspan></text>
+  <text x="626" y="188" font-size="13" fill="#33445c">written by Priya's agent</text>
+  <circle cx="631" cy="209.5" r="5" fill="#8250df"/>
+  <text x="644" y="214" font-size="13" fill="#6639ba" font-weight="600">reviewed by Nora's agent</text>
+  <text x="626" y="238" font-size="13" fill="#33445c">confirmed by its owner</text>
+  <rect x="40" y="280" width="1070" height="150" rx="10" fill="#e9f5ee" stroke="#1a7f37" stroke-width="1.2"/>
+  <text x="56" y="320" font-size="17" fill="#116329" font-weight="700">Tomas Reyes</text>
+  <text x="56" y="340" font-size="13" fill="#116329" font-weight="600">engineering lead</text>
+  <rect x="56" y="356" width="152" height="26" rx="13" fill="#ffffff" stroke="#1a7f37" stroke-width="1"/>
+  <text x="132" y="373.5" font-size="12.5" fill="#116329" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">agent: codex</text>
+  <rect x="225" y="296" width="235" height="118" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="239" y="320" font-size="13" fill="#116329" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">evidence/tomas/</text>
+  <text x="239" y="344" font-size="13" fill="#2f4a3a">His build log</text>
+  <text x="239" y="364" font-size="13" fill="#2f4a3a">The launch procedure</text>
+  <text x="239" y="384" font-size="13" fill="#2f4a3a">The engineering team</text>
+  <rect x="600" y="296" width="240" height="118" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="626" y="322" font-size="15" fill="#116329"><tspan fill="#116329" font-weight="700" font-size="15">Approach claims</tspan><tspan fill="#2f4a3a" dx="10" font-size="13">A1 to A3</tspan></text>
+  <text x="626" y="348" font-size="13" fill="#2f4a3a">written by Tomas's agent</text>
+  <circle cx="631" cy="369.5" r="5" fill="#218bff"/>
+  <text x="644" y="374" font-size="13" fill="#0a5bd3" font-weight="600">reviewed by Priya's agent</text>
+  <text x="626" y="398" font-size="13" fill="#2f4a3a">confirmed by its owner</text>
+  <rect x="40" y="440" width="1070" height="150" rx="10" fill="#fbefff" stroke="#8250df" stroke-width="1.2"/>
+  <text x="56" y="480" font-size="17" fill="#6639ba" font-weight="700">Nora Bell</text>
+  <text x="56" y="500" font-size="13" fill="#6639ba" font-weight="600">content lead</text>
+  <rect x="56" y="516" width="152" height="26" rx="13" fill="#ffffff" stroke="#8250df" stroke-width="1"/>
+  <text x="132" y="533.5" font-size="12.5" fill="#6639ba" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">agent: opencode</text>
+  <rect x="225" y="456" width="235" height="80" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="239" y="477" font-size="13" fill="#6639ba" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">evidence/nora/</text>
+  <text x="239" y="499" font-size="13" fill="#3f3355">Her content log</text>
+  <text x="239" y="519" font-size="13" fill="#3f3355">The content team, as it is now</text>
+  <rect x="225" y="544" width="235" height="30" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="239" y="564" font-size="13" fill="#6639ba" font-weight="600">Her own word, on pages by hand</text>
+  <rect x="600" y="456" width="240" height="118" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="626" y="482" font-size="15" fill="#6639ba"><tspan fill="#6639ba" font-weight="700" font-size="15">Estimate claims</tspan><tspan fill="#3f3355" dx="10" font-size="13">E1 to E7</tspan></text>
+  <text x="626" y="508" font-size="13" fill="#3f3355">written by Nora's agent</text>
+  <circle cx="631" cy="529.5" r="5" fill="#218bff"/>
+  <text x="644" y="534" font-size="13" fill="#0a5bd3" font-weight="600">reviewed by Priya's agent</text>
+  <text x="626" y="558" font-size="13" fill="#3f3355">confirmed by its owner</text>
+  <path d="M 462 171 C 529.5 171 529.5 171 597 171" fill="none" stroke="#218bff" stroke-width="2" marker-end="url(#arrow-p)"/>
+  <path d="M 462 195 C 529.5 195 529.5 331 597 331" fill="none" stroke="#218bff" stroke-width="2" marker-end="url(#arrow-p)"/>
+  <path d="M 462 219 C 529.5 219 529.5 485 597 485" fill="none" stroke="#218bff" stroke-width="2" marker-end="url(#arrow-p)"/>
+  <path d="M 462 331 C 529.5 331 529.5 195 597 195" fill="none" stroke="#1a7f37" stroke-width="2" marker-end="url(#arrow-t)"/>
+  <path d="M 462 355 C 529.5 355 529.5 355 597 355" fill="none" stroke="#1a7f37" stroke-width="2" marker-end="url(#arrow-t)"/>
+  <path d="M 462 379 C 529.5 379 529.5 503 597 503" fill="none" stroke="#1a7f37" stroke-width="2" marker-end="url(#arrow-t)"/>
+  <path d="M 462 474 C 529.5 474 529.5 219 597 219" fill="none" stroke="#8250df" stroke-width="2" marker-end="url(#arrow-n)"/>
+  <path d="M 462 496 C 529.5 496 529.5 379 597 379" fill="none" stroke="#8250df" stroke-width="2" marker-end="url(#arrow-n)"/>
+  <path d="M 462 518 C 529.5 518 529.5 521 597 521" fill="none" stroke="#8250df" stroke-width="2" marker-end="url(#arrow-n)"/>
+  <path d="M 462 559 C 529.5 559 529.5 541 597 541" fill="none" stroke="#8250df" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-n)"/>
+  <rect x="225" y="604" width="235" height="46" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="239" y="623" font-size="13" fill="#424a53" font-weight="700">The client's own documents</text>
+  <text x="239" y="640" font-size="12.5" fill="#57606a">its request, count and answers</text>
+  <path d="M 462 627 C 529.5 627 529.5 561 597 561" fill="none" stroke="#8c959f" stroke-width="2" marker-end="url(#arrow-c)"/>
+  <rect x="930" y="134" width="170" height="54" rx="8" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="942" y="157" font-size="13.5" fill="#0a5bd3" font-weight="700">1. Summary</text>
+  <text x="942" y="176" font-size="12.5" fill="#33445c">takes Q1, A2, A3, E6, E7</text>
+  <rect x="930" y="202" width="170" height="54" rx="8" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="942" y="225" font-size="13.5" fill="#0a5bd3" font-weight="700">2. Experience</text>
+  <text x="942" y="244" font-size="12.5" fill="#33445c">takes Q1 to Q4</text>
+  <rect x="930" y="328" width="170" height="54" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="942" y="351" font-size="13.5" fill="#116329" font-weight="700">3. Approach</text>
+  <text x="942" y="370" font-size="12.5" fill="#2f4a3a">takes A1 to A3</text>
+  <rect x="930" y="454" width="170" height="54" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="942" y="477" font-size="13.5" fill="#6639ba" font-weight="700">4. Price and schedule</text>
+  <text x="942" y="496" font-size="12.5" fill="#3f3355">takes E5 to E7</text>
+  <rect x="930" y="522" width="170" height="54" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="942" y="545" font-size="13.5" fill="#6639ba" font-weight="700">5. Assumptions</text>
+  <text x="942" y="564" font-size="12.5" fill="#3f3355">takes E1 to E4, A2</text>
+  <path d="M 842 185 C 884.5 185 884.5 148 927 148" fill="none" stroke="#218bff" stroke-width="1.9" marker-end="url(#arrow-p)"/>
+  <path d="M 842 205 C 884.5 205 884.5 229 927 229" fill="none" stroke="#218bff" stroke-width="1.9" marker-end="url(#arrow-p)"/>
+  <path d="M 842 337 C 884.5 337 884.5 161 927 161" fill="none" stroke="#1a7f37" stroke-width="1.9" marker-end="url(#arrow-t)"/>
+  <path d="M 842 355 C 884.5 355 884.5 355 927 355" fill="none" stroke="#1a7f37" stroke-width="1.9" marker-end="url(#arrow-t)"/>
+  <path d="M 842 373 C 884.5 373 884.5 541 927 541" fill="none" stroke="#1a7f37" stroke-width="1.9" marker-end="url(#arrow-t)"/>
+  <path d="M 842 497 C 884.5 497 884.5 174 927 174" fill="none" stroke="#8250df" stroke-width="1.9" marker-end="url(#arrow-n)"/>
+  <path d="M 842 515 C 884.5 515 884.5 481 927 481" fill="none" stroke="#8250df" stroke-width="1.9" marker-end="url(#arrow-n)"/>
+  <path d="M 842 533 C 884.5 533 884.5 557 927 557" fill="none" stroke="#8250df" stroke-width="1.9" marker-end="url(#arrow-n)"/>
+  <rect x="1140" y="120" width="100" height="470" rx="10" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+  <path d="M 1102 161 L 1137 161" fill="none" stroke="#424a53" stroke-width="1.8" marker-end="url(#arrow-k)"/>
+  <path d="M 1102 229 L 1137 229" fill="none" stroke="#424a53" stroke-width="1.8" marker-end="url(#arrow-k)"/>
+  <path d="M 1102 355 L 1137 355" fill="none" stroke="#424a53" stroke-width="1.8" marker-end="url(#arrow-k)"/>
+  <path d="M 1102 481 L 1137 481" fill="none" stroke="#424a53" stroke-width="1.8" marker-end="url(#arrow-k)"/>
+  <path d="M 1102 549 L 1137 549" fill="none" stroke="#424a53" stroke-width="1.8" marker-end="url(#arrow-k)"/>
+  <text x="1190.0" y="290" font-size="16" fill="#1f2328" font-weight="700" text-anchor="middle">One</text>
+  <text x="1190.0" y="309" font-size="16" fill="#1f2328" font-weight="700" text-anchor="middle">proposal</text>
+  <text x="1190.0" y="347" font-size="13" fill="#57606a" text-anchor="middle">five sections,</text>
+  <text x="1190.0" y="366" font-size="13" fill="#57606a" text-anchor="middle">in order</text>
+  <text x="1190.0" y="404" font-size="13" fill="#57606a" text-anchor="middle">Priya's agent</text>
+  <text x="1190.0" y="423" font-size="13" fill="#57606a" text-anchor="middle">put it together</text>
+  <text x="1190.0" y="442" font-size="13" fill="#57606a" text-anchor="middle">and added</text>
+  <text x="1190.0" y="461" font-size="13" fill="#57606a" text-anchor="middle">no sentence</text>
+  <text x="1190.0" y="480" font-size="13" fill="#57606a" text-anchor="middle">of its own</text>
+  <text x="40" y="684" font-size="15" fill="#1f2328" font-weight="700">A line that crosses a lane is one person's evidence, or their claims, at work in someone else's file.</text>
+  <text x="40" y="706" font-size="13.5" fill="#57606a">Each person asks only their own agent. Follow any line backwards and it ends at a person, or at the client's own documents.</text>
+</svg>
