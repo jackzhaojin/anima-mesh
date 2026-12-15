@@ -14,8 +14,8 @@ this every heartbeat.
 
 | Due | Item | State |
 |---|---|---|
-| 2026-10-08 | Alder County: questions to the county | done, sent 2026-10-08 |
-| 2026-10-30 | Alder County: proposal due | in progress; the box count changed on 2026-10-21 |
+| 2026-10-08 | Larkmoor: questions to the client | done, sent 2026-10-08 |
+| 2026-10-30 | Larkmoor: proposal due | in progress; the size of the site changed on 2026-10-21 |
 
 ## Recurring cycles
 
@@ -25,4 +25,4 @@ this every heartbeat.
 
 ## One-time items outstanding
 
-- [ ] Alder County: get the Port Wren director's yes in writing before the proposal goes (claim Q3)
+- [ ] Larkmoor: get the yes of Port Wren's head of digital in writing before the proposal goes (claim Q3)

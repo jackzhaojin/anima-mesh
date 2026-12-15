@@ -1,7 +1,7 @@
 ---
 type: fact
 title: "Port Wren, 2025: how the job turned out"
-description: "The closeout of the Port Wren Historical Society job: how many boxes and pages, how fast, and how long against the plan."
+description: "The closeout of the Port Wren Ferries website rebuild: how many components, pages and assets, how fast the work went, and how long against the plan."
 date: 2025-11-20
 generated: { by: human:nora, at: "2025-11-20T15:10:00-05:00" }
 sources:
@@ -10,13 +10,15 @@ sources:
 
 # Port Wren, 2025: how the job turned out
 
-We digitized 640 one-cubic-foot boxes for the Port Wren Historical
-Society, 1,536,000 pages in all.[^report] All 640 boxes were returned
-and none was unaccounted for.[^report]
+We rebuilt the Port Wren Ferries website: 80 web components, 3,900
+pages and 12,000 assets.[^report] All 3,900 old addresses answered on
+the new site on launch day, and none returned an error.[^report]
 
-The job was planned for 12 weeks and took 17.[^report] An operator fed
-6,000 pages a day through a feed scanner and scanned 800 a day on an
-overhead scanner.[^report] The share of pages too fragile to feed was
-planned at one in twenty and turned out to be one in eleven.[^report]
+The job was planned for 16 weeks and took 22.[^report] The 80
+components took 1,920 hours to build and test.[^report] A content
+specialist moved 10 pages a day by hand, checked 175 pages a day that
+the scripts had moved, and moved 1,000 assets a day.[^report] The share
+of pages that had to be moved by hand was planned at one in fifteen and
+turned out to be one in six.[^report]
 
 [^report]: Closeout report, signed by the client 2025-11-19

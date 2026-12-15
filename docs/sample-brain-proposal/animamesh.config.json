@@ -32,12 +32,6 @@
         "name": "Nora Bell",
         "email": "nora@fernhill.example",
         "role": "contributor"
-      },
-      {
-        "id": "jordan",
-        "name": "Jordan Blake",
-        "email": "jordan@fernhill.example",
-        "role": "approver"
       }
     ],
     "agents": [

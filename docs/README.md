@@ -33,16 +33,17 @@ specifics (those live in each instance's own repo — see the boundary doc).
    one output, a second agent's review, and how each person signs for
    their own part (v3.2.4). A fourth,
    [sample-brain-proposal/](sample-brain-proposal/README.md), is a team
-   of four, each with their own agent, answering a request for
-   proposals: firm facts, assumptions as claims, text reused from an old
-   proposal, and a review across three owners' files.
+   of three, each guiding their own agent, answering a request for
+   proposals to rebuild a large website: firm facts, assumptions as
+   claims, text reused from an old proposal, and each owner's file
+   reviewed by an agent that did not write it.
 
    | Sample | Who | Shows |
    |---|---|---|
    | [sample-brain](sample-brain/README.md) | One founder and a roster of agents | The daily loop, a CRM, a fact changed in place, a dreamed workspace, traces |
    | [sample-brain-person](sample-brain-person/README.md) | The founder's own brain | Two linked brains: who sees what, and lineage across the link |
    | [sample-brain-household](sample-brain-household/README.md) | Two people, two agents | One claims file, each person's own facts, both sign |
-   | [sample-brain-proposal](sample-brain-proposal/README.md) | Four people, four agents | One claims file per owner, assumptions in three strengths, reuse with a reason, two files that disagreed |
+   | [sample-brain-proposal](sample-brain-proposal/README.md) | Three people, three agents | One claims file per owner, assumptions in three strengths, reuse with a reason, two files that disagreed |
 7. [starting-a-company.md](starting-a-company.md) — empty directory → a
    mesh running a real company; opens with the two-repo topology diagram
    (what's in the engine vs. what's in your brain); the

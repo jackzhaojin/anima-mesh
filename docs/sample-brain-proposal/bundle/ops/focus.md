@@ -17,7 +17,7 @@ whitelist includes `focus-update`. It is fine to say nothing matters here now.
 
 ## Top of mind
 
-- **The [Alder County proposal](../pursuits/2026-alder-county-records/index.md)**, due 2026-10-30.
+- **The [Larkmoor proposal](../pursuits/2026-larkmoor-website/index.md)**, due 2026-10-30.
 
 ## Secondary
 
@@ -33,4 +33,4 @@ whitelist includes `focus-update`. It is fine to say nothing matters here now.
 
 ## Hands off (handled elsewhere; never raise or work on)
 
-- Delivery work on jobs already won: the operations team's own tools hold it.
+- Delivery work on jobs already won: the delivery team's own tools hold it.

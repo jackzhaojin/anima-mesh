@@ -657,7 +657,7 @@ file says so near the top.
 
 Several people working fast, each with their own agent, is where nobody
 has read everything. The [proposal sample](sample-brain-proposal/README.md)
-(four people, one request for proposals) uses nothing new in the engine,
+(three people, one request for proposals) uses nothing new in the engine,
 only three habits:
 
 - **An assumption is a claim.** Every number a price or a schedule rests
@@ -667,10 +667,10 @@ only three habits:
   (`stated`). The Limits line says what moves if it is wrong.
 
   ```text
-  E2. A box holds about 2,400 pages
-     inferred (confirmed by human:nora) <- [^closeout] evidence: /firm/port-wren-2025-closeout.md (sourced); [^per-box] source: worked out from the Port Wren closeout: 1,536,000 pages in 640 boxes is 2,400 pages a box (inferred); ...
-  E3. About one page in twelve is too fragile for the feed scanner
-     stated <- [^fragile] evidence: Nora, 2026-10-13: for bound land ledgers I would plan on one page in twelve ... (stated); ...
+  E2. A web component takes about 24 hours to build and test
+     inferred (confirmed by human:nora) <- [^closeout] evidence: /firm/port-wren-2025-closeout.md (sourced); [^per-component] source: worked out from the Port Wren closeout: 1,920 hours for 80 components is 24 hours a component (inferred)
+  E3. About one page in eight has to be moved by hand
+     stated <- [^by-hand] evidence: Nora, 2026-10-13: for a product catalogue I would plan on one page in eight ... (stated); ...
   ```
 
 - **Reused text says where it came from, and why it still applies.** A
@@ -688,9 +688,9 @@ only three habits:
   `okf credit` adds them up for any section.
 
 Whether two owners' files agree with each other is not something code
-checks. In the sample it is a fourth person's agent, reviewing all three
-files before anyone signs, that finds the approach promising two shifts
-where the estimate planned one.
+checks. In the sample no agent reviews its own file: one owner's agent
+goes through the other two files before anyone signs, and it finds the
+approach promising nine people where the estimate planned six.
 
 **Credit.** `anima-mesh okf credit <path>` rolls up who contributed what
 to one output, from the bundle alone (never git): footnotes per source,

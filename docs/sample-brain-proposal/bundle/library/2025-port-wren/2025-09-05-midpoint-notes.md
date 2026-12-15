@@ -10,8 +10,8 @@ generated: { by: human:nora, at: "2025-09-05T12:05:00-04:00" }
 
 # Midpoint notes
 
-Week six. The society found a storage annex nobody had counted: about
-150 more boxes, all in scope by their reading of the contract. That puts
-the job near 640 boxes. The fragile share is running close to one page
-in eleven, almost twice the plan, and the overhead scanners are the
-bottleneck. Twelve weeks will not hold.
+Week six. The client found two booking sites nobody had counted: about
+900 more pages, all in scope by their reading of the contract. That
+puts the job near 3,900 pages. The share we move by hand is running
+close to one page in six, more than twice the plan, and the hand moves
+are the bottleneck. Sixteen weeks will not hold.

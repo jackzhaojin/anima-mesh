@@ -1,7 +1,7 @@
 ---
 type: proposal-section
 title: "Section 3: approach"
-description: "The approach section of the Alder County proposal, taken only from the approach claims; a draft, not sent."
+description: "The approach section of the Larkmoor proposal, taken only from the approach claims; a draft, not sent."
 date: 2026-10-16
 stage: drafted
 generated: { by: codex/gpt-6, at: "2026-10-16T11:15:00-04:00" }
@@ -16,10 +16,11 @@ sources:
 Written only from [the approach claims](approach-claims.md). Each
 sentence names the claim it takes.
 
-> Every box is logged on a custody sheet, signed at pickup and again at
-> return (A1).[^approach] The work is done by one shift of four
-> operators, on two feed scanners and two overhead scanners
-> (A2).[^approach] In the first week we scan a pilot of ten boxes and
-> report the share of fragile pages to the county (A3).[^approach]
+> Every address on the old site is listed in a redirect map, tested
+> before launch and again the day after (A1).[^approach] The work is
+> done by one team of ten front-end engineers and six content
+> specialists (A2).[^approach] In the first two weeks we run our
+> scripts on a sample of 500 pages and report the share that has to be
+> moved by hand (A3).[^approach]
 
 [^approach]: What we may say about how we would do the work, as signed 2026-10-16

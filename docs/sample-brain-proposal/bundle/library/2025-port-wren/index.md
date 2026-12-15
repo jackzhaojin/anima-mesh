@@ -1,4 +1,4 @@
-# 2025, Port Wren Historical Society
+# 2025, Port Wren Ferries
 
 - [The proposal we sent](proposal.md) - Frozen as sent on 2025-06-02.
 - [What Port Wren taught us](lessons.md) - The job's three notes, dreamed into one page on 2025-12-10.

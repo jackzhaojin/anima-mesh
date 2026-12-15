@@ -16,15 +16,16 @@ sources:
 
 Three things to carry into the next proposal of this kind.
 
-1. **Ask about offsite storage before pricing.** The society's count was
-   490 boxes.[^kickoff] In week six a storage annex added about 150
-   more,[^midpoint] and the job closed at 640.[^closeout]
-2. **Open some boxes before promising a date.** The fragile share was
-   planned at one page in twenty[^kickoff] and came in at one in
-   eleven,[^closeout] and the overhead scanners became the
-   bottleneck.[^midpoint] Twelve weeks became 17.[^closeout]
-3. **The custody sheets are worth keeping.** Every sheet matched at
-   closeout, and it was the part the client praised.[^call]
+1. **Ask about sites hosted elsewhere before pricing.** The client's
+   count was 3,000 pages.[^kickoff] In week six two booking sites that
+   nobody had counted added about 900 more,[^midpoint] and the job
+   closed at 3,900.[^closeout]
+2. **Run the scripts on a sample before promising a date.** The share
+   of pages to move by hand was planned at one in fifteen[^kickoff] and
+   came in at one in six,[^closeout] and the hand moves became the
+   bottleneck.[^midpoint] Sixteen weeks became 22.[^closeout]
+3. **The redirect map is worth keeping.** Every old address answered on
+   launch day, and it was the part the client praised.[^call]
 
 [^kickoff]: Kickoff notes, 2025-06-20
 [^midpoint]: Midpoint notes, 2025-09-05

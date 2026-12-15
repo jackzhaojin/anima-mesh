@@ -10,8 +10,8 @@ generated: { by: human:priya, at: "2025-11-18T10:40:00-05:00" }
 
 # Closeout call notes
 
-Closeout call with the director. They are happy with the images and
-with how the boxes were handled: every custody sheet matched. They were
-not happy to learn about the extra five weeks as late as they did. Next
-time we ask about offsite storage before we price, and we open some
-boxes before we promise a date.
+Closeout call with the head of digital. They are happy with the new
+site and with launch day: every old address answered. They were not
+happy to learn about the extra six weeks as late as they did. Next time
+we ask about sites hosted elsewhere before we price, and we run the
+scripts on a sample before we promise a date.

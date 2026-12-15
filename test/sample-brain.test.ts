@@ -384,19 +384,20 @@ describe("the household sample: a joint return, two people, sign-off (v3.2.4)", 
 });
 
 /**
- * docs/sample-brain-proposal (all fictional): four people, each with their
- * own agent, answer one request for proposals. It shows what the household
- * sample cannot: one claims file per owner so a file names its writer,
- * assumptions as claims in three strengths, text reused from an old
- * proposal with its reason, a review that finds two files disagreeing, and
- * one changed fact from the other side nine days before the due date.
+ * docs/sample-brain-proposal (all fictional): three people, each with their
+ * own agent, answer one request for proposals to rebuild a large website.
+ * It shows what the household sample cannot: one claims file per owner so a
+ * file names its writer, assumptions as claims in three strengths, text
+ * reused from an old proposal with its reason, a review by an agent that did
+ * not write the file and that finds two files disagreeing, and one changed
+ * fact from the other side nine days before the due date.
  */
-describe("the proposal sample: four people, four agents, one proposal", () => {
+describe("the proposal sample: three people, three agents, one proposal", () => {
   const TEAM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/sample-brain-proposal");
-  const P = "pursuits/2026-alder-county-records/";
+  const P = "pursuits/2026-larkmoor-website/";
   const FILES = { Q: `${P}qualifications-claims.md`, A: `${P}approach-claims.md`, E: `${P}estimate-claims.md` };
   const SECTION = (n: number) => `${P}${["", "section-1-summary", "section-2-experience", "section-3-approach", "section-4-price-and-schedule", "section-5-assumptions"][n]}.md`;
-  const REVIEW = `${P}2026-10-15-review-of-the-claims.md`;
+  const REVIEW = { AE: `${P}2026-10-15-review-of-approach-and-estimate.md`, Q: `${P}2026-10-15-review-of-experience.md` };
   const team = () => loadBundle(path.join(TEAM, "bundle"));
   async function cli(...args: string[]): Promise<{ code: number; out: string }> {
     const out: string[] = [];
@@ -404,22 +405,31 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     return { code, out: out.join("\n") };
   }
 
-  it("validates clean under both profiles: a team brain, four members, and nobody else is named", async () => {
+  it("validates clean under both profiles: a team brain, three members, and nobody else is named", async () => {
     expect(await validate(TEAM)).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
     expect(await validate(path.join(TEAM, "bundle"), "okf")).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
     const { config } = loadInstance(TEAM);
     expect(config.brain).toMatchObject({ id: "fernhill-pursuits", kind: "team" });
-    expect(config.identity?.members?.map((m) => [m.id, m.role])).toEqual([["priya", "owner"], ["tomas", "contributor"], ["nora", "contributor"], ["jordan", "approver"]]);
+    expect(config.identity?.members?.map((m) => [m.id, m.role])).toEqual([["priya", "owner"], ["tomas", "contributor"], ["nora", "contributor"]]);
     expect(actorIssues(await team(), config)).toEqual([]);
+    // the figures the story is told with are the current fact, and the first count is its history
+    const size = getConcept(await team(), `${P}inventory.md`)!;
+    expect(size.body).toContain("The site is 20,000 pages, 300 web components and 70,000\nassets.");
   });
 
-  it("one claims file per owner: each names the agent that wrote it, and all twelve claims are whole", async () => {
+  it("one claims file per owner: each names the agent that wrote it, no agent reviews its own, and all thirteen claims are whole", async () => {
     const b = await team();
     const writer = (rel: string) => (getConcept(b, rel)!.frontmatter.generated as { by: string }).by;
-    // four agents, one per person: three wrote claims, the fourth reviewed them
-    expect([writer(FILES.Q), writer(FILES.A), writer(FILES.E), writer(REVIEW)]).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding", "claude-code/claude-sonnet-5-5"]);
+    // three agents, one per person, and each wrote one claims file
+    expect([writer(FILES.Q), writer(FILES.A), writer(FILES.E)]).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding"]);
+    // the review of two files is by the agent that wrote the third, and that agent's own file is reviewed by another
+    expect(writer(REVIEW.AE)).toBe(writer(FILES.Q));
+    expect(writer(REVIEW.Q)).toBe(writer(FILES.E));
+    const cited = (rel: string) => ((getConcept(b, rel)!.frontmatter.sources ?? []) as { resource: string }[]).map((s) => s.resource);
+    expect(cited(REVIEW.AE)).not.toContain("qualifications-claims.md");
+    expect(cited(REVIEW.Q)).not.toContain("estimate-claims.md");
     const plan = await cli("okf", "claims", "plan", "--instance", TEAM);
-    for (const [file, n] of [[FILES.Q, 3], [FILES.A, 3], [FILES.E, 6]] as const) {
+    for (const [file, n] of [[FILES.Q, 3], [FILES.A, 3], [FILES.E, 7]] as const) {
       expect(plan.out).toContain(`sections   ${file}: ${n} claim(s), all complete`);
       expect((await cli("okf", "claims", "check", file, "--shape", "--instance", TEAM)).code).toBe(0);
     }
@@ -435,16 +445,18 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
       ["E2", "inferred", ["human:nora"]],
       ["E3", "stated", []],
       ["E4", "sourced", []],
-      ["E5", "inferred", ["human:nora", "human:jordan"]],
-      ["E6", "inferred", ["human:nora"]],
+      ["E5", "sourced", []],
+      ["E6", "inferred", ["human:nora", "human:priya"]],
+      ["E7", "inferred", ["human:nora"]],
     ]);
     expect(claimTiers(b, FILES.Q)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "stated"]);
     expect(claimTiers(b, FILES.A)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced"]);
-    // every assumption the price rests on reaches the county: E1 to E3 are in section 5, E4 to E6 in section 4
-    expect(tiers.map((t) => t.usedBy)).toEqual([[SECTION(5)], [SECTION(5)], [SECTION(5)], [SECTION(4)], [SECTION(1), SECTION(4)], [SECTION(1), SECTION(4)]]);
+    // every assumption the price rests on reaches the client: E1 to E4 are in section 5, E5 to E7 in section 4
+    expect(tiers.map((t) => t.usedBy)).toEqual([[SECTION(5)], [SECTION(5)], [SECTION(5)], [SECTION(5)], [SECTION(4)], [SECTION(1), SECTION(4)], [SECTION(1), SECTION(4)]]);
     const report = await cli("okf", "claims", "report", FILES.E, "--instance", TEAM);
-    expect(report.out).toContain("  E3. About one page in twelve is too fragile for the feed scanner\n     stated <- [^fragile] evidence: Nora, 2026-10-13:");
-    expect(report.out).toContain("weakest: inferred (2 sourced, 1 stated, 3 inferred, 0 unknown).");
+    // a person's own figure, where her agent's first pass had borrowed last year's plan
+    expect(report.out).toContain("  E3. About one page in eight has to be moved by hand\n     stated <- [^by-hand] evidence: Nora, 2026-10-13:");
+    expect(report.out).toContain("weakest: inferred (3 sourced, 1 stated, 3 inferred, 0 unknown).");
   });
 
   it("text reused from an old proposal: cited as prior on its own line, never the support", async () => {
@@ -453,7 +465,7 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     const reused = sections.filter((x) => x.otherIds.includes("old-proposal"));
     expect(reused.map((x) => x.id)).toEqual(["Q2", "A1"]);
     // what supports each is a record of the firm, not what the firm said last year
-    expect(reused.map((x) => x.ids)).toEqual([["capabilities"], ["handling", "closeout"]]);
+    expect(reused.map((x) => x.ids)).toEqual([["capabilities"], ["launch", "closeout"]]);
     const tree = await cli("okf", "lineage", FILES.Q, "--instance", TEAM);
     expect(tree.out).toContain("<- prior: library/2025-port-wren/proposal.md");
     // a sentence copied over with nothing but the old proposal behind it is not a claim yet, and code says so
@@ -462,33 +474,34 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     cpSync(TEAM, dir, { recursive: true });
     const file = path.join(dir, "bundle", FILES.Q);
     const text = readFileSync(file, "utf8");
-    const evidence = "- Evidence: the capabilities record lists four trained scanner\n  operators, as of 2026-09-01.[^capabilities]\n";
+    const evidence = "- Evidence: the capabilities record lists ten front-end engineers and\n  six content specialists, as of 2026-09-01.[^capabilities]\n";
     expect(text).toContain(evidence);
     writeFileSync(file, text.replace(evidence, ""));
-    expect(await validate(dir)).toContain('animamesh/claim-incomplete @ pursuits/2026-alder-county-records/qualifications-claims.md — claim Q2 ("Fernhill has four trained scanner operators on staff"): no Evidence line');
+    // the message quotes the first sixty characters of the claim
+    expect(await validate(dir)).toContain('animamesh/claim-incomplete @ pursuits/2026-larkmoor-website/qualifications-claims.md — claim Q2 ("Fernhill has ten front-end engineers and six content special"): no Evidence line');
   });
 
-  it("whose AI did what: four people and three agents behind one paragraph", async () => {
+  it("whose AI did what: three people and three agents behind one paragraph", async () => {
     const rows = credit(await team(), SECTION(1))!;
-    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:jordan", "human:nora", "human:priya", "human:tomas"]);
+    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:nora", "human:priya", "human:tomas"]);
     expect(rows.filter((r) => r.kind === "agent").map((r) => r.actor).sort()).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding"]);
     const tree = await cli("okf", "lineage", SECTION(4), "--depth", "3", "--instance", TEAM);
-    expect(tree.out).toContain(`<- evidence: ${FILES.E}  [claims E4, E5, E6]`);
-    expect(tree.out).toContain("<- evidence: Nora, 2026-10-13: for bound land ledgers I would plan on one page in twelve being too fragile for the feed scanner");
-    // each owner signed their own file and the approver read all three
+    expect(tree.out).toContain(`<- evidence: ${FILES.E}  [claims E5, E6, E7]`);
+    expect(tree.out).toContain("<- evidence: Nora, 2026-10-13: for a product catalogue I would plan on one page in eight having to be moved by hand");
+    // each owner signed their own file and a second person read each
     expect((await cli("okf", "trust", "--instance", TEAM)).out).toMatch(/tiers: +3 human-reviewed/);
   });
 
-  it("the county's answer: one fact changed, and the brain names the file, the claims and the sections it reaches", async () => {
+  it("the client's answer: one fact changed, and the brain names the file, the claims and the sections it reaches", async () => {
     const b = await team();
     const report = flaggedReport(b);
     expect(report.flagged.map((f) => f.path)).toEqual([FILES.E]);
     const edge = report.flagged[0]!.edges.find((e) => e.target === `${P}inventory.md`)!;
-    expect(edge.factChanged).toEqual({ citedAsOf: "2026-10-05", currentAsOf: "2026-10-21", was: "The collection is 820 boxes." });
-    // the count, the price and the weeks footnote it; pages a box, the fragile share and the rates do not
-    expect(claimSectionsOf(getConcept(b, FILES.E)!).filter((x) => x.ids.includes("inventory")).map((x) => x.id)).toEqual(["E1", "E5", "E6"]);
-    // sections 1, 4 and 5 took estimate claims; 2 and 3 rest on the other two files and are left alone
-    expect(report.builtOn.map((x) => x.path).sort()).toEqual([REVIEW, SECTION(1), SECTION(4), SECTION(5)].sort());
+    expect(edge.factChanged).toEqual({ citedAsOf: "2026-10-05", currentAsOf: "2026-10-21", was: "The site is 14,000 pages, 300 web components and 49,000 assets." });
+    // the count, the price and the weeks footnote it; the hours, the share, the rates of work and the day rates do not
+    expect(claimSectionsOf(getConcept(b, FILES.E)!).filter((x) => x.ids.includes("inventory")).map((x) => x.id)).toEqual(["E1", "E6", "E7"]);
+    // sections 1, 4 and 5 took estimate claims, and one review read them; 2, 3 and the other review are left alone
+    expect(report.builtOn.map((x) => x.path).sort()).toEqual([REVIEW.AE, SECTION(1), SECTION(4), SECTION(5)].sort());
     const all = await cli("okf", "lineage", "--flagged", "--instance", TEAM);
     expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); 4 built on them; .*; 0 external evidence citation\(s\) with no read date/m);
   });
@@ -504,13 +517,13 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
       ['generated: { by: opencode/kimi-for-coding, at: "2026-10-15T15:05:00-04:00" }', 'generated: { by: opencode/kimi-for-coding, at: "2026-10-22T10:00:00-04:00" }'],
       ["date: 2026-10-15\n", "date: 2026-10-22\n"],
       ["inventory.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-05", "inventory.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-21"],
-      [', x-animamesh-confirmed: { by: human:jordan, at: "2026-10-15T16:40:00-04:00" }', ""],
-      ["## E1. The collection is 820 boxes", "## E1. The collection is 1,130 boxes"],
-      ["attachment B of the request, counts\n  820 boxes.[^inventory]", "as raised by its addendum of 2026-10-21,\n  counts 1,130 boxes.[^inventory]"],
-      ["- Confirmed: Nora 2026-10-15\n\n## E2.", "- Confirmed: not yet. Changed 2026-10-22 (was 820, confirmed by Nora\n  2026-10-15).\n\n## E2."],
-      ["## E5. The fixed price is 236,160", "## E5. The fixed price is 325,440"],
-      ["- Confirmed: Jordan 2026-10-15; Nora 2026-10-15", "- Confirmed: not yet. Changed 2026-10-22 (was 236,160)."],
-      ["## E6. Four operators on one shift finish in 26 weeks", "## E6. Four operators on one shift need 35 weeks"],
+      [', x-animamesh-confirmed: { by: human:priya, at: "2026-10-15T16:40:00-04:00" }', ""],
+      ["## E1. The site is 14,000 pages, 300 web components and 49,000 assets", "## E1. The site is 20,000 pages, 300 web components and 70,000 assets"],
+      ["attachment B of the request, counts\n  14,000 pages, 300 web components and 49,000 assets.[^inventory]", "as raised by its addendum of 2026-10-21,\n  counts 20,000 pages, 300 web components and 70,000 assets.[^inventory]"],
+      ["- Confirmed: Nora 2026-10-15\n\n## E2.", "- Confirmed: not yet. Changed 2026-10-22 (was 14,000 pages and 49,000\n  assets, confirmed by Nora 2026-10-15).\n\n## E2."],
+      ["## E6. The fixed price is 1,315,200", "## E6. The fixed price is 1,416,000"],
+      ["- Confirmed: Priya 2026-10-15; Nora 2026-10-15", "- Confirmed: not yet. Changed 2026-10-22 (was 1,315,200)."],
+      ["## E7. Ten engineers and six content specialists finish in 28 weeks", "## E7. Ten engineers and six content specialists need 32 weeks"],
     ] as const) {
       expect(text, old).toContain(old);
       text = text.replace(old, now);
@@ -525,11 +538,11 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     expect(after.flagged.map((f) => f.path)).toEqual([SECTION(1), SECTION(4), SECTION(5)]);
     // the estimate was rewritten after its two checks, so neither counts; the other two files are untouched
     expect((await cli("okf", "trust", "--instance", dir)).out).toMatch(/tiers: +2 human-reviewed/);
-    // Jordan checked the old working of the price, so that check went with it
-    expect(claimTiers(b, FILES.E)!.find((t) => t.claim.id === "E5")!.confirmedBy).toEqual(["human:nora"]);
-    // E2, E3 and E4 still carry the confirmations their owners gave: nothing under them changed
+    // Priya checked the old working of the price, so that check went with it
+    expect(claimTiers(b, FILES.E)!.find((t) => t.claim.id === "E6")!.confirmedBy).toEqual(["human:nora"]);
+    // E2 to E5 still carry the confirmations their owners gave: nothing under them changed
     expect(text).toContain("- Confirmed: Nora 2026-10-15\n\n## E3.");
-    expect(text).toContain("- Confirmed: Jordan 2026-10-15\n\n## E5.");
+    expect(text).toContain("- Confirmed: Priya 2026-10-15\n\n## E6.");
   });
 
   it("dreaming in the background: last year's notes are one page, and that page is why the question was asked", async () => {
@@ -539,7 +552,7 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     for (const note of ["2025-06-20-kickoff-notes.md", "2025-09-05-midpoint-notes.md", "2025-11-18-closeout-call-notes.md"]) {
       expect(getConcept(b, `library/2025-port-wren/${note}`)!.frontmatter).toMatchObject({ status: "deprecated", superseded_by: "lessons.md" });
     }
-    const letter = await cli("okf", "lineage", `${P}questions-to-the-county.md`, "--depth", "2", "--instance", TEAM);
+    const letter = await cli("okf", "lineage", `${P}questions-to-larkmoor.md`, "--depth", "2", "--instance", TEAM);
     expect(letter.out).toContain("<- guidance: library/2025-port-wren/lessons.md");
     expect(letter.out).toContain("<- prior: library/2025-port-wren/2025-09-05-midpoint-notes.md");
     // this pursuit's own notes wait: the proposal is still moving
@@ -547,7 +560,7 @@ describe("the proposal sample: four people, four agents, one proposal", () => {
     temps.push(out);
     const plan = await cli("okf", "dream", "plan", "--instance", TEAM, "--today", "2026-10-22", "--baseline-out", path.join(out, "copy"));
     expect(plan.out).toContain(`${P} (2 note(s), `);
-    expect(plan.out).toMatch(/pursuits\/2026-alder-county-records\/ \(2 note\(s\), \d+ words\) - recent/);
+    expect(plan.out).toMatch(/pursuits\/2026-larkmoor-website\/ \(2 note\(s\), \d+ words\) - recent/);
     expect(plan.out).toContain("1 dream page(s) (memory-layer: semantic)");
   });
 });

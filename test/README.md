@@ -108,14 +108,14 @@ everything builds in temp dirs via `helpers.ts` and runs against
   flagged with its old value, and the correction worked through on a
   copy (the claim clears, its three outputs flag, both sign-offs stop
   counting, the untouched claim keeps its confirmation).
-  `docs/sample-brain-proposal` (a team of four, one proposal, also 0
-  and 0): one claims file per owner with its writer, twelve whole
-  claims, the estimate's tiers (a record, a checked working, a person's
+  `docs/sample-brain-proposal` (a team of three, one proposal, also 0
+  and 0): one claims file per owner with its writer, no agent reviewing
+  its own file, thirteen whole claims, the estimate's tiers (a record, a checked working, a person's
   word) and who confirmed each working, text reused from an old proposal
   cited as prior and never as support (and a claim left with only that
-  is reported incomplete), credit naming four people and three agents,
+  is reported incomplete), credit naming three people and three agents,
   three files human-reviewed, the client's changed count flagged with
-  its old value and exactly the review and three sections built on it,
+  its old value and exactly one review and three sections built on it,
   the count worked through on a copy (three sections flag, one file's
   sign-offs stop counting, the check of the old working goes with it),
   and the dreamed lessons page behind the question that was asked. The illustrated

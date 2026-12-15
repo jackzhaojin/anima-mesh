@@ -1,0 +1,18 @@
+---
+type: reference
+title: "Launch procedure"
+description: How Fernhill makes sure every address on a client's old site still works after the new one goes live.
+date: 2026-03-01
+generated: { by: human:tomas, at: "2026-03-01T14:00:00-05:00" }
+sources:
+  - { id: procedure, resource: "shared-drive:Operations/launch-procedure-v4.pdf", title: "Launch procedure, version 4", x-animamesh-role: evidence, x-animamesh-read-at: 2026-03-01 }
+---
+
+# Launch procedure
+
+Before any page moves, every address on the old site is listed in a
+redirect map beside the address that replaces it.[^procedure] Every
+entry is tested before launch and again the day after, and the site
+does not go live with an entry that fails.[^procedure]
+
+[^procedure]: Launch procedure, version 4

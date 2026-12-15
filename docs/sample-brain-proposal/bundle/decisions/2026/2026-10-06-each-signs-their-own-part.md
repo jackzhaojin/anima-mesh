@@ -1,17 +1,18 @@
 ---
 type: decision
 title: "Each of us signs our own part before a proposal goes"
-description: Each owner keeps one claims file, another member's agent reviews all of them, each owner confirms their own claims, and nothing is sent until all four have.
+description: Each owner keeps one claims file, an agent that did not write a file reviews it, each owner confirms their own claims, and nothing is sent until all three have.
 date: 2026-10-06
-decided-by: Priya Nair, Tomas Reyes, Nora Bell and Jordan Blake
+decided-by: Priya Nair, Tomas Reyes and Nora Bell
 generated: { by: human:priya, at: "2026-10-06T12:00:00-04:00" }
 ---
 
 # Each of us signs our own part before a proposal goes
 
-**Decided 2026-10-06, by all four of us.**
+**Decided 2026-10-06, by all three of us.**
 
-We each work with our own agent, and we move fast. None of us reads
+We each work with our own agent, and we move fast. Each of us guides
+our own agent and answers for what it writes. None of us reads
 everything the others' agents write. So:
 
 - **One claims file per owner.** Experience is Priya's, approach is
@@ -25,11 +26,11 @@ everything the others' agents write. So:
   that reuses a sentence says which proposal it came from and why it
   still applies. An old proposal shows what we offered then. It is never
   the evidence that something is true now.
-- **Someone else's agent reviews.** Before anyone signs, an agent that
-  wrote none of the claims goes through all of them against the
-  evidence, and against each other.
-- **Each of us confirms our own claims**, and the approver reads all
-  three files. If a claim changes after someone confirmed it, that
+- **An agent never reviews its own file.** Before anyone signs, each
+  claims file is gone through by another member's agent, against the
+  evidence and against the other files.
+- **Each of us confirms our own claims**, and a second one of us reads
+  each file. If a claim changes after someone confirmed it, that
   confirmation is gone and they are asked again.
 - **The proposal sections are written only from the claims**, one
   section per file, and each names the claims it takes.
