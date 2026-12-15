@@ -655,10 +655,20 @@ file says so near the top.
 
 #### A team's proposal: assumptions, reuse, and who wrote what
 
-Several people working fast, each with their own agent, is where nobody
+Several people work on one thing because each holds something the
+others do not: a different background, different experience, different
+evidence. Working fast, each with their own agent, is also where nobody
 has read everything. The [proposal sample](sample-brain-proposal/README.md)
 (three people, one request for proposals) uses nothing new in the engine,
-only three habits:
+only four habits:
+
+- **Each person puts in what they hold, under their own name.** A record,
+  a log or an email goes into the shared brain as a copy the others can
+  open, in a folder per person, so a path says whose evidence it is
+  (`evidence/tomas/port-wren-2025-build-log.md`). What a person only
+  knows goes in as a source with `author: human:<id>`, and reads
+  `stated`. A claim in one person's file can then stand on another's
+  evidence, and anyone can follow it back.
 
 - **An assumption is a claim.** Every number a price or a schedule rests
   on gets its own section, and the tiers above say how strong it is: a
@@ -668,9 +678,9 @@ only three habits:
 
   ```text
   E2. A web component takes about 24 hours to build and test
-     inferred (confirmed by human:nora) <- [^closeout] evidence: /firm/port-wren-2025-closeout.md (sourced); [^per-component] source: worked out from the Port Wren closeout: 1,920 hours for 80 components is 24 hours a component (inferred)
+     inferred (confirmed by human:tomas) <- [^build-log] evidence: /evidence/tomas/port-wren-2025-build-log.md (sourced); [^per-component] source: worked out from Tomas's build log: 1,920 hours for 80 components is 24 hours a component (inferred)
   E3. About one page in eight has to be moved by hand
-     stated <- [^by-hand] evidence: Nora, 2026-10-13: for a product catalogue I would plan on one page in eight ... (stated); ...
+     stated <- [^by-hand] evidence: Nora, 2026-10-13: I have moved two product catalogues, and the scripts carried about nine pages in ten; ... (stated); [^content-log] evidence: /evidence/nora/port-wren-2025-content-log.md (sourced)
   ```
 
 - **Reused text says where it came from, and why it still applies.** A
@@ -690,7 +700,18 @@ only three habits:
 Whether two owners' files agree with each other is not something code
 checks. In the sample no agent reviews its own file: one owner's agent
 goes through the other two files before anyone signs, and it finds the
-approach promising nine people where the estimate planned six.
+approach promising nine people where the estimate planned six. A
+challenge can also be answered: one claim rested on its owner's account
+of a phone call, the reviewer said so, and the owner put the written
+answer in the brain. The claim read `stated` and now reads `sourced`.
+
+The proposal itself is one more concept, which cites its five sections
+in order and adds no sentence of its own. That gives one path to ask:
+`okf credit` on it rolls up every person and agent whose work is in the
+proposal, `okf lineage --depth 2` prints each section with the claims
+it took and whose file they came from, and a fact that changes under
+one claim lists the proposal as built on it, through the section that
+took the claim.
 
 **Credit.** `anima-mesh okf credit <path>` rolls up who contributed what
 to one output, from the bundle alone (never git): footnotes per source,

@@ -1,7 +1,7 @@
 ---
 type: fact
 title: "Rate card for 2026"
-description: What Fernhill charges for a day of work in 2026, by the kind of work.
+description: What Fernhill charges for a day of work in 2026, by the kind of work; Priya sets it with the firm's owners and keeps it.
 date: 2026-01-01
 generated: { by: human:priya, at: "2026-01-05T11:00:00-05:00" }
 sources:

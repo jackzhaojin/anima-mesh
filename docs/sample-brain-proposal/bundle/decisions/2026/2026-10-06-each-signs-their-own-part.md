@@ -13,7 +13,13 @@ generated: { by: human:priya, at: "2026-10-06T12:00:00-04:00" }
 
 We each work with our own agent, and we move fast. Each of us guides
 our own agent and answers for what it writes. None of us reads
-everything the others' agents write. So:
+everything the others' agents write. And each of us knows a part of the
+work that the other two do not, which is why there are three of us. So:
+
+- **Each of us puts in what we hold, under our own name.** A record, a
+  log, an email: a copy goes into [evidence](../../evidence/index.md)
+  where the other two can open it. What one of us only knows, and
+  cannot show, goes in as that person's own word and is marked as such.
 
 - **One claims file per owner.** Experience is Priya's, approach is
   Tomas's, the estimate is Nora's. A file names the agent that wrote it,

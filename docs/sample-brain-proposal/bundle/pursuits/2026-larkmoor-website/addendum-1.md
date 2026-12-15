@@ -3,10 +3,10 @@ type: reference
 title: "Addendum 1: Larkmoor's answers"
 description: "Larkmoor's answers to bidders' questions, issued 2026-10-21: the regional sites are in scope, no sample is given before the award, and the 30-week requirement stands."
 date: 2026-10-21
-generated: { by: codex/gpt-6, at: "2026-10-21T16:05:00-04:00" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-21T16:05:00-04:00" }
 sources:
   - { id: addendum, resource: "shared-drive:Pursuits/2026-larkmoor/rfp-2026-14-addendum-1.pdf", title: "Addendum 1, issued 2026-10-21", x-animamesh-role: evidence, x-animamesh-read-at: 2026-10-21 }
-  - { id: ask, resource: "Tomas, 2026-10-21: Larkmoor's answers are in; record them and bring the size of the site up to date", author: human:tomas, x-animamesh-role: intent }
+  - { id: ask, resource: "Priya, 2026-10-21: Larkmoor's answers are in; record them and bring the size of the site up to date", author: human:priya, x-animamesh-role: intent }
 ---
 
 # Addendum 1: Larkmoor's answers

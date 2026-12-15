@@ -11,8 +11,8 @@ sources:
 
 # Proposal to Port Wren Ferries, as sent
 
-**About Fernhill.** We wrote: "Fernhill has 37 staff: ten front-end
-engineers and nine content specialists."[^sent]
+**About Fernhill.** We wrote: "Fernhill has ten front-end engineers and
+nine content specialists on staff."[^sent]
 
 **Section 3, launch.** We wrote: "Every address on the old site is
 listed in a redirect map, tested before launch and again the day

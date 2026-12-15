@@ -74,6 +74,7 @@
   },
   "okf": {
     "outwardTypes": [
+      "proposal",
       "proposal-section",
       "letter"
     ]

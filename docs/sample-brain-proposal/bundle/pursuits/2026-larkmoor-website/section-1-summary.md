@@ -7,7 +7,7 @@ stage: drafted
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-19T09:10:00-04:00" }
 sources:
   - { id: ask, resource: "Priya, 2026-10-19: draft the summary from the claims and nothing else, last, once the other sections are in", author: human:priya, x-animamesh-role: intent }
-  - { id: experience, resource: qualifications-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [Q1], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T14:10:00-04:00" }
+  - { id: experience, resource: qualifications-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [Q1], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T15:40:00-04:00" }
   - { id: approach, resource: approach-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [A2, A3], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T14:40:00-04:00" }
   - { id: estimate, resource: estimate-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [E6, E7], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T15:05:00-04:00" }
   - { id: rfp, resource: rfp.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-05 }

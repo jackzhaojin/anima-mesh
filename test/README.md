@@ -110,14 +110,23 @@ everything builds in temp dirs via `helpers.ts` and runs against
   counting, the untouched claim keeps its confirmation).
   `docs/sample-brain-proposal` (a team of three, one proposal, also 0
   and 0): one claims file per owner with its writer, no agent reviewing
-  its own file, thirteen whole claims, the estimate's tiers (a record, a checked working, a person's
-  word) and who confirmed each working, text reused from an old proposal
+  its own file, fourteen whole claims, each person's own evidence in a
+  folder of their own and whose evidence each claim rests on (no claims
+  file on one person's alone), each agent's files asked for by one
+  person, a challenged claim that reads sourced on the record its owner
+  put in and stated without it, the estimate's tiers (a record, a
+  checked working, a person's word) and who confirmed each working, text reused from an old proposal
   cited as prior and never as support (and a claim left with only that
   is reported incomplete), credit naming three people and three agents,
+  the whole proposal as one concept over its five sections (what each
+  person wrote, said in their own words, read and checked, and the tree
+  of sections and claims under it),
   three files human-reviewed, the client's changed count flagged with
-  its old value and exactly one review and three sections built on it,
+  its old value and exactly one review, three sections and the proposal
+  built on it,
   the count worked through on a copy (three sections flag, one file's
-  sign-offs stop counting, the check of the old working goes with it),
+  sign-offs stop counting, the checks of the old workings go with it
+  and the check under an unchanged one stands),
   and the dreamed lessons page behind the question that was asked. The illustrated
   page `docs/lineage-explained.html` is held to the samples too: every
   command it lists runs, the figures it prints for the household match

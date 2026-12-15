@@ -19,7 +19,7 @@ paths stay stable.
 | [constitution.md](constitution.md) | Immutable hard limits — agents may not modify |
 | [organization](organization/index.md) | Identity facts and document memory |
 | [Operations](ops/index.md) | Calendar, watch-list, schedule and engine feedback |
-| [The firm](firm/index.md) | What Fernhill can do and has done: evidence any proposal can stand on |
+| [Evidence](evidence/index.md) | What each of the three holds, put in under their own name: records any claim can stand on |
 | [Library](library/index.md) | What we said and learned before, one folder per past pursuit |
 | [Pursuits](pursuits/index.md) | One folder per proposal: what was asked, our claims, the sections |
 | [Decisions](decisions/index.md) | Dated choices; how the team signs off |

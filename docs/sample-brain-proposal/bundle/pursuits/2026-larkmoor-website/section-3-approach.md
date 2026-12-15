@@ -6,7 +6,7 @@ date: 2026-10-16
 stage: drafted
 generated: { by: codex/gpt-6, at: "2026-10-16T11:15:00-04:00" }
 sources:
-  - { id: ask, resource: "Priya, 2026-10-16: Tomas drafts section 3 from the approach claims and nothing else", author: human:priya, x-animamesh-role: intent }
+  - { id: ask, resource: "Tomas, 2026-10-16: draft section 3 from the approach claims and nothing else", author: human:tomas, x-animamesh-role: intent }
   - { id: approach, resource: approach-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [A1, A2, A3], x-animamesh-as-of: 2026-10-15, last_modified: "2026-10-15T14:40:00-04:00" }
   - { id: rfp, resource: rfp.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-05 }
 ---

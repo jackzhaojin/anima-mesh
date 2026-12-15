@@ -25,4 +25,4 @@ this every heartbeat.
 
 ## One-time items outstanding
 
-- [ ] Larkmoor: get the yes of Port Wren's head of digital in writing before the proposal goes (claim Q3)
+- [x] Larkmoor: get the yes of Port Wren's head of digital in writing before the proposal goes (claim Q3); done 2026-10-15

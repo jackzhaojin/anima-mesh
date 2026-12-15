@@ -3,10 +3,10 @@ type: reference
 title: "The request for proposals"
 description: "What Larkmoor asked for in RFP 2026-14, as issued on 2026-10-05: the work, the requirements, how proposals are scored and the dates."
 date: 2026-10-05
-generated: { by: codex/gpt-6, at: "2026-10-05T15:30:00-04:00" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-05T15:30:00-04:00" }
 sources:
   - { id: rfp, resource: "shared-drive:Pursuits/2026-larkmoor/rfp-2026-14.pdf", title: "RFP 2026-14, issued 2026-10-05", x-animamesh-role: evidence, x-animamesh-read-at: 2026-10-05 }
-  - { id: ask, resource: "Tomas, 2026-10-05: read Larkmoor's request and write down what it asks, with section numbers", author: human:tomas, x-animamesh-role: intent }
+  - { id: ask, resource: "Priya, 2026-10-05: read Larkmoor's request and write down what it asks, with section numbers", author: human:priya, x-animamesh-role: intent }
 ---
 
 # The request for proposals

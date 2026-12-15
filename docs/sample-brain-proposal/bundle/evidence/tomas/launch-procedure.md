@@ -1,11 +1,11 @@
 ---
 type: reference
 title: "Launch procedure"
-description: How Fernhill makes sure every address on a client's old site still works after the new one goes live.
+description: How Fernhill makes sure every address on a client's old site still works after the new one goes live; Tomas wrote it and keeps it.
 date: 2026-03-01
 generated: { by: human:tomas, at: "2026-03-01T14:00:00-05:00" }
 sources:
-  - { id: procedure, resource: "shared-drive:Operations/launch-procedure-v4.pdf", title: "Launch procedure, version 4", x-animamesh-role: evidence, x-animamesh-read-at: 2026-03-01 }
+  - { id: procedure, resource: "shared-drive:Engineering/launch-procedure-v4.pdf", title: "Launch procedure, version 4", x-animamesh-role: evidence, x-animamesh-read-at: 2026-03-01 }
 ---
 
 # Launch procedure

@@ -33,8 +33,16 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 - A fourth sample brain, `docs/sample-brain-proposal`: a fictional team
   of three, each guiding their own agent, answering a request for
   proposals to rebuild a large website (20,000 pages, 300 web components
-  and 70,000 assets). One claims file per owner, so a file names the
-  agent that wrote it.
+  and 70,000 assets). It is about why several people work on one thing:
+  each has a background and holds evidence the other two do not. Each
+  puts in what they hold under their own name (a folder per person),
+  their agent writes claims with their arguments, and no claims file
+  stands on one person's evidence alone. Each checks something in
+  another's work, one challenged claim is answered with new evidence and
+  reads `sourced` where it read `stated`, and the proposal is one
+  concept that cites its five sections, so `okf credit` and `okf
+  lineage` answer for the whole of it. One claims file per owner, so a
+  file names the agent that wrote it.
   Every assumption behind the price is its own claim, and the three
   strengths the engine already reads show side by side: a record, a
   working from records that a person checked (`x-animamesh-premises` and
