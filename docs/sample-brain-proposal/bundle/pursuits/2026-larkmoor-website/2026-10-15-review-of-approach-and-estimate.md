@@ -1,61 +1,60 @@
 ---
 type: review
 title: "Review of the approach and estimate claims"
-description: "Priya's agent went through the ten claims it did not write, against their evidence and against each other, before anyone signed: eight hold and two needed a fix, made the same day."
+description: "Nora's agent went through the eight claims in Tomas's two files against their evidence and against what her records say of Larkmoor, before anyone signed: five hold, two needed a fix and one was narrowed, all the same day."
 date: 2026-10-15
 immutable: true
-generated: { by: claude-code/claude-opus-5-5, at: "2026-10-15T11:20:00-04:00" }
+generated: { by: opencode/kimi-for-coding, at: "2026-10-15T11:20:00-04:00" }
 sources:
-  - { id: ask, resource: "Priya, 2026-10-15: go through Tomas's and Nora's claims against the evidence before any of us signs, and look at the two files against each other", author: human:priya, x-animamesh-role: intent }
+  - { id: ask, resource: "Nora, 2026-10-15: go through Tomas's approach and estimate claims against the evidence and against what my records say of Larkmoor, before he signs", author: human:nora, x-animamesh-role: intent }
   - { id: approach, resource: approach-claims.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-13 }
-  - { id: estimate, resource: estimate-claims.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-14 }
-  - { id: content-team, resource: /evidence/nora/content-team.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
-  - { id: old-proposal, resource: /library/2025-port-wren/proposal.md, x-animamesh-role: evidence, x-animamesh-as-of: 2025-06-02 }
+  - { id: estimate, resource: estimate-claims.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-13 }
+  - { id: year, resource: /evidence/nora/larkmoor-year.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-01-12 }
+  - { id: pages, resource: /evidence/nora/larkmoor-pages-opened.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-30 }
+  - { id: jobs, resource: /evidence/priya/rebuilds-delivered.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-15 }
   - { id: rubric, resource: "the claims skill's review reference: one verdict per claim", x-animamesh-role: guidance }
 ---
 
 # Review of the approach and estimate claims
 
-Priya asked her agent to go through the two claims files it did not
-write before anyone signed: [approach](approach-claims.md), written by
-Tomas's agent, and [estimate](estimate-claims.md), by
-Nora's.[^approach][^estimate] The reviewer changed nothing. This is
-what it handed back on 2026-10-15, about the versions of 2026-10-13 and
-14.
+Nora asked her agent to go through the two claims files Tomas's agent
+wrote, before anyone signed: [approach](approach-claims.md) and [what
+the work takes](estimate-claims.md).[^approach][^estimate] The reviewer
+changed nothing. This is what it handed back on 2026-10-15, about the
+versions of 2026-10-13.
 
 | Claim | Verdict | Question | Why, and what to change |
 |---|---|---|---|
-| A1 | holds | | |
-| A2 | fix | R1 | It promises nine content specialists in three groups. Nine is the 2025 proposal's number.[^old-proposal] Nora's record of her own team says six, as of 2026-09-01.[^content-team] The estimate plans six (E7), so the proposal would give Larkmoor two different staffing plans. |
-| A3 | holds | | |
-| E1 | holds | | |
-| E2 | holds | | |
-| E3 | fix | R5 | One person's judgment, with no record of this site behind it. Say so in Limits, say what it is based on, and list it in the proposal's assumptions. |
-| E4 | holds | | |
-| E5 | holds | | |
-| E6 | holds | | |
-| E7 | holds | | |
+| A1 | fix | R1 | It puts the support section live in week 12, as a trial of the redirect map. Week 12 from 2027-01-11 begins on 2027-03-29, inside the season in which nothing goes live at Larkmoor.[^year] Take the early launch out. |
+| A2 | fix | R5 | It rests on one person's judgment and does not say so. Say so in Limits. There is also a record that bears on it: Priya's register of the rebuilds we have delivered says which were built in this order and how late each ran.[^jobs] |
+| A3 | holds |  |  |
+| E1 | holds |  |  |
+| E2 | holds |  |  |
+| E3 | narrow | R4 | It says one page in eight of Larkmoor's site was built by hand. The 640 pages are the ones our desk opened to fix, which is not a sample of the site.[^pages] Say about one in eight, as the figure to plan on, and say what it is a count of. |
+| E4 | holds |  |  |
+| E5 | holds |  |  |
 
-Reviewed 10 of 10. Sources opened: every record the claims cite, each
-in the folder of the person who keeps it, and the 2025 proposal; the
-documents behind them are in the shared drive and were not opened. 8
-hold, 2 to fix.
+Reviewed 8 of 8. Sources opened: every record the claims cite, in
+Tomas's folder and in Nora's, and Priya's register of jobs; the
+documents behind them are in the shared drive and were not opened. 5
+hold, 2 to fix, 1 to narrow.
 
-The most important: A2 against E7. Two members' agents wrote two
-different staffing plans in two files, and neither person had read the
-other's. A2 took its nine from the 2025 proposal. The content team is
-Nora's, and her record had changed since.
+The most important: A1 against Larkmoor's year. An early launch of one
+section is sound practice, and Tomas could not have known it would be
+refused: the season is not in the request. It is in the calendar
+Larkmoor sends Nora's desk each January.
 
 ## What happened next
 
-Each writer's agent fixed its own file the same day. A2 uses six
-content specialists, from Nora's record, and says a larger team is not
-offered. E3 says it is Nora's judgment and that it comes from the two
-catalogues she has moved. The reviewer looked at the two changed claims
-again and both hold. Then Tomas and Nora each signed their own part,
-and Priya read both files.
+Tomas's agent fixed both files the same day. A1 has no early launch: the
+whole site goes live once. A2 says the order is Tomas's judgment, and it
+now stands on Priya's register as well, which she confirmed. E3 says
+about one in eight, and that the count is of pages that needed fixing.
+The reviewer looked at the three again and all three hold. Then Tomas
+signed both files, and Nora read them.
 
 [^approach]: What we may say about how we would do the work, as written 2026-10-13
-[^estimate]: What the price and the schedule assume, as written 2026-10-14
-[^content-team]: The content team, as of 2026-09-01
-[^old-proposal]: Proposal to Port Wren Ferries, as sent 2025-06-02
+[^estimate]: What the work takes, as written 2026-10-13
+[^year]: Larkmoor's year, from its change calendar for 2026
+[^pages]: Larkmoor: the pages we have opened, to 2026-09-30
+[^jobs]: The rebuilds we have delivered, 2021 to 2026

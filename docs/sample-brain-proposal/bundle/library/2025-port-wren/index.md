@@ -9,8 +9,10 @@ Retired notes, kept for their history; each points at the page above:
 - [Midpoint notes](2025-09-05-midpoint-notes.md) - Retired.
 - [Closeout call notes](2025-11-18-closeout-call-notes.md) - Retired.
 
-How the job turned out is in three records, each kept by the person
-who led that part:
+How the job turned out is in the records its people kept:
 [what the client signed](../../evidence/priya/port-wren-2025-closeout.md),
-[the build log](../../evidence/tomas/port-wren-2025-build-log.md) and
-[the content log](../../evidence/nora/port-wren-2025-content-log.md).
+which Priya keeps, and
+[the build log](../../evidence/tomas/port-wren-2025-build-log.md),
+[the content log](../../evidence/tomas/port-wren-2025-content-log.md) and
+[launch day](../../evidence/tomas/port-wren-2025-launch-day.md), which
+Tomas keeps.

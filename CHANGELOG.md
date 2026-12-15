@@ -31,36 +31,37 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 ## [Unreleased]
 
 - A fourth sample brain, `docs/sample-brain-proposal`: a fictional team
-  of three, each guiding their own agent, answering a request for
-  proposals to rebuild a large website (20,000 pages, 300 web components
-  and 70,000 assets). It is about why several people work on one thing:
-  each has a background and holds evidence the other two do not. Each
-  puts in what they hold under their own name (a folder per person),
-  their agent writes claims with their arguments, and no claims file
-  stands on one person's evidence alone. Each checks something in
-  another's work, one challenged claim is answered with new evidence and
-  reads `sourced` where it read `stated`, and the proposal is one
-  concept that cites its five sections, so `okf credit` and `okf
-  lineage` answer for the whole of it. One claims file per owner, so a
-  file names the agent that wrote it. Two pictures go with it:
-  `docs/three-people-one-claim.svg` (one price on three people's
-  evidence and the client's first count, 14,000 pages) and
-  `docs/three-people-one-proposal.svg` (three people and their agents,
-  from evidence to claims to sections to one proposal).
-  Every assumption behind the price is its own claim, and the three
-  strengths the engine already reads show side by side: a record, a
-  working from records that a person checked (`x-animamesh-premises` and
-  `x-animamesh-confirmed`), and one person's judgment. Text reused from
-  last year's proposal is cited as `prior` on a `Reused:` line with the
-  reason it still applies, and is never the support. No agent reviews
-  its own file, and the review of two owners' files finds them giving
-  two staffing plans. The sample is frozen as the client's answer raises
-  the page and asset counts, so `okf lineage
-  --flagged` names the estimate, `okf claims report` the three claims on
-  the old count and the three sections that took them, and the tests
-  work it through on a copy. Dreaming sits in the background: last
-  year's notes are one page, and that page is why the question was
-  asked. No engine code changed.
+  of three, each guiding their own agent, answering a client's request
+  for proposals to rebuild a large website (20,000 pages, 300 web
+  components and 70,000 assets). It is about why several people work on
+  one thing: a sales lead, an account lead and a technical architect
+  each hold evidence the other two do not. Each puts in what they hold
+  under their own name, a folder per person and one fact to a line (185
+  facts in 26 records), and the client's request is recorded and cited
+  as evidence too. Most claims stand on one person's records, two stand
+  on two people's, and each of the three has one that rests on their
+  own word. The price and the date are built on a claim in another
+  owner's file, and three more claims say what the proposal argues, so
+  the sample shows claims built on claims on the engine as it is:
+  `x-animamesh-claims` on a claims file's source, a checked working,
+  and `inferred (confirmed by ...)`. Each owner's files are reviewed by
+  another member's agent. The reviews find a launch planned inside the
+  months in which the client lets nothing go live, and a date worked
+  out from last year's team size; one challenged claim is answered with
+  new evidence and reads `sourced` where it read `stated`. Text reused
+  from last year's proposal is cited as `prior` on a `Reused:` line
+  with the reason it still applies. The proposal is one concept that
+  cites its six sections, so `okf credit` and `okf lineage` answer for
+  the whole of it. The sample is frozen as the client's answer raises
+  the page and asset counts: `okf lineage --flagged` names the estimate
+  and exactly the files built on it, and the tests work it through on a
+  copy. Dreaming sits in the background: last year's notes are one
+  page. A mind map goes with it, drawn from the same figures:
+  `docs/proposal-mind-map.svg` builds itself once, and
+  `docs/proposal-mind-map.html` steps through it and shows each claim's
+  evidence, argument and limits in the words of the files. A test holds
+  what the page shows for each claim to the sample: its words, the facts
+  under it and the lines into it. No engine code changed.
 
 ## [v3.2.x] - traceable memory
 

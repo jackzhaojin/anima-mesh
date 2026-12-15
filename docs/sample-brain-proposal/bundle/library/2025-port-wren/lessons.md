@@ -11,7 +11,7 @@ sources:
   - { id: midpoint, resource: 2025-09-05-midpoint-notes.md, x-animamesh-role: prior, x-animamesh-as-of: 2025-09-05 }
   - { id: call, resource: 2025-11-18-closeout-call-notes.md, x-animamesh-role: prior, x-animamesh-as-of: 2025-11-18 }
   - { id: closeout, resource: /evidence/priya/port-wren-2025-closeout.md, x-animamesh-role: evidence, x-animamesh-as-of: 2025-11-20 }
-  - { id: content-log, resource: /evidence/nora/port-wren-2025-content-log.md, x-animamesh-role: evidence, x-animamesh-as-of: 2025-11-20 }
+  - { id: content-log, resource: /evidence/tomas/port-wren-2025-content-log.md, x-animamesh-role: evidence, x-animamesh-as-of: 2025-11-20 }
 ---
 
 # What Port Wren taught us

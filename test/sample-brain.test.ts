@@ -384,30 +384,73 @@ describe("the household sample: a joint return, two people, sign-off (v3.2.4)", 
 });
 
 /**
- * docs/sample-brain-proposal (all fictional): three people with three
- * backgrounds, each with their own agent, answer one request for proposals
- * to rebuild a large website. Each holds evidence the other two do not and
- * puts it in under their own name, so no claims file stands on one person's
- * evidence. It shows what the household sample cannot: one claims file per
- * owner so a file names its writer, assumptions as claims in three
- * strengths, text reused from an old proposal with its reason, a review by
- * an agent that did not write the file and that finds two files disagreeing,
- * a challenged claim answered with new evidence, and one changed fact from
- * the other side nine days before the due date.
+ * docs/sample-brain-proposal (all fictional): a sales lead, an account lead
+ * and a technical architect, each with their own agent, answer one request
+ * for proposals to rebuild a large website. Each keeps a folder of records,
+ * one fact to a line, that the other two do not have. Most claims stand on
+ * one person's records and a named few combine two people's. The price and
+ * the date are claims built on a claim, so one changed fact from the client
+ * is followed to exactly the files it reaches. It shows what the household
+ * sample cannot: assumptions as claims in three strengths, the client's
+ * request cited as evidence, text reused from an old proposal with its
+ * reason, each file reviewed by an agent that did not write it, a challenged
+ * claim answered with new evidence, and a picture held to the files.
  */
 describe("the proposal sample: three people, three agents, one proposal", () => {
-  const TEAM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../docs/sample-brain-proposal");
+  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const TEAM = path.join(ROOT, "docs/sample-brain-proposal");
   const P = "pursuits/2026-larkmoor-website/";
-  const FILES = { Q: `${P}qualifications-claims.md`, A: `${P}approach-claims.md`, E: `${P}estimate-claims.md` };
-  const SECTION = (n: number) => `${P}${["", "section-1-summary", "section-2-experience", "section-3-approach", "section-4-price-and-schedule", "section-5-assumptions"][n]}.md`;
-  const REVIEW = { AE: `${P}2026-10-15-review-of-approach-and-estimate.md`, Q: `${P}2026-10-15-review-of-experience.md` };
+  const FILES = { C: `${P}client-claims.md`, A: `${P}approach-claims.md`, E: `${P}estimate-claims.md`, Q: `${P}qualifications-claims.md`, PR: `${P}price-claims.md`, T: `${P}argument-claims.md` };
+  const SECTION = (n: number) => `${P}${["", "section-1-summary", "section-2-understanding", "section-3-experience", "section-4-approach", "section-5-price-and-schedule", "section-6-assumptions"][n]}.md`;
+  const REVIEW = { C: `${P}2026-10-15-review-of-client-claims.md`, AE: `${P}2026-10-15-review-of-approach-and-estimate.md`, QP: `${P}2026-10-15-review-of-experience-and-price.md`, T: `${P}2026-10-16-review-of-what-the-proposal-argues.md` };
   const PROPOSAL = `${P}proposal.md`;
+  const AGENT = { priya: "claude-code/claude-opus-5-5", tomas: "codex/gpt-6", nora: "opencode/kimi-for-coding" };
   const team = () => loadBundle(path.join(TEAM, "bundle"));
+  type B = Awaited<ReturnType<typeof team>>;
+  type Src = Record<string, unknown>;
+  const sourcesOf = (b: B, rel: string) => (getConcept(b, rel)!.frontmatter.sources ?? []) as Src[];
+  const writer = (b: B, rel: string) => (getConcept(b, rel)!.frontmatter.generated as { by: string }).by;
+  const squash = (s: string | null | undefined) => (s ?? "").replace(/\[\^[a-z0-9-]+\]/g, "").replace(/\s+/g, " ").trim();
   async function cli(...args: string[]): Promise<{ code: number; out: string }> {
     const out: string[] = [];
     const code = await main(args, { log: (x: string) => out.push(x), error: (x: string) => out.push(x) });
     return { code, out: out.join("\n") };
   }
+  const copy = () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sample-team-"));
+    temps.push(dir);
+    cpSync(TEAM, dir, { recursive: true });
+    return dir;
+  };
+  /**
+   * Whose evidence is under a claim: a person's folder or own word, the
+   * client's count, the request. A working is followed to what it was worked
+   * out from. A claims file taken as a source reads "claims", or with `deep`
+   * is followed into the claims it names.
+   */
+  function restsOn(b: B, rel: string, id: string, deep = false, seen = new Set<string>()): string[] {
+    if (seen.has(`${rel}#${id}`)) return [];
+    seen.add(`${rel}#${id}`);
+    const byId = new Map(sourcesOf(b, rel).map((s) => [String(s.id), s]));
+    const into = new Set<string>();
+    const walk = (sid: string): void => {
+      const s = byId.get(sid);
+      if (!s) return;
+      const premises = s["x-animamesh-premises"] as string[] | undefined;
+      if (premises) return premises.forEach(walk);
+      const resource = String(s.resource);
+      const taken = s["x-animamesh-claims"] as string[] | undefined;
+      if (taken) {
+        if (!deep) return void into.add("claims");
+        return taken.forEach((t) => restsOn(b, `${P}${resource}`, t, true, seen).forEach((w) => into.add(w)));
+      }
+      const person = typeof s.author === "string" ? s.author.replace("human:", "") : /^\/evidence\/([a-z]+)\//.exec(resource)?.[1];
+      into.add(person ?? (resource === "inventory.md" ? "the client" : resource === "rfp.md" ? "the request" : resource));
+    };
+    claimSectionsOf(getConcept(b, rel)!).find((x) => x.id === id)!.ids.forEach(walk);
+    return [...into].sort();
+  }
+  const table = (b: B, rel: string, deep = false) => claimSectionsOf(getConcept(b, rel)!).map((x) => `${x.id}: ${restsOn(b, rel, x.id, deep).join(", ")}`);
 
   it("validates clean under both profiles: a team brain, three members, and nobody else is named", async () => {
     expect(await validate(TEAM)).toMatch(/PASS .* 0 error\(s\), 0 warning\(s\)/);
@@ -421,47 +464,112 @@ describe("the proposal sample: three people, three agents, one proposal", () => 
     expect(size.body).toContain("The site is 20,000 pages, 300 web components and 70,000\nassets.");
   });
 
-  it("one claims file per owner: each names the agent that wrote it, no agent reviews its own, and all fourteen claims are whole", async () => {
+  it("three jobs, three folders: each person holds records the other two do not, one fact to a line", async () => {
     const b = await team();
-    const writer = (rel: string) => (getConcept(b, rel)!.frontmatter.generated as { by: string }).by;
-    // three agents, one per person, and each wrote one claims file
-    expect([writer(FILES.Q), writer(FILES.A), writer(FILES.E)]).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding"]);
-    // the review of two files is by the agent that wrote the third, and that agent's own file is reviewed by another
-    expect(writer(REVIEW.AE)).toBe(writer(FILES.Q));
-    expect(writer(REVIEW.Q)).toBe(writer(FILES.E));
-    const cited = (rel: string) => ((getConcept(b, rel)!.frontmatter.sources ?? []) as { resource: string }[]).map((s) => s.resource);
-    expect(cited(REVIEW.AE)).not.toContain("qualifications-claims.md");
-    expect(cited(REVIEW.Q)).not.toContain("estimate-claims.md");
+    const held = (who: string) => b.concepts.filter((c) => c.relPath.startsWith(`evidence/${who}/`) && !c.relPath.endsWith("index.md"));
+    // a fact is one footnoted line of a record, and every record in a person's folder was written by that person
+    const facts = (who: string) => held(who).reduce((n, c) => n + (c.body.match(/\[\^[a-z0-9-]+\](?!:)/g) ?? []).length, 0);
+    expect(["nora", "tomas", "priya"].map((who) => [who, held(who).length, facts(who)])).toEqual([["nora", 10, 72], ["tomas", 8, 51], ["priya", 8, 62]]);
+    for (const who of ["nora", "tomas", "priya"]) expect(new Set(held(who).map((c) => (c.frontmatter.generated as { by: string }).by))).toEqual(new Set([`human:${who}`]));
+    // the account lead holds the client, the architect the last job's logs, the sales lead what was bid, delivered and paid
+    for (const rel of ["evidence/nora/larkmoor-request-log.md", "evidence/tomas/port-wren-2025-build-log.md", "evidence/priya/bid-register.md", "evidence/priya/rebuilds-delivered.md"]) expect(getConcept(b, rel)).toBeTruthy();
+    // an agent is whose it is because that person asked: every file one of the three agents wrote, anywhere in the
+    // brain, names who asked for it, and each agent was only ever asked by one person
+    const asked = new Map<string, Set<string>>();
+    const noAsk: string[] = [];
+    for (const c of b.concepts) {
+      const by = (c.frontmatter.generated as { by?: string } | undefined)?.by;
+      if (!by || !Object.values(AGENT).includes(by)) continue;
+      const ask = ((c.frontmatter.sources ?? []) as Src[]).find((s) => s["x-animamesh-role"] === "intent");
+      if (!ask || typeof ask.author !== "string") noAsk.push(c.relPath);
+      else asked.set(by, (asked.get(by) ?? new Set()).add(ask.author));
+    }
+    expect(noAsk).toEqual([]);
+    expect(Object.fromEntries([...asked].map(([k, v]) => [k, [...v]]))).toEqual({ [AGENT.priya]: ["human:priya"], [AGENT.tomas]: ["human:tomas"], [AGENT.nora]: ["human:nora"] });
+  });
+
+  it("each claims file has one owner: it names the agent that wrote it, no agent reviews its own, and all twenty-six claims are whole", async () => {
+    const b = await team();
+    // the account lead's agent wrote what we may say about the client, the architect's the approach and the estimate,
+    // the sales lead's the experience, the price and what the proposal argues
+    expect(Object.fromEntries(Object.entries(FILES).map(([k, rel]) => [k, writer(b, rel)]))).toEqual({ C: AGENT.nora, A: AGENT.tomas, E: AGENT.tomas, Q: AGENT.priya, PR: AGENT.priya, T: AGENT.priya });
+    // a ring: the sales lead's agent reviews the account lead's file, hers the architect's two, his the sales lead's two
+    expect([writer(b, REVIEW.C), writer(b, REVIEW.AE), writer(b, REVIEW.QP), writer(b, REVIEW.T)]).toEqual([AGENT.priya, AGENT.nora, AGENT.tomas, AGENT.nora]);
+    const reviewed = (rel: string) => sourcesOf(b, rel).map((s) => String(s.resource)).filter((r) => r.endsWith("-claims.md") && !r.startsWith("/")).map((r) => `${P}${r}`);
+    for (const rel of Object.values(REVIEW)) for (const file of reviewed(rel).filter((f) => f !== FILES.C || rel === REVIEW.C)) expect(writer(b, file), `${rel} reviews ${file}`).not.toBe(writer(b, rel));
     const plan = await cli("okf", "claims", "plan", "--instance", TEAM);
-    for (const [file, n] of [[FILES.Q, 4], [FILES.A, 3], [FILES.E, 7]] as const) {
+    for (const [file, n] of [[FILES.C, 6], [FILES.A, 3], [FILES.E, 5], [FILES.Q, 4], [FILES.PR, 5], [FILES.T, 3]] as const) {
       expect(plan.out).toContain(`sections   ${file}: ${n} claim(s), all complete`);
       expect((await cli("okf", "claims", "check", file, "--shape", "--instance", TEAM)).code).toBe(0);
     }
     expect(plan.out).not.toContain("name no claims");
+    // each owner signed their own file and a second person read each
+    const readBy = (rel: string) => (getConcept(b, rel)!.frontmatter.verified as { by: string }[]).map((v) => v.by);
+    expect(Object.fromEntries(Object.entries(FILES).map(([k, rel]) => [k, readBy(rel)]))).toEqual({ C: ["human:nora", "human:priya"], A: ["human:tomas", "human:nora"], E: ["human:tomas", "human:nora"], Q: ["human:priya", "human:tomas"], PR: ["human:priya", "human:tomas"], T: ["human:priya", "human:nora"] });
+    expect((await cli("okf", "trust", "--instance", TEAM)).out).toMatch(/tiers: +6 human-reviewed/);
   });
 
-  it("an assumption is a claim, and the engine reads how strong each one is", async () => {
+  it("most claims stand on one person's evidence, a named few combine, and the price reaches all three and the client", async () => {
     const b = await team();
-    const tiers = claimTiers(b, FILES.E)!;
-    // a record; a working from records that a person checked; one person's judgment
-    expect(tiers.map((t) => [t.claim.id, t.tier, t.confirmedBy])).toEqual([
-      ["E1", "sourced", []],
-      ["E2", "inferred", ["human:tomas"]],
-      ["E3", "stated", []],
-      ["E4", "sourced", []],
-      ["E5", "sourced", []],
-      ["E6", "inferred", ["human:tomas", "human:priya"]],
-      ["E7", "inferred", ["human:tomas", "human:nora"]],
-    ]);
-    // the last experience claim leans on each person's own account of their background, and reads so
-    expect(claimTiers(b, FILES.Q)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced", "stated"]);
-    expect(claimTiers(b, FILES.A)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced"]);
-    // every assumption the price rests on reaches the client: E1 to E4 are in section 5, E5 to E7 in section 4
-    expect(tiers.map((t) => t.usedBy)).toEqual([[SECTION(5)], [SECTION(5)], [SECTION(5)], [SECTION(5)], [SECTION(4)], [SECTION(1), SECTION(4)], [SECTION(1), SECTION(4)]]);
+    expect(table(b, FILES.C)).toEqual(["C1: nora", "C2: nora", "C3: nora", "C4: nora", "C5: nora, the request", "C6: nora"]);
+    // two people's evidence under one claim: the order of the work, on the architect's word and the sales lead's register
+    expect(table(b, FILES.A)).toEqual(["A1: tomas", "A2: priya, tomas", "A3: tomas"]);
+    // and the share of pages moved by hand, on the architect's log and the account lead's count
+    expect(table(b, FILES.E)).toEqual(["E1: the client", "E2: tomas", "E3: nora, tomas", "E4: tomas", "E5: nora, the client, tomas"]);
+    expect(table(b, FILES.Q)).toEqual(["Q1: priya", "Q2: priya, the request", "Q3: priya", "Q4: priya"]);
+    // the price and the date are built on claims, and so is each thing the proposal argues
+    expect(table(b, FILES.PR)).toEqual(["P1: priya", "P2: priya", "P3: priya", "P4: claims, priya", "P5: claims, the request"]);
+    expect(table(b, FILES.T)).toEqual(["T1: claims, the request", "T2: claims, the request", "T3: claims, the request"]);
+    // followed down through the claims they take
+    expect(table(b, FILES.PR, true).slice(3)).toEqual(["P4: nora, priya, the client, tomas", "P5: nora, priya, the client, the request, tomas"]);
+    expect(table(b, FILES.T, true)).toEqual(["T1: nora, the request", "T2: priya, the request", "T3: nora, priya, the request, tomas"]);
+    // what a person only knows goes in as their own word: each of the three has one
+    const own = (rel: string) => sourcesOf(b, rel).filter((s) => s["x-animamesh-role"] === "evidence" && typeof s.author === "string").map((s) => [s.id, s.author]);
+    expect([own(FILES.C), own(FILES.A), own(FILES.E), own(FILES.Q), own(FILES.PR), own(FILES.T)]).toEqual([[["dealers-2024", "human:nora"]], [["order", "human:tomas"]], [], [["reference-call", "human:priya"]], [["lowest", "human:priya"]], []]);
+    // one screen: under one assumption, records from two people's folders
     const report = await cli("okf", "claims", "report", FILES.E, "--instance", TEAM);
-    // a person's own figure, where her agent's first pass had borrowed last year's plan
-    expect(report.out).toContain("  E3. About one page in eight has to be moved by hand\n     stated <- [^by-hand] evidence: Nora, 2026-10-13:");
-    expect(report.out).toContain("weakest: inferred (3 sourced, 1 stated, 3 inferred, 0 unknown).");
+    expect(report.out).toContain("  E3. About one page in eight has to be moved by hand\n     sourced <- [^content-log] evidence: /evidence/tomas/port-wren-2025-content-log.md (sourced); [^scripts] evidence: /evidence/tomas/content-scripts.md (sourced); [^pages] evidence: /evidence/nora/larkmoor-pages-opened.md (sourced)");
+  });
+
+  it("an assumption is a claim, the request is evidence, and the engine reads how strong each claim is", async () => {
+    const b = await team();
+    const read = (rel: string) => claimTiers(b, rel)!.map((t) => [t.claim.id, t.tier, t.confirmedBy]);
+    // records; a record beside a person's own word
+    expect(claimTiers(b, FILES.C)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced", "sourced", "sourced", "stated"]);
+    expect(claimTiers(b, FILES.A)!.map((t) => t.tier)).toEqual(["sourced", "stated", "sourced"]);
+    expect(claimTiers(b, FILES.Q)!.map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced", "sourced"]);
+    // a record; a working from records that a person checked
+    expect(read(FILES.E)).toEqual([["E1", "sourced", []], ["E2", "inferred", ["human:tomas"]], ["E3", "sourced", []], ["E4", "sourced", []], ["E5", "inferred", ["human:tomas"]]]);
+    expect(read(FILES.PR)).toEqual([["P1", "sourced", []], ["P2", "stated", []], ["P3", "sourced", []], ["P4", "inferred", ["human:priya"]], ["P5", "inferred", ["human:tomas"]]]);
+    // a claim built on claims reads inferred, with the people who checked the step
+    expect(read(FILES.T)).toEqual([["T1", "inferred", ["human:nora"]], ["T2", "inferred", ["human:priya"]], ["T3", "inferred", ["human:tomas", "human:nora"]]]);
+    // a requirement of the request stands under a claim beside a person's records
+    expect(claimTiers(b, FILES.C)!.find((t) => t.claim.id === "C5")!.sources.map((s) => [s.id, s.resource, s.role])).toEqual([["rfp", "rfp.md", "evidence"], ["team", "/evidence/nora/larkmoor-web-team.md", "evidence"], ["update-2024", "/evidence/nora/larkmoor-2024-catalogue-update.md", "evidence"]]);
+    // every checked working names who checked it
+    const checked = (rel: string) => sourcesOf(b, rel).filter((s) => s["x-animamesh-confirmed"]).map((s) => [s.id, (s["x-animamesh-confirmed"] as { by: string }).by]);
+    expect(checked(FILES.E)).toEqual([["per-component", "human:tomas"], ["work-sum", "human:tomas"]]);
+    expect(checked(FILES.PR)).toEqual([["price-sum", "human:priya"], ["weeks", "human:tomas"]]);
+    expect(checked(FILES.T)).toEqual([["know", "human:nora"], ["done", "human:priya"], ["build", "human:tomas"], ["fit", "human:nora"]]);
+    expect((await cli("okf", "claims", "report", FILES.PR, "--instance", TEAM)).out).toContain("weakest: inferred (2 sourced, 1 stated, 2 inferred, 0 unknown).");
+  });
+
+  it("claims built on claims: each names the claims it takes, and the engine prints them and where each claim went", async () => {
+    const b = await team();
+    const went = (rel: string) => Object.fromEntries(claimTiers(b, rel)!.map((t) => [t.claim.id, t.usedBy!.map((u) => u.replace(P, ""))]));
+    // every assumption reaches the client in section 6, and the work goes to the price file
+    expect(went(FILES.E)).toEqual({ E1: ["section-6-assumptions.md"], E2: ["section-6-assumptions.md"], E3: ["section-6-assumptions.md"], E4: ["section-6-assumptions.md"], E5: ["price-claims.md"] });
+    expect(went(FILES.PR)).toMatchObject({ P4: ["section-1-summary.md", "section-5-price-and-schedule.md"], P5: ["section-1-summary.md", "section-5-price-and-schedule.md"] });
+    // the order of the work is taken by a claim in each of two other files and by two sections
+    expect(went(FILES.A).A2).toEqual(["argument-claims.md", "price-claims.md", "section-4-approach.md", "section-6-assumptions.md"]);
+    expect(went(FILES.T)).toEqual({ T1: ["section-1-summary.md"], T2: ["section-1-summary.md"], T3: ["section-1-summary.md"] });
+    const price = await cli("okf", "lineage", FILES.PR, "--instance", TEAM);
+    for (const line of [`<- evidence: ${FILES.E}  [claim E5]`, `<- evidence: ${FILES.A}  [claim A2]`, `<- evidence: ${FILES.Q}  [claim Q2]`]) expect(price.out).toContain(line);
+    const argued = await cli("okf", "lineage", FILES.T, "--instance", TEAM);
+    for (const line of [`<- evidence: ${FILES.C}  [claims C1, C2, C3]`, `<- evidence: ${FILES.C}  [claims C4, C5, C6]`, `<- evidence: ${FILES.Q}  [claims Q1, Q3, Q4]`, `<- evidence: ${FILES.A}  [claims A1, A2, A3]`]) expect(argued.out).toContain(line);
+    // what the engine does coarsely today: a claims file taken as a source prints at that file's weakest claim.
+    // C1 to C3 are all sourced, and the file they are in holds one stated claim
+    expect(claimTiers(b, FILES.T)![0]!.sources.find((s) => s.id === "client")!.tier).toBe("stated");
+    expect(claimTiers(b, FILES.C)!.slice(0, 3).map((t) => t.tier)).toEqual(["sourced", "sourced", "sourced"]);
   });
 
   it("text reused from an old proposal: cited as prior on its own line, never the support", async () => {
@@ -469,183 +577,131 @@ describe("the proposal sample: three people, three agents, one proposal", () => 
     const sections = [...claimSectionsOf(getConcept(b, FILES.Q)!), ...claimSectionsOf(getConcept(b, FILES.A)!)];
     const reused = sections.filter((x) => x.otherIds.includes("old-proposal"));
     expect(reused.map((x) => x.id)).toEqual(["Q2", "A1"]);
-    // what supports each is a record of the firm, not what the firm said last year
-    expect(reused.map((x) => x.ids)).toEqual([["engineers", "content-team"], ["launch", "closeout"]]);
+    // what supports each is a record, not what the firm said last year
+    expect(reused.map((x) => x.ids)).toEqual([["team", "rfp"], ["launch", "launch-day"]]);
     const tree = await cli("okf", "lineage", FILES.Q, "--instance", TEAM);
     expect(tree.out).toContain("<- prior: library/2025-port-wren/proposal.md");
     // a sentence copied over with nothing but the old proposal behind it is not a claim yet, and code says so
-    const dir = mkdtempSync(path.join(tmpdir(), "sample-team-"));
-    temps.push(dir);
-    cpSync(TEAM, dir, { recursive: true });
+    const dir = copy();
     const file = path.join(dir, "bundle", FILES.Q);
     const text = readFileSync(file, "utf8");
-    const evidence = "- Evidence: Tomas's record of the engineering team lists ten front-end\n  engineers,[^engineers] and Nora's record of the content team lists\n  six content specialists, both as of 2026-09-01.[^content-team]\n";
-    expect(text).toContain(evidence);
+    const evidence = /- Evidence: Priya's record of the delivery team[\s\S]*?\[\^rfp\]\n/;
+    expect(text).toMatch(evidence);
     writeFileSync(file, text.replace(evidence, ""));
     // the message quotes the first sixty characters of the claim
     expect(await validate(dir)).toContain('animamesh/claim-incomplete @ pursuits/2026-larkmoor-website/qualifications-claims.md — claim Q2 ("Fernhill has ten front-end engineers and six content special"): no Evidence line');
   });
 
-  it("whose AI did what: three people and three agents behind one paragraph", async () => {
-    const rows = credit(await team(), SECTION(1))!;
-    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:nora", "human:priya", "human:tomas"]);
-    expect(rows.filter((r) => r.kind === "agent").map((r) => r.actor).sort()).toEqual(["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding"]);
-    const tree = await cli("okf", "lineage", SECTION(4), "--depth", "3", "--instance", TEAM);
-    expect(tree.out).toContain(`<- evidence: ${FILES.E}  [claims E5, E6, E7]`);
-    expect(tree.out).toContain("<- evidence: Nora, 2026-10-13: I have moved two product catalogues, and the scripts carried about nine pages in ten; for this one I would plan on one page in eight having to be moved by hand");
-    // under the price, by path: each of the three people's evidence
-    for (const mine of ["evidence/tomas/port-wren-2025-build-log.md", "evidence/nora/port-wren-2025-content-log.md", "evidence/priya/rate-card.md"]) expect(tree.out).toContain(`     <- evidence: ${mine}`);
-    // each owner signed their own file and a second person read each
-    expect((await cli("okf", "trust", "--instance", TEAM)).out).toMatch(/tiers: +3 human-reviewed/);
-  });
-
-  it("three backgrounds: each person holds evidence the other two do not, and no claims file stands on one person's alone", async () => {
+  it("challenged: a plan the client would refuse, a date three weeks early, and a claim answered with new evidence", async () => {
     const b = await team();
-    // each of the three wrote their own background and the records they kept, in a folder of their own
-    const kept = (who: string) => b.concepts.filter((c) => c.relPath.startsWith(`evidence/${who}/`) && !c.relPath.endsWith("index.md")).map((c) => [c.relPath.slice(`evidence/${who}/`.length), (c.frontmatter.generated as { by: string }).by]);
-    expect(kept("priya")).toEqual([["2026-10-15-reference-in-writing.md", "human:priya"], ["background.md", "human:priya"], ["port-wren-2025-closeout.md", "human:priya"], ["rate-card.md", "human:priya"]]);
-    expect(kept("tomas")).toEqual([["background.md", "human:tomas"], ["engineering-team.md", "human:tomas"], ["launch-procedure.md", "human:tomas"], ["port-wren-2025-build-log.md", "human:tomas"]]);
-    expect(kept("nora")).toEqual([["background.md", "human:nora"], ["content-team.md", "human:nora"], ["port-wren-2025-content-log.md", "human:nora"]]);
-    // whose evidence supports each claim: a record in a person's folder, a person's own word, or the client's documents,
-    // followed through a working to what it was worked out from
-    const restsOn = (rel: string) => {
-      const c = getConcept(b, rel)!;
-      const byId = new Map(((c.frontmatter.sources ?? []) as Record<string, unknown>[]).map((s) => [String(s.id), s]));
-      const who = (id: string, into: Set<string>) => {
-        const s = byId.get(id);
-        if (!s) return;
-        const premises = s["x-animamesh-premises"] as string[] | undefined;
-        if (premises) return premises.forEach((p) => who(p, into));
-        const resource = String(s.resource);
-        const person = typeof s.author === "string" ? s.author.replace("human:", "") : /^\/evidence\/([a-z]+)\//.exec(resource)?.[1];
-        into.add(person ?? (resource === "inventory.md" || resource === "rfp.md" ? "the client" : resource));
-      };
-      return claimSectionsOf(c).map((x) => {
-        const into = new Set<string>();
-        x.ids.forEach((id) => who(id, into));
-        return `${x.id}: ${[...into].sort().join(", ")}`;
-      });
-    };
-    expect(restsOn(FILES.Q)).toEqual(["Q1: priya", "Q2: nora, tomas", "Q3: priya", "Q4: nora, priya, tomas"]);
-    expect(restsOn(FILES.A)).toEqual(["A1: priya, tomas", "A2: nora, tomas", "A3: nora"]);
-    expect(restsOn(FILES.E)).toEqual(["E1: the client", "E2: tomas", "E3: nora", "E4: nora", "E5: priya", "E6: nora, priya, the client, tomas", "E7: nora, the client, tomas"]);
-    // an agent is whose it is because that person asked: every file one of the three agents wrote, anywhere in the
-    // brain, names who asked for it, and each agent was only ever asked by one person
-    const AGENTS = ["claude-code/claude-opus-5-5", "codex/gpt-6", "opencode/kimi-for-coding"];
-    const asked = new Map<string, Set<string>>();
-    const noAsk: string[] = [];
-    for (const c of b.concepts) {
-      const by = (c.frontmatter.generated as { by?: string } | undefined)?.by;
-      if (!by || !AGENTS.includes(by)) continue;
-      const ask = ((c.frontmatter.sources ?? []) as Record<string, unknown>[]).find((s) => s["x-animamesh-role"] === "intent");
-      if (!ask || typeof ask.author !== "string") noAsk.push(c.relPath);
-      else asked.set(by, (asked.get(by) ?? new Set()).add(ask.author));
-    }
-    expect(noAsk).toEqual([]);
-    expect(Object.fromEntries([...asked].map(([k, v]) => [k, [...v]]))).toEqual({ "claude-code/claude-opus-5-5": ["human:priya"], "codex/gpt-6": ["human:tomas"], "opencode/kimi-for-coding": ["human:nora"] });
-    // the letter to the client is not upstream of the proposal, so it is pinned here: the client lead's agent drafted it
-    expect((getConcept(b, `${P}questions-to-larkmoor.md`)!.frontmatter.generated as { by: string }).by).toBe("claude-code/claude-opus-5-5");
-  });
-
-  it("challenged, and answered with evidence: the reference claim rested on a phone call, and now rests on a record its owner put in", async () => {
-    const b = await team();
+    // corrected by the person who knew: the season is in the account lead's record and nowhere in the request
+    const ae = getConcept(b, REVIEW.AE)!;
+    expect(ae.body).toContain("| A1 | fix | R1 | It puts the support section live in week 12, as a trial of the redirect map. Week 12 from 2027-01-11 begins on 2027-03-29, inside the season in which nothing goes live at Larkmoor.[^year]");
+    expect(sourcesOf(b, REVIEW.AE).map((s) => s.resource)).toContain("/evidence/nora/larkmoor-year.md");
+    expect(getConcept(b, `${P}rfp.md`)!.body).not.toMatch(/March|season/);
+    // caught before it went out: a number borrowed with a sentence from last year's proposal
+    const qp = getConcept(b, REVIEW.QP)!;
+    expect(qp.body).toContain("| P5 | fix | R1 | It divides the content work among nine content specialists and arrives at 25 weeks.");
+    const record = getConcept(b, "evidence/priya/delivery-team.md")!;
+    expect(record.frontmatter["x-animamesh-history"]).toEqual([{ as_of: "2025-05-01", was: "Fernhill has ten front-end engineers and nine content specialists.", sources: ["roster-2025"] }]);
+    // answered with evidence: the reference claim rested on a phone call, and now rests on a record its owner put in
     const q3 = claimTiers(b, FILES.Q)!.find((t) => t.claim.id === "Q3")!;
     expect(q3.tier).toBe("sourced");
     expect(q3.sources.map((s) => s.id)).toEqual(["reference"]);
-    // the reviewer's finding is on record, written by another member's agent
-    expect(getConcept(b, REVIEW.Q)!.body).toContain("| Q3 | fix | R5 | It rests on one person's account of a phone call.");
+    expect(qp.body).toContain("| Q3 | fix | R5 | It rests on one person's account of a phone call.");
     // as it stood before she got it in writing: the same claim on her word alone reads stated
-    const dir = mkdtempSync(path.join(tmpdir(), "sample-team-"));
-    temps.push(dir);
-    cpSync(TEAM, dir, { recursive: true });
+    const dir = copy();
     const file = path.join(dir, "bundle", FILES.Q);
     const text = readFileSync(file, "utf8");
-    const now = "- Evidence: the head of digital wrote on 2026-10-15 agreeing to be\n  named and to take a call from Larkmoor.[^reference]\n";
-    expect(text).toContain(now);
+    const now = /- Evidence: the head of digital wrote on 2026-10-15[\s\S]*?\[\^reference\]\n/;
+    expect(text).toMatch(now);
     writeFileSync(file, text.replace(now, "- Evidence: Priya called the head of digital on 2026-10-09, who agreed\n  to be named.[^reference-call]\n"));
     const before = claimTiers(await loadBundle(path.join(dir, "bundle")), FILES.Q)!.find((t) => t.claim.id === "Q3")!;
     expect(before.tier).toBe("stated");
+    // narrowed to what can be shown
+    expect(getConcept(b, REVIEW.C)!.body).toContain("| C3 | narrow | R4 | It says the regional sites hold about 5,000 pages.");
+    expect(getConcept(b, REVIEW.T)!.body).toContain("| T1 | narrow | R4 | It says Fernhill knows the site better than any other bidder.");
   });
 
-  it("one proposal from three people: each put in evidence, claims with their arguments, a check on another's work and a part of what goes out", async () => {
+  it("one proposal from three people: whose evidence, whose claims and whose sections", async () => {
     const b = await team();
-    // the whole proposal is the five sections in order, and no sentence of its own
+    // the whole proposal is the six sections in order, and no sentence of its own
     const page = getConcept(b, PROPOSAL)!;
     const sources = page.frontmatter.sources as { id: string; resource: string }[];
-    expect(sources.filter((s) => s.resource.startsWith("section-")).map((s) => `${P}${s.resource}`)).toEqual([1, 2, 3, 4, 5].map(SECTION));
+    expect(sources.filter((s) => s.resource.startsWith("section-")).map((s) => `${P}${s.resource}`)).toEqual([1, 2, 3, 4, 5, 6].map(SECTION));
     expect(page.body).not.toContain(">");
     const rows = credit(b, PROPOSAL)!;
+    expect(rows.filter((r) => r.kind === "person").map((r) => r.actor).sort()).toEqual(["human:nora", "human:priya", "human:tomas"]);
     const wrote = (actor: string) => [...rows.find((r) => r.actor === actor)!.wrote].sort();
-    // evidence: what each person wrote that the proposal rests on, their own folder and last year's notes
-    expect(wrote("human:priya")).toEqual(["decisions/2026/2026-10-06-each-signs-their-own-part.md", "evidence/priya/2026-10-15-reference-in-writing.md", "evidence/priya/background.md", "evidence/priya/port-wren-2025-closeout.md", "evidence/priya/rate-card.md", "library/2025-port-wren/2025-11-18-closeout-call-notes.md", "library/2025-port-wren/proposal.md"]);
-    expect(wrote("human:tomas")).toEqual(["evidence/tomas/background.md", "evidence/tomas/engineering-team.md", "evidence/tomas/launch-procedure.md", "evidence/tomas/port-wren-2025-build-log.md", "library/2025-port-wren/2025-06-20-kickoff-notes.md"]);
-    expect(wrote("human:nora")).toEqual(["evidence/nora/background.md", "evidence/nora/content-team.md", "evidence/nora/port-wren-2025-content-log.md", "library/2025-port-wren/2025-09-05-midpoint-notes.md"]);
-    // and a person's own word where no record exists
-    const own = (rel: string) => ((getConcept(b, rel)!.frontmatter.sources ?? []) as Record<string, unknown>[]).filter((s) => s["x-animamesh-role"] === "evidence" && typeof s.author === "string").map((s) => [s.id, s.author]);
-    expect(own(FILES.Q)).toEqual([["reference-call", "human:priya"]]);
-    expect(own(FILES.E)).toEqual([["by-hand", "human:nora"]]);
-    // claims with their arguments, and what goes out: each agent wrote one claims file and drafted from it
-    expect(wrote("claude-code/claude-opus-5-5")).toEqual([`${P}addendum-1.md`, `${P}inventory.md`, PROPOSAL, FILES.Q, `${P}rfp.md`, SECTION(1), SECTION(2)].sort());
-    expect(wrote("codex/gpt-6")).toEqual(["library/2025-port-wren/lessons.md", FILES.A, SECTION(3)].sort());
-    expect(wrote("opencode/kimi-for-coding")).toEqual([FILES.E, SECTION(4), SECTION(5)].sort());
-    // a check on another's work: every claims file was read by its owner and by one other person
-    const readBy = (rel: string) => (getConcept(b, rel)!.frontmatter.verified as { by: string }[]).map((v) => v.by);
-    expect([readBy(FILES.Q), readBy(FILES.A), readBy(FILES.E)]).toEqual([["human:priya", "human:nora"], ["human:tomas", "human:priya"], ["human:nora", "human:priya"]]);
-    // and each of the three checked one working in the estimate
-    const checked = ((getConcept(b, FILES.E)!.frontmatter.sources ?? []) as Record<string, unknown>[]).filter((s) => s["x-animamesh-confirmed"]).map((s) => [s.id, (s["x-animamesh-confirmed"] as { by: string }).by]);
-    expect(checked).toEqual([["per-component", "human:tomas"], ["price-sum", "human:priya"], ["weeks", "human:nora"]]);
+    // evidence: every record a person wrote that the proposal rests on is in their own folder, or is last year's
+    for (const who of ["nora", "tomas", "priya"]) expect(wrote(`human:${who}`).filter((f) => f.startsWith("evidence/")).every((f) => f.startsWith(`evidence/${who}/`))).toBe(true);
+    expect(wrote("human:nora").length).toBe(9);
+    expect(wrote("human:tomas").filter((f) => f.startsWith("evidence/")).length).toBe(7);
+    expect(wrote("human:priya").filter((f) => f.startsWith("evidence/")).length).toBe(7);
+    // claims and what goes out: each agent wrote its owner's claims files and drafted from them
+    expect(wrote(AGENT.priya)).toEqual([`${P}addendum-1.md`, FILES.T, `${P}inventory.md`, FILES.PR, PROPOSAL, FILES.Q, `${P}rfp.md`, SECTION(1), SECTION(3), SECTION(5)].sort());
+    expect(wrote(AGENT.tomas)).toEqual(["library/2025-port-wren/lessons.md", FILES.A, FILES.E, SECTION(4), SECTION(6)].sort());
+    expect(wrote(AGENT.nora)).toEqual([FILES.C, SECTION(2)].sort());
+    // the letter to the client is not upstream of the proposal, so it is pinned here: the sales lead's agent drafted it
+    expect(writer(b, `${P}questions-to-larkmoor.md`)).toBe(AGENT.priya);
     // one screen: the proposal, its sections, and the claims each took from whose file
     const tree = await cli("okf", "lineage", PROPOSAL, "--depth", "2", "--instance", TEAM);
     for (const line of [
       `  <- evidence: ${SECTION(1)}`,
-      `     <- evidence: ${FILES.Q}  [claim Q1]`,
+      `     <- evidence: ${FILES.T}  [claims T1, T2, T3]`,
+      `     <- evidence: ${FILES.PR}  [claims P4, P5]`,
+      `     <- evidence: ${FILES.C}  [claims C1, C2, C3]`,
       `     <- evidence: ${FILES.Q}  [claims Q1, Q2, Q3, Q4]`,
-      `     <- evidence: ${FILES.A}  [claims A2, A3]`,
-      `     <- evidence: ${FILES.E}  [claims E6, E7]`,
+      `     <- evidence: ${FILES.C}  [claims C4, C5, C6]`,
+      `     <- evidence: ${FILES.PR}  [claims P1, P4, P5]`,
       `     <- evidence: ${FILES.E}  [claims E1, E2, E3, E4]`,
+      `     <- evidence: ${FILES.A}  [claim A2]`,
     ]) expect(tree.out).toContain(line);
     const roll = await cli("okf", "credit", PROPOSAL, "--instance", TEAM);
     expect(roll.out.split("\n").filter((l) => /^\| (human:|[a-z-]+\/)/.test(l)).length).toBe(6);
+    // the price section, back to all three people's folders
+    const walk = await cli("okf", "lineage", SECTION(5), "--depth", "4", "--instance", TEAM);
+    for (const mine of ["evidence/tomas/port-wren-2025-build-log.md", "evidence/nora/larkmoor-pages-opened.md", "evidence/priya/rate-card.md"]) expect(walk.out).toContain(`<- evidence: ${mine}`);
   });
 
-  it("the client's answer: one fact changed, and the brain names the file, the claims and the sections it reaches", async () => {
+  it("the client's answer: one fact changed, and the brain names the file, the claims and exactly what was built on it", async () => {
     const b = await team();
     const report = flaggedReport(b);
     expect(report.flagged.map((f) => f.path)).toEqual([FILES.E]);
     const edge = report.flagged[0]!.edges.find((e) => e.target === `${P}inventory.md`)!;
     expect(edge.factChanged).toEqual({ citedAsOf: "2026-10-05", currentAsOf: "2026-10-21", was: "The site is 14,000 pages, 300 web components and 49,000 assets." });
-    // the count, the price and the weeks footnote it; the hours, the share, the rates of work and the day rates do not
-    expect(claimSectionsOf(getConcept(b, FILES.E)!).filter((x) => x.ids.includes("inventory")).map((x) => x.id)).toEqual(["E1", "E6", "E7"]);
-    // sections 1, 4 and 5 took estimate claims, and one review read them; 2, 3 and the other review are left alone
-    expect(report.builtOn.map((x) => x.path).sort()).toEqual([REVIEW.AE, PROPOSAL, SECTION(1), SECTION(4), SECTION(5)].sort());
-    // and the one fact reaches the whole proposal, through a section that took a claim on it
-    expect(report.builtOn.find((x) => x.path === PROPOSAL)!.through).toEqual([PROPOSAL, SECTION(1), FILES.E]);
+    // the count and the work footnote it; the hours, the share and the rates of work do not
+    expect(claimSectionsOf(getConcept(b, FILES.E)!).filter((x) => x.ids.includes("inventory")).map((x) => x.id)).toEqual(["E1", "E5"]);
+    // the price file took the work, sections 1 and 5 took the price and the date, section 6 the assumptions, and two
+    // reviews read them. The claims about the client, the approach, the experience and what the proposal argues are
+    // left alone, and so are sections 2, 3 and 4 and the other two reviews
+    expect(report.builtOn.map((x) => x.path).sort()).toEqual([REVIEW.AE, REVIEW.QP, FILES.PR, PROPOSAL, SECTION(1), SECTION(5), SECTION(6)].sort());
+    expect(report.builtOn.find((x) => x.path === SECTION(1))!.through).toEqual([SECTION(1), FILES.PR, FILES.E]);
+    expect(report.builtOn.find((x) => x.path === PROPOSAL)!.through).toEqual([PROPOSAL, SECTION(6), FILES.E]);
+    // the team knew the count was short before the answer came: the account lead's record says so, and the limit is under E1
+    expect(getConcept(b, "evidence/nora/larkmoor-regional-sites.md")!.body).toContain("None of the eleven is listed in attachment B of the\nrequest.[^attachment]");
+    expect(claimSectionsOf(getConcept(b, FILES.E)!)[0]!.limitsIds).toEqual(["regional"]);
     const all = await cli("okf", "lineage", "--flagged", "--instance", TEAM);
-    expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); 5 built on them; .*; 0 external evidence citation\(s\) with no read date/m);
+    expect(all.out).toMatch(/^1 flagged edge\(s\) in 1 concept\(s\); 7 built on them; .*; 0 external evidence citation\(s\) with no read date/m);
   });
 
-  it("working the new count through: three sections flag, one file's sign-offs stop counting, the other two files keep theirs", async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "sample-team-"));
-    temps.push(dir);
-    cpSync(TEAM, dir, { recursive: true });
+  it("working the new count through: the price file flags next, one file's sign-offs stop counting, and five files keep theirs", async () => {
+    const dir = copy();
     const file = path.join(dir, "bundle", FILES.E);
     let text = readFileSync(file, "utf8");
     // only what the engine reads is changed here; a person would redo the arithmetic in the Evidence lines too
     for (const [old, now] of [
-      ['generated: { by: opencode/kimi-for-coding, at: "2026-10-15T15:05:00-04:00" }', 'generated: { by: opencode/kimi-for-coding, at: "2026-10-22T10:00:00-04:00" }'],
+      ['generated: { by: codex/gpt-6, at: "2026-10-15T15:05:00-04:00" }', 'generated: { by: codex/gpt-6, at: "2026-10-22T10:00:00-04:00" }'],
       ["date: 2026-10-15\n", "date: 2026-10-22\n"],
       ["inventory.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-05", "inventory.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-21"],
-      [', x-animamesh-confirmed: { by: human:priya, at: "2026-10-15T16:40:00-04:00" }', ""],
-      [', x-animamesh-confirmed: { by: human:nora, at: "2026-10-15T16:45:00-04:00" }', ""],
+      [', x-animamesh-confirmed: { by: human:tomas, at: "2026-10-15T16:40:00-04:00" }', ""],
       ["## E1. The site is 14,000 pages, 300 web components and 49,000 assets", "## E1. The site is 20,000 pages, 300 web components and 70,000 assets"],
       ["attachment B of the request, counts\n  14,000 pages, 300 web components and 49,000 assets.[^inventory]", "as raised by its addendum of 2026-10-21,\n  counts 20,000 pages, 300 web components and 70,000 assets.[^inventory]"],
-      ["- Confirmed: Nora 2026-10-15\n\n## E2.", "- Confirmed: not yet. Changed 2026-10-22 (was 14,000 pages and 49,000\n  assets, confirmed by Nora 2026-10-15).\n\n## E2."],
-      ["## E6. The fixed price is 1,315,200", "## E6. The fixed price is 1,416,000"],
-      ["- Confirmed: Priya 2026-10-15; Nora 2026-10-15", "- Confirmed: not yet. Changed 2026-10-22 (was 1,315,200)."],
-      ["## E7. Ten engineers and six content specialists finish in 28 weeks", "## E7. Ten engineers and six content specialists need 32 weeks"],
-      ["- Confirmed: Nora 2026-10-15; Tomas 2026-10-15\n\n[^inventory]:", "- Confirmed: not yet. Changed 2026-10-22 (was 28 weeks).\n\n[^inventory]:"],
+      ["- Confirmed: Tomas 2026-10-15\n\n## E2.", "- Confirmed: not yet. Changed 2026-10-22 (was 14,000 pages and 49,000\n  assets, confirmed by Tomas 2026-10-15).\n\n## E2."],
+      ["## E5. The work is 900 days of engineering and 294 days of content work", "## E5. The work is 900 days of engineering and 420 days of content work"],
+      ["- Confirmed: Tomas 2026-10-15\n\n[^inventory]:", "- Confirmed: not yet. Changed 2026-10-22 (was 294 days of content\n  work).\n\n[^inventory]:"],
     ] as const) {
-      expect(text, old).toContain(old);
+      expect(text.split(old).length, old).toBe(2);
       text = text.replace(old, now);
     }
     writeFileSync(file, text);
@@ -654,22 +710,21 @@ describe("the proposal sample: three people, three agents, one proposal", () => 
     expect((await cli("okf", "claims", "check", FILES.E, "--shape", "--instance", dir)).code).toBe(0);
     const b = await loadBundle(path.join(dir, "bundle"));
     const after = flaggedReport(b);
-    // the estimate is current again, and exactly the sections that took its claims need a re-read
-    expect(after.flagged.map((f) => f.path)).toEqual([SECTION(1), SECTION(4), SECTION(5)]);
-    // the proposal page restates nothing, so it has nothing to redo: it waits on its three sections
-    expect(after.builtOn.map((x) => x.path)).toEqual([PROPOSAL]);
-    // the estimate was rewritten after its two checks, so neither counts; the other two files are untouched
-    expect((await cli("okf", "trust", "--instance", dir)).out).toMatch(/tiers: +2 human-reviewed/);
-    // Priya checked the old working of the price and Nora the old working of the weeks, so those checks went with them;
-    // Tomas's check of the hours, from his own log, still stands under both
-    const tiers = claimTiers(b, FILES.E)!;
-    expect(["E2", "E6", "E7"].map((id) => tiers.find((t) => t.claim.id === id)!.confirmedBy)).toEqual([["human:tomas"], ["human:tomas"], ["human:tomas"]]);
-    // E2 to E5 still carry the confirmations their owners gave: nothing under them changed
-    expect(text).toContain("- Confirmed: Nora 2026-10-15; Tomas 2026-10-15\n\n## E3.");
-    expect(text).toContain("- Confirmed: Nora 2026-10-15; Priya 2026-10-15\n\n## E6.");
+    // the estimate is current again, and the flag has moved one step: to the file that took the work, and to the
+    // section that took the assumptions
+    expect(after.flagged.map((f) => f.path)).toEqual([FILES.PR, SECTION(6)]);
+    // sections 1 and 5 restate the price and the date, so they wait on the price file; the proposal page waits on its sections
+    expect(after.builtOn.map((x) => x.path).sort()).toEqual([REVIEW.QP, PROPOSAL, SECTION(1), SECTION(5)].sort());
+    // the estimate was rewritten after its two checks, so neither counts; the other five files are untouched
+    expect((await cli("okf", "trust", "--instance", dir)).out).toMatch(/tiers: +5 human-reviewed/);
+    // the check of the old sum went with it; the check of the hours for a component, from the build log, still stands
+    expect(sourcesOf(b, FILES.E).filter((s) => s["x-animamesh-confirmed"]).map((s) => s.id)).toEqual(["per-component"]);
+    // E2 to E4 still carry the confirmations their owner gave: nothing under them changed
+    expect(text).toContain("- Confirmed: Tomas 2026-10-15\n\n## E3.");
+    expect(text).toContain("- Confirmed: Tomas 2026-10-15; Nora 2026-10-15, for the count of pages\n\n## E4.");
   });
 
-  it("dreaming in the background: last year's notes are one page, and that page is why the question was asked", async () => {
+  it("dreaming in the background: last year's notes are one page, and that page and the account lead's record are why the question was asked", async () => {
     const b = await team();
     const lessons = getConcept(b, "library/2025-port-wren/lessons.md")!;
     expect(lessons.frontmatter["memory-layer"]).toBe("semantic");
@@ -677,15 +732,80 @@ describe("the proposal sample: three people, three agents, one proposal", () => 
       expect(getConcept(b, `library/2025-port-wren/${note}`)!.frontmatter).toMatchObject({ status: "deprecated", superseded_by: "lessons.md" });
     }
     const letter = await cli("okf", "lineage", `${P}questions-to-larkmoor.md`, "--depth", "2", "--instance", TEAM);
+    expect(letter.out).toContain("<- evidence: evidence/nora/larkmoor-regional-sites.md");
     expect(letter.out).toContain("<- guidance: library/2025-port-wren/lessons.md");
     expect(letter.out).toContain("<- prior: library/2025-port-wren/2025-09-05-midpoint-notes.md");
     // this pursuit's own notes wait: the proposal is still moving
     const out = mkdtempSync(path.join(tmpdir(), "sample-team-dream-"));
     temps.push(out);
     const plan = await cli("okf", "dream", "plan", "--instance", TEAM, "--today", "2026-10-22", "--baseline-out", path.join(out, "copy"));
-    expect(plan.out).toContain(`${P} (2 note(s), `);
     expect(plan.out).toMatch(/pursuits\/2026-larkmoor-website\/ \(2 note\(s\), \d+ words\) - recent/);
     expect(plan.out).toContain("1 dream page(s) (memory-layer: semantic)");
+  });
+
+  /**
+   * docs/proposal-mind-map.svg and .html are drawn from the same figures as
+   * the sample. The page carries what it shows for each claim as data, in the
+   * words of the files, and that is held to the files here: a picture that
+   * drifts from the brain is worse than no picture. The labels on the picture
+   * itself are short forms.
+   */
+  it("the mind map stays true to the sample: each claim on the page, its argument, limits, facts and lines are in the files", async () => {
+    const b = await team();
+    const html = readFileSync(path.join(ROOT, "docs/proposal-mind-map.html"), "utf8");
+    const svg = readFileSync(path.join(ROOT, "docs/proposal-mind-map.svg"), "utf8");
+    // one self-contained file each: nothing is fetched from the network
+    for (const doc of [html, svg]) {
+      expect(doc).not.toMatch(/(?:src|href)=["']https?:/);
+      expect(doc).not.toMatch(/\bfetch\(|XMLHttpRequest|@import|url\(/);
+    }
+    type Shown = { title: string; file: string; evidence: { path: string; fact: string; kind: string }[]; takes: string[]; answers: string[]; argument: string; limits: string; reads: string; sections: string[] };
+    const data = JSON.parse(/<script id="sample-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)![1]!) as { meta: { people: Record<string, { facts: number; records: number }>; claims: number; ring: string[]; asks: string[] }; claims: Record<string, Shown> };
+    const ids = Object.values(FILES).flatMap((rel) => claimSectionsOf(getConcept(b, rel)!).map((x) => x.id));
+    expect(Object.keys(data.claims).sort()).toEqual([...ids].sort());
+    expect(data.meta.claims).toBe(26);
+    const tiers = new Map(Object.values(FILES).flatMap((rel) => claimTiers(b, rel)!.map((t) => [t.claim.id!, t.tier] as const)));
+    const request = getConcept(b, `${P}rfp.md`)!.body;
+    for (const [id, shown] of Object.entries(data.claims)) {
+      const rel = `${P}${shown.file}`;
+      const x = claimSectionsOf(getConcept(b, rel)!).find((s) => s.id === id)!;
+      expect(shown.title, id).toBe(x.text);
+      expect(squash(shown.argument), id).toBe(squash(x.argument));
+      expect(squash(shown.limits), id).toBe(squash(x.limits));
+      expect(shown.reads, id).toBe(tiers.get(id));
+      // everything under a claim is in the words of the file it names: a line of a person's record, a person's own
+      // word as the claims file's source has it, a numbered line of the request, the client's count then and now
+      for (const e of shown.evidence) {
+        const c = getConcept(b, e.path)!;
+        if (e.kind === "word") expect(sourcesOf(b, e.path).some((s) => typeof s.author === "string" && String(s.resource).endsWith(`: ${e.fact}`)), `${id}: ${e.fact}`).toBe(true);
+        else if (e.kind === "count") expect((c.frontmatter["x-animamesh-history"] as { was: string }[])[0]!.was, id).toBe(e.fact);
+        else expect(squash(c.body), `${id}: ${e.fact}`).toContain(squash(e.fact).replace(/\.$/, ""));
+      }
+      expect(shown.evidence.every((e) => ["record", "word", "request", "count", "changed"].includes(e.kind)), id).toBe(true);
+      // a line into a claim is a claim id named in its Evidence or Argument line
+      const named = [...new Set([...`${x.evidence.join(" ")} ${x.argument ?? ""}`.matchAll(/\(([A-Z]\d)\)/g)].map((m) => m[1]!))].filter((n) => n !== id);
+      expect(shown.takes, id).toEqual(named);
+      // and where a claim is built on another file's claims, that file's source entry names the same ones
+      const viaFiles = sourcesOf(b, rel).filter((s) => x.ids.includes(String(s.id)) && s["x-animamesh-claims"]).flatMap((s) => s["x-animamesh-claims"] as string[]);
+      for (const t of viaFiles) expect(shown.takes, `${id} takes ${t}`).toContain(t);
+      // the asks it answers are its Serves line, and each is a numbered line of the request
+      expect(shown.answers, id).toEqual(squash(x.serves).match(/\b[45]\.\d\b/g) ?? []);
+      for (const n of shown.answers) expect(request).toContain(`**${n}**`);
+      // the sections it goes out in are the ones whose sources name it
+      const out = [1, 2, 3, 4, 5, 6].filter((n) => sourcesOf(b, SECTION(n)).some((s) => `${P}${String(s.resource)}` === rel && ((s["x-animamesh-claims"] as string[] | undefined) ?? []).includes(id)));
+      expect(shown.sections.map((s) => Number(s.split(" ")[0])), id).toEqual(out);
+      expect(svg, id).toContain(`>${id}</tspan>`);
+    }
+    for (const n of data.meta.asks) expect(request).toContain(`**${n}**`);
+    // the five things in the ring are the three things argued, the price and the date
+    expect(data.meta.ring).toEqual(["T1", "T2", "T3", "P4", "P5"]);
+    // how much each person holds is counted from their folder
+    for (const who of ["nora", "tomas", "priya"]) {
+      const held = b.concepts.filter((c) => c.relPath.startsWith(`evidence/${who}/`) && !c.relPath.endsWith("index.md"));
+      expect(data.meta.people[who], who).toMatchObject({ records: held.length, facts: held.reduce((n, c) => n + (c.body.match(/\[\^[a-z0-9-]+\](?!:)/g) ?? []).length, 0) });
+    }
+    // the page and the picture are the same drawing
+    expect(html).toContain(svg.slice(svg.indexOf("<title>"), svg.indexOf("</svg>")));
   });
 });
 

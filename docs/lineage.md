@@ -653,27 +653,34 @@ A person's confirmation of an old claim covers the claim's sentence. An
 argument an agent wrote later is not confirmed by it, and the converted
 file says so near the top.
 
-#### A team's proposal: assumptions, reuse, and who wrote what
+#### A team's proposal: assumptions, reuse, claims built on claims, and who wrote what
 
-![One price, three people's evidence](three-people-one-claim.svg)
+![One proposal, and what each person put under it](proposal-mind-map.svg)
 
-The picture is from the proposal sample: the price as its proposal
-states it, on the client's first count of 2026-10-05.
+The picture is drawn from the proposal sample and builds itself once.
+`docs/proposal-mind-map.html` is the same map to step through, and a
+click on a claim there shows its evidence, argument and limits.
 
 Several people work on one thing because each holds something the
-others do not: a different background, different experience, different
+others do not: a different job, different experience, different
 evidence. Working fast, each with their own agent, is also where nobody
 has read everything. The [proposal sample](sample-brain-proposal/README.md)
-(three people, one request for proposals) uses nothing new in the engine,
-only four habits:
+(a sales lead, an account lead and a technical architect answering one
+request for proposals) uses nothing new in the engine, only six habits:
 
-- **Each person puts in what they hold, under their own name.** A record,
-  a log or an email goes into the shared brain as a copy the others can
-  open, in a folder per person, so a path says whose evidence it is
+- **Each person puts in what they hold, under their own name.** A
+  record, a log or a register goes into the shared brain as a copy the
+  others can open, one fact to a line, in a folder per person, so a path
+  says whose evidence it is
   (`evidence/tomas/port-wren-2025-build-log.md`). What a person only
   knows goes in as a source with `author: human:<id>`, and reads
   `stated`. A claim in one person's file can then stand on another's
   evidence, and anyone can follow it back.
+
+- **The client's request is evidence too.** What was asked is written
+  down with its section numbers, and a claim stands on a requirement
+  the way it stands on a record. What the client wants and did not
+  write down is in the account lead's folder.
 
 - **An assumption is a claim.** Every number a price or a schedule rests
   on gets its own section, and the tiers above say how strong it is: a
@@ -685,8 +692,32 @@ only four habits:
   E2. A web component takes about 24 hours to build and test
      inferred (confirmed by human:tomas) <- [^build-log] evidence: /evidence/tomas/port-wren-2025-build-log.md (sourced); [^per-component] source: worked out from Tomas's build log: 1,920 hours for 80 components is 24 hours a component (inferred)
   E3. About one page in eight has to be moved by hand
-     stated <- [^by-hand] evidence: Nora, 2026-10-13: I have moved two product catalogues, and the scripts carried about nine pages in ten; ... (stated); [^content-log] evidence: /evidence/nora/port-wren-2025-content-log.md (sourced)
+     sourced <- [^content-log] evidence: /evidence/tomas/port-wren-2025-content-log.md (sourced); [^scripts] evidence: /evidence/tomas/content-scripts.md (sourced); [^pages] evidence: /evidence/nora/larkmoor-pages-opened.md (sourced)
   ```
+
+  E3 stands on two people's records. The architect's say which pages
+  the scripts cannot move, and the account lead's say how many of the
+  client's pages are like that.
+
+- **A claim may be built on other claims.** The price is built on the
+  estimate, which is in another owner's file. Its source entry names
+  the claims it takes (`x-animamesh-claims: [E5]`), a working says how
+  it was worked out (`x-animamesh-premises`), and a person checks the
+  step (`x-animamesh-confirmed`). It reads `inferred (confirmed by
+  ...)`, `okf lineage` prints the claims taken, and `okf claims report`
+  shows under each claim which files took it.
+
+  ```text
+  P4. The fixed price is 1,315,200
+     inferred (confirmed by human:priya) <- [^estimate] evidence: estimate-claims.md (inferred); [^rate] evidence: /evidence/priya/rate-card.md (sourced); [^price-sum] source: worked out: 900 days of engineering at 1,200 and 294 days of content work at 800 (inferred)
+  ```
+
+  Two things are coarser than they look. A claims file taken as a
+  source prints at that file's weakest claim, not at the claims taken
+  from it. And a changed fact lists the files built on the flagged
+  file, whole: which claims inside them are reached is read from the
+  ids they name. So the sample keeps the claims a changed count can
+  reach in files of their own.
 
 - **Reused text says where it came from, and why it still applies.** A
   claim that borrows a sentence from an earlier proposal cites that
@@ -697,20 +728,23 @@ only four habits:
   something is true now. The Evidence line still needs a record, and a
   claim left with only the `Reused:` line is reported incomplete.
 - **One file, one writer.** `generated.by` names one writer per file,
-  and nothing records who changed which line inside it. So the team keeps
-  one claims file per owner and one proposal section per file: the file
-  says whose agent wrote it, its `intent` source says who asked, and
-  `okf credit` adds them up for any section.
+  and nothing records who changed which line inside it. So the team
+  gives each claims file one owner and keeps one proposal section per
+  file: the file says whose agent wrote it, its `intent` source says
+  who asked, and `okf credit` adds them up for any section.
 
 Whether two owners' files agree with each other is not something code
-checks. In the sample no agent reviews its own file: one owner's agent
-goes through the other two files before anyone signs, and it finds the
-approach promising nine people where the estimate planned six. A
-challenge can also be answered: one claim rested on its owner's account
-of a phone call, the reviewer said so, and the owner put the written
-answer in the brain. The claim read `stated` and now reads `sourced`.
+checks. In the sample no agent reviews its own file: each owner's files
+are gone through by another member's agent before anyone signs. One
+review finds a launch planned inside the months in which the client
+lets nothing go live, which is in the account lead's records and not in
+the request. Another finds a date worked out with a team size borrowed
+from last year's proposal. A challenge can also be answered: one claim
+rested on its owner's account of a phone call, the reviewer said so,
+and the owner put the written answer in the brain. The claim read
+`stated` and now reads `sourced`.
 
-The proposal itself is one more concept, which cites its five sections
+The proposal itself is one more concept, which cites its six sections
 in order and adds no sentence of its own. That gives one path to ask:
 `okf credit` on it rolls up every person and agent whose work is in the
 proposal, `okf lineage --depth 2` prints each section with the claims

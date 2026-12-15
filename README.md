@@ -184,15 +184,16 @@ with two people: a joint tax return, each person's own facts, a second
 agent's review, both sign-offs, and one corrected figure traced to the
 claim, the outputs and the signatures it touches. The
 [proposal sample](docs/sample-brain-proposal/README.md) shows it with a
-team of three with three backgrounds, each guiding their own agent.
-Each holds evidence the other two do not and puts it in under their own
-name, and their evidence, claims and arguments become one proposal to
-rebuild a large website: every assumption behind the price as a claim
-of its own, a challenged claim answered with new evidence, text
-reused from last year's proposal with its reason, a review by an agent
-that did not write the file, which catches two agents writing two
-different staffing plans, and the client's late answer traced to the
-three claims and three sections it reaches.
+team of three with three jobs, a sales lead, an account lead and a
+technical architect, each guiding their own agent. Each holds evidence
+the other two do not and puts it in under their own name, and their
+evidence, claims and arguments become one proposal to rebuild a large
+website: every assumption behind the price as a claim of its own, the
+price built on another owner's estimate, a challenged claim answered
+with new evidence, text reused from last year's proposal with its
+reason, each file reviewed by an agent that did not write it, which
+catches a launch the client would have refused, and the client's late
+answer traced to the files it reaches.
 
 **The first domain shelf is CRM** ([docs/okf-crm-domain.md](docs/okf-crm-domain.md)):
 `crm-org`, `crm-person`, `crm-engagement`, and append-only `crm-interaction`

@@ -1,7 +1,7 @@
 ---
 type: reference
 title: "The reference's yes, in writing"
-description: The email in which the head of digital at Port Wren Ferries agreed to be named as Fernhill's reference; Priya saved a copy to the team's drive and put this record here on 2026-10-15.
+description: "The email in which the head of digital at Port Wren Ferries agreed to be named as Fernhill's reference; Priya saved a copy to the team's drive and put this record here on 2026-10-15."
 date: 2026-10-15
 generated: { by: human:priya, at: "2026-10-15T15:20:00-04:00" }
 sources:
@@ -16,7 +16,7 @@ Larkmoor."[^mail]
 
 Priya had asked by phone on 2026-10-09, and asked for it in writing
 after another member's agent pointed out that a call is one person's
-account. The email came to her. She saved a copy to the team's drive,
-so the other two can open what the claim rests on.[^mail]
+account.[^mail] The email came to her, and she saved a copy to the
+team's drive so the other two can open what the claim rests on.[^mail]
 
 [^mail]: Email from the head of digital at Port Wren Ferries, 2026-10-15, as Priya saved it

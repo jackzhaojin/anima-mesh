@@ -1,90 +1,119 @@
 # Sample brain: three people, three agents, one proposal
 
-All fictional. Fernhill Web Studio builds large websites and moves
-their content. Three of its people keep one shared brain (a `team`
-brain) and answer a large company's request for proposals together:
-rebuild a site of 20,000 pages, 300 web components and 70,000 assets.
+All fictional. Fernhill Web Studio builds large websites, moves their
+content and keeps them running. Three of its people keep one shared
+brain (a `team` brain) and answer a client's request for proposals
+together: rebuild a site of 20,000 pages, 300 web components and 70,000
+assets.
 
 **Why three people, and not one person with an agent?** Because each of
-them holds something the other two do not: a different background,
-different experience, different evidence. If one of them had it all,
-that one would write the proposal alone. An agent can write quickly for
-anybody. It cannot supply what a person never had.
+them holds something the other two do not: a different job, different
+experience, different evidence. If one of them had it all, that one
+would write the proposal alone. An agent can write quickly for anybody.
+It cannot supply what a person never had.
 
 So the sample is about what makes that work in a shared space. Each
 person puts in what they hold, under their own name, where the others
 can open it. Every claim says what it rests on and why. When a claim is
 challenged, its owner can defend it with evidence, or change it. And
 when three people's agents have written
-[one proposal](bundle/pursuits/2026-larkmoor-website/proposal.md) faster
-than any of the three can read, the brain can still say where each
-sentence and each number came from.
+[one proposal](bundle/pursuits/2026-larkmoor-website/proposal.md) faster than any of the three can read,
+the brain can still say where each sentence and each number came from.
+
+![One proposal, and what each person put under it](../proposal-mind-map.svg)
+
+The picture builds itself once: what the client asks, then each person
+with their evidence and their claims, then what the proposal says, then
+one fact changing. Open `docs/proposal-mind-map.html` from a checkout
+to step through it with the arrow keys. A click on any claim there
+shows its evidence, its argument and its limits, in the words of the
+files. The labels on the picture are short forms of them.
 
 ## The three, and what each one holds
 
-| | Background | What only they hold | Claims that fall without it |
+| | Knows | Has not done | Holds |
 |---|---|---|---|
-| **Priya Nair**, client lead (owner) | Eight years as the client, running a retailer's web team. Led the Port Wren Ferries account. | [What the client signed](bundle/evidence/priya/port-wren-2025-closeout.md), [the rate card](bundle/evidence/priya/rate-card.md), last year's proposal, and [the reference's yes](bundle/evidence/priya/2026-10-15-reference-in-writing.md) | Q1, Q3, Q4, A1, E5, E6 |
-| **Tomas Reyes**, engineering lead | Eleven years a front-end engineer. Designed the Port Wren component library and led its build. | [His build log](bundle/evidence/tomas/port-wren-2025-build-log.md), [the launch procedure](bundle/evidence/tomas/launch-procedure.md), and [the engineering team](bundle/evidence/tomas/engineering-team.md) | Q2, Q4, A1, A2, E2, E6, E7 |
-| **Nora Bell**, content lead | Began as a web editor. Has moved three sites' content, two of them product catalogues. Led the Port Wren content move. | [Her content log](bundle/evidence/nora/port-wren-2025-content-log.md), [the content team as it is now](bundle/evidence/nora/content-team.md), and her own judgment of what scripts cannot move | Q2, Q4, A2, A3, E3, E4, E6, E7 |
+| **Nora Bell**, account lead | Larkmoor from the inside: its people, what goes wrong on its site, how it decides. She has led the account since Fernhill took over the support of the site in 2022. | Sold a project, or built a site. She does not know the technology. | [72 facts in 10 records](bundle/evidence/nora/index.md): the request log her desk keeps, the regional sites, the pages the desk has opened, Larkmoor's web team, its year, who decides |
+| **Tomas Reyes**, technical architect | What the work takes, hour by hour, and where it goes wrong. He has led two rebuilds from the first day to the launch. | Run a sale. He takes on a job every two or three years, and has built it one way. | [51 facts in 8 records](bundle/evidence/tomas/index.md): the build log and the content log he kept, launch day, the launch procedure, the scripts |
+| **Priya Nair**, sales lead (owner) | What buyers ask for and choose, what the market pays, how jobs like this one were put together. Thirty-one bids. | Delivered one of the jobs she sold. | [62 facts in 8 records](bundle/evidence/priya/index.md): the bid register, the rebuilds delivered, award notices, the rate card, the team, what a client signed |
 
-Each has a [folder of their own](bundle/evidence/index.md) in the
-brain, and a path says whose evidence it is:
-`evidence/tomas/port-wren-2025-build-log.md`. No claims file stands on
-one person's evidence alone. The price (E6) stands on all three, and on
-the client's own count.
-
-![One price, three people's evidence](../three-people-one-claim.svg)
-
-The picture shows the price as the proposal states it, on Larkmoor's
-first count of 2026-10-05: 14,000 pages and 49,000 assets. The count
-has since grown to 20,000 and 70,000.
-[The story](#the-story-in-order) stops there, with the estimate flagged
-and the price not yet worked out again.
+Each has a [folder of their own](bundle/evidence/index.md) in the brain, and a path
+says whose evidence it is: `evidence/tomas/port-wren-2025-build-log.md`.
+A record is a list of facts, one to a line, each with its source. The
+three hold 185 facts between them. The proposal's claims state 45 of
+them. The rest are there for the next proposal.
 
 Each works with their own agent: Priya with
 `claude-code/claude-opus-5-5`, Tomas with `codex/gpt-6`, Nora with
 `opencode/kimi-for-coding`. An agent is whose it is because that person
 asked: every file an agent wrote names who asked for it.
 
-## One proposal, and what each of the three put into it
+## The request is evidence too
 
-Nobody owns a layer. Each of the three put in evidence, each one's
-agent wrote claims with their arguments, each checked something in
-another's work, and each one's agent drafted part of what goes out.
+What Larkmoor asked is written down like any other record:
+[the request](bundle/pursuits/2026-larkmoor-website/rfp.md) with its section numbers,
+[the size of the site](bundle/pursuits/2026-larkmoor-website/inventory.md) as Larkmoor counted it, and
+[its answers](bundle/pursuits/2026-larkmoor-website/addendum-1.md). Priya's agent recorded them and argued
+nothing.
 
-![Three people, three agents, one proposal](../three-people-one-proposal.svg)
+A claim stands on them the way it stands on a person's record. C5 rests
+on requirement 4.6 and on two of Nora's records together. Each thing
+the proposal argues opens with the criterion it answers and the points
+it carries. And every claim has a `Serves:` line naming the requirement
+or criterion it is for, so the proposal can be read from the request's
+side.
 
-A line that crosses a lane is one person's evidence, or their claims,
-at work in someone else's file. The table says the same thing in words.
+Some of what a client wants is not in its request. Nothing goes live at
+Larkmoor from 1 March to 31 May, and its dealers can stop a launch.
+Neither is in the request. Both are in Nora's folder, and the plan is
+built around them.
 
-| | Priya | Tomas | Nora |
-|---|---|---|---|
-| Evidence they put in themselves | Her background, the closeout the client signed, the rate card, last year's proposal, the reference's email | His background, his build log, the launch procedure, the engineering team | Her background, her content log, the content team, and her own figure for pages moved by hand |
-| Evidence their agent recorded | The client's request, the size of its site and its answers | | |
-| Claims and arguments their agent wrote | Q1 to Q4, on experience and people | A1 to A3, on the approach | E1 to E7, every assumption behind the price |
-| What they checked in someone else's work | Her agent reviewed Tomas's and Nora's claims. She checked the working of the price and read both files. | He checked the hours for a component, worked out from his own log, in Nora's estimate. | Her agent reviewed Priya's claims, and she read them. |
-| What their agent drafted to go out | Sections 1 and 2, the questions to the client, and the proposal page | Section 3 | Sections 4 and 5 |
+## Most claims stand on one person, and a few combine
 
-The estimate is where the three meet. It is Nora's file and her agent
-wrote its arguments. The hours for a component are from the log Tomas
-kept. The rates of content work are from the log she kept. The day
-rates are from Priya's rate card. The count is the client's. Tomas
-checked the hours, Priya checked the price, Nora checked the weeks.
-None of the three could have written it alone, and anyone can follow
-each number back to the person who brought it.
+| Stands on | Claims |
+|---|---|
+| Nora's records | C1, C2, C3, C4 |
+| Nora's records and the request | C5 |
+| A record of Nora's and her own word | C6 |
+| Tomas's records | A1, A3, E2, E4 |
+| Larkmoor's count | E1 |
+| Priya's records | Q1, Q3, Q4, P1, P3 |
+| Priya's record and the request | Q2 |
+| Priya's record and her own word | P2 |
+| **Two people's evidence** | **A2**: Tomas's own word and Priya's register of jobs. **E3**: Tomas's log and notes, and the count of pages from Nora's desk. |
+| **Other claims** | E5 on E1 to E4. P4 on E5 and P1. P5 on E5, A2 and Q2. T1 on C1 to C3. T2 on Q1, Q3 and Q4. T3 on A1 to A3 and C4 to C6. |
 
-Every cell of that table is in the files: who wrote each one, who asked
-for it, whose own word a source is, and who checked a working or read a
-file. A test pins each cell.
+Follow the price (P4) or the date (P5) down and you reach all three
+people and the client's own count. A test pins this table.
 
-## The three layers
+**Each of the three has a blind spot, and another's evidence covers
+it.**
+
+- **Tomas has built it one way.** The order of the work (A2) was his
+  word alone. It now also stands on
+  [Priya's register](bundle/evidence/priya/rebuilds-delivered.md) of seven jobs:
+  five were built in his order, and the two that were not ran five and
+  seven weeks late. She has seen seven put together and built none.
+- **Nora knows which of Larkmoor's pages were built by hand, and not
+  what that costs.** [Her desk's count](bundle/evidence/nora/larkmoor-pages-opened.md)
+  is 80 of 640. Tomas's [log](bundle/evidence/tomas/port-wren-2025-content-log.md)
+  and [notes](bundle/evidence/tomas/content-scripts.md) say those are the pages the
+  scripts cannot move. E3 needs both.
+- **Priya knows what the market paid, and not what was in the price.**
+  Three [award notices](bundle/evidence/priya/award-notices.md) give totals. The
+  price (P4) is built on Tomas's days, so every number in it can be
+  opened.
+- **Tomas's first plan was sound, and Larkmoor would have refused it.**
+  It is the first challenge below.
+
+## The layers
 
 | Layer | Here | Who put it in |
 |---|---|---|
 | Evidence | [What each of the three holds](bundle/evidence/index.md). [The client's request](bundle/pursuits/2026-larkmoor-website/rfp.md), [the size of its site](bundle/pursuits/2026-larkmoor-website/inventory.md) and its [answers](bundle/pursuits/2026-larkmoor-website/addendum-1.md). | Each person, under their own name; Priya's agent for the client's documents |
-| Claims | Three files, one per owner: [experience](bundle/pursuits/2026-larkmoor-website/qualifications-claims.md) (Q1 to Q4), [approach](bundle/pursuits/2026-larkmoor-website/approach-claims.md) (A1 to A3) and [the estimate](bundle/pursuits/2026-larkmoor-website/estimate-claims.md) (E1 to E7). Each claim is a section with its evidence, argument, limits, what it serves and who confirmed it. | Each owner's agent wrote its file, on all three people's evidence; another member's agent reviewed it |
-| Outputs | [The proposal](bundle/pursuits/2026-larkmoor-website/proposal.md): five sections in order, one section per file | Each section is written only from the claims and names the claims it took; the proposal page adds no sentence of its own |
+| Claims | Five files, each with one owner: [about Larkmoor](bundle/pursuits/2026-larkmoor-website/client-claims.md) (C1 to C6, Nora), [the approach](bundle/pursuits/2026-larkmoor-website/approach-claims.md) (A1 to A3) and [what the work takes](bundle/pursuits/2026-larkmoor-website/estimate-claims.md) (E1 to E5, Tomas), [experience and people](bundle/pursuits/2026-larkmoor-website/qualifications-claims.md) (Q1 to Q4) and [the price and the date](bundle/pursuits/2026-larkmoor-website/price-claims.md) (P1 to P5, Priya). Each claim is a section with its evidence, argument, limits, what it serves and who confirmed it. | The owner's agent wrote each file; another member's agent reviewed it |
+| Claims built on claims | The work (E5), the price (P4), the date (P5), and [what the proposal argues](bundle/pursuits/2026-larkmoor-website/argument-claims.md) (T1 to T3). Each names the claims it takes. | Its owner's agent; a person checked each step |
+| Outputs | [The proposal](bundle/pursuits/2026-larkmoor-website/proposal.md): six sections in order, one section per file | Each section is written only from the claims and names the claims it took; the proposal page adds no sentence of its own |
 
 Beside them sits the [library](bundle/library/index.md): last year's
 proposal, frozen as sent, and what that job taught the team.
@@ -92,24 +121,24 @@ proposal, frozen as sent, and what that job taught the team.
 ## Four questions a proposal team asks
 
 **What do we know, and who knows it?** That is evidence, kept in
-[evidence/](bundle/evidence/index.md) by the person who holds it and
-written for no purpose, so the next proposal can stand on it too. A
-record is dated and keeps its history: Nora's record of the content
-team says six as of 2026-09-01, nine in 2025.
+[evidence/](bundle/evidence/index.md) by the person who holds it and written for no
+purpose, so the next proposal can stand on it too. A record is dated
+and keeps its history: Priya's record of the delivery team says six
+content specialists as of 2026-09-01, nine in 2025.
 
-**Where did the estimate come from?** Every assumption is a claim, in
-[the estimate file](bundle/pursuits/2026-larkmoor-website/estimate-claims.md).
-The engine reads how strong each one is from what it rests on:
+**Where did the price come from?** Every assumption is a claim, in
+[what the work takes](bundle/pursuits/2026-larkmoor-website/estimate-claims.md). The engine reads how
+strong each claim is from what it rests on:
 
 | Claim | Rests on | Reads |
 |---|---|---|
-| E1, the size of the site. E4, the rates of content work. E5, the day rates. | A record: the client's, Nora's, Priya's | `sourced` |
-| E2, hours for a component. E6, the price. E7, the weeks. | Worked out from records, and a person checked the working | `inferred (confirmed by ...)` |
-| E3, the share of pages moved by hand | Nora's own judgment, from the catalogues she has moved | `stated` |
+| E1, the size of the site. E3, the share of pages moved by hand. E4, the rates of content work. P1, the day rates. | Records: the client's, Tomas's, Nora's, Priya's | `sourced` |
+| E2, hours for a component. E5, the work. P4, the price. P5, the date. | Worked out from records or from claims, and a person checked the working | `inferred (confirmed by ...)` |
+| A2, the order of the work. P2, how a buyer reads a price. C6, what the dealers can stop. | A person's own word, beside a record | `stated` |
 
 What a person can show goes in as a record. What a person only knows
 goes in as their own word, and the brain marks it: it reads `stated`,
-and the claim's limits say so.
+and the claim's limits say so. Each of the three has one of these.
 
 **May we reuse what we said last time?** Yes, with a reason. A claim
 that borrows a sentence has a `Reused:` line naming the old proposal and
@@ -120,33 +149,44 @@ evidence that something is true now. The evidence is a record.
 **Who wrote this, and who checked it?** One file, one writer: each
 claims file and each section names the agent that wrote it and the
 person who asked. An agent that did not write a file reviews it before
-anyone signs, and each person confirms their own claims.
+anyone signs: Priya's agent went through Nora's file, Nora's agent
+through Tomas's two, and Tomas's agent through Priya's. Each person
+confirms their own claims and reads the files their agent reviewed.
 
 ## Challenged, and defended
 
 A shared space is where your claim meets someone who does not already
-believe it. Two moments in the sample:
+believe it. Four moments in the sample:
 
+- **Corrected by the person who knew.** Tomas's first plan put the
+  support section live in week 12, as a trial of the redirect map.
+  Nora's agent
+  [reviewed it](bundle/pursuits/2026-larkmoor-website/2026-10-15-review-of-approach-and-estimate.md):
+  week 12 begins on 2027-03-29, inside the season in which nothing goes
+  live at Larkmoor. That rule is in
+  [the calendar Larkmoor sends her desk](bundle/evidence/nora/larkmoor-year.md), and
+  nowhere in the request. Without her record in the brain, the proposal
+  would have promised a launch Larkmoor would refuse.
 - **Answered with evidence.** Priya's agent wrote that Port Wren's head
-  of digital had agreed to be the reference (Q3). Nora's agent
-  [reviewed it](bundle/pursuits/2026-larkmoor-website/2026-10-15-review-of-experience.md):
-  that rests on one person's account of a phone call. Priya did not
-  narrow the claim. She asked for the yes in writing, got it that
-  afternoon and put
-  [her copy](bundle/evidence/priya/2026-10-15-reference-in-writing.md)
-  in the brain. The claim read `stated` and now reads `sourced`. Only
-  Priya could have done that: the relationship is hers.
-- **Corrected by the person who knew.** Two agents took "nine content
-  specialists" from last year's proposal, one into an experience claim
-  and one into the staffing plan. The content team is Nora's. Her
-  record says six, and the reviews caught both. Without her record in
-  the brain, the proposal would have promised three people who had
-  left.
-- **Held, on what one person kept.** Most of the price is engineering:
-  900 days at 1,200 is 1,080,000 of the 1,315,200. That rests on 24
-  hours a component, and that rests on a log nobody asked Tomas to
-  keep. The reviewer opened it and the claim held. Without his log the
-  biggest number in the proposal would be somebody's guess.
+  of digital had agreed to be the reference (Q3). Tomas's agent
+  [reviewed it](bundle/pursuits/2026-larkmoor-website/2026-10-15-review-of-experience-and-price.md): that
+  rests on one person's account of a phone call. Priya did not narrow
+  the claim. She asked for the yes in writing, got it that afternoon
+  and put
+  [her copy](bundle/evidence/priya/2026-10-15-reference-in-writing.md) in the brain.
+  The claim read `stated` and now reads `sourced`. Only Priya could
+  have done that: the relationship is hers.
+- **Caught before it went out.** Priya's agent took "nine content
+  specialists" from last year's proposal and divided the content work
+  among them: 25 weeks. Her own
+  [record of the team](bundle/evidence/priya/delivery-team.md) says six, and with
+  six it is 28. A sentence borrowed from an old proposal brought a
+  number with it, and the review caught it.
+- **Narrowed to what can be shown.** Three claims said more than their
+  evidence: a size for the regional sites that nobody had counted (C3),
+  "one page in eight of the site" from a count of pages that needed
+  fixing (E3), and "better than any other bidder" (T1). Each now says
+  what its owner can defend.
 
 ## Guiding your own agent
 
@@ -155,68 +195,58 @@ read of that:
 
 - **The ask.** Every file an agent wrote has an `intent` source: who
   asked, when, and for what. Each owner asked their own agent.
-- **A person's own word.** E3 rests on Nora's judgment, and its source
-  carries `author: human:nora`. Her agent's first pass had taken one
-  page in fifteen from last year's proposal. That was the plan, and the
-  job came in at one in six. She had it use one in eight and say that
-  it is her figure. Her
-  [working note](bundle/pursuits/2026-larkmoor-website/2026-10-13-estimating-notes.md)
-  says so.
-- **A checked working.** A sum an agent worked out names the person who
-  checked it (`x-animamesh-confirmed`).
+- **A person's own word.** A2 rests on Tomas's judgment, and its source
+  carries `author: human:tomas`.
+- **A correction.** Tomas's agent first took the share of pages moved
+  by hand from last year's proposal: one in fifteen. That was the plan,
+  and the job came in at one in six. He had it use the count from
+  Nora's desk and say whose count it is. His
+  [working note](bundle/pursuits/2026-larkmoor-website/2026-10-13-estimating-notes.md) says so.
+- **A checked working.** A sum or a step an agent worked out names the
+  person who checked it (`x-animamesh-confirmed`).
 - **A signature.** Each owner's `Confirmed:` line sits under each claim,
   and each file records who read all of it.
 
 What the brain does not keep is who changed which line inside one file.
-That is why each person has a file of their own.
+That is why each file has one owner.
 
 ## The story, in order
 
-1. **2025.** Fernhill wins and delivers the Port Wren Ferries rebuild.
-   Priya leads the account, Tomas the build and Nora the content move,
-   and each keeps something from it: the closeout the client signed, a
-   build log, a content log. The job's working notes are later dreamed
-   into
+1. **2022 to 2026.** Fernhill supports Larkmoor's present site, and
+   Nora leads the account. Her desk keeps a log of every request.
+2. **2025.** Fernhill wins and delivers the Port Wren Ferries rebuild.
+   Priya sold it. Tomas led the build and the content move, and kept a
+   log of each. The job's working notes are later dreamed into
    [one page of lessons](bundle/library/2025-port-wren/lessons.md).
-2. **2026-09-28.** The team's brain is made, and each of the three puts
+3. **2026-09-28.** The team's brain is made, and each of the three puts
    in what they hold.
-3. **2026-10-05.** Larkmoor's request arrives. Priya's agent records
+4. **2026-10-05.** Larkmoor's request arrives. Priya's agent records
    what it asks, and the size of the site: 14,000 pages, 300 web
    components and 49,000 assets.
-4. **2026-10-06.** Kickoff. The team
+5. **2026-10-06.** Kickoff. The team
    [decides](bundle/decisions/2026/2026-10-06-each-signs-their-own-part.md)
-   how it will work: each puts in what they hold, one claims file per
-   owner, a review by an agent that did not write the file, and all
-   three signatures.
-5. **2026-10-08.** Priya sends
-   [three questions](bundle/pursuits/2026-larkmoor-website/questions-to-larkmoor.md).
-   The first, whether sites hosted elsewhere are in scope, comes
-   straight from the lessons page.
-6. **2026-10-12 to 14.** Each owner's agent writes its claims.
-7. **2026-10-15.** The reviews. Priya's agent goes through
-   [Tomas's and Nora's ten claims](bundle/pursuits/2026-larkmoor-website/2026-10-15-review-of-approach-and-estimate.md),
-   and Nora's agent goes through
-   [Priya's four](bundle/pursuits/2026-larkmoor-website/2026-10-15-review-of-experience.md).
-   Between them they find five things:
-   - The approach promised nine content specialists and the estimate
-     planned six. Two agents, two files, two staffing plans, and neither
-     person had read the other's.
-   - Both that staffing plan and an experience claim took the nine from
-     the 2025 proposal. Nora's record of her own team says six.
-   - One claim quoted "16 weeks" for the Port Wren job. That was last
-     year's plan; the closeout the client signed says 22.
-   - Two claims rested on one person's word and did not say so.
-
-   Four are fixed that day. The fifth, the reference, is answered with
-   an email. Each owner signs.
-8. **2026-10-16 to 19.** The five sections are drafted from the claims,
-   and Priya's agent puts them together as one proposal.
-9. **2026-10-21.** Larkmoor answers: eleven regional sites are in scope.
-   14,000 pages become 20,000 and 49,000 assets become 70,000. Priya's
-   agent updates the size of the site.
+   how it will work. Nora checks the count against her desk's list:
+   none of the eleven regional sites is in it.
+6. **2026-10-08.** Priya sends
+   [three questions](bundle/pursuits/2026-larkmoor-website/questions-to-larkmoor.md). The first, whether
+   the regional sites are in scope, is Nora's.
+7. **2026-10-12 to 14.** Each owner's agent writes its claims.
+8. **2026-10-15.** The reviews. Of 23 claims, 13 hold, 7 need a fix and
+   3 are narrowed. The fixes are made that day, one is answered with an
+   email, and each owner signs.
+9. **2026-10-16.** Priya's agent writes what the proposal argues, on
+   the signed files. Nora's agent reviews it, and one claim is
+   narrowed.
+10. **2026-10-16 to 19.** The six sections are drafted from the claims,
+    and Priya's agent puts them together as one proposal.
+11. **2026-10-21.** Larkmoor answers: the eleven regional sites are in
+    scope. 14,000 pages become 20,000 and 49,000 assets become 70,000.
+    Priya's agent updates the size of the site.
 
 **The sample is frozen there.** One fact has changed, nine days before
-the proposal is due, and nothing else has been touched yet.
+the proposal is due, and nothing else has been touched yet. The team
+asked the question because of what Nora holds, and priced the count it
+was given, with that limit written under E1.
 
 ## Try it
 
@@ -232,16 +262,19 @@ pnpm cli okf lineage pursuits/2026-larkmoor-website/proposal.md --depth 2 --inst
 # 3. what changed, what rests on it, and what was built on that
 pnpm cli okf lineage --flagged --instance docs/sample-brain-proposal
 
-# 4. every assumption: whose evidence, how strong, who checked it, which sections took it
+# 4. every assumption: whose evidence, how strong, who checked it, where it went
 pnpm cli okf claims report pursuits/2026-larkmoor-website/estimate-claims.md --instance docs/sample-brain-proposal
 
-# 5. the price section, back to the three people and the client
-pnpm cli okf lineage pursuits/2026-larkmoor-website/section-4-price-and-schedule.md --depth 3 --instance docs/sample-brain-proposal
+# 5. the price and the date: claims built on claims
+pnpm cli okf claims report pursuits/2026-larkmoor-website/price-claims.md --instance docs/sample-brain-proposal
 
-# 6. who has checked what
+# 6. the price section, back to the three people and the client
+pnpm cli okf lineage pursuits/2026-larkmoor-website/section-5-price-and-schedule.md --depth 4 --instance docs/sample-brain-proposal
+
+# 7. who has checked what
 pnpm cli okf trust --instance docs/sample-brain-proposal
 
-# 7. what is waiting to be dreamed
+# 8. what is waiting to be dreamed
 pnpm cli okf dream plan --instance docs/sample-brain-proposal
 ```
 
@@ -251,27 +284,31 @@ What to look for:
   `Wrote` counts the files each wrote that the proposal rests on, each
   person's own evidence included. `Authored sources` counts what a
   person asked for or said in their own words.
-- **Step 2** is the proposal on one screen: five sections, and under
-  each the claims it took and whose file they came from. The summary
-  takes from all three.
-- **Step 3** names one edge: the estimate cites the size of the site as
-  of 2026-10-05, the fact is now dated 2026-10-21, and the old value is
-  printed. Under it, what was built on the estimate: sections 1, 4 and
-  5, the review that read it, and the proposal itself, through its
-  sections. Sections 2 and 3 are not listed. They rest on the other two
-  claims files.
+- **Step 2** is the proposal on one screen: six sections, and under
+  each the claims it took and whose file they came from.
+- **Step 3** names one edge: what the work takes cites the size of the
+  site as of 2026-10-05, the fact is now dated 2026-10-21, and the old
+  value is printed. Under it, what was built on that file: the price
+  and the date, sections 1, 5 and 6, the two reviews that read them,
+  and the proposal itself, through its sections. Sections 2, 3 and 4
+  are not listed, and neither are the claims about Larkmoor, the
+  approach, the experience or what the proposal argues. They rest on
+  other files.
 - **Step 4** shows whose evidence is under each assumption, by its
-  path: `/evidence/tomas/` under the hours, `/evidence/nora/` under the
-  rates of content work, `/evidence/priya/` under the day rates. E1, E6
-  and E7 footnote the size of the site. `used by:` shows where each
-  went. It also shows the three strengths side by side, and that all
-  three people checked a working.
-- **Step 5** walks from the price to the claims it took, then to the
-  client's request, Tomas's build log, Nora's content log, Priya's rate
-  card, and the sentence Nora said on 2026-10-13.
-- **Step 6** shows three files as human-reviewed: the claims files,
-  each signed by its owner and read by a second person.
-- **Step 7** offers the pursuit's two working notes and says they wait:
+  path: `/evidence/tomas/` under the hours and the rates, and
+  `/evidence/nora/` beside it under the share of pages moved by hand.
+  E1 and E5 footnote the size of the site. `used by:` shows where each
+  went: E5 went to the price file.
+- **Step 5** shows claims built on a claim. P4 reads
+  `inferred (confirmed by human:priya)`, and the first source under it
+  is the estimate file. `okf lineage` on the price file prints the claim
+  it took: `[claim E5]`.
+- **Step 6** walks from the price section to the claims it took, to the
+  estimate claim under them, and on to the client's count, Tomas's
+  logs, the count of pages from Nora's desk and Priya's rate card.
+- **Step 7** shows six files as human-reviewed: the claims files, each
+  signed by its owner and read by a second person.
+- **Step 8** offers the pursuit's two working notes and says they wait:
   the proposal is still moving. Last year's notes are already one page.
 
 ## What happens next
@@ -281,23 +318,29 @@ maintain, is this moment
 ([maintaining.md](../../templates/skills/claims/references/maintaining.md)).
 Working the new count through:
 
-- E1 becomes 20,000 pages, 300 web components and 70,000 assets. E6
-  becomes 1,416,000. E7 becomes 32 weeks, which is over Larkmoor's 30.
+- E1 becomes 20,000 pages, 300 web components and 70,000 assets, and E5
+  becomes 900 days of engineering and 420 days of content work.
+- P4 becomes 1,416,000, still inside what similar jobs were awarded
+  for. P5 becomes 32 weeks, 2027-08-23, which is over Larkmoor's 30.
 - So this is not only a new price. **The plan no longer meets
-  requirement 4.3**, and approach claim A2 says a larger content team is
-  not offered. That is a decision for people, and the brain shows
-  exactly which claims it touches, and so which of the three has to be
-  in the room: the content is Nora's, and the price is Priya's to sign.
-- E1, E6 and E7 lose their confirmations, and the checks of the old
-  price and the old weeks go with them. E2 to E5 keep theirs: nothing
-  under them changed, and Tomas's check of the hours still stands.
+  requirement 4.3**, and each of the three holds a part of the answer.
+  Tomas's order of work (A2) is the one way he has built it. Priya's
+  register says what happened on the two jobs that overlapped the build
+  and the content move, and her record of the team says nobody can be
+  added before the summer. Nora's records say Larkmoor's team approves
+  1,500 pages a week and no faster. That is a decision for people, and
+  the brain shows which claims it touches, and so who has to be in the
+  room.
+- E1 and E5 lose their confirmations, and Tomas's check of the old
+  working goes with them. E2 to E4 keep theirs: nothing under them
+  changed.
 - The estimate file was rewritten, so its two whole-file checks stop
-  counting, and sections 1, 4 and 5 are flagged. The proposal is built
-  on them, so it is listed too.
+  counting. The price file is flagged next, and section 6 with it.
+  Sections 1 and 5 wait on the price file.
 - The reviewer looks at the changed claims only.
 
 Nobody rereads the whole proposal. One fact changed, and the brain can
-say which three claims, which three sections and whose signatures.
+say which files, which claims and whose signatures.
 
 ## What is code and what is a rule in words
 
@@ -305,18 +348,20 @@ say which three claims, which three sections and whose signatures.
 |---|---|
 | Who is a member, and a warning on a name that is not | Code |
 | Who wrote each file, and who asked | Code reads it; one writer per file |
-| A changed fact flags what cites it, with the old value | Code |
+| A changed fact flags the file that cites it, with the old value | Code |
+| Which files were built on a flagged file | Code. It lists whole files. Which claims inside them are reached is read from the claim ids they name. |
 | How strong a claim is: a record, a checked working, or someone's word | Code |
-| Which sections took which claim | Code |
+| How strong a claim built on claims reads | Code: `inferred`, with who checked the step. A claims file cited as a source prints at its weakest claim, not at the claims taken from it. |
+| Which sections, and which claims, took which claim | Code |
 | A claim with no Evidence line is incomplete | Code |
 | A whole-file check counts only while the text it read is unchanged | Code |
 | Sending waits at the approval gate | Code |
 | Whose evidence a record is | Its path and its writer. The team keeps one folder per person; nothing in code requires it. |
 | Which person an agent works for | Not a setting. Each file an agent wrote names who asked for it. |
-| The `Confirmed:` and `Reused:` lines under a claim | Words: the engine keeps them with the claim and does not read them |
-| Who changed which line inside one file | Not recorded. The team keeps one file per owner for that reason. |
-| That two files agree with each other | The review. It was an agent that found the two staffing plans. |
-| That five sections read as one proposal | Words. The proposal page lists them in order and adds nothing; the summary is where the three owners' claims meet. |
+| The `Confirmed:`, `Serves:` and `Reused:` lines under a claim | Words: the engine keeps them with the claim and does not read them |
+| Who changed which line inside one file | Not recorded. Each file has one owner for that reason. |
+| That two files agree with each other | The review. It was an agent that found the launch inside Larkmoor's season. |
+| That six sections read as one proposal | Words. The proposal page lists them in order and adds nothing; the summary is where the owners' claims meet. |
 | That an agent did not review its own file | Words. Each file names its writer, so anyone can see it. |
 | "All three of us sign before it goes" | Words: [their decision](bundle/decisions/2026/2026-10-06-each-signs-their-own-part.md). The owner alone can open the gate. |
 

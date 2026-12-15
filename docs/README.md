@@ -33,19 +33,20 @@ specifics (those live in each instance's own repo — see the boundary doc).
    one output, a second agent's review, and how each person signs for
    their own part (v3.2.4). A fourth,
    [sample-brain-proposal/](sample-brain-proposal/README.md), is a team
-   of three with three backgrounds, each guiding their own agent,
-   answering a request for proposals to rebuild a large website: each
-   person's own evidence under their own name, assumptions as
-   claims, text reused from an old proposal, each owner's file
-   reviewed by an agent that did not write it, and one proposal page
-   that says whose work is in it.
+   of three with three jobs, a sales lead, an account lead and a
+   technical architect, each guiding their own agent, answering a
+   request for proposals to rebuild a large website: each person's own
+   records under their own name, the client's request as evidence,
+   assumptions as claims, claims built on claims, text reused from an
+   old proposal, each owner's files reviewed by an agent that did not
+   write them, and one proposal page that says whose work is in it.
 
    | Sample | Who | Shows |
    |---|---|---|
    | [sample-brain](sample-brain/README.md) | One founder and a roster of agents | The daily loop, a CRM, a fact changed in place, a dreamed workspace, traces |
    | [sample-brain-person](sample-brain-person/README.md) | The founder's own brain | Two linked brains: who sees what, and lineage across the link |
    | [sample-brain-household](sample-brain-household/README.md) | Two people, two agents | One claims file, each person's own facts, both sign |
-   | [sample-brain-proposal](sample-brain-proposal/README.md) | Three people, three agents | Why several people: each holds evidence the others do not. One proposal from three people's evidence, claims and arguments; assumptions in three strengths, reuse with a reason, two files that disagreed |
+   | [sample-brain-proposal](sample-brain-proposal/README.md) | Three people, three agents | Why several people: each holds evidence the others do not. One proposal from a sales lead's, an account lead's and an architect's records; most claims on one person and a few on two; the price built on another owner's estimate; one changed count followed to the files it reaches |
 7. [starting-a-company.md](starting-a-company.md) — empty directory → a
    mesh running a real company; opens with the two-repo topology diagram
    (what's in the engine vs. what's in your brain); the
@@ -108,7 +109,7 @@ with HyperFrames from the sample brain and real CLI output.
 | [traceable-memory.gif](traceable-memory.gif) · [traceable-memory.png](traceable-memory.png) | v3.2 in 20 seconds: a fact changes in place, the claim built on it flags, a dream folds four notes into one page and keeps the flag, `okf dream check` passes (GIF 960 px, 15 fps; still 1920 x 1080) | README, dreaming |
 | [lineage-explained.html](lineage-explained.html) | v3.2 on one page, to open in a browser: evidence, claims with their arguments, outputs; assurance cases; links between brains; five chains from the sample brains to click through; whose AI did what | lineage, CHANGELOG |
 | [lineage-trace.gif](lineage-trace.gif) · [lineage-map.png](lineage-map.png) | v3.0.4: one sentence traced to its claim and sources; an upstream change and a re-read | lineage |
-| [three-people-one-claim.svg](three-people-one-claim.svg) · [three-people-one-proposal.svg](three-people-one-proposal.svg) | why several people and not one person with an agent, from the proposal sample: one price standing on three people's evidence and the client's first count; then three people and their agents, from evidence to claims to sections to one proposal (16:9) | sample-brain-proposal, lineage |
+| [proposal-mind-map.svg](proposal-mind-map.svg) · [proposal-mind-map.html](proposal-mind-map.html) | why several people and not one person with an agent, from the proposal sample: the proposal in the middle, the five things it says, each person's claims and the evidence under each, the client's request as evidence, and one changed fact followed inward. The picture builds itself once; the page steps through it with the arrow keys and shows each claim's evidence, argument and limits (16:9) | sample-brain-proposal, lineage |
 | [two-point-x.svg](two-point-x.svg) | 2.x at a glance: v2.0 to v2.3, by the numbers (16:9) | README, CHANGELOG |
 | [mesh-of-brains.svg](mesh-of-brains.svg) | person, org, team, group brains; links, grants, markings (16:9) | README, layered-brains |
 | [one-brain-per-boundary.svg](one-brain-per-boundary.svg) | when to start a new brain: one per person, organization, or sharing group; projects are folders | layered-brains |
