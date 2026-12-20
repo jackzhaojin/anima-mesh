@@ -1,0 +1,56 @@
+{
+  "bundle": "bundle",
+  "ledger": "ledger/actions.jsonl",
+  "approvals": "approvals",
+  "reports": "reports",
+  "drafts": "drafts",
+  "engine": {
+    "repo": "github.com/jackzhaojin/anima-mesh",
+    "ref": "v3.2.4",
+    "localPath": "../../.."
+  },
+  "identity": {
+    "principal": {
+      "name": "Nora Bell",
+      "email": "nora@fernhill.example"
+    },
+    "persona": {
+      "name": "Wren"
+    }
+  },
+  "brain": {
+    "id": "nora",
+    "kind": "person",
+    "name": "Nora Bell"
+  },
+  "links": [
+    {
+      "id": "fernhill-pursuits",
+      "relation": "member-of",
+      "role": "contributor",
+      "localPath": "../team",
+      "readChars": 150000
+    }
+  ],
+  "direction": {
+    "agent": "assistant"
+  },
+  "delivery": {
+    "channels": [
+      "console"
+    ],
+    "deliverAgent": "assistant"
+  },
+  "cognition": {
+    "overrides": {
+      "anthropic-api": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "anthropic-api-key": {
+        "harness": "fake",
+        "model": "fake"
+      }
+    }
+  }
+}

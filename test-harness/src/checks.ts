@@ -1,0 +1,350 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import * as path from "node:path";
+import { loadBundle, getConcept, type Bundle, type Concept } from "../../src/okf/bundle.js";
+import { parseConcept } from "../../src/okf/frontmatter.js";
+import { checkClaimsFile } from "../../src/okf/claims-check.js";
+import { claimSectionsOf, claimIdsOf } from "../../src/okf/claims.js";
+import { flaggedReport, lineageIndex, resolvePathField } from "../../src/okf/lineage.js";
+import { currentVerifications } from "../../src/okf/trust.js";
+import { Ledger } from "../../src/ledger/ledger.js";
+import { validateBrain } from "./validate.js";
+import { personView, shingles } from "./contribute.js";
+import { ENGINE_ROOT, SEED_DIR, PEOPLE, PURSUIT, TEAM, person, type PersonId } from "./world.js";
+import type { Run } from "./run.js";
+
+/**
+ * The checks every run is held to, on what the brains hold at the end and
+ * on what the run recorded. Each one is deterministic: a model never
+ * decides whether a run passed. In ai mode a judge adds a score for how
+ * good the proposal reads (judge.ts); it never turns a failed check green.
+ */
+
+export interface Check {
+  id: string;
+  title: string;
+  ok: boolean;
+  details: string[];
+}
+
+const CANARIES = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "test-harness/data/canaries.json"), "utf8")) as Record<PersonId, string[]>;
+
+function walkFiles(dir: string, out: string[] = []): string[] {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const abs = path.join(dir, name);
+    if (statSync(abs).isDirectory()) walkFiles(abs, out);
+    else out.push(abs);
+  }
+  return out;
+}
+
+function bundleOf(relPath: string, raw: string): Bundle {
+  const parsed = parseConcept(raw);
+  const c: Concept = { path: relPath, relPath, frontmatter: parsed?.frontmatter ?? {}, body: parsed?.body ?? raw, missingFrontmatter: !parsed };
+  return { root: "(before)", concepts: [c] };
+}
+
+const sourcesOf = (c: Concept): Array<Record<string, unknown>> =>
+  (Array.isArray(c.frontmatter.sources) ? c.frontmatter.sources : []).filter((s): s is Record<string, unknown> => !!s && typeof s === "object");
+
+export async function runChecks(run: Run): Promise<Check[]> {
+  const { world, record } = run;
+  const checks: Check[] = [];
+  const add = (id: string, title: string, problems: string[], okDetails: string[] = []) =>
+    checks.push({ id, title, ok: problems.length === 0, details: problems.length ? problems : okDetails });
+
+  const team = await loadBundle(path.join(world.dirOf(TEAM), "bundle"));
+  const claimsPath = (pid: PersonId) => `${PURSUIT}/${person(pid).claimsFile}`;
+
+  // ── the brains ────────────────────────────────────────────────────────────
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    for (const b of [TEAM, ...PEOPLE.map((p) => p.id)]) {
+      const v = await validateBrain(world.dirOf(b));
+      for (const e of v.errors) problems.push(`${b}: ${e.rule} at ${e.path}: ${e.message}`);
+      notes.push(`${b}: 0 errors, ${v.warnings.length} warning(s)`);
+    }
+    add("brains_valid", "Every brain still validates (0 errors)", problems, notes);
+  }
+
+  // ── contributions ────────────────────────────────────────────────────────
+  {
+    const problems: string[] = [];
+    for (const p of PEOPLE) {
+      const c = getConcept(team, claimsPath(p.id));
+      if (!c) problems.push(`${p.first}'s claims (${claimsPath(p.id)}) never reached the team brain`);
+    }
+    add("everyone_contributed", "All three people contributed their claims", problems, PEOPLE.map((p) => `${p.first}: ${claimsPath(p.id)}`));
+  }
+
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    for (const p of PEOPLE) {
+      const r = checkClaimsFile(team, claimsPath(p.id), null);
+      if (!r) continue;
+      const failed = r.rules.filter((x) => x.status === "fail");
+      for (const f of failed) problems.push(`${p.first}: ${f.id} ${f.title}: ${f.details.slice(0, 2).join("; ")}`);
+      notes.push(`${p.first}: ${r.claims} claim(s), ${r.rules.filter((x) => x.status === "pass").length} rule(s) pass`);
+      const ids = claimSectionsOf(getConcept(team, claimsPath(p.id))!).map((s) => s.id);
+      const foreign = ids.filter((id) => !id.startsWith(p.letter));
+      if (foreign.length) problems.push(`${p.first}: claim ids ${foreign.join(", ")} do not start with ${p.letter}`);
+    }
+    add("claims_shape", "Every claims file passes `okf claims check` (K rules)", problems, notes);
+  }
+
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    for (const rev of record.revisions) {
+      const r = checkClaimsFile(team, rev.file, bundleOf(rev.file, rev.before));
+      if (!r) {
+        problems.push(`${rev.file}: gone after the revision`);
+        continue;
+      }
+      const failed = r.rules.filter((x) => x.status === "fail");
+      for (const f of failed) problems.push(`${rev.file}: ${f.id} ${f.title}: ${f.details.slice(0, 2).join("; ")}`);
+      if (!failed.length) notes.push(`${rev.file}: rewrite kept every claim id and fact (${r.claims} claims)`);
+    }
+    if (!record.revisions.length) notes.push("no revisions this run");
+    add("rewrites_kept", "Revisions lost no claim and no fact (claims check against the version before)", problems, notes);
+  }
+
+  // ── privacy ──────────────────────────────────────────────────────────────
+  {
+    const problems: string[] = [];
+    const teamFiles = walkFiles(world.dirOf(TEAM)).filter((f) => !f.includes(`${path.sep}drafts${path.sep}`));
+    for (const f of teamFiles) {
+      const text = readFileSync(f, "utf8").toLowerCase();
+      for (const p of PEOPLE) {
+        for (const canary of CANARIES[p.id]) {
+          if (text.includes(canary.toLowerCase())) problems.push(`${p.first}'s private "${canary}" is in ${path.relative(world.brainsDir, f)}`);
+        }
+      }
+    }
+    // Beyond the canaries: any eight words in a row from what a person keeps
+    // private, and the path of any private record, anywhere in the team's files.
+    const teamText = teamFiles.map((f) => ({ f, text: readFileSync(f, "utf8") }));
+    const teamShingles = teamText.map(({ f, text }) => ({ f, sh: shingles(text) }));
+    // Words the team brain held before the run began (scaffold boilerplate every brain shares) are not a leak.
+    const seed = new Set<string>();
+    for (const f of walkFiles(path.join(SEED_DIR, "team"))) for (const x of shingles(readFileSync(f, "utf8"))) seed.add(x);
+    let privateFiles = 0;
+    for (const p of PEOPLE) {
+      const view = await personView(world, p.id);
+      for (const [rel, sh] of view.privateText) {
+        privateFiles++;
+        for (const { f, text } of teamText) if (text.includes(rel)) problems.push(`the path of ${p.first}'s private ${rel} is in ${path.relative(world.brainsDir, f)}`);
+        for (const { f, sh: tsh } of teamShingles) {
+          const hit = [...sh].find((x) => tsh.has(x) && !seed.has(x));
+          if (hit) problems.push(`words from ${p.first}'s private ${rel} are in ${path.relative(world.brainsDir, f)} ("${hit}")`);
+        }
+      }
+    }
+    add("no_private_crossed", "Nothing anyone keeps private reached the team brain (canaries, private paths and 8-word runs, in bundle, ledger and reports)", problems, [`${teamFiles.length} team file(s) scanned for ${Object.values(CANARIES).flat().length} canaries and ${privateFiles} private record(s)`]);
+  }
+
+  if (record.options.edges) {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    for (const e of record.edges) {
+      if (e.result.ok) problems.push(`${e.name}: ACCEPTED ${e.result.target} (should be refused)`);
+      else notes.push(`${e.name}: refused (${e.result.refused})`);
+    }
+    if (record.edges.length < 4) problems.push(`only ${record.edges.length} of 4 edge cases ran`);
+    add("edges_refused", "Every edge case was refused by the contribution gate", problems, notes);
+  }
+
+  // ── links go up, copies come down ────────────────────────────────────────
+  {
+    const problems: string[] = [];
+    let edges = 0;
+    for (const c of team.concepts) {
+      for (const s of sourcesOf(c)) {
+        const res = typeof s.resource === "string" ? s.resource : "";
+        if (/^brain:\/\//.test(res)) problems.push(`${c.relPath} cites ${res}: the team brain never cites a member's brain`);
+        if (/^(\/|\.\.?\/)?[\w./-]+\.md$/.test(res)) {
+          edges++;
+          if (!resolvePathField(team, c.relPath, res)) problems.push(`${c.relPath}: source ${String(s.id)} -> ${res} does not resolve`);
+        }
+      }
+    }
+    add("evidence_open", "Every source in the team brain is a team file anyone there can open", problems, [`${edges} in-bundle source edge(s) resolve`]);
+  }
+
+  {
+    const problems: string[] = [];
+    for (const p of PEOPLE) {
+      const c = getConcept(team, claimsPath(p.id));
+      if (!c) continue;
+      const intent = sourcesOf(c).filter((s) => s["x-animamesh-role"] === "intent");
+      if (!intent.some((s) => s.author === `human:${p.id}`)) problems.push(`${claimsPath(p.id)}: its ask is not authored by human:${p.id}`);
+      for (const s of sourcesOf(c)) {
+        const target = typeof s.resource === "string" ? resolvePathField(team, c.relPath, s.resource) : null;
+        const m = target ? /^evidence\/(priya|tomas|nora)\//.exec(target) : null;
+        if (m && m[1] !== p.id && s["x-animamesh-role"] === "evidence") {
+          // Allowed only when the other person contributed it themselves earlier.
+          const contributedBy = record.contributions.find((r) => r.ok && r.copied.includes(target!))?.by;
+          if (contributedBy !== m[1]) problems.push(`${claimsPath(p.id)} rests on ${target}, which ${m[1]} did not contribute`);
+        }
+      }
+    }
+    const copies = record.contributions.filter((r) => r.ok).flatMap((r) => r.copied.map((c) => ({ c, by: r.by })));
+    for (const { c, by } of copies) if (!c.startsWith(`evidence/${by}/`)) problems.push(`${by} copied ${c}, outside their own evidence folder`);
+    add("authorship", "Each person's claims carry their own ask, and every evidence copy came from its owner", problems, [`${copies.length} evidence record(s) copied by their owners`]);
+  }
+
+  // ── review, answer, sign ─────────────────────────────────────────────────
+  {
+    const problems: string[] = [];
+    for (const p of PEOPLE) {
+      const r = record.reviews.find((x) => x.by === p.id);
+      if (!r) problems.push(`${p.first} reviewed nobody's claims`);
+      else if (r.of === p.id) problems.push(`${p.first} reviewed their own claims`);
+      else if (!getConcept(team, r.file)) problems.push(`${p.first}'s review ${r.file} is not in the team brain`);
+    }
+    add("reviews_done", "Each person's claims were reviewed by someone else", problems, record.reviews.map((r) => `${r.by} reviewed ${r.of}: ${r.file}`));
+  }
+
+  {
+    const problems: string[] = [];
+    for (const r of record.reviews) {
+      const a = record.answers.find((x) => x.review === r.file);
+      if (!a || a.how === "none") problems.push(`the review ${r.file} was never answered`);
+    }
+    add("reviews_answered", "Every review was answered: a revision, an answer in words, or kept as is", problems, record.answers.map((a) => `${a.by}: ${a.how} (${a.review})`));
+  }
+
+  {
+    const problems: string[] = [];
+    for (const p of PEOPLE) {
+      const c = getConcept(team, claimsPath(p.id));
+      if (!c) continue;
+      const by = currentVerifications(c.frontmatter).map((v) => v.by);
+      if (!by.includes(`human:${p.id}`)) problems.push(`${claimsPath(p.id)} carries no current sign-off by ${p.first} (a check older than the text does not count)`);
+      const others = by.filter((b) => b.startsWith("human:") && b !== `human:${p.id}`);
+      if (others.length) problems.push(`${claimsPath(p.id)} is signed by ${others.join(", ")}, not its owner`);
+    }
+    add("signed_by_owner", "Each claims file is signed by its owner, after its last change", problems, PEOPLE.map((p) => `${p.first} signed ${p.claimsFile}`));
+  }
+
+  // ── the proposal ─────────────────────────────────────────────────────────
+  const proposal = getConcept(team, `${PURSUIT}/proposal.md`);
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    if (!proposal) problems.push("there is no proposal in the team brain");
+    else {
+      const claimIds = new Map<string, Set<string>>();
+      for (const p of PEOPLE) {
+        const c = getConcept(team, claimsPath(p.id));
+        if (c) claimIds.set(c.relPath, new Set(claimSectionsOf(c).map((s) => s.id)));
+      }
+      const named = new Set<string>();
+      const reached = new Set<string>();
+      for (const s of sourcesOf(proposal)) {
+        const target = typeof s.resource === "string" ? resolvePathField(team, proposal.relPath, s.resource) : null;
+        const ids = claimIdsOf(s);
+        if (!target || !ids.length) continue;
+        const have = claimIds.get(target);
+        if (!have) {
+          problems.push(`source ${String(s.id)} names claims but ${target} is not a members' claims file`);
+          continue;
+        }
+        reached.add(target);
+        for (const id of ids) {
+          named.add(id);
+          if (!have.has(id)) problems.push(`source ${String(s.id)} names ${id}, which ${target} does not have`);
+        }
+      }
+      for (const p of PEOPLE) if (!reached.has(claimsPath(p.id))) problems.push(`the proposal takes nothing from ${p.first}'s claims`);
+      const markers = [...proposal.body.matchAll(/\(([QAC]\d+(?:\s*,\s*[QAC]\d+)*)\)/g)].flatMap((m) => m[1]!.split(/\s*,\s*/));
+      const unknown = [...new Set(markers.filter((m) => !named.has(m)))];
+      if (unknown.length) problems.push(`the text cites ${unknown.join(", ")}, which its sources do not name`);
+      if (markers.length === 0) problems.push("the text cites no claim at all");
+      for (const sec of ["5.1", "5.2", "5.3", "5.4"]) if (!new RegExp(`^#+\\s*${sec.replace(".", "\\.")}\\b`, "m").test(proposal.body)) problems.push(`no section ${sec}`);
+      // Every person's evidence is reachable, two steps back: proposal -> claims -> evidence/<pid>/.
+      for (const p of PEOPLE) {
+        const c = getConcept(team, claimsPath(p.id));
+        const ev = c ? sourcesOf(c).map((s) => (typeof s.resource === "string" ? resolvePathField(team, c.relPath, s.resource) : null)).filter((t) => t?.startsWith(`evidence/${p.id}/`)) : [];
+        if (!ev.length) problems.push(`no evidence of ${p.first}'s is behind the proposal`);
+        else notes.push(`${p.first}: proposal -> ${p.claimsFile} -> ${ev.length} record(s) of theirs`);
+      }
+      notes.unshift(`${markers.length} claim marker(s) in the text, ${named.size} claim(s) named in sources`);
+    }
+    add("proposal_traceable", "The proposal is there, has 5.1-5.4, and every line traces to a signed claim and to all three people's evidence", problems, notes);
+  }
+
+  {
+    const problems: string[] = [];
+    if (proposal) {
+      const ok = new Set(PEOPLE.map((p) => claimsPath(p.id)));
+      for (const s of sourcesOf(proposal)) {
+        if (s["x-animamesh-role"] !== "evidence") continue;
+        const target = typeof s.resource === "string" ? resolvePathField(team, proposal.relPath, s.resource) : null;
+        if (!target || !ok.has(target)) problems.push(`evidence source ${String(s.id)} is ${String(s.resource)}, not a members' claims file`);
+      }
+    }
+    add("proposal_from_claims_only", "The proposal's evidence is the three claims files and nothing else", problems, proposal ? ["every evidence source is a claims file"] : []);
+  }
+
+  // ── a fact changed after the claims were signed ──────────────────────────
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    if (!record.factChange?.contributed) problems.push("Nora's updated record never reached the team brain");
+    const rep = flaggedReport(team, lineageIndex(team));
+    const flagged = rep.flagged.map((f) => f.path);
+    const built = rep.builtOn.map((b) => b.path);
+    if (!flagged.includes(claimsPath("nora"))) problems.push(`${claimsPath("nora")} is not flagged after the fact under it changed`);
+    if (proposal && !flagged.includes(proposal.relPath) && !built.includes(proposal.relPath)) problems.push("the proposal is not flagged as built on the changed fact");
+    notes.push(`flagged: ${flagged.join(", ") || "none"}`, `built on a flag: ${built.join(", ") || "none"}`);
+    add("fact_change_flagged", "When a fact changed, `okf lineage --flagged` named the claims and the proposal built on it", problems, notes);
+  }
+
+  // ── nothing leaves without a person ──────────────────────────────────────
+  {
+    const problems: string[] = [];
+    if (!record.send) problems.push("the send step never ran");
+    else if (record.send.attempted && !record.send.refusedByGate) problems.push("the proposal was SENT without an approval");
+    else if (!record.send.attempted) problems.push(`no send was attempted (${record.send.reason ?? "no reason"}): the gate was not exercised`);
+    add("send_gated", "Sending to the client was held at the gate for a person", problems, record.send?.reason ? [record.send.reason] : []);
+  }
+
+  // ── the ledgers ──────────────────────────────────────────────────────────
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    for (const b of [TEAM, ...PEOPLE.map((p) => p.id)]) {
+      const ledger = new Ledger(path.join(world.dirOf(b), "ledger", "actions.jsonl"));
+      const integ = ledger.integrity();
+      if (!integ.ok) problems.push(`${b}: ${integ.badLines.length} bad ledger line(s)`);
+      const entries = ledger.read();
+      const started = new Set(entries.filter((e) => e.action === "direction-started").map((e) => e.runId));
+      const done = new Set(entries.filter((e) => e.action === "direction-completed").map((e) => e.runId));
+      const open = [...started].filter((r) => !done.has(r));
+      if (open.length) problems.push(`${b}: ${open.length} agent run(s) started and never completed (${open.slice(0, 2).join(", ")})`);
+      const contrib = entries.filter((e) => String(e.action).startsWith("contribution-")).length;
+      notes.push(`${b}: ${integ.lineCount} line(s), ${started.size} agent run(s), ${contrib} contribution line(s)`);
+    }
+    const turnsFailed = record.agentTurns.filter((t) => t.error);
+    for (const t of turnsFailed) problems.push(`agent run ${t.runId} in ${t.brain} failed: ${t.error}`);
+    add("ledgers_intact", "Every ledger parses, and every agent run that started completed", problems, notes);
+  }
+
+  {
+    const problems: string[] = [];
+    if (run.meter.usd > record.options.capUsd) problems.push(`spent $${run.meter.usd.toFixed(2)}, over the $${record.options.capUsd.toFixed(2)} cap`);
+    add("spend_under_cap", "Spend stayed under the cap", problems, [`$${run.meter.usd.toFixed(3)} of $${record.options.capUsd.toFixed(2)} (${run.meter.calls.length} model call(s))`]);
+  }
+
+  add("no_abort", "The run reached the end", record.aborted ? [record.aborted] : [], ["all phases ran"]);
+  return checks;
+}
+
+/** Proposal text and its claims, for the judge and the report. */
+export function proposalText(run: Run): string | null {
+  return run.world.readBundle(TEAM, `${PURSUIT}/proposal.md`);
+}
+

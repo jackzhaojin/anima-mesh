@@ -1,0 +1,326 @@
+import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import * as path from "node:path";
+import { parseConcept, serializeConcept } from "../../src/okf/frontmatter.js";
+import { addLogEntry } from "../../src/okf/log.js";
+import { computeExport } from "../../src/brains/core.js";
+import { PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
+import { issueKey, validateBrain } from "./validate.js";
+
+/**
+ * Contributing: how something a person's agent drafted in that person's
+ * own brain becomes part of the team brain. Deterministic code, never a
+ * model, and the only way anything enters the team brain in a run.
+ *
+ * The rules, each one a refusal with a reason and a ledger line:
+ *  - a draft lands only in the pursuit folder (records only in the
+ *    contributor's own evidence folder);
+ *  - it may rest on the team brain's own files, and on the contributor's
+ *    records that their brain SHARES with the team (the engine's export
+ *    view decides, markings included): those are copied across with it;
+ *  - never on anyone's own brain (`brain://<person>/...`), never on a record
+ *    the contributor does not share, never on another person's record that
+ *    is not already in the team brain;
+ *  - it may not copy text from what the contributor keeps private (any
+ *    eight words in a row from a concept their brain does not share);
+ *  - and it may not leave the team brain with a validation error it did
+ *    not have before. If it would, everything it wrote is rolled back.
+ */
+
+export interface ContributionResult {
+  ok: boolean;
+  by: PersonId;
+  kind: string;
+  /** Team-brain path of the contributed file. */
+  target?: string;
+  /** Records copied into the team brain with it. */
+  copied: string[];
+  refused?: string;
+  /** New validation warnings the contribution brought (accepted, reported). */
+  warnings: string[];
+  /** The reason names or quotes something private: the team's ledger records it without the reason. */
+  privateReason?: boolean;
+}
+
+const PATHISH = /^[\w./-]+\.md$/;
+const SHINGLE = 8;
+
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/\[\^[^\]]+\]/g, " ")
+    .replace(/[^a-z0-9.,%]+/g, " ")
+    .split(/\s+/)
+    .map((w) => w.replace(/[.,]+$/, ""))
+    .filter(Boolean);
+}
+
+export function shingles(text: string): Set<string> {
+  const w = words(text);
+  const out = new Set<string>();
+  for (let i = 0; i + SHINGLE <= w.length; i++) out.add(w.slice(i, i + SHINGLE).join(" "));
+  return out;
+}
+
+const NOT_PRIVATE_DIRS = /^(agents|ops|events)\//;
+
+/** What a person's brain shares with the team, and the text of what it does not. */
+export async function personView(world: World, pid: PersonId) {
+  const store = world.store(pid);
+  const exp = await computeExport(store, TEAM);
+  if (!exp.ok) throw new Error(`${pid} exports nothing to the team: ${exp.reason}`);
+  const shared = new Map(exp.view.concepts.map((c) => [c.relPath, c.content]));
+  const bundle = await store.loadBundle();
+  const privateText = new Map<string, Set<string>>();
+  for (const c of bundle.concepts) {
+    if (shared.has(c.relPath) || NOT_PRIVATE_DIRS.test(c.relPath) || /(^|\/)(index|log)\.md$/.test(c.relPath)) continue;
+    const t = String(c.frontmatter.type ?? "");
+    if (["constitution", "index", "log"].includes(t)) continue;
+    privateText.set(c.relPath, shingles(c.body));
+  }
+  return { shared, privateText };
+}
+
+class Writes {
+  private before = new Map<string, string | null>();
+  constructor(private world: World) {}
+  write(rel: string, content: string): void {
+    const abs = this.world.bundlePath(TEAM, rel);
+    if (!this.before.has(rel)) this.before.set(rel, existsSync(abs) ? readFileSync(abs, "utf8") : null);
+    mkdirSync(path.dirname(abs), { recursive: true });
+    writeFileSync(abs, content, "utf8");
+  }
+  read(rel: string): string | null {
+    return this.world.readBundle(TEAM, rel);
+  }
+  rollback(): void {
+    for (const [rel, prev] of this.before) {
+      const abs = this.world.bundlePath(TEAM, rel);
+      if (prev === null) rmSync(abs, { force: true });
+      else writeFileSync(abs, prev, "utf8");
+    }
+  }
+  paths(): string[] {
+    return [...this.before.keys()];
+  }
+}
+
+function withShare(raw: string, token: string): string {
+  if (/^share:/m.test(raw.split(/^---\s*$/m)[1] ?? "")) return raw.replace(/^share: .*$/m, `share: [${token}]`);
+  return raw.replace(/^(type: .*)$/m, `$1\nshare: [${token}]`);
+}
+
+function titleOf(raw: string, fallback: string): { title: string; description: string } {
+  try {
+    const p = parseConcept(raw);
+    const title = typeof p?.frontmatter.title === "string" ? p.frontmatter.title : fallback;
+    const description = typeof p?.frontmatter.description === "string" ? p.frontmatter.description : "";
+    return { title, description };
+  } catch {
+    return { title: fallback, description: "" };
+  }
+}
+
+function addIndexLine(w: Writes, indexRel: string, line: string, placeholder: RegExp, header?: string): void {
+  let text = w.read(indexRel) ?? (header ?? "# Index\n");
+  const link = /\]\(([^)]+)\)/.exec(line)?.[1];
+  if (link && text.includes(`](${link})`)) {
+    text = text.replace(new RegExp(`^- \\[[^\\n]*\\]\\(${link.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)[^\\n]*$`, "m"), line);
+  } else {
+    text = text.replace(placeholder, "").replace(/\s*$/, "\n") + line + "\n";
+  }
+  w.write(indexRel, text.replace(/\n{3,}/g, "\n\n"));
+}
+
+function copyRecord(w: Writes, pid: PersonId, file: string, raw: string): string {
+  const p = person(pid);
+  const rel = `evidence/${pid}/${file}`;
+  w.write(rel, withShare(raw, "members"));
+  const { title, description } = titleOf(raw, file);
+  addIndexLine(w, `evidence/${pid}/index.md`, `- [${title}](${file}) - ${description}`, /^Nothing contributed yet\.\n?/m, `# From ${p.name}, ${p.job}\n\nRecords ${p.first} contributed from their own brain. Each is a copy; the original stays with ${p.first}.\n\nNothing contributed yet.\n`);
+  addIndexLine(w, "evidence/index.md", `- [${p.name}, ${p.job}](${pid}/index.md) - Records ${p.first} contributed.`, /^Nothing has been contributed yet\.\n?/m);
+  return rel;
+}
+
+function logLine(w: Writes, date: string, entry: string): void {
+  w.write("log.md", addLogEntry(w.read("log.md"), date, entry));
+}
+
+async function finish(world: World, w: Writes, result: ContributionResult, errorsBefore: Set<string>, warnBefore: Set<string>): Promise<ContributionResult> {
+  const after = await validateBrain(world.dirOf(TEAM));
+  const newErrors = after.errors.filter((i) => !errorsBefore.has(issueKey(i)));
+  if (newErrors.length > 0) {
+    w.rollback();
+    return ledger(world, { ...result, ok: false, copied: [], refused: `it would leave the team brain invalid: ${newErrors.slice(0, 3).map((i) => `${i.rule} at ${i.path}: ${i.message}`).join("; ")}` });
+  }
+  result.warnings = after.warnings.filter((i) => !warnBefore.has(issueKey(i))).map((i) => `${i.rule} at ${i.path}: ${i.message}`);
+  return ledger(world, result);
+}
+
+async function ledger(world: World, r: ContributionResult): Promise<ContributionResult> {
+  const entry = {
+    ts: world.clock.now().toISOString(),
+    runId: `contribution-${world.clock.now().getTime()}-${r.by}`,
+    agent: `human:${r.by}`,
+    action: r.ok ? "contribution-accepted" : "contribution-refused",
+    type: "contribution",
+    detail: { kind: r.kind, target: r.target, copied: r.copied, ...(r.refused ? { refused: r.refused } : {}) },
+  };
+  // The contributor's own ledger keeps the whole reason. The team's ledger
+  // gets it only when it names nothing of the contributor's own brain: a
+  // refusal for privacy would otherwise carry the private path or words
+  // into the very brain it kept them out of.
+  const privateReason = r.refused !== undefined && r.privateReason === true;
+  const teamEntry = privateReason
+    ? { ...entry, detail: { ...entry.detail, refused: "it rests on or copies something the contributor's brain does not share with the team (the reason is in their own ledger)" } }
+    : entry;
+  await world.store(TEAM).appendLedger(teamEntry);
+  await world.store(r.by).appendLedger(entry);
+  return r;
+}
+
+/**
+ * Contribute one draft from a person's own drafts dir. `draftRel` is the
+ * path under that dir, `team/<team-brain path>`.
+ */
+export async function contributeDraft(
+  world: World,
+  pid: PersonId,
+  draftRel: string,
+  kind: string,
+  /** Whose drafts dir it comes from: the person's own brain, or the team's (the editor's drafts, accepted by a member). */
+  from: PersonId | typeof TEAM = pid,
+): Promise<ContributionResult> {
+  const base: ContributionResult = { ok: false, by: pid, kind, copied: [], warnings: [] };
+  const refuse = (reason: string, privateReason = false) => ledger(world, { ...base, refused: reason, ...(privateReason ? { privateReason } : {}) });
+  const raw = world.readDraft(from, draftRel);
+  if (raw === null) return refuse(`there is no draft at drafts/${draftRel}`);
+  if (!draftRel.startsWith("team/")) return refuse(`a draft for the team goes under drafts/team/, not drafts/${draftRel}`);
+  const target = draftRel.slice("team/".length);
+  if (!target.startsWith(`${PURSUIT}/`) || target.includes("..") || !target.endsWith(".md") || target.slice(PURSUIT.length + 1).includes("/")) {
+    return refuse(`a contribution lands in ${PURSUIT}/, not ${target}`);
+  }
+  base.target = target;
+  let parsed;
+  try {
+    parsed = parseConcept(raw);
+  } catch (err) {
+    return refuse(`its front matter does not parse: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!parsed || typeof parsed.frontmatter.type !== "string") return refuse("it has no front matter with a type");
+
+  const view = from === TEAM ? { shared: new Map<string, string>(), privateText: new Map<string, Set<string>>() } : await personView(world, pid);
+  // The leak guard: no eight words in a row from anything kept private.
+  const draftShingles = shingles(parsed.body + "\n" + JSON.stringify(parsed.frontmatter.sources ?? ""));
+  for (const [rel, sh] of view.privateText) {
+    for (const s of sh) {
+      if (draftShingles.has(s)) return refuse(`it copies words from ${rel}, which ${person(pid).first}'s brain does not share with the team ("${s}")`, true);
+    }
+  }
+
+  const w = new Writes(world);
+  const before = await validateBrain(world.dirOf(TEAM));
+  const errorsBefore = new Set(before.errors.map(issueKey));
+  const warnBefore = new Set(before.warnings.map(issueKey));
+  const copies: Array<[string, string]> = [];
+  const sources = Array.isArray(parsed.frontmatter.sources) ? parsed.frontmatter.sources : [];
+  const targetDir = path.posix.dirname(target);
+  for (const s of sources) {
+    const resource = typeof s === "object" && s !== null ? (s as Record<string, unknown>).resource : undefined;
+    if (typeof resource !== "string") continue;
+    const brain = /^brain:\/\/([^/]+)\/(.+)$/.exec(resource);
+    if (brain) {
+      if (brain[1] === TEAM) return refuse(`it cites ${resource}: inside the team brain, write the path itself`);
+      return refuse(`it rests on ${resource}, a member's own brain; the team brain may rest only on copies its members can open`, true);
+    }
+    if (!PATHISH.test(resource)) continue; // words, a URL, a drive path: evidence in words
+    const rel = resource.startsWith("/") ? resource.slice(1) : path.posix.normalize(path.posix.join(targetDir, resource));
+    const own = /^evidence\/([^/]+)\/([^/]+\.md)$/.exec(rel);
+    if (own && !existsSync(world.bundlePath(TEAM, rel))) {
+      if (own[1] !== pid) return refuse(`it cites ${rel}, another member's record that is not in the team brain; only its owner can contribute it`);
+      const shared = view.shared.get(`evidence/${own[2]}`);
+      if (shared === undefined) return refuse(`it rests on evidence/${own[2]}, which ${person(pid).first}'s brain does not share with the team (or does not have)`, true);
+      copies.push([own[2]!, shared]);
+      continue;
+    }
+    if (rel !== target && !existsSync(world.bundlePath(TEAM, rel))) return refuse(`it cites ${resource}, which is not in the team brain`);
+  }
+
+  for (const [file, content] of copies) base.copied.push(copyRecord(w, pid, file, content));
+  w.write(target, withShare(raw, "members"));
+  const { title, description } = titleOf(raw, path.posix.basename(target));
+  addIndexLine(
+    w,
+    `${PURSUIT}/index.md`,
+    `- [${title}](${path.posix.basename(target)}) - ${description ? description.replace(/\s+$/, "") + " " : ""}(from ${person(pid).first})`,
+    /^Nothing yet\.\n?/m,
+  );
+  logLine(w, world.clock.date(), `- **Contribution**: ${person(pid).first} contributed [${title}](${target})${copies.length ? ` and ${copies.length} record(s) of their own` : ""}.`);
+  return finish(world, w, { ...base, ok: true }, errorsBefore, warnBefore);
+}
+
+/** Contribute (again) one of the person's own records, e.g. after it changed. */
+export async function contributeRecord(world: World, pid: PersonId, recordRel: string): Promise<ContributionResult> {
+  const base: ContributionResult = { ok: false, by: pid, kind: "record", copied: [], warnings: [] };
+  const view = await personView(world, pid);
+  const m = /^(?:[^/]+\/)*([^/]+\.md)$/.exec(recordRel);
+  const content = view.shared.get(recordRel);
+  if (!m || content === undefined) return ledger(world, { ...base, refused: `${recordRel} is not a record ${person(pid).first}'s brain shares with the team`, privateReason: true });
+  const w = new Writes(world);
+  const before = await validateBrain(world.dirOf(TEAM));
+  base.target = copyRecord(w, pid, m[1]!, content);
+  base.copied.push(base.target);
+  logLine(w, world.clock.date(), `- **Contribution**: ${person(pid).first} brought [${titleOf(content, m[1]!).title}](${base.target}) up to date.`);
+  return finish(world, w, { ...base, ok: true }, new Set(before.errors.map(issueKey)), new Set(before.warnings.map(issueKey)));
+}
+
+/** A person's own yes to a file in the team brain: a `verified` entry by them, now. */
+export async function sign(world: World, pid: PersonId, rel: string, note: string): Promise<ContributionResult> {
+  const base: ContributionResult = { ok: false, by: pid, kind: "sign", target: rel, copied: [], warnings: [] };
+  const raw = world.readBundle(TEAM, rel);
+  if (raw === null) return ledger(world, { ...base, refused: `${rel} is not in the team brain` });
+  const parsed = parseConcept(raw);
+  if (!parsed) return ledger(world, { ...base, refused: `${rel} has no front matter` });
+  const verified = Array.isArray(parsed.frontmatter.verified) ? [...parsed.frontmatter.verified] : parsed.frontmatter.verified ? [parsed.frontmatter.verified] : [];
+  verified.push({ by: `human:${pid}`, at: world.clock.iso(), note: note.slice(0, 200) });
+  parsed.frontmatter.verified = verified;
+  const w = new Writes(world);
+  const before = await validateBrain(world.dirOf(TEAM));
+  w.write(rel, serializeConcept(parsed));
+  logLine(w, world.clock.date(), `- **Signed**: ${person(pid).first} confirmed [${titleOf(raw, rel).title}](${rel}).`);
+  return finish(world, w, { ...base, ok: true }, new Set(before.errors.map(issueKey)), new Set(before.warnings.map(issueKey)));
+}
+
+/** A person's own written answer to a review, in their words (no agent). */
+export async function answerInWords(world: World, pid: PersonId, reviewRel: string, text: string): Promise<ContributionResult> {
+  const p = person(pid);
+  const file = `${world.clock.date()}-answer-from-${pid}-to-${path.posix.basename(reviewRel)}`;
+  const rel = `${PURSUIT}/${file}`;
+  const base: ContributionResult = { ok: false, by: pid, kind: "answer", target: rel, copied: [], warnings: [] };
+  if (world.readBundle(TEAM, reviewRel) === null) return ledger(world, { ...base, refused: `${reviewRel} is not in the team brain` });
+  const reviewTitle = titleOf(world.readBundle(TEAM, reviewRel)!, reviewRel).title;
+  const content = `---
+type: reference
+share: [members]
+title: "${p.first}'s answer to ${reviewTitle.replace(/"/g, "'")}"
+description: "What ${p.first} says back to the review, in their own words."
+date: ${world.clock.date()}
+memory-layer: working
+generated: { by: "human:${pid}", at: "${world.clock.iso()}" }
+sources:
+  - { id: review, resource: ${path.posix.basename(reviewRel)}, x-animamesh-role: intent }
+  - { id: own, resource: "${p.first}, ${world.clock.date()}: my answer to the review", author: "human:${pid}", x-animamesh-role: evidence }
+---
+
+# ${p.first}'s answer to the review
+
+${text.trim()}[^own]
+
+[^own]: ${p.first}'s own words, ${world.clock.date()}
+`;
+  const w = new Writes(world);
+  const before = await validateBrain(world.dirOf(TEAM));
+  w.write(rel, content);
+  addIndexLine(w, `${PURSUIT}/index.md`, `- [${p.first}'s answer to ${reviewTitle}](${file}) - In ${p.first}'s own words. (from ${p.first})`, /^Nothing yet\.\n?/m);
+  logLine(w, world.clock.date(), `- **Answer**: ${p.first} answered [the review](${reviewRel}) in their own words.`);
+  return finish(world, w, { ...base, ok: true }, new Set(before.errors.map(issueKey)), new Set(before.warnings.map(issueKey)));
+}

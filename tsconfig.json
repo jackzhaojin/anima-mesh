@@ -16,6 +16,6 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"],
+  "include": ["src/**/*.ts", "test/**/*.ts", "test-harness/src/**/*.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist", "references"]
 }
