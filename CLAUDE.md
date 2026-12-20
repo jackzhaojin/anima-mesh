@@ -150,7 +150,9 @@ src/
                 dedup; dot-named artifacts so brief delivery skips them) ·
                 verifiers(-core) · the three propose/dispose write paths:
                 schedule.ts (wakes/pauses/cadence + schedule-request),
-                drafts.ts (path-jailed draft-request), defects.ts
+                drafts.ts (path-jailed draft-request; v3.2.5: a full
+                replacement is refused over an existing draft longer than
+                a run is shown), defects.ts
                 (defect-report → public engine issue, leak-guarded) · focus.ts (v2.3.5:
                 ops/focus.md inlined first, Top-of-mind links inlined for the hub,
                 the brief format, focus-update from the principal only)
@@ -183,7 +185,9 @@ src/
                 local-files.ts working tree on Node) · brains.ts = what
                 linked brains share (local checkout or per-link token) ·
                 google.ts = the PRINCIPAL's gmail + google-calendar,
-                redacted in code, framed untrusted · registry.ts
+                redacted in code, framed untrusted · mail-text.ts
+                (v3.2.5, Workers-safe: an HTML mail body as text, by
+                hand, so a full message read is the message) · registry.ts
   local/        the interactive tier: agents-core.ts composes any agent
                 concept + instance identity into .claude/agents/ +
                 .opencode/agents/ artifacts (export-local; init runs it

@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.2.4**.
+one. The latest tag is **v3.2.5**.
 
 ## Upgrade procedure
 
@@ -30,42 +30,11 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-- A fourth sample brain, `docs/sample-brain-proposal`: a fictional team
-  of three, each guiding their own agent, answering a client's request
-  for proposals to rebuild a large website (20,000 pages, 300 web
-  components and 70,000 assets). It is about why several people work on
-  one thing: a sales lead, an account lead and a technical architect
-  each hold evidence the other two do not. Each puts in what they hold
-  under their own name, a folder per person and one fact to a line (185
-  facts in 26 records), and the client's request is recorded and cited
-  as evidence too. Most claims stand on one person's records, two stand
-  on two people's, and each of the three has one that rests on their
-  own word. The price and the date are built on a claim in another
-  owner's file, and three more claims say what the proposal argues, so
-  the sample shows claims built on claims on the engine as it is:
-  `x-animamesh-claims` on a claims file's source, a checked working,
-  and `inferred (confirmed by ...)`. Each owner's files are reviewed by
-  another member's agent. The reviews find a launch planned inside the
-  months in which the client lets nothing go live, and a date worked
-  out from last year's team size; one challenged claim is answered with
-  new evidence and reads `sourced` where it read `stated`. Text reused
-  from last year's proposal is cited as `prior` on a `Reused:` line
-  with the reason it still applies. The proposal is one concept that
-  cites its six sections, so `okf credit` and `okf lineage` answer for
-  the whole of it. The sample is frozen as the client's answer raises
-  the page and asset counts: `okf lineage --flagged` names the estimate
-  and exactly the files built on it, and the tests work it through on a
-  copy. Dreaming sits in the background: last year's notes are one
-  page. A mind map goes with it, drawn from the same figures:
-  `docs/proposal-mind-map.svg` builds itself once, and
-  `docs/proposal-mind-map.html` steps through it and shows each claim's
-  evidence, argument and limits in the words of the files. A test holds
-  what the page shows for each claim to the sample: its words, the facts
-  under it and the lines into it. No engine code changed.
+- Nothing yet.
 
 ## [v3.2.x] - traceable memory
 
-**Latest tag: v3.2.4 · 2026-12-13**
+**Latest tag: v3.2.5 · 2026-12-20**
 
 A brain is written by agents over months, and its facts change. v3.1 could
 say what a concept was made from; it could not say *when* the fact under a
@@ -262,11 +231,129 @@ claim on the old value and the three outputs built on it, and the tests
 work the correction through on a copy: the claim clears, its outputs
 flag, and both whole-file checks stop counting.
 
+**v3.2.5 - what the agents reported.** Eight open defect reports, all
+filed by agents from their own runs, came down to four faults. Each was
+still in the code, each is fixed with a test that fails on v3.2.4, and
+no brain has to change to take the tag.
+
+- **A full Gmail read is the message** (#20, #21, #24, #25). A
+  read-request for one message returned the plain-text part or, failing
+  that, Gmail's preview of about 200 characters, with nothing to say
+  which. Mail written by a system is HTML first: its plain part is often
+  missing, a stylesheet line and a tagline, or invisible padding. Both
+  parts are now read, and the HTML part is converted to text when it
+  says clearly more: styles, scripts, hidden elements, invisible
+  characters and link addresses are left out, words and line breaks
+  stay. A part Gmail keeps apart is fetched, within bounds. A `Body:`
+  line says which part the text came from, and when no part can be read
+  it says NOT READABLE and labels what follows as Gmail's own preview.
+  The conversion is one pass over its input, with a size limit that is
+  said when it cuts, because anyone can send mail.
+- **Redaction keeps up with it.** Text taken from HTML has the lines of
+  the page, and mail sets a one-time code in a block of its own, so in a
+  message a number of 4 to 8 digits alone on its line near its label is
+  redacted, as is "123456 is your verification code". For every
+  redacted source, an invisible character inside a number no longer
+  hides it from the rules, and the inbox listing and a calendar
+  description are redacted before they are cut, not after.
+- **A read-request keeps what the agent wrote** (#22). The block is YAML
+  and a file name is not: an unquoted name with a comma in it became two
+  list items and neither named a file. The same code dropped in silence
+  an all-digit message id (a number) and a name with a colon in it (a
+  mapping), and a path that started with `*` ended the run. Items now
+  keep their source text, a split name is put back together when its
+  pieces alone name nothing (never past the jail, and as one request
+  against the cap), anything that is not a path is refused by name, no
+  block can make the parser throw, and the prompt's example is quoted.
+  One cabinet listing now serves a whole round of reads.
+- **A file or subfolder with its own `reads:` entry is read there,
+  once** (#19). A folder read shows 20 files in path order, so the last
+  subfolder was always the one cut, and a file declared by name was
+  shown twice and then listed as left out. A folder now skips what has
+  an entry of its own, in either order of declaration, and its notice
+  counts only what is really left out. That makes the cut the concept's
+  to set: a subfolder a role cannot work without gets an entry and with
+  it 20 slots of its own, and the rest of the folder shares the folder's.
+- **A draft write only replaces what a run could read whole** (#23,
+  #26). A draft-request is a full replacement, a run is shown at most
+  12,000 characters of one file, and a draft may be 48 KiB. An agent
+  given the first part of a long draft could only update it by dropping
+  the rest unseen. That write is now refused in code, on every harness,
+  and ledgered, and the file is left as it was; the prompt says so
+  beside the cut. A refusal is said where it will be read: in a
+  direction's reply, at the top of a beat's report ("Drafts refused this
+  run"), and as a "Not written" line in the brief. New drafts, and
+  drafts that fit what a run is shown, are written as before.
+
+The four fixes were read twice by reviewers that wrote none of them, and
+the mail conversion was then checked a third way. The first review found
+eleven things, among them the `*` path that ended a run and a one-time
+code that got past redaction once HTML was converted. The second found
+that the fixes for those had broken other mail (an element with no
+closer took the rest of a message with it) and left the code rule short
+of how codes are laid out. Reading the next fix against whole mail
+bodies, not one tag at a time, found a template layout coming back with
+no text at all. Every finding is fixed and is a test, and
+`test/mail-shapes.test.ts` now pins ten whole mail bodies to the text a
+person reads off them.
+
+What an operator will notice:
+
+- An agent can no longer rewrite an existing draft longer than 12,000
+  characters. It continues in a new file, and the report and the brief
+  say when a write was refused.
+- A folder read no longer repeats files that have their own `reads:`
+  entry. A role that needs every record of one subfolder should be
+  given an entry for it.
+- A full message read is longer than it was, because it is the message,
+  and a short number alone on its line near the word "code", "PIN" or
+  "verification" is redacted from it.
+- Not checked against a real mailbox: the mail tests are bodies written
+  by hand in the shapes real senders produce. A read that still comes
+  back short will say why on its `Body:` line.
+
+The heartbeat Worker bundles all of this, so a brain on the cloud tier
+gets it when its Worker is redeployed at the new pin. No binding,
+variable or secret changed.
+
+A fourth sample brain, `docs/sample-brain-proposal`: a fictional team
+of three, each guiding their own agent, answering a client's request
+for proposals to rebuild a large website (20,000 pages, 300 web
+components and 70,000 assets). It is about why several people work on
+one thing: a sales lead, an account lead and a technical architect
+each hold evidence the other two do not. Each puts in what they hold
+under their own name, a folder per person and one fact to a line (185
+facts in 26 records), and the client's request is recorded and cited
+as evidence too. Most claims stand on one person's records, two stand
+on two people's, and each of the three has one that rests on their
+own word. The price and the date are built on a claim in another
+owner's file, and three more claims say what the proposal argues, so
+the sample shows claims built on claims on the engine as it is:
+`x-animamesh-claims` on a claims file's source, a checked working,
+and `inferred (confirmed by ...)`. Each owner's files are reviewed by
+another member's agent. The reviews find a launch planned inside the
+months in which the client lets nothing go live, and a date worked
+out from last year's team size; one challenged claim is answered with
+new evidence and reads `sourced` where it read `stated`. Text reused
+from last year's proposal is cited as `prior` on a `Reused:` line
+with the reason it still applies. The proposal is one concept that
+cites its six sections, so `okf credit` and `okf lineage` answer for
+the whole of it. The sample is frozen as the client's answer raises
+the page and asset counts: `okf lineage --flagged` names the estimate
+and exactly the files built on it, and the tests work it through on a
+copy. Dreaming sits in the background: last year's notes are one
+page. A mind map goes with it, drawn from the same figures:
+`docs/proposal-mind-map.svg` builds itself once, and
+`docs/proposal-mind-map.html` steps through it and shows each claim's
+evidence, argument and limits in the words of the files. A test holds
+what the page shows for each claim to the sample: its words, the facts
+under it and the lines into it. No engine code changed.
+
 ### Upgrade from v3.1
 
 The full procedure is [docs/upgrading-to-v3.2.md](docs/upgrading-to-v3.2.md):
 
-1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.4`). Nothing changes yet.
+1. Move `engine.ref` to the latest v3.2.x tag (`v3.2.5`). Nothing changes yet.
 2. `okf migrate --to 3.2` (dry run), then `--write`: dates what it can from
    file names or `generated.at` (marked inferred), adds edge as-of dates,
    sets the marker; holds the marker while anything needs a person.
