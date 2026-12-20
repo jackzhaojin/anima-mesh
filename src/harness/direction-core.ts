@@ -177,6 +177,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
       cwd: store.bundleDir ?? (typeof process !== "undefined" ? process.cwd() : "/"),
       model: cognition.model,
       onProgress: progress,
+      ...(agent.effort ? { effort: agent.effort } : {}),
     });
   let result = await runOnce(prompt);
 

@@ -444,3 +444,40 @@ describe("multi-player: who may decide", () => {
     expect(() => assertMayDecide(c, "mallory")).toThrow(/not a member of this brain/);
   });
 });
+
+describe("a link's reading budget (readChars)", () => {
+  const big = "LONG-SHARED-LINE ".repeat(650); // ~11K chars each; three of them pass the default 30K per link
+  it("past the default budget a shared concept is named, not inlined; readChars lets a reader take more", async () => {
+    const files = Object.fromEntries(
+      ["a", "b", "c"].map((k) => [`ops/${k}-big.md`, concept("reference", { share: ["members"] }, `# Big\n\n${big}\n`)]),
+    );
+    const narrow = await makePair({ orgFiles: files });
+    const ctxOf = async (root: string) => {
+      const store = new FsInstanceStore(root);
+      return { env: {}, config: await store.loadConfig(), openLocalBrain: localBrainOpener(root) };
+    };
+    const tight = await brainsSection(await ctxOf(narrow.me));
+    expect(tight).toMatch(/NOT inlined - the per-brain budget is spent: .*brain:\/\/acme\/ops\/calendar\.md/);
+
+    const wide = await makePair({
+      orgFiles: files,
+      personLinks: [{ id: "acme", relation: "member-of", role: "owner", localPath: "../brain-acme", readChars: 100_000 }],
+    });
+    const roomy = await brainsSection(await ctxOf(wide.me));
+    expect(roomy).not.toMatch(/budget is spent/);
+    expect(roomy).toContain("2027-03-01 franchise tax");
+  });
+
+  it("refuses a budget that is not a sane whole number", () => {
+    const cfg = (readChars: unknown) =>
+      brainConfigProblems({
+        bundle: "bundle", ledger: "l", approvals: "a", reports: "r", drafts: "d",
+        brain: { id: "me", kind: "person" },
+        links: [{ id: "acme", relation: "member-of", localPath: "../x", readChars } as never],
+      });
+    expect(cfg(50_000)).toEqual([]);
+    expect(cfg(10)).toEqual([expect.stringMatching(/readChars must be a whole number/)]);
+    expect(cfg(5_000_000)).toEqual([expect.stringMatching(/readChars/)]);
+    expect(cfg("lots")).toEqual([expect.stringMatching(/readChars/)]);
+  });
+});

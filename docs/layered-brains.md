@@ -173,6 +173,13 @@ link's `tokenEnv`). It **never** falls back to the brain's own
 on exactly that repo, or the link is not read in the cloud. On Workers, any
 `BRAIN_LINK_*_TOKEN` secret is passed through to the engine.
 
+How much of a linked brain an agent reads per run is bounded: 30,000
+characters per link by default, after which shared concepts are listed as
+not inlined. A link may set its own budget with `readChars` (1,000 to
+200,000), for a member whose work is to answer from what the team brain
+shares:
+`{ "id": "team", "relation": "member-of", "localPath": "../team", "readChars": 150000 }`.
+
 ### Cross-brain references
 
 Concepts can point into a linked brain with `brain://<id>/<path>`. The

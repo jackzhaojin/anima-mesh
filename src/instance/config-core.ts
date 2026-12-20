@@ -53,6 +53,13 @@ export interface BrainLinkConfig {
    * GITHUB_TOKEN: a link gets its own least-privilege credential.
    */
   tokenEnv?: string;
+  /**
+   * How many characters of what the linked brain shares this brain's agents
+   * read per run (the `brains` source). Default 30,000. Raise it for a team
+   * brain whose members review each other's files: past the budget a
+   * shared concept is named, not inlined.
+   */
+  readChars?: number;
   /** What THIS brain gives the linked one beyond `share:` markings. */
   grants?: {
     /** Export the hub's latest brief (the delivery agent's newest report). */

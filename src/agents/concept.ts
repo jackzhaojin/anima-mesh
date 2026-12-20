@@ -2,6 +2,7 @@ import type { Bundle, Concept } from "../okf/bundle-core.js";
 import { conceptsByType } from "../okf/bundle-core.js";
 import { parseLevel, type Level } from "../autonomy/ladder.js";
 import type { InstanceConfig } from "../instance/config-core.js";
+import { EFFORTS, type Effort } from "../providers/types.js";
 
 /**
  * An agent IS its concept file (D6/D14): level, model, and harness live in
@@ -39,6 +40,8 @@ export interface AgentConcept {
    * which answer it got.
    */
   web: number;
+  /** Thinking effort the agent asks its model for (frontmatter `effort:`); absent = the model's default. */
+  effort?: Effort;
   commercial: boolean;
   /** The job description — handed to the provider as the core of the prompt. */
   job: string;
@@ -65,6 +68,7 @@ export function agentFromConcept(concept: Concept): AgentConcept {
       ? fm.reads.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
       : [],
     web: typeof fm.web === "number" && Number.isFinite(fm.web) && fm.web > 0 ? Math.floor(fm.web) : 0,
+    ...(typeof fm.effort === "string" && (EFFORTS as readonly string[]).includes(fm.effort) ? { effort: fm.effort as Effort } : {}),
     commercial: fm.commercial === true,
     job: concept.body.trim(),
     relPath: concept.relPath,

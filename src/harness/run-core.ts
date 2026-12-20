@@ -255,6 +255,7 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
       model: cognition.model,
       onProgress: progress,
       ...(webBudget > 0 ? { webSearchMaxUses: webBudget } : {}),
+      ...(agent.effort ? { effort: agent.effort } : {}),
     });
   let result = await runOnce(prompt);
   // A capability the run asked for and did not get is operational evidence,

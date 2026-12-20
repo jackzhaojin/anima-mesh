@@ -388,6 +388,10 @@ function createAnthropicProvider(mode: AnthropicAuthMode, ctx: ApiProviderContex
           // Streaming is a 524 fix, not a UX feature: without it the edge
           // caps COMPLETION time at ~100s no matter what timeoutMs says.
           stream: true,
+          // The agent's thinking dial (frontmatter `effort:`). Sent only when
+          // asked for, so a concept without it keeps the model's default; the
+          // thinking-off retry below overrides it where the two collide.
+          ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
           ...(disableThinking ? thinkingOffFields(model) : {}),
           ...(fallback ? { fallbacks: "default" } : {}),
           system: mode.system,
