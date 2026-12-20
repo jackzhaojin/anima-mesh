@@ -249,13 +249,17 @@ no brain has to change to take the tag.
   it says NOT READABLE and labels what follows as Gmail's own preview.
   The conversion is one pass over its input, with a size limit that is
   said when it cuts, because anyone can send mail.
-- **Redaction keeps up with it.** Text taken from HTML has the lines of
-  the page, and mail sets a one-time code in a block of its own, so in a
-  message a number of 4 to 8 digits alone on its line near its label is
-  redacted, as is "123456 is your verification code". For every
-  redacted source, an invisible character inside a number no longer
-  hides it from the rules, and the inbox listing and a calendar
-  description are redacted before they are cut, not after.
+- **Redaction keeps up with it.** A message used to reach a prompt as
+  its one-line preview; as a full text it has the lines of the page, and
+  a rule that stops at a line break would let through a code its label
+  sits one line above. So in mail the label rule is also run over the
+  text as its preview would read it, and whatever it hid there is hidden
+  in the full message. A number of 4 to 8 digits alone on its line near
+  its label is redacted too, since mail sets a code in a block of its
+  own, as is "123456 is your verification code". For every redacted
+  source, an invisible character inside a number no longer hides it from
+  the rules, and the inbox listing and a calendar description are
+  redacted before they are cut, not after.
 - **A read-request keeps what the agent wrote** (#22). The block is YAML
   and a file name is not: an unquoted name with a comma in it became two
   list items and neither named a file. The same code dropped in silence
@@ -293,9 +297,11 @@ that the fixes for those had broken other mail (an element with no
 closer took the rest of a message with it) and left the code rule short
 of how codes are laid out. Reading the next fix against whole mail
 bodies, not one tag at a time, found a template layout coming back with
-no text at all. Every finding is fixed and is a test, and
-`test/mail-shapes.test.ts` now pins ten whole mail bodies to the text a
-person reads off them.
+no text at all, and comparing a full read with its old preview found a
+code the preview had hidden. Every finding is fixed and is a test:
+`test/mail-shapes.test.ts` pins ten whole mail bodies to the text a
+person reads off them, and one test holds that a full message hides
+every number its preview hid.
 
 What an operator will notice:
 

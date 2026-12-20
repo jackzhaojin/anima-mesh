@@ -151,9 +151,56 @@ export function redactSensitive(text: string): string {
   );
 }
 
-/** Redaction for the text of a mail: everything `redactSensitive` does, and one-time codes by line. */
+/** The label rule of `redactSensitive`, with its digits as a group, for text that has been folded to one line. */
+const CODE_AFTER_LABEL = /\b(?:code|otp|one[- ]time|verification|security code|2fa|mfa)\b[^\d]{0,24}\b(\d{4,8})\b/gi;
+
+/**
+ * Redacts in `text` every number the label rule would redact if the text
+ * were one line. A mail used to reach a prompt as its one-line preview,
+ * where "Enter this code:" and the digits under it are a few characters
+ * apart; as a full message they are on two lines, and a rule that stops at
+ * a line break lets the code through. So the rule is run over the text as
+ * the preview would read it (each run of whitespace one space), and what it
+ * finds there is taken out here. A full read never shows a code its
+ * preview hid.
+ */
+function redactCodesAsOneLine(text: string): string {
+  // Each run of non-space text, where it starts here and where it starts once folded.
+  const starts: number[] = [];
+  const foldedStarts: number[] = [];
+  const pieces: string[] = [];
+  let length = 0;
+  for (const m of text.matchAll(/\S+/g)) {
+    starts.push(m.index);
+    foldedStarts.push(length);
+    pieces.push(m[0]);
+    length += m[0].length + 1;
+  }
+  if (pieces.length < 2) return text;
+  const folded = pieces.join(" ");
+  let out = "";
+  let from = 0;
+  let piece = 0;
+  for (const m of folded.matchAll(CODE_AFTER_LABEL)) {
+    const digits = m[1]!;
+    const at = m.index + m[0].length - digits.length;
+    // The digits hold no space, so they sit inside one piece. Matches come in order, so `piece` only moves on.
+    while (piece + 1 < foldedStarts.length && foldedStarts[piece + 1]! <= at) piece++;
+    const here = starts[piece]! + (at - foldedStarts[piece]!);
+    out += text.slice(from, here) + "[code redacted]";
+    from = here + digits.length;
+  }
+  return from === 0 ? text : out + text.slice(from);
+}
+
+/**
+ * Redaction for the text of a mail: everything `redactSensitive` does, and
+ * one-time codes found the two ways mail hides them from a rule that reads
+ * one line at a time (as the one-line preview would read them, and alone on
+ * their own line near a label).
+ */
 export function redactMail(text: string): string {
-  return redactSensitive(redactCodeLines(text));
+  return redactSensitive(redactCodeLines(redactCodesAsOneLine(text)));
 }
 
 // ---- OAuth -------------------------------------------------------------------------
@@ -388,8 +435,9 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
     }
     const labels = new Set(msg.labelIds ?? []);
     const raw = (bodies ? (await messageBody(ctx, token, msg)).text : "") || unescapeHtml(msg.snippet ?? "");
-    // Redact while the body still has its lines (a code alone on its line), then fold and cut.
-    const text = oneLine(redactMail(raw));
+    // Redact while the body still has its lines (a code alone on its line), fold, and redact
+    // what the fold brought next to a label. Then cut.
+    const text = redactSensitive(oneLine(redactMail(raw)));
     items.push({
       id: msg.id,
       from: redactSensitive(header(msg, "From")),

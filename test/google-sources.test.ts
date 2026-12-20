@@ -95,14 +95,48 @@ describe("redactSensitive", () => {
     expect(redactMail(doc)).not.toBe(doc);
   });
 
-  it("does not take a number for a code because the word is somewhere above it", () => {
-    for (const text of [
+  // v3.2.4 served a message as its one-line preview, and the label rule redacted there what
+  // was near a label once folded. A full read must never show a code its preview hid.
+  it("a full message hides every number its one-line preview hid", () => {
+    const OLD = /\b(code|otp|one[- ]time|verification|security code|2fa|mfa)\b([^\n\d]{0,24})\b(\d{4,8})\b/gi;
+    const mails = [
+      "Enter this verification code:\n482913 (valid for 10 minutes)",
+      "Your code is\n   482913. It expires soon.",
+      "Verification\n\n\nPIN 4829 for the door",
+      "Use the security\ncode   below\n\t482913 now",
+      "One\ntime password\n48291375 is yours",
       "Dress code is casual.\n\nCopyright 2026 Example Inc.",
       "Use promo code SAVE at checkout.\n1234 Main Street",
+      "Code 1111, otp\n2222, then 2fa\n\n3333 and mfa 4444.",
+      "code\n" + "x ".repeat(10) + "5555",
+      "No label here.\n482913 (valid for 10 minutes)",
+    ];
+    for (const mail of mails) {
+      const preview = mail.replace(/\s+/g, " ").trim();
+      const hidden = [...preview.matchAll(OLD)].map((m) => m[3]!);
+      const full = redactMail(mail);
+      for (const digits of hidden) expect(full, `${JSON.stringify(mail)} still shows ${digits}`).not.toContain(digits);
+      // and it changes nothing but numbers: the words and the lines are as they were
+      expect(full.replace(/\[(?:code|number) redacted\]/g, "#").replace(/\d+/g, "#").split("\n").length, mail).toBe(mail.split("\n").length);
+    }
+    expect(redactMail("Enter this verification code:\n482913 (valid for 10 minutes)")).toBe(
+      "Enter this verification code:\n[code redacted] (valid for 10 minutes)",
+    );
+    // with no label within reach, nothing is taken
+    expect(redactMail("No label here.\n482913 (valid for 10 minutes)")).toContain("482913");
+  });
+
+  it("does not take a number for a code because the word is somewhere above it", () => {
+    for (const text of [
       "The dress code is casual.\nDoors at seven.\nBring a friend.\nSee you there.\n2026",
       "Order total\n2026\nThank you",
+      "The building code review is on the agenda for the next meeting.\nRoom 2140 is booked.",
     ]) {
       expect(redactMail(text), text).toBe(text);
+    }
+    // in a document nothing crosses a line: these read as written (a mail's preview always redacted them)
+    for (const text of ["Dress code is casual.\n\nCopyright 2026 Example Inc.", "Use promo code SAVE at checkout.\n1234 Main Street"]) {
+      expect(redactSensitive(text), text).toBe(text);
     }
   });
 
@@ -253,6 +287,20 @@ describe("gmail source", () => {
       expect(text).toContain("Your verification code is\n[code redacted]");
       expect(text).not.toMatch(/482913|4111/);
     }
+  });
+
+  it("a code on the line after its label, with words beside it, is redacted in a full read and in the listing", async () => {
+    const html = "<p>Enter this verification code:</p><p>482913 (valid for 10 minutes)</p>";
+    const { text } = await read({ headers, mimeType: "text/html", body: { data: b64url(html) } });
+    expect(text).toContain("Enter this verification code:\n[code redacted] (valid for 10 minutes)");
+    expect(text).not.toContain("482913");
+    const mock = googleFetch([
+      [/\/messages\?q=/, () => Response.json({ messages: [{ id: ID }] })],
+      [new RegExp(`/messages/${ID}\\?format=full`), () => Response.json({ id: ID, labelIds: [], payload: { headers, mimeType: "text/html", body: { data: b64url(html) } } })],
+    ]);
+    const section = await gmailSection({ env: { ...ENV, GMAIL_READ_BODIES: "true" }, fetchImpl: mock.fetchImpl });
+    expect(section).toContain("Enter this verification code: [code redacted] (valid for 10 minutes)");
+    expect(section).not.toContain("482913");
   });
 
   it("says when a part was cut at the size limit, and never serves the tag the cut ran through", async () => {
