@@ -212,7 +212,7 @@ export class Run {
       if (context && expectFile) this.world.setDraftAside(brain, `team/${PURSUIT}/${expectFile}`);
       if (context) for (const p of lastDrafts) this.world.setDraftAside(brain, p);
       const turn = await this.agent(phase, who, brain, context ? `${d.text}\n\n${context}` : d.text);
-      const teamDrafts = turn.drafts.filter((p) => p.startsWith(`team/${PURSUIT}/`));
+      const teamDrafts = turn.drafts.filter((p) => p.startsWith(`team/${PURSUIT}/`) || (brain === TEAM && p.startsWith(`${PURSUIT}/`)));
       if (teamDrafts.length) {
         lastDrafts = teamDrafts;
         context = [
@@ -481,6 +481,12 @@ export class Run {
       ].join("\n"),
       "proposal",
       "proposal.md",
+      // What the proposal is written from goes whole with the ask: a run is
+      // shown at most 12,000 characters of a file it reads for itself.
+      [
+        "The three claims files, whole, as they stand in the team brain:",
+        ...PEOPLE.map((p) => `### ${PURSUIT}/${p.claimsFile}\n\n${this.teamFile(p.claimsFile) ?? "(not contributed)"}`),
+      ].join("\n\n"),
     );
   }
 

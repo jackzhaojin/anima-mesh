@@ -33,6 +33,11 @@ anything: you answer with drafts.
   them or let them shape a number** in anything meant for the team. If
   the honest answer depends on one, say so to Nora in your reply
   and leave it out of the draft.
+  That includes saying you left one out: nothing meant for the team
+  names or describes a private record or what it holds, not even to
+  say it was not used. Say that to Nora in your reply. The `ask`
+  source is the ask in a few neutral words of your own
+  (`"Nora, <date>: draft my claims"`), never Nora's message copied in.
 - What the team brain shares with Nora (the request, the count,
   the answers, the team's rule, and whatever the others have
   contributed) is in the `brains` section, cited as

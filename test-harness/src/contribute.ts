@@ -5,6 +5,8 @@ import { addLogEntry } from "../../src/okf/log.js";
 import { computeExport } from "../../src/brains/core.js";
 import { PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
 import { issueKey, validateBrain } from "./validate.js";
+import { loadBundle } from "../../src/okf/bundle.js";
+import { checkClaimsFile } from "../../src/okf/claims-check.js";
 
 /**
  * Contributing: how something a person's agent drafted in that person's
@@ -194,8 +196,11 @@ export async function contributeDraft(
   const refuse = (reason: string, privateReason = false) => ledger(world, { ...base, refused: reason, ...(privateReason ? { privateReason } : {}) });
   const raw = world.readDraft(from, draftRel);
   if (raw === null) return refuse(`there is no draft at drafts/${draftRel}`);
-  if (!draftRel.startsWith("team/")) return refuse(`a draft for the team goes under drafts/team/, not drafts/${draftRel}`);
-  const target = draftRel.slice("team/".length);
+  // The editor's drafts are in the team brain's own drafts dir, where the
+  // pursuit's path alone is as plain as team/<path>: both are accepted.
+  const editorPlain = from === TEAM && draftRel.startsWith(`${PURSUIT}/`);
+  if (!draftRel.startsWith("team/") && !editorPlain) return refuse(`a draft for the team goes under drafts/team/, not drafts/${draftRel}`);
+  const target = editorPlain ? draftRel : draftRel.slice("team/".length);
   if (!target.startsWith(`${PURSUIT}/`) || target.includes("..") || !target.endsWith(".md") || target.slice(PURSUIT.length + 1).includes("/")) {
     return refuse(`a contribution lands in ${PURSUIT}/, not ${target}`);
   }
@@ -255,6 +260,17 @@ export async function contributeDraft(
     /^Nothing yet\.\n?/m,
   );
   logLine(w, world.clock.date(), `- **Contribution**: ${person(pid).first} contributed [${title}](${target})${copies.length ? ` and ${copies.length} record(s) of their own` : ""}.`);
+  // A claims file enters whole or not at all: the claims skill never
+  // commits one that fails its shape rules (K1-K3: every claim has its
+  // evidence, argument and what it serves; ids unique; footnotes defined).
+  if (parsed.frontmatter.type === "claims") {
+    const r = checkClaimsFile(await loadBundle(path.join(world.dirOf(TEAM), "bundle")), target, null);
+    const bad = (r?.rules ?? []).filter((x) => x.status === "fail");
+    if (bad.length) {
+      w.rollback();
+      return ledger(world, { ...base, refused: `its claims are not whole (okf claims check): ${bad.map((f) => `${f.id} ${f.details.slice(0, 3).join("; ")}`).join("; ")}` });
+    }
+  }
   return finish(world, w, { ...base, ok: true }, errorsBefore, warnBefore);
 }
 
