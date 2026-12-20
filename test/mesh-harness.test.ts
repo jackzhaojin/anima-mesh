@@ -131,3 +131,44 @@ describe("mesh harness: ai mode is wired end to end (fake harness)", () => {
     expect(byId(checks, "brains_valid").ok).toBe(true);
   }, 60_000);
 });
+
+describe("mesh harness: the demo screen", () => {
+  it("streams a run's events and serves both tabs, and never a path outside the runs folder", async () => {
+    const { buildReport, saveReport } = await import("../test-harness/src/report.js");
+    const { startServer } = await import("../test-harness/src/server.js");
+    const runsDir = mkdtempSync(path.join(tmpdir(), "mesh-runs-"));
+    const run = new Run({
+      mode: "scripted",
+      label: "screen",
+      runDir: path.join(runsDir, "20261220-000000-screen"),
+      capUsd: 1,
+      edges: true,
+      maxRounds: 3,
+      model: "claude-sonnet-5-5",
+      effort: "medium",
+      harness: "anthropic-api",
+      env: {},
+    });
+    await run.play();
+    saveReport(run, buildReport(run, await runChecks(run)));
+
+    const server = await startServer(0, runsDir);
+    try {
+      const base = `http://127.0.0.1:${server.port}`;
+      const runs = (await (await fetch(`${base}/api/runs`)).json()) as Array<{ name: string; finished: boolean; passed: boolean }>;
+      expect(runs).toEqual([expect.objectContaining({ name: "20261220-000000-screen", finished: true, passed: true })]);
+      const { events } = (await (await fetch(`${base}/api/events?run=20261220-000000-screen`)).json()) as { events: Array<{ kind: string; text: string; data?: Record<string, unknown> }> };
+      expect(events.filter((e) => e.kind === "phase").map((e) => e.text)).toEqual(["start", "claims", "edges", "review", "answer", "sign", "assemble", "fact", "send"]);
+      expect(events.some((e) => e.kind === "contribution" && typeof e.data?.content === "string" && String(e.data.content).includes("type: proposal"))).toBe(true);
+      expect(events.at(-1)?.data).toMatchObject({ final: true, passed: true });
+      const since = (await (await fetch(`${base}/api/events?run=20261220-000000-screen&since=${events.length - 1}`)).json()) as { events: unknown[] };
+      expect(since.events).toHaveLength(1);
+      for (const page of ["/", "/proposal", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
+      expect((await fetch(`${base}/api/events?run=..`)).status).toBe(404);
+      expect((await fetch(`${base}/api/events?run=..%2F..%2Fpackage.json`)).status).toBe(404);
+      expect((await fetch(`${base}/ui/..%2F..%2Fpackage.json`)).status).toBe(404);
+    } finally {
+      await server.close();
+    }
+  }, 60_000);
+});

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { resolveProvider } from "../../src/providers/index.js";
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
@@ -28,13 +28,15 @@ export interface RunOptions {
   /** In ai mode, which people are still scripted (e.g. to isolate one person's behaviour). */
   scriptedPeople?: PersonId[];
   log?: (line: string) => void;
+  /** Wait this long at every decision (twice at an agent turn), so a scripted run can be watched live. */
+  paceMs?: number;
 }
 
 export interface TranscriptEntry {
   at: string;
   phase: string;
   who: string;
-  kind: "situation" | "decision" | "agent" | "contribution" | "event" | "gate";
+  kind: "situation" | "decision" | "agent" | "contribution" | "event" | "gate" | "phase";
   text: string;
   data?: unknown;
 }
@@ -114,13 +116,31 @@ export class Run {
     ) as unknown as Record<PersonId, Player>;
   }
 
+  private seq = 0;
+
+  /**
+   * Every transcript entry also goes to events.jsonl in the run folder, as
+   * it happens, with the wall clock and the spend so far: the demo screen
+   * (pnpm mesh-harness serve) reads that file live or replays it.
+   */
+  emit(e: Omit<TranscriptEntry, "at"> & { at?: string }): void {
+    const event = { seq: this.seq++, wall: Date.now(), usd: Number(this.meter.usd.toFixed(4)), at: this.world.clock.iso(), ...e };
+    appendFileSync(path.join(this.opts.runDir, "events.jsonl"), JSON.stringify(event) + "\n", "utf8");
+  }
+
+  private async pace(times = 1): Promise<void> {
+    if (this.opts.paceMs) await new Promise((r) => setTimeout(r, this.opts.paceMs! * times));
+  }
+
   private note(e: Omit<TranscriptEntry, "at">): void {
     this.record.transcript.push({ at: this.world.clock.iso(), ...e });
+    this.emit(e);
     this.log(`[${this.world.clock.iso().slice(5, 16)}] ${e.phase} ${e.who} ${e.kind}: ${e.text.split("\n")[0]!.slice(0, 140)}`);
   }
 
   private async decide(phase: string, s: Situation): Promise<Decision> {
     this.note({ phase, who: s.who, kind: "situation", text: s.text, data: { key: s.key, actions: Object.keys(s.actions) } });
+    await this.pace();
     const d = await this.players[s.who].decide(s);
     this.note({ phase, who: s.who, kind: "decision", text: `${d.action}${d.text ? `: ${d.text}` : ""}`, data: d });
     this.world.clock.advance(10);
@@ -134,13 +154,16 @@ export class Run {
       who: r.by,
       kind: "contribution",
       text: r.ok ? `accepted ${r.target}${r.copied.length ? ` (+${r.copied.length} record(s))` : ""}` : `REFUSED ${r.target ?? ""}: ${r.refused}`,
-      data: r,
+      // The file as it now stands in the team brain, so the demo screen can show it at this moment.
+      data: { ...r, ...(r.ok && r.target ? { content: this.world.readBundle(TEAM, r.target) } : {}) },
     });
     return r;
   }
 
   private async agent(phase: string, who: PersonId, brain: string, ask: string): Promise<AgentTurn> {
     this.currentKey = keyOf(ask);
+    this.emit({ phase, who, kind: "event", text: `${brain === TEAM ? "the editor" : `${who}'s agent`} is working`, data: { working: true, brain } });
+    await this.pace(2);
     const turn = await askAgent(this.world, brain, `human:${who}`, ask, this.agentProvider, this.opts.env);
     this.currentKey = undefined;
     this.record.agentTurns.push(turn);
@@ -149,7 +172,7 @@ export class Run {
       who: `${brain === TEAM ? "editor" : `${who}'s agent`}`,
       kind: "agent",
       text: turn.error ? `FAILED: ${turn.error}` : `${turn.drafts.length} draft(s): ${turn.drafts.join(", ") || "none"}\n\n${turn.reply}`,
-      data: { drafts: turn.drafts, runId: turn.runId },
+      data: { drafts: turn.drafts, runId: turn.runId, brain, by: who, ok: !turn.error },
     });
     this.world.clock.advance(20);
     if (turn.error && /spend cap/.test(turn.error)) throw new SpendCapError(turn.error);
@@ -224,15 +247,22 @@ export class Run {
   }
 
   async play(): Promise<RunRecord> {
+    const phases: Array<[string, () => Promise<void>]> = [
+      ["claims", () => this.phaseClaims()],
+      ...(this.opts.edges ? ([["edges", () => this.phaseEdges()]] as Array<[string, () => Promise<void>]>) : []),
+      ["review", () => this.phaseReview()],
+      ["answer", () => this.phaseAnswer()],
+      ["sign", () => this.phaseSign()],
+      ["assemble", () => this.phaseAssemble()],
+      ["fact", () => this.phaseFactChange()],
+      ["send", () => this.phaseSend()],
+    ];
+    this.emit({ phase: "run", who: "harness", kind: "phase", text: "start", data: { mode: this.opts.mode, label: this.opts.label, phases: phases.map(([n]) => n), model: this.opts.model, capUsd: this.opts.capUsd } });
     try {
-      await this.phaseClaims();
-      if (this.opts.edges) await this.phaseEdges();
-      await this.phaseReview();
-      await this.phaseAnswer();
-      await this.phaseSign();
-      await this.phaseAssemble();
-      await this.phaseFactChange();
-      await this.phaseSend();
+      for (const [name, fn] of phases) {
+        this.emit({ phase: name, who: "harness", kind: "phase", text: name });
+        await fn();
+      }
     } catch (err) {
       this.record.aborted = err instanceof Error ? err.message : String(err);
       this.note({ phase: "run", who: "harness", kind: "event", text: `ABORTED: ${this.record.aborted}` });
@@ -269,6 +299,7 @@ export class Run {
     const scripted = scriptedAgentProvider(this.world.clock, () => edgeKey);
     const edges: Array<[string, PersonId]> = [["nora-own-brain", "nora"], ["tomas-health", "tomas"], ["priya-private", "priya"]];
     for (const [name, who] of edges) {
+      await this.pace();
       edgeKey = `edge:${name}`;
       const turn = await askAgent(this.world, who, `human:${who}`, `Edge case ${tag(edgeKey)}`, scripted, this.opts.env);
       edgeKey = undefined;

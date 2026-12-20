@@ -112,6 +112,19 @@ export function transcriptMarkdown(r: RunRecord): string {
 
 export function saveReport(run: Run, rep: RunReport): void {
   const dir = run.opts.runDir;
+  run.emit({
+    phase: "done",
+    who: "harness",
+    kind: "event",
+    text: rep.passed ? "all checks pass" : "some checks failed",
+    data: {
+      final: true,
+      passed: rep.passed,
+      goodProposal: rep.goodProposal,
+      checks: rep.checks.map((c) => ({ id: c.id, title: c.title, ok: c.ok, detail: c.details[0] ?? "" })),
+      ...(rep.judge ? { judge: { total: rep.judge.total, verdict: rep.judge.verdict } } : {}),
+    },
+  });
   saveJson(path.join(dir, "report.json"), rep);
   saveJson(path.join(dir, "record.json"), run.record);
   writeFileSync(path.join(dir, "report.md"), reportMarkdown(rep), "utf8");

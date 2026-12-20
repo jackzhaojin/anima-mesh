@@ -7,11 +7,13 @@ import { judge } from "./judge.js";
 import { buildReport, reportMarkdown, saveReport, seriesLine, SERIES_HEAD, type RunReport } from "./report.js";
 import { Run, type Mode } from "./run.js";
 import { ENGINE_ROOT, PEOPLE, type PersonId } from "./world.js";
+import { startServer } from "./server.js";
 
 /**
  * pnpm mesh-harness run [options]       play one run (or --repeat N) and check it
  * pnpm mesh-harness summary <run dir>   print a saved run's report
  * pnpm mesh-harness series [runs dir]   one line per saved run
+ * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
  *
  * Exit 0 only when every run passed every check (and, in ai mode, the
  * judge scored the proposal at or above the bar).
@@ -25,18 +27,26 @@ const USAGE = `usage:
                         [--harness anthropic-api|anthropic-api-key]
                         [--model claude-sonnet-5-5] [--effort medium]
                         [--scripted-people priya,tomas] [--quiet]
+                        [--serve [--port 4600]] [--pace <ms>]
   pnpm mesh-harness summary <run dir>
   pnpm mesh-harness series [<runs dir>]
+  pnpm mesh-harness serve [--port 4600]
+
+--serve opens the demo screen (http://localhost:4600) and watches the run
+live; --pace slows each step of a scripted run so it can be watched.
 
 ai mode reads CLAUDE_CODE_OAUTH_TOKEN (harness anthropic-api) or
 ANTHROPIC_API_KEY (anthropic-api-key) from the environment or from the
-engine's git-ignored .env.local. Keys are never printed or saved.`;
+engine's git-ignored .env.local or .env; with no --harness it uses the
+token if there is one, else the key. Keys are never printed or saved.
+  pnpm mesh-harness check-key   one tiny call, to prove the key works`;
 
-/** process.env, with .env.local filling what it lacks. Values are never printed. */
+/** process.env, with the engine's git-ignored .env.local and .env filling what it lacks. Values are never printed. */
 function loadEnv(): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  const file = path.join(ENGINE_ROOT, ".env.local");
-  if (existsSync(file)) {
+  for (const name of [".env.local", ".env"]) {
+    const file = path.join(ENGINE_ROOT, name);
+    if (!existsSync(file)) continue;
     for (const line of readFileSync(file, "utf8").split("\n")) {
       const m = /^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
       if (!m || env[m[1]!]) continue;
@@ -44,6 +54,13 @@ function loadEnv(): Record<string, string | undefined> {
     }
   }
   return env;
+}
+
+/** The harness to reach the model with, when none is named: the subscription token if there is one, else the API key. */
+function defaultHarness(env: Record<string, string | undefined>): string {
+  if (env.CLAUDE_CODE_OAUTH_TOKEN) return "anthropic-api";
+  if (env.ANTHROPIC_API_KEY) return "anthropic-api-key";
+  return "anthropic-api";
 }
 
 function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: string[] } {
@@ -57,7 +74,7 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
     if (v !== undefined) flags.set(k, v);
-    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet"].includes(k)) flags.set(k, argv[++i]!);
+    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve"].includes(k)) flags.set(k, argv[++i]!);
     else flags.set(k, true);
   }
   return { flags, rest };
@@ -79,6 +96,7 @@ async function playOne(opts: {
   effort: Effort;
   scriptedPeople: PersonId[];
   quiet: boolean;
+  paceMs: number;
   env: Record<string, string | undefined>;
 }): Promise<RunReport> {
   const runDir = path.join(RUNS_DIR, `${stamp()}-${opts.label}`);
@@ -96,6 +114,7 @@ async function playOne(opts: {
     env: opts.env,
     scriptedPeople: opts.scriptedPeople,
     log: opts.quiet ? () => {} : (l) => console.log(l),
+    ...(opts.paceMs ? { paceMs: opts.paceMs } : {}),
   });
   await run.play();
   const checks = await runChecks(run);
@@ -131,6 +150,26 @@ export async function main(argv: string[]): Promise<number> {
     for (const d of runs) console.log(seriesLine({ ...(JSON.parse(readFileSync(path.join(dir, d, "report.json"), "utf8")) as RunReport), label: d }));
     return 0;
   }
+  if (cmd === "check-key") {
+    const env = loadEnv();
+    const harness = String(flags.get("harness") ?? defaultHarness(env));
+    const provider = resolveProvider(harness, { env });
+    try {
+      provider.assertConfigured();
+      const r = await provider.run({ prompt: "Answer with the single word: ready", cwd: "/", model: String(flags.get("model") ?? "claude-sonnet-5-5"), effort: "low" });
+      console.log(`${harness}: the key works (the model said "${r.text.trim().slice(0, 40)}")`);
+      return 0;
+    } catch (err) {
+      // The message never carries the key itself.
+      console.error(`${harness}: ${err instanceof Error ? err.message : String(err)}`);
+      return 1;
+    }
+  }
+  if (cmd === "serve") {
+    const server = await startServer(Number(flags.get("port") ?? 4600));
+    console.log(`Demo screen: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal). Ctrl+C to stop.`);
+    await new Promise(() => {});
+  }
   if (cmd !== "run") {
     console.error(USAGE);
     return 2;
@@ -158,6 +197,9 @@ export async function main(argv: string[]): Promise<number> {
   const repeat = Math.max(1, Number(flags.get("repeat") ?? 1));
   const base = String(flags.get("label") ?? mode);
   const reports: RunReport[] = [];
+  const env = mode === "ai" ? loadEnv() : {};
+  const server = flags.has("serve") ? await startServer(Number(flags.get("port") ?? 4600)) : null;
+  if (server) console.log(`Demo screen: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal)`);
   for (let i = 0; i < repeat; i++) {
     reports.push(
       await playOne({
@@ -167,12 +209,13 @@ export async function main(argv: string[]): Promise<number> {
         rounds: Number(flags.get("rounds") ?? 3),
         edges: !flags.has("no-edges"),
         judge: !flags.has("no-judge"),
-        harness: String(flags.get("harness") ?? "anthropic-api"),
+        harness: String(flags.get("harness") ?? defaultHarness(env)),
         model: String(flags.get("model") ?? "claude-sonnet-5-5"),
         effort,
         scriptedPeople,
         quiet: flags.has("quiet"),
-        env: mode === "ai" ? loadEnv() : {},
+        paceMs: Number(flags.get("pace") ?? 0) || 0,
+        env,
       }),
     );
   }
@@ -184,7 +227,12 @@ export async function main(argv: string[]): Promise<number> {
     writeFileSync(path.join(RUNS_DIR, `${stamp()}-${base}-series.md`), out, "utf8");
     console.log(`\n${out}`);
   }
-  return reports.every((r) => r.passed && r.goodProposal !== false) ? 0 : 1;
+  const code = reports.every((r) => r.passed && r.goodProposal !== false) ? 0 : 1;
+  if (server) {
+    console.log(`\nThe demo screen stays up at http://localhost:${server.port}/ for replays. Ctrl+C to stop.`);
+    await new Promise(() => {});
+  }
+  return code;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

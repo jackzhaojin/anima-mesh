@@ -49,8 +49,9 @@ team brain invalid.
   Default: `claude-sonnet-5-5` at medium effort for all of them, on the
   `anthropic-api` harness (a subscription token in
   `CLAUDE_CODE_OAUTH_TOKEN`); `--harness anthropic-api-key` uses
-  `ANTHROPIC_API_KEY`. Keys come from the environment or the engine's
-  git-ignored `.env.local`, and are never printed or saved.
+  `ANTHROPIC_API_KEY`; with no `--harness`, the token is used if set,
+  else the key. Keys come from the environment or the engine's
+  git-ignored `.env.local` or `.env`, and are never printed or saved.
   `--scripted-people tomas,nora` keeps some people scripted.
 
 ## Commands
@@ -61,6 +62,7 @@ pnpm mesh-harness run --mode ai --label try1            # one real run (cap $6)
 pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
+pnpm mesh-harness check-key                             # one tiny call: does the key work?
 ```
 
 Options: `--cap <usd>` (spend cap, every model call counted; the run
@@ -69,9 +71,35 @@ agent back per piece of work, default 3), `--no-edges`, `--no-judge`,
 `--model`, `--effort`, `--quiet`. Exit 0 only when every run passed every
 check (and in ai mode the judge scored at least 7 of 10).
 
+## The demo screen
+
+```bash
+pnpm mesh-harness run --serve --pace 400        # watch a scripted run live at http://localhost:4600
+pnpm mesh-harness run --mode ai --serve         # watch a real-model run live
+pnpm mesh-harness serve                         # browse and replay saved runs
+```
+
+Two tabs, both reading the run's `events.jsonl`, live while it is written
+or as a replay (the Replay button, 0.5x to 4x; the "Proposal tab" link
+opens the other tab on the same replay clock, so the two stay in step):
+
+- **Progress** (`/`): the phase, a progress bar with an estimate of the
+  time left, one lane per person (their agent at work, each claim landing
+  as a chip, reviews, answers, signatures, refusals in red) and one for
+  the team brain (files, evidence copies, the proposal, the fact change,
+  the send held at the gate), a feed of what just happened, and the checks
+  when the run ends.
+- **Proposal** (`/proposal`): the proposal on the page as the team brain
+  holds it (an outline of what each section will rest on until the editor
+  writes it), and the three claims files beside it; each `(C1)` marker
+  jumps to its claim.
+
+A refusal for privacy is shown without its reason, as in the team's
+ledger. The estimate is a guess from phase weights and the time so far.
+
 ## What a run leaves
 
-`test-harness/runs/<stamp>-<label>/` (git-ignored): `report.md` (verdict,
+`test-harness/runs/<stamp>-<label>/` (git-ignored): `events.jsonl` (what the demo screen plays), `report.md` (verdict,
 checks, judge, spend by who), `report.json`, `record.json` (everything the
 run recorded), `transcript.md` (every situation, decision, agent reply and
 contribution), `proposal.md`, and `brains/`, the four brains as the run

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesh harness · proposal</title>
+  <link rel="stylesheet" href="/ui/app.css">
+</head>
+<body class="proposal-page">
+  <header class="top">
+    <div class="brand">
+      <div class="title">The proposal, as the team writes it</div>
+      <div class="sub" id="sub">Every line comes from a signed claim. Click a marker like (C1) to see the claim it rests on.</div>
+    </div>
+    <nav class="controls">
+      <span id="mode" class="badge">loading</span>
+      <span id="clock" class="muted"></span>
+      <a id="open-progress" class="button" target="progress">Progress tab</a>
+    </nav>
+  </header>
+  <div class="banner hidden" id="banner"></div>
+  <main class="paper-wrap">
+    <article class="paper" id="paper"></article>
+    <aside class="claims-col" id="claims-col"></aside>
+  </main>
+  <script type="module" src="/ui/proposal.js"></script>
+</body>
+</html>

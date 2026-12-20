@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesh harness · progress</title>
+  <link rel="stylesheet" href="/ui/app.css">
+</head>
+<body class="progress-page">
+  <header class="top">
+    <div class="brand">
+      <div class="title">Three brains, one proposal</div>
+      <div class="sub">Fernhill Web Studio answers Larkmoor's request: each person with their own brain and agent, one team brain between them</div>
+    </div>
+    <nav class="controls">
+      <select id="runs" aria-label="Run"></select>
+      <button id="replay" type="button">Replay</button>
+      <select id="speed" aria-label="Replay speed">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+        <option value="4">4x</option>
+      </select>
+      <a id="open-proposal" class="button" target="proposal">Proposal tab</a>
+    </nav>
+  </header>
+
+  <section class="status">
+    <div class="status-line">
+      <span id="mode" class="badge">loading</span>
+      <span id="phase-label" class="phase-label"></span>
+      <span class="spacer"></span>
+      <span id="clock" class="muted"></span>
+      <span id="spend" class="muted"></span>
+    </div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar">
+      <div class="fill" id="fill"></div>
+    </div>
+    <div class="status-line small">
+      <span id="pct">0%</span>
+      <span class="spacer"></span>
+      <span id="eta" class="muted"></span>
+    </div>
+    <ol class="stepper" id="stepper"></ol>
+  </section>
+
+  <main class="stage">
+    <section class="lanes" id="lanes"></section>
+    <aside class="feed-wrap">
+      <h2>What just happened</h2>
+      <ol class="feed" id="feed"></ol>
+    </aside>
+  </main>
+
+  <section class="checks hidden" id="checks">
+    <h2 id="checks-title">Checks</h2>
+    <div class="check-grid" id="check-grid"></div>
+  </section>
+
+  <script type="module" src="/ui/progress.js"></script>
+</body>
+</html>
