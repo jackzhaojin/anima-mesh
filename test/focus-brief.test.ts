@@ -58,6 +58,38 @@ describe("digestBrief", () => {
     expect(d.headline + d.thread).not.toContain("Pages of evidence");
   });
 
+  it("names drafts the harness refused in the thread, ahead of the Also list and outside its cap", () => {
+    const body = [
+      "## Drafts refused this run",
+      "",
+      "The harness did not write these drafts. Where this report says otherwise, this section is right:",
+      "",
+      "- nag-prep/07-plan.md: the existing draft is 20000 characters and the harness shows a run at most 12000 of one file: a full replacement would drop the part that was not shown",
+      "- memo.md: over the 4-drafts-per-run cap",
+      "",
+      "## Brief",
+      "",
+      "Pack updated.",
+      "",
+      "## Also",
+      "",
+      "- One more thing",
+      "- And another",
+    ].join("\n");
+    const digest = digestBrief(body, { lines: 3, also: 1 }, "reports/x.md");
+    expect(digest.headline).toBe("Pack updated.");
+    expect(digest.thread.split("\n")).toEqual([
+      "- Not written: nag-prep/07-plan.md, memo.md (the harness refused; the report says why).",
+      "- One more thing",
+      "- ...and 1 more in the full report.",
+      "",
+      "Full report: reports/x.md",
+    ]);
+    // with no Brief section the refusal is what the principal sees first
+    const bare = digestBrief(body.replace("## Brief", "## Summary"), { lines: 2, also: 0 }, "reports/x.md");
+    expect(bare.headline).toContain("The harness did not write these drafts.");
+  });
+
   it("a report without ## Brief is still short, and flagged", () => {
     const long = "# Brief\n\n## Active nags\n\n" + Array.from({ length: 50 }, (_, i) => `line ${i}`).join("\n");
     const d = digestBrief(long, { lines: 3, also: 8 }, "reports/x.md");

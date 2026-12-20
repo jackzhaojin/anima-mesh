@@ -12,6 +12,7 @@ import {
   meshPhrase,
 } from "./run-core.js";
 import { applyDraftRequests, stripDraftRequests, draftCapabilityLines } from "./drafts.js";
+import { REFUSED_DRAFTS_HEADING } from "../channels/brief-core.js";
 import { applyDefectReports } from "./defects.js";
 import { applyFocusUpdate, focusCapabilityLines, stripFocusUpdates } from "./focus.js";
 import { defectCapabilityLines, stripDefectReports } from "../defects/report-core.js";
@@ -266,7 +267,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     reply,
     "",
     ...(draftsWritten.length > 0 ? ["## Drafts written this run", "", ...draftsWritten.map((p) => `- ${p}`), ""] : []),
-    ...(draftsRefused.length > 0 ? ["## Drafts refused this run", "", ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`), ""] : []),
+    ...(draftsRefused.length > 0 ? [REFUSED_DRAFTS_HEADING, "", ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`), ""] : []),
     ...(defectsFiled.length > 0 ? ["## Engine defects captured this run", "", ...defectsFiled.map((p) => `- ${p}`), ""] : []),
     ...(focusWritten ? ["## Focus updated this run", "", `- ${focusWritten}`, ""] : []),
   ].join("\n");

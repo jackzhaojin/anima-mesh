@@ -1,4 +1,4 @@
-import { parseDocument, isMap, isNode, isScalar, isSeq } from "yaml";
+import { parseDocument, isAlias, isMap, isNode, isScalar, isSeq } from "yaml";
 import type { InstanceStore } from "../instance/store.js";
 import type { InstanceConfig } from "../instance/config-core.js";
 import type { AgentConcept } from "../agents/concept.js";
@@ -43,7 +43,9 @@ import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
  * back together when the pieces alone name nothing.
  */
 
-const BLOCK_RE = /```read-request\s*\r?\n([\s\S]*?)```/g;
+// `[ \t]*`, not `\s*`, before the line break: with `\s*` an opener followed by blank
+// lines and no closer is rescanned from every one of them.
+const BLOCK_RE = /```read-request[ \t]*\r?\n([\s\S]*?)```/g;
 
 export const MAX_REQUEST_FILES = 4;
 export const PER_FILE_CHARS = DECLARED_READ_MAX_CHARS;
@@ -80,8 +82,18 @@ function itemText(item: unknown, src: string): { text?: string; plain: boolean; 
     // A number, a date or `true` is a path the YAML reader converted; its
     // source text is what was asked for (an all-digit id keeps its digits).
     const text = typeof item.value === "string" ? item.value : (item.source ?? (item.value == null ? "" : String(item.value)));
+    // A name that starts with `!` or `&` reads as a YAML tag or anchor on
+    // what follows it. Put back, it is the name that was written.
+    const marks = [item.anchor ? `&${item.anchor}` : "", typeof item.tag === "string" && item.tag.startsWith("!") ? item.tag : ""].filter(Boolean);
+    if (marks.length) return { text: [...marks, text.trim()].filter(Boolean).join(" "), plain: false };
     const range = item.range ? ([item.range[0], item.range[1]] as [number, number]) : undefined;
     return { text: text.trim(), plain: item.type === "PLAIN", ...(range ? { range } : {}) };
+  }
+  // A name that starts with `*` reads as a YAML alias. It is a path, and in
+  // a list it can be the first piece of a name with a comma in it.
+  if (isAlias(item)) {
+    const range = item.range ? ([item.range[0], item.range[1]] as [number, number]) : undefined;
+    return { text: `*${item.source}`, plain: true, ...(range ? { range } : {}) };
   }
   // `: ` inside a name reads as a mapping. On one line, with no braces of
   // its own, it is still one path.
@@ -112,49 +124,59 @@ function parseBlock(src: string): ReadRequest[] {
   const root = doc.contents;
   if (!isMap(root)) return [{ source: MALFORMED, path: "block must be `source: [path, …]` mappings" }];
   for (const pair of root.items) {
-    const source = isScalar(pair.key) ? String(pair.key.value) : String(pair.key);
-    const value = pair.value;
-    if (source === "google-drive-search") {
-      // The one source whose items are structures. Only its value is turned
-      // into data: a path that starts with `*` reads as a YAML alias, and
-      // resolving one that names nothing throws.
-      let query: unknown;
-      try {
-        query = isNode(value) ? value.toJS(doc) : value;
-      } catch (err) {
-        requests.push({ source: MALFORMED, path: `under '${source}': ${err instanceof Error ? err.message : String(err)}` });
-        continue;
-      }
-      for (const p of Array.isArray(query) ? query : [query]) {
-        requests.push({ source, path: (typeof p === "string" ? p : JSON.stringify(p)) ?? "(empty query)", search: p });
-      }
+    try {
+      requests.push(...parsePair(pair, doc, src));
+    } catch (err) {
+      // One source that cannot be read does not take the others with it.
+      requests.push({ source: MALFORMED, path: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  return requests;
+}
+
+function parsePair(pair: { key: unknown; value: unknown }, doc: ReturnType<typeof parseDocument>, src: string): ReadRequest[] {
+  const requests: ReadRequest[] = [];
+  const source = isScalar(pair.key) ? String(pair.key.value) : String(pair.key);
+  const value = pair.value;
+  if (source === "google-drive-search") {
+    // The one source whose items are structures. Only its value is turned
+    // into data: a path that starts with `*` reads as a YAML alias, and
+    // resolving one that names nothing throws.
+    let query: unknown;
+    try {
+      query = isNode(value) ? value.toJS(doc) : value;
+    } catch (err) {
+      return [{ source: MALFORMED, path: `under '${source}': ${err instanceof Error ? err.message : String(err)}` }];
+    }
+    for (const p of Array.isArray(query) ? query : [query]) {
+      requests.push({ source, path: (typeof p === "string" ? p : JSON.stringify(p)) ?? "(empty query)", search: p });
+    }
+    return requests;
+  }
+  const nodes: unknown[] = isSeq(value) ? value.items : value == null ? [] : [value];
+  const flow = isSeq(value) && value.flow === true;
+  const items = nodes.map((node) => itemText(node, src));
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    if (item.error) {
+      requests.push({ source: MALFORMED, path: `under '${source}': ${item.error}` });
       continue;
     }
-    const nodes: unknown[] = isSeq(value) ? value.items : value == null ? [] : [value];
-    const flow = isSeq(value) && value.flow === true;
-    const items = nodes.map((node) => itemText(node, src));
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]!;
-      if (item.error) {
-        requests.push({ source: MALFORMED, path: `under '${source}': ${item.error}` });
-        continue;
+    if (!item.text) continue;
+    const request: ReadRequest = { source, path: item.text };
+    // In `[a, b]`, unquoted neighbours may be one name with a comma in it.
+    if (flow && item.plain && item.range) {
+      const joins: Array<{ path: string; skip: number }> = [];
+      for (let k = 1; k <= MAX_JOINED_ITEMS; k++) {
+        const next = items[i + k];
+        if (!next?.plain || !next.text || !next.range) break;
+        const joined = src.slice(item.range[0], next.range[1]);
+        if (/[\r\n]/.test(joined)) break;
+        joins.push({ path: joined.trim(), skip: k });
       }
-      if (!item.text) continue;
-      const request: ReadRequest = { source, path: item.text };
-      // In `[a, b]`, unquoted neighbours may be one name with a comma in it.
-      if (flow && item.plain && item.range) {
-        const joins: Array<{ path: string; skip: number }> = [];
-        for (let k = 1; k <= MAX_JOINED_ITEMS; k++) {
-          const next = items[i + k];
-          if (!next?.plain || !next.text || !next.range) break;
-          const joined = src.slice(item.range[0], next.range[1]);
-          if (/[\r\n]/.test(joined)) break;
-          joins.push({ path: joined.trim(), skip: k });
-        }
-        if (joins.length) request.joins = joins;
-      }
-      requests.push(request);
+      if (joins.length) request.joins = joins;
     }
+    requests.push(request);
   }
   return requests;
 }
@@ -321,24 +343,25 @@ export async function serveReadRequests(opts: {
       lines.push(`\n#### ${label}\n\n${note}\`\`\`\n${content}\n\`\`\``);
     } catch (err) {
       refused++;
-      const message = err instanceof Error ? err.message : String(err);
+      const message = redactSensitive(err instanceof Error ? err.message : String(err));
       const hint = joins.length ? " If this is part of one name with a comma in it, put the whole path in double quotes." : "";
       lines.push(`\n#### ${label}\n\n_(read failed: ${message})_${hint}`);
     }
   }
   if (next < requests.length) {
     lines.push(
-      `\n_(${requests.length - next} more request(s) dropped — the remaining cap is ${cap} requests this round: ${redactSensitive(
-        requests
-          .slice(next)
-          .map((r) => r.path.slice(0, 200))
-          .join(", "),
-      )})_`,
+      `\n_(${requests.length - next} more request(s) dropped — the remaining cap is ${cap} requests this round: ${requests
+        .slice(next)
+        .map((r) => redactSensitive(r.path).slice(0, 200))
+        .join(", ")})_`,
     );
   }
   // Whether another round will be served is known only now: a name put back
   // together took one request, however many pieces it came in.
-  const more = (opts.remainingRounds ?? 0) > 0 && (opts.remainingRequests === undefined || opts.remainingRequests - taken > 0);
+  const more =
+    (opts.remainingRounds ?? 0) > 0 &&
+    (opts.remainingRequests === undefined || opts.remainingRequests - taken > 0) &&
+    (opts.remainingChars ?? TOTAL_READ_CHARS) - spent > 0;
   const header = [
     "\n## Requested reads (served at your request)",
     "You asked for the files below; each is served, or its refusal stated.",

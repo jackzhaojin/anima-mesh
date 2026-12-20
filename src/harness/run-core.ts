@@ -12,6 +12,7 @@ import { continueRequestedReads, stripReadRequests, readRequestCapabilityLines }
 import type { ProviderImage } from "../providers/types.js";
 import { defectCapabilityLines } from "../defects/report-core.js";
 import { loadFocus, focusContextSection, focusRecordsSection, briefFormatLines } from "./focus.js";
+import { REFUSED_DRAFTS_HEADING } from "../channels/brief-core.js";
 import { isLocalMode } from "../instance/local-mode.js";
 import {
   resolveProvider,
@@ -275,7 +276,7 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
 
   // L1 contract: the harness, not the agent, writes the artifact.
   const reportName = `${dateStamp}-${agent.name}-${runId.slice(0, 8)}.md`;
-  const reportContent = [
+  const reportFrontmatter = [
     "---",
     "type: report",
     `agent: ${agent.name}`,
@@ -285,9 +286,8 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
     `model: ${cognition.model}`,
     "---",
     "",
-    finalText,
-    "",
-  ].join("\n");
+  ];
+  const reportContent = [...reportFrontmatter, finalText, ""].join("\n");
   await store.writeReport(reportName, reportContent);
   await store.appendLedger({
     ts: clock(),
@@ -378,12 +378,24 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
     refused: draftsRefused,
   });
   // The report was written before its drafts were applied. A draft the
-  // agent says it wrote and the harness refused is said in that report, so
-  // "updated" is never its last word (the direction report does the same).
+  // agent says it wrote and the harness refused is said in that report, and
+  // at its top: the next agent reads a report's first 4,000 characters, a
+  // read-request its first 32,000, and a refused block can be longer than
+  // both. The brief digest carries the same line to the principal.
   if (draftsRefused.length > 0) {
     await store.writeReport(
       reportName,
-      [reportContent.trimEnd(), "", "## Drafts refused this run", "", ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`), ""].join("\n"),
+      [
+        ...reportFrontmatter,
+        REFUSED_DRAFTS_HEADING,
+        "",
+        "The harness did not write these drafts. Where this report says otherwise, this section is right:",
+        "",
+        ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`),
+        "",
+        finalText,
+        "",
+      ].join("\n"),
     );
   }
 

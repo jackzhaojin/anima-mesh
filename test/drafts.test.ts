@@ -16,6 +16,7 @@ import {
 import { DECLARED_READ_MAX_CHARS } from "../src/okf/limits.js";
 import { FakeProvider } from "../src/providers/fake.js";
 import { Ledger } from "../src/ledger/ledger.js";
+import { digestBrief } from "../src/channels/brief-core.js";
 
 /**
  * Draft requests — the schedule-request pattern generalized to artifacts.
@@ -208,10 +209,18 @@ describe("a full replacement only lands over a draft a run could read whole (iss
     expect(String((denied?.detail as { reason?: string }).reason)).toContain("would drop the part that was not shown");
     // the run itself is sound: a refusal is a recorded outcome, not a failure
     expect(report.ok).toBe(true);
-    // and the beat's own report does not leave "Pack updated." as its last word
+    // The beat's own report says so at its top, ahead of "Pack updated." and of the
+    // 12,000-character block: the next agent reads a report's first 4,000 characters.
     const written = await readFile(path.join(root, "reports", (await readdir(path.join(root, "reports")))[0]!), "utf8");
     expect(written).toContain("Pack updated.");
-    expect(written).toMatch(/## Drafts refused this run\n\n- nag-prep\/07-plan\.md: the existing draft is 20000 characters/);
+    expect(written).toMatch(/^---\n[\s\S]*?\n---\n\n## Drafts refused this run\n\nThe harness did not write these drafts\.[^\n]*\n\n- nag-prep\/07-plan\.md: the existing draft is 20000 characters/);
+    expect(written.indexOf("## Drafts refused this run")).toBeLessThan(200);
+    expect(written.indexOf("## Drafts refused this run")).toBeLessThan(written.indexOf("Pack updated."));
+    expect(written.length).toBeGreaterThan(12_000);
+    // and the brief that reaches the principal carries it, outside the Also cap
+    const digest = digestBrief(written.replace(/^---\n[\s\S]*?\n---\n/, ""), { lines: 1, also: 0 }, "reports/x.md");
+    expect(digest.headline).toBe("Pack updated.");
+    expect(digest.thread).toContain("- Not written: nag-prep/07-plan.md (the harness refused; the report says why).");
   });
 
   it("two blocks for one path in a run: the last one wins, as it always did, and it is listed once", async () => {

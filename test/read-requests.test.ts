@@ -269,6 +269,34 @@ describe("parse + strip", () => {
     }
   });
 
+  it("a name that starts with ! or & is the name that was written, not a YAML mark on the next word", () => {
+    const paths = (y: string) => parseReadRequests("```read-request\n" + y + "\n```").map((r) => `${r.source}: ${r.path}`);
+    expect(paths("bundle: [!important.md]")).toEqual(["bundle: !important.md"]);
+    expect(paths("bundle: [!Final report.md, a.md]")).toEqual(["bundle: !Final report.md", "bundle: a.md"]);
+    expect(paths("bundle: [&Co report.md]")).toEqual(["bundle: &Co report.md"]);
+  });
+
+  it("a name that starts with * and has a comma in it is still put back together", () => {
+    const requests = parseReadRequests("```read-request\nonedrive: [*Notes, 2026.md]\n```");
+    expect(requests.map((r) => r.path)).toEqual(["*Notes", "2026.md"]);
+    expect(requests[0]!.joins).toEqual([{ path: "*Notes, 2026.md", skip: 1 }]);
+  });
+
+  it("one source that cannot be read keeps what the others asked for", () => {
+    const requests = parseReadRequests("```read-request\nbundle: [cabinet/legal.md]\ngoogle-drive-search: &a [*a]\nreports: [x.md]\n```");
+    expect(requests.map((r) => r.source)).toEqual(["bundle", "(malformed)", "reports"]);
+  });
+
+  it("blank lines after the opener are part of the block, and an opener with no closer is read once", () => {
+    expect(parseReadRequests("```read-request  \n\n\nbundle: [cabinet/legal.md]\n```")).toEqual([{ source: "bundle", path: "cabinet/legal.md" }]);
+    expect(parseReadRequests("```read-request\r\nbundle: [cabinet/legal.md]\r\n```")).toEqual([{ source: "bundle", path: "cabinet/legal.md" }]);
+    const open = "```read-request" + "\n".repeat(200_000) + "x".repeat(200_000);
+    const started = performance.now();
+    expect(parseReadRequests(open)).toEqual([]);
+    expect(stripReadRequests(open).length).toBeGreaterThan(0);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it("the prompt shows quoted paths and says why", () => {
     const lines = readRequestCapabilityLines({ sources: ["onedrive"] } as unknown as AgentConcept).join("\n");
     expect(lines).toContain('onedrive: ["Folder/File.pdf"]');
@@ -549,5 +577,10 @@ describe("cabinet reads (issue #22)", () => {
     expect(left.section).toContain("at most 2 retrieval round(s) remain");
     const spent = await serveReadRequests({ ...base, remainingRequests: 1, remainingRounds: 2 });
     expect(spent.section).toContain("No further read-requests will be served this run");
+    // and none is promised when the text budget is what ran out
+    const noRoom = await serveReadRequests({ ...base, remainingRequests: 8, remainingRounds: 3, remainingChars: 0 });
+    expect(noRoom).toMatchObject({ served: 0, refused: 2 });
+    expect(noRoom.section).toContain("read budget is spent");
+    expect(noRoom.section).toContain("No further read-requests will be served this run");
   });
 });
