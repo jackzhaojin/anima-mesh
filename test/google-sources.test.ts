@@ -62,6 +62,21 @@ describe("redactSensitive", () => {
     expect(out).toContain("password: [redacted]");
   });
 
+  it("redacts a one-time code set on the line after its label, or after a blank line", () => {
+    for (const text of [
+      "Your verification code is\n482913",
+      "Your verification code is:\n\n482913\nIt expires in 10 minutes.",
+      "Security code\n  482913",
+      "Use this one-time passcode to sign in:\n482913",
+    ]) {
+      const out = redactSensitive(text);
+      expect(out, text).not.toMatch(/482913/);
+      expect(out, text).toContain("[code redacted]");
+    }
+    // three lines away is no longer "near its label"
+    expect(redactSensitive("The dress code is casual.\nDoors at seven.\nBring a friend.\n2026 is the year.")).toContain("2026");
+  });
+
   it("leaves ordinary text, dates, amounts, and short numbers alone", () => {
     const text = "Dinner on 2026-10-10 at 7pm, table for 4, about $1,234.56 total. Call 614-555-1212.";
     expect(redactSensitive(text)).toBe(text);
@@ -184,6 +199,39 @@ describe("gmail source", () => {
     expect(text).toContain("[number redacted]");
   });
 
+  it("a code in a block of its own is redacted after conversion, whichever part used to be served", async () => {
+    const CODE_HTML = "<p>Your verification code is</p><h1>482913</h1><div>Card on file</div><div>4111 1111 1111 1111</div><p>It expires in 10 minutes.</p>";
+    const htmlOnly = await read({ headers, mimeType: "text/html", body: { data: b64url(CODE_HTML) } });
+    const htmlWins = await read({
+      headers,
+      mimeType: "multipart/alternative",
+      parts: [
+        { mimeType: "text/plain", body: { data: b64url("Your verification code is 482913") } },
+        { mimeType: "text/html", body: { data: b64url(CODE_HTML + "<p>More words so that the HTML part says clearly more than the plain part does.</p>") } },
+      ],
+    });
+    for (const { text } of [htmlOnly, htmlWins]) {
+      expect(text).toContain("converted from the message's HTML part");
+      expect(text).toContain("Your verification code is\n[code redacted]");
+      expect(text).not.toMatch(/482913|4111/);
+    }
+  });
+
+  it("says when a part was cut at the size limit, and never serves the tag the cut ran through", async () => {
+    const big = "<p>The notice text.</p>" + "<p>filler line</p>".repeat(40_000) + '<img src="data:image/png;base64,' + "A".repeat(200_000) + '">';
+    const { text } = await read({
+      headers,
+      mimeType: "multipart/alternative",
+      parts: [
+        { mimeType: "text/plain", body: { data: b64url("The notice text.") } },
+        { mimeType: "text/html", body: { data: b64url(big) } },
+      ],
+    });
+    expect(text).toMatch(/Not read: the text\/html part is \d+ characters and only the first 600000 were read\./);
+    expect(text).toContain("The notice text.");
+    expect(text).not.toMatch(/AAAA|data:image/);
+  });
+
   it("takes the HTML part when the plain part is a stub: a stylesheet line and a tagline (#21)", async () => {
     const { text } = await read({
       headers,
@@ -266,6 +314,16 @@ describe("gmail source", () => {
     const { text } = await read({ headers, mimeType: "text/html", body: { data: b64url(long) } }, [], 900);
     expect(text.length).toBeLessThanOrEqual(900);
     expect(text).toMatch(/…\(truncated: the first part of \d+ characters is shown\)$/);
+  });
+
+  it("the listing redacts before it cuts, so a number at the cut keeps none of its digits", async () => {
+    const body = `${"x".repeat(1190)} card 4111 1111 1111 1111 on file`;
+    const mock = googleFetch([
+      [/\/messages\?q=/, () => Response.json({ messages: [{ id: ID }] })],
+      [new RegExp(`/messages/${ID}\\?format=full`), () => Response.json({ id: ID, labelIds: [], payload: { headers, mimeType: "text/plain", body: { data: b64url(body) } } })],
+    ]);
+    const section = await gmailSection({ env: { ...ENV, GMAIL_READ_BODIES: "true" }, fetchImpl: mock.fetchImpl });
+    expect(section).not.toMatch(/4111/);
   });
 
   it("the listing with bodies on reads the same way: HTML when there is no plain part", async () => {

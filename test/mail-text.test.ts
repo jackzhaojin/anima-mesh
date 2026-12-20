@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { htmlToText, tidyText, decodeEntities, textWeight, MAX_HTML_CHARS } from "../src/sources/mail-text.js";
+import { htmlToText, tidyText, decodeEntities, textWeight, MAX_HTML_CHARS, MAX_PART_CHARS } from "../src/sources/mail-text.js";
 
 /**
  * Readable text out of a mail body (issues #20, #21, #24, #25). What must
@@ -48,6 +48,79 @@ describe("htmlToText", () => {
 
   it("a style block that never closes takes the rest with it, not the text before it", () => {
     expect(htmlToText("<p>Before.</p><style>.a{b:c}")).toBe("Before.");
+  });
+
+  it("a zero at the very end of a style hides, and a style that only one mail client obeys does not", () => {
+    for (const style of ["font-size:0", "opacity:0", "max-height:0", "max-height:0px", "display:none", "color:#fff;max-height: 0 !important"]) {
+      expect(htmlToText(`<div style="${style}">Preview</div><p>Shown</p>`), style).toBe("Shown");
+      expect(htmlToText(`<span style='${style}'>Preview</span><p>Shown</p>`), style).toBe("Shown");
+    }
+    expect(htmlToText("<span style=display:none>Preview</span><p>Shown</p>")).toBe("Shown");
+    // the usual button: hidden in one client, a visible link everywhere else
+    expect(htmlToText('<p>Please confirm.</p><a href="https://x.example/c" style="mso-hide:all;padding:8px">Confirm now</a><p>Thanks</p>')).toBe(
+      "Please confirm.\nConfirm now\nThanks",
+    );
+    // an element with elements inside it is left to its text
+    expect(htmlToText('<div style="display:none"><b>Kept</b> text</div>')).toBe("Kept text");
+  });
+
+  it("a > inside a quoted attribute does not end the tag, so a link address never reaches the text", () => {
+    const text = htmlToText('<p>See <a title="Docs > Billing" href="https://click.example/t?u=TOKEN123">the billing page</a>.</p>');
+    expect(text).toBe("See the billing page.");
+    // an apostrophe in a bare value opens nothing
+    expect(htmlToText("<p class=it's>Don't</p><p>stop</p>")).toBe("Don't\nstop");
+  });
+
+  it("a tag the input ends inside is dropped, never read as text", () => {
+    expect(htmlToText('<p>Before.</p><img alt="x" src="data:image/png;base64,' + "A".repeat(5000))).toBe("Before.");
+    expect(htmlToText("<p>Before.</p><a href=")).toBe("Before.");
+    // the same when the size limit is what cuts the tag
+    const filler = "<p>filler</p>".repeat(Math.floor((MAX_PART_CHARS - 50_000) / 13));
+    const cut = "<p>Start.</p>" + filler + '<img src="data:image/png;base64,' + "A".repeat(100_000) + '"><p>past the limit</p>';
+    expect(filler.length).toBeLessThan(MAX_PART_CHARS);
+    expect(cut.length).toBeGreaterThan(MAX_PART_CHARS + 40_000);
+    const text = htmlToText(cut);
+    expect(text.startsWith("Start.\nfiller")).toBe(true);
+    expect(text).not.toMatch(/AAAA|data:image|past the limit/);
+  });
+
+  it("an open head or title loses only its tag; an open style, script or comment takes the rest", () => {
+    expect(htmlToText("<head><meta charset=utf-8><body><p>Body text.</p>")).toBe("Body text.");
+    expect(htmlToText("<title>Notice<p>Body text.</p>")).toBe("Notice\nBody text.");
+    expect(htmlToText("<p>Before.</p><script>var a = 1;<p>never shown</p>")).toBe("Before.");
+    expect(htmlToText("<p>Before.</p><!-- note <p>never shown</p>")).toBe("Before.");
+    expect(htmlToText("<![if !mso]><p>Shown outside one client.</p><![endif]><!--[if mso]><p>Only there.</p><![endif]-->")).toBe("Shown outside one client.");
+  });
+
+  // Anyone can send mail. Each of these made an earlier version rescan its
+  // input: seconds to minutes at full size, in a run that has a time limit.
+  it("reads the worst inputs at full size in one pass", () => {
+    const fill = (unit: string) => unit.repeat(Math.ceil(MAX_PART_CHARS / unit.length)).slice(0, MAX_PART_CHARS);
+    const hostile: Record<string, string> = {
+      "comment openers with no closer": fill("<!-- a "),
+      "style openers with no closer": fill("<style>a"),
+      "svg openers with no closer": fill("<svg>a"),
+      "title openers with no closer": fill("<title>a"),
+      "head openers with no closer": fill("<head>a"),
+      "one tag of style attributes": "<div" + fill(' style=""') + ">x</div>",
+      "hidden openers with no closer": fill('<div style="display:none">'),
+      "tag openers with no end": fill("<a "),
+      "open quotes": fill('<a x="'),
+      "stray brackets": fill("a < b "),
+      "entities": fill("&amp;&#x41;&bogus"),
+    };
+    for (const [label, html] of Object.entries(hostile)) {
+      const started = performance.now();
+      htmlToText(html);
+      expect(performance.now() - started, label).toBeLessThan(1_500);
+    }
+    // the plain part: a line of spaces before one letter, and a body of blank lines
+    for (const [label, text] of [["spaces then a letter", " ".repeat(1_000_000) + "x"], ["odd spaces then a letter", "\u00A0".repeat(1_000_000) + "x"], ["blank lines", "\n".repeat(1_000_000)]] as const) {
+      const started = performance.now();
+      tidyText(text);
+      tidyText(text, { collapse: true });
+      expect(performance.now() - started, label).toBeLessThan(1_500);
+    }
   });
 
   it("reads a body full of stray angle brackets in one pass, and stops at the size limit", () => {

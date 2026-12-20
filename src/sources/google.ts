@@ -2,7 +2,7 @@ import type { SourceContext } from "./types.js";
 import { getEnv } from "../instance/env-core.js";
 import { extractPdfText } from "./msgraph.js";
 import type { ProviderImage } from "../providers/types.js";
-import { htmlToText, tidyText, textWeight } from "./mail-text.js";
+import { htmlToText, tidyText, textWeight, MAX_PART_CHARS } from "./mail-text.js";
 
 /**
  * The principal's own Google account as READ context - Gmail ('gmail'),
@@ -92,9 +92,11 @@ export function redactSensitive(text: string): string {
     text
       // "password: hunter2", "passcode=1234": keep the label, drop the value.
       .replace(/\b(password|passcode|passwd|pwd|pin)(\s*[:=]\s*)\S+/gi, "$1$2[redacted]")
-      // One-time codes near their label: "verification code is 123456".
+      // One-time codes near their label: "verification code is 123456". The
+      // code may sit on the next line or after a blank one: mail sets it in a
+      // block of its own, and text taken from HTML keeps that line break.
       .replace(
-        /\b(code|otp|one[- ]time|verification|security code|2fa|mfa)\b([^\n\d]{0,24})\b\d{4,8}\b/gi,
+        /\b(code|otp|one[- ]time|verification|security code|2fa|mfa)\b([^\n\d]{0,24}(?:\n[^\n\d]{0,24}){0,2})\b\d{4,8}\b/gi,
         "$1$2[code redacted]",
       )
       // SSN shape.
@@ -258,7 +260,11 @@ async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage)
         notes.push(`a ${type} part could not be read: ${oneLine(err instanceof Error ? err.message : String(err)).slice(0, 160)}`);
       }
     }
-    return texts.join("\n\n");
+    const text = texts.join("\n\n");
+    if (text.length <= MAX_PART_CHARS) return text;
+    // A cut is said, never silent. (An HTML tag the cut runs through is dropped by the conversion.)
+    notes.push(`the ${type} part is ${text.length} characters and only the first ${MAX_PART_CHARS} were read`);
+    return text.slice(0, MAX_PART_CHARS);
   };
   const plain = tidyText(await read("text/plain"));
   const rawHtml = await read("text/html");
@@ -331,7 +337,8 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
       date: header(msg, "Date"),
       unread: labels.has("UNREAD"),
       important: labels.has("IMPORTANT"),
-      text: redactSensitive(text.length > BODY_CHARS ? text.slice(0, BODY_CHARS) + "…" : text),
+      // Redact, then cut: a number the cut runs through must not keep its first digits.
+      text: ((safe) => (safe.length > BODY_CHARS ? safe.slice(0, BODY_CHARS) + "…" : safe))(redactSensitive(text)),
     });
   }
   return { query, items };
