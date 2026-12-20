@@ -13,6 +13,7 @@
       <div class="sub">Fernhill Web Studio answers Larkmoor's request: each person with their own brain and agent, one team brain between them</div>
     </div>
     <nav class="controls">
+      <span id="go-wrap"></span>
       <select id="runs" aria-label="Run"></select>
       <button id="replay" type="button">Replay</button>
       <select id="speed" aria-label="Replay speed">
@@ -20,6 +21,8 @@
         <option value="1" selected>1x</option>
         <option value="2">2x</option>
         <option value="4">4x</option>
+        <option value="fit3">fit 3 min</option>
+        <option value="fit6">fit 6 min</option>
       </select>
       <a id="open-proposal" class="button" target="proposal">Proposal tab</a>
     </nav>
@@ -29,6 +32,7 @@
     <div class="status-line">
       <span id="mode" class="badge">loading</span>
       <span id="phase-label" class="phase-label"></span>
+      <span id="who" class="badge soft"></span>
       <span class="spacer"></span>
       <span id="clock" class="muted"></span>
       <span id="spend" class="muted"></span>
@@ -52,6 +56,7 @@
     </aside>
   </main>
 
+  <footer class="keys muted small">Replay keys: space pauses, → next phase, ← previous phase. Both tabs follow.</footer>
   <section class="checks hidden" id="checks">
     <h2 id="checks-title">Checks</h2>
     <div class="check-grid" id="check-grid"></div>

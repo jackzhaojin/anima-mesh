@@ -94,6 +94,13 @@ opens the other tab on the same replay clock, so the two stay in step):
   writes it), and the three claims files beside it; each `(C1)` marker
   jumps to its claim.
 
+Replay keys: space pauses, → and ← jump between phases; `&from=review`
+starts mid-run; "fit 3/6 min" fits a replay to a talk. **Go** starts a run
+from the screen (scripted, paced; and with real models when a key is set).
+`pnpm mesh-harness record <run> --minutes 5` films both tabs with
+Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`).
+The talk's script: `ai-docs/2026-12-20-multiplayer-harness/03-demo-script.md`.
+
 A refusal for privacy is shown without its reason, as in the team's
 ledger. The estimate is a guess from phase weights and the time so far.
 

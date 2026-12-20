@@ -8,12 +8,14 @@ import { buildReport, reportMarkdown, saveReport, seriesLine, SERIES_HEAD, type 
 import { Run, type Mode } from "./run.js";
 import { ENGINE_ROOT, PEOPLE, type PersonId } from "./world.js";
 import { startServer } from "./server.js";
+import { record } from "./record.js";
 
 /**
  * pnpm mesh-harness run [options]       play one run (or --repeat N) and check it
  * pnpm mesh-harness summary <run dir>   print a saved run's report
  * pnpm mesh-harness series [runs dir]   one line per saved run
  * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
+ * pnpm mesh-harness record <run> [--minutes 5]  film a run's replay, both tabs
  *
  * Exit 0 only when every run passed every check (and, in ai mode, the
  * judge scored the proposal at or above the bar).
@@ -31,6 +33,7 @@ const USAGE = `usage:
   pnpm mesh-harness summary <run dir>
   pnpm mesh-harness series [<runs dir>]
   pnpm mesh-harness serve [--port 4600]
+  pnpm mesh-harness record <run folder name> [--minutes 5] [--from review]
 
 --serve opens the demo screen (http://localhost:4600) and watches the run
 live; --pace slows each step of a scripted run so it can be watched.
@@ -98,8 +101,11 @@ async function playOne(opts: {
   quiet: boolean;
   paceMs: number;
   env: Record<string, string | undefined>;
+  /** Told the run's folder as soon as it exists (the screen's Go button). */
+  onStart?: (name: string) => void;
 }): Promise<RunReport> {
-  const runDir = path.join(RUNS_DIR, `${stamp()}-${opts.label}`);
+  const name = `${stamp()}-${opts.label}`;
+  const runDir = path.join(RUNS_DIR, name);
   mkdirSync(runDir, { recursive: true });
   const run = new Run({
     mode: opts.mode,
@@ -116,6 +122,7 @@ async function playOne(opts: {
     log: opts.quiet ? () => {} : (l) => console.log(l),
     ...(opts.paceMs ? { paceMs: opts.paceMs } : {}),
   });
+  opts.onStart?.(name);
   await run.play();
   const checks = await runChecks(run);
   let judgement;
@@ -165,8 +172,48 @@ export async function main(argv: string[]): Promise<number> {
       return 1;
     }
   }
+  if (cmd === "record") {
+    const name = rest[0] ? path.basename(rest[0]) : undefined;
+    if (!name) {
+      console.error(USAGE);
+      return 2;
+    }
+    const files = await record(name, {
+      minutes: Number(flags.get("minutes") ?? 5),
+      width: Number(flags.get("width") ?? 1600),
+      height: Number(flags.get("height") ?? 1000),
+      ...(typeof flags.get("from") === "string" ? { from: String(flags.get("from")) } : {}),
+      log: (l) => console.log(l),
+    });
+    for (const f of files) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
+    return 0;
+  }
   if (cmd === "serve") {
-    const server = await startServer(Number(flags.get("port") ?? 4600));
+    const env = loadEnv();
+    const aiReady = !!(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY);
+    const server = await startServer(Number(flags.get("port") ?? 4600), RUNS_DIR, {
+      modes: aiReady ? ["scripted", "ai"] : ["scripted"],
+      go: (mode) =>
+        new Promise<string>((resolve, reject) => {
+          const ai = mode === "ai";
+          playOne({
+            mode: ai ? "ai" : "scripted",
+            label: ai ? "live-ai" : "live",
+            capUsd: Number(flags.get("cap") ?? (ai ? 6 : 1)),
+            rounds: 3,
+            edges: true,
+            judge: true,
+            harness: String(flags.get("harness") ?? defaultHarness(env)),
+            model: String(flags.get("model") ?? "claude-sonnet-5-5"),
+            effort: "medium",
+            scriptedPeople: [],
+            quiet: true,
+            paceMs: ai ? 0 : Number(flags.get("pace") ?? 700),
+            env: ai ? env : {},
+            onStart: resolve,
+          }).catch(reject);
+        }),
+    });
     console.log(`Demo screen: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal). Ctrl+C to stop.`);
     await new Promise(() => {});
   }

@@ -16,6 +16,7 @@ function laneHtml(p) {
       <div class="badges" id="badges-${p.id}"></div>
     </div>
     <div class="activity" id="act-${p.id}"></div>
+    <div class="talk" id="talk-${p.id}"></div>
     <div class="file muted small">${esc(p.claimsFile)}</div>
     <div class="chips" id="chips-${p.id}"></div>
     <div class="refusals" id="ref-${p.id}"></div>
@@ -27,6 +28,21 @@ function setup(meta, runs, name) {
   $("runs").innerHTML = runs.length
     ? runs.map((r) => `<option value="${esc(r.name)}"${r.name === name ? " selected" : ""}>${esc(r.label)} · ${esc(r.mode)}${r.finished ? (r.passed ? " · pass" : " · FAIL") : " · running"}</option>`).join("")
     : `<option>no runs yet: pnpm mesh-harness run</option>`;
+  $("go-wrap").innerHTML = (meta.go ?? [])
+    .map((m) => `<button type="button" class="go" data-mode="${esc(m)}">Go${m === "ai" ? " (real models)" : " (scripted)"}</button>`)
+    .join("");
+  $("go-wrap").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      const r = await fetch(`/api/go?mode=${b.dataset.mode}`, { method: "POST" });
+      const j = await r.json();
+      if (j.run) location.href = `/?run=${encodeURIComponent(j.run)}`;
+      else {
+        b.disabled = false;
+        b.textContent = j.error ?? "could not start";
+      }
+    }),
+  );
   $("runs").onchange = () => (location.search = `?run=${encodeURIComponent($("runs").value)}`);
   $("replay").onclick = () => {
     const speed = $("speed").value;
@@ -64,6 +80,12 @@ function renderLane(p, animate, changed) {
   const act = $(`act-${p.id}`);
   act.innerHTML = p.busy ? `${esc(p.activity)}<span class="dots"><i></i><i></i><i></i></span>` : esc(p.activity);
   act.classList.toggle("busy", p.busy);
+  const talk = $(`talk-${p.id}`);
+  const t = [];
+  if (p.lastAsk?.text) t.push(`<div class="bubble me"><b>${esc(p.first)} → ${esc(p.lastAsk.to)}</b>${esc(p.lastAsk.text.length > 180 ? p.lastAsk.text.slice(0, 177) + "..." : p.lastAsk.text)}</div>`);
+  if (p.lastReply) t.push(`<div class="bubble agent"><b>${esc(p.agent)}</b>${esc(p.lastReply)}</div>`);
+  const th = t.join("");
+  if (talk.innerHTML !== th) talk.innerHTML = th;
   const chips = $(`chips-${p.id}`);
   const html = p.claims
     .map((c) => `<span class="chip ${c.status}" title="${esc(c.text)}">${esc(c.id)}${c.status === "signed" ? " ✓" : ""}</span>`)
@@ -108,6 +130,9 @@ function render(evt, animate = false) {
   $("phase-label").textContent = s.final ? "Done" : s.phase ? s.meta.labels[s.phase] ?? s.phase : "Starting";
   $("clock").textContent = s.at ? `simulated: ${simDate(s.at)}` : "";
   $("spend").textContent = `$${(s.usd ?? 0).toFixed(2)}`;
+  const real = s.start?.mode === "ai";
+  $("who").textContent = s.start ? (real ? `Each person and each agent: a real ${s.start.model} call` : "Scripted people and agents (no model): the engine path is real") : "";
+  $("who").className = `badge ${real ? "ok" : "soft"}`;
   const idx = s.phases.indexOf(s.phase);
   document.querySelectorAll("#stepper li").forEach((li, i) => {
     li.classList.toggle("done", s.final ? true : i < idx);
@@ -154,7 +179,7 @@ play({
   onStatus: (st) => {
     status = st;
     const m = $("mode");
-    m.textContent = st.mode === "replay" ? `replay ${st.speed}x` : st.mode === "live" ? "live" : st.mode === "finished" ? "finished" : "no runs";
+    m.textContent = st.mode === "replay" ? (st.paused ? "paused" : `replay ${st.speed}`) : st.mode === "live" ? "live" : st.mode === "finished" ? "finished" : "no runs";
     m.className = `badge ${st.mode}`;
     render();
   },

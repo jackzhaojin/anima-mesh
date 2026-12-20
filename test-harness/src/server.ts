@@ -91,9 +91,30 @@ export function readEvents(dir: string, since = 0): unknown[] {
   return out;
 }
 
-function handle(req: IncomingMessage, res: ServerResponse, runsDir: string): void {
+/** Starting a run from the screen (the Go button): the modes offered, and how to start one. */
+export interface Launcher {
+  modes: string[];
+  /** Start a run; resolves with its folder name as soon as it has one. */
+  go(mode: string): Promise<string>;
+}
+
+let launching: Promise<string> | null = null;
+
+function handle(req: IncomingMessage, res: ServerResponse, runsDir: string, launcher?: Launcher): void {
   const url = new URL(req.url ?? "/", "http://localhost");
   const p = url.pathname;
+  if (p === "/api/go") {
+    if (req.method !== "POST" || !launcher) return send(res, 405, JSON.stringify({ error: "starting runs is not on for this screen" }));
+    const mode = url.searchParams.get("mode") ?? "scripted";
+    if (!launcher.modes.includes(mode)) return send(res, 400, JSON.stringify({ error: `mode ${mode} is not available here` }));
+    if (launching) return send(res, 409, JSON.stringify({ error: "a run is already starting" }));
+    launching = launcher.go(mode);
+    launching.then(
+      (run) => send(res, 200, JSON.stringify({ run })),
+      (err) => send(res, 500, JSON.stringify({ error: err instanceof Error ? err.message : String(err) })),
+    ).finally(() => (launching = null));
+    return;
+  }
   if (p === "/api/meta") {
     return send(
       res,
@@ -104,6 +125,7 @@ function handle(req: IncomingMessage, res: ServerResponse, runsDir: string): voi
         weights: PHASE_WEIGHTS,
         labels: PHASE_LABELS,
         sections: SECTIONS,
+        go: launcher?.modes ?? [],
       }),
     );
   }
@@ -122,10 +144,10 @@ function handle(req: IncomingMessage, res: ServerResponse, runsDir: string): voi
   send(res, 404, "not found", "text/plain");
 }
 
-export function startServer(port: number, runsDir = RUNS_DIR): Promise<{ port: number; close: () => Promise<void> }> {
+export function startServer(port: number, runsDir = RUNS_DIR, launcher?: Launcher): Promise<{ port: number; close: () => Promise<void> }> {
   const server = createServer((req, res) => {
     try {
-      handle(req, res, runsDir);
+      handle(req, res, runsDir, launcher);
     } catch (err) {
       send(res, 500, JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
     }

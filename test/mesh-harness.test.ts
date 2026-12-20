@@ -172,3 +172,28 @@ describe("mesh harness: the demo screen", () => {
     }
   }, 60_000);
 });
+
+describe("mesh harness: the Go button", () => {
+  it("starts a run only by POST, only in an offered mode", async () => {
+    const { startServer } = await import("../test-harness/src/server.js");
+    const runsDir = mkdtempSync(path.join(tmpdir(), "mesh-go-"));
+    let started = 0;
+    const server = await startServer(0, runsDir, { modes: ["scripted"], go: async () => `run-${++started}` });
+    try {
+      const base = `http://127.0.0.1:${server.port}`;
+      expect((await fetch(`${base}/api/go?mode=scripted`)).status).toBe(405);
+      expect((await fetch(`${base}/api/go?mode=ai`, { method: "POST" })).status).toBe(400);
+      const r = await fetch(`${base}/api/go?mode=scripted`, { method: "POST" });
+      expect(await r.json()).toEqual({ run: "run-1" });
+      expect(((await (await fetch(`${base}/api/meta`)).json()) as { go: string[] }).go).toEqual(["scripted"]);
+    } finally {
+      await server.close();
+    }
+    const plain = await startServer(0, runsDir);
+    try {
+      expect((await fetch(`http://127.0.0.1:${plain.port}/api/go?mode=scripted`, { method: "POST" })).status).toBe(405);
+    } finally {
+      await plain.close();
+    }
+  });
+});

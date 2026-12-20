@@ -1,4 +1,7 @@
 import { COLORS, apply, esc, initialState, play, simDate } from "./common.js";
+import { claimSections, describeSource, sourcesOf, withPills } from "./claims.js";
+
+let openId = null;
 
 let state = null;
 let shownProposal = null;
@@ -101,6 +104,8 @@ function renderPaper(animate) {
   paper.querySelectorAll(".marker").forEach((a) =>
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
+      openId = a.dataset.id;
+      renderClaims();
       const card = document.getElementById(`claim-${a.dataset.id}`);
       if (card) {
         card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -112,18 +117,51 @@ function renderPaper(animate) {
   );
 }
 
+function claimDetail(p, sec, sources) {
+  const people = state.people;
+  const owners = [...new Set(Object.values(sources).map((r) => describeSource(r, people)).filter((d) => d.owner in people).map((d) => people[d.owner].first))];
+  const cited = [...`${sec.evidence} ${sec.argument}`.matchAll(/\[\^([^\]]+)\]/g)].map((m) => m[1]);
+  const records = [...new Set(cited)].map((id) => describeSource(sources[id], people)).filter((d) => d.owner !== "team");
+  const trail = [
+    `<span class="step">the proposal</span>`,
+    `<span class="step claim">${esc(sec.id)} · ${esc(p.first)}'s claim</span>`,
+    ...records.map((d) => `<span class="step rec" style="--c:${COLORS[d.owner] ?? "#8892a6"}">${esc(d.label)}<small>${esc(d.where)}</small></span>`),
+  ].join('<span class="arrow">←</span>');
+  const row = (k, v) => (v ? `<div class="part"><b>${k}</b><span>${withPills(v, sources, people, COLORS)}</span></div>` : "");
+  return `<div class="detail">
+    <div class="trail">${trail}</div>
+    ${row("Evidence", sec.evidence)}${row("Argument", sec.argument)}${row("Limits", sec.limits)}${row("Serves", sec.serves)}
+    <div class="signed-line">${p.signed ? `Signed by ${esc(p.first)}, ${esc(simDate(p.signedAt))}` : "Not signed yet"}${owners.length ? ` · rests on records from ${esc(owners.join(", "))}` : ""}</div>
+  </div>`;
+}
+
 function renderClaims(evt, animate) {
   const s = state;
   $("claims-col").innerHTML = Object.values(s.people)
     .map((p) => {
+      const content = s.files[`${s.meta.pursuit}/${p.claimsFile}`];
+      const secs = content ? claimSections(content) : [];
+      const sources = content ? sourcesOf(content) : {};
       const flagged = state.fact?.contributed && p.id === "nora";
       const status = flagged ? "flagged: a fact changed" : p.signed ? "signed" : p.claims.length ? (p.answered === "revised" ? "revised" : "in the team brain") : p.busy ? `${p.agent} is drafting` : "not in yet";
       return `<section class="claims-card${p.claims.length ? "" : " empty"}" style="--c:${COLORS[p.id]}">
         <header><span class="avatar sm">${esc(p.first[0])}</span><b>${esc(p.claimsFile)}</b><span class="badge ${flagged ? "warn" : p.signed ? "ok" : "soft"}">${esc(status)}</span></header>
-        <ol>${p.claims.map((c) => `<li id="claim-${esc(c.id)}" class="${c.status}"><b>${esc(c.id)}</b> ${esc(c.text)}</li>`).join("")}</ol>
+        <ol>${p.claims
+          .map((c) => {
+            const sec = secs.find((x) => x.id === c.id);
+            const open = openId === c.id && sec;
+            return `<li id="claim-${esc(c.id)}" data-id="${esc(c.id)}" class="${c.status}${open ? " open" : ""}"><b>${esc(c.id)}</b> ${esc(c.text)}${open ? claimDetail(p, sec, sources) : ""}</li>`;
+          })
+          .join("")}</ol>
       </section>`;
     })
     .join("");
+  $("claims-col").querySelectorAll("li[data-id]").forEach((li) =>
+    li.addEventListener("click", () => {
+      openId = openId === li.dataset.id ? null : li.dataset.id;
+      renderClaims();
+    }),
+  );
   if (animate && evt?.kind === "contribution" && evt.data?.ok) {
     const p = s.people[evt.who];
     const card = p && [...document.querySelectorAll(".claims-card")][Object.keys(s.people).indexOf(p.id)];
@@ -161,7 +199,7 @@ play({
   },
   onStatus: (st) => {
     const m = $("mode");
-    m.textContent = st.mode === "replay" ? `replay ${st.speed}x` : st.mode;
+    m.textContent = st.mode === "replay" ? (st.paused ? "paused" : `replay ${st.speed}`) : st.mode;
     m.className = `badge ${st.mode}`;
   },
 });

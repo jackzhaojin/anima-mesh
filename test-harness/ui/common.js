@@ -122,6 +122,8 @@ export function apply(s, e) {
     if (e.phase === "fact") unit(s, "fact", "decided");
     switch (d.action) {
       case "ask_agent":
+        p.lastAsk = { to: e.phase === "assemble" ? "editor" : p.agent, text: said };
+        p.lastReply = null;
         p.activity = `asked ${e.phase === "assemble" ? "the editor" : p.agent}`;
         return { kind: "ask", who: e.who, text: `${first} asks ${e.phase === "assemble" ? "the editor" : p.agent}: ${words}` };
       case "contribute":
@@ -155,6 +157,8 @@ export function apply(s, e) {
       unit(s, "assemble", "drafted");
     } else if (q) {
       q.busy = false;
+      const reply = clean(String(e.text).split("\n\n").slice(1).join(" ")).replace(/\s+/g, " ");
+      q.lastReply = reply ? (reply.length > 220 ? reply.slice(0, 217) + "..." : reply) : null;
       q.activity = (d.drafts ?? []).length ? `${q.agent} drafted ${(d.drafts ?? []).map(fileName).join(", ")}` : `${q.agent} replied`;
     }
     if (d.ok === false) return { kind: "refused", who: byEditor ? "editor" : who, text: `${byEditor ? "The editor" : q?.agent ?? who} failed: ${e.text.slice(0, 160)}` };
@@ -178,6 +182,7 @@ export function apply(s, e) {
     const file = fileName(d.target);
     if (e.phase === "sign") {
       p.signed = true;
+      p.signedAt = s.at;
       unit(s, "sign", e.who);
       for (const c of p.claims) c.status = "signed";
       return { kind: "sign", who: e.who, text: `${first} signed ${file}` };
@@ -275,16 +280,59 @@ export async function play({ onMeta, onEvent, onStatus }) {
   const t0 = Number(params.get("replay") ?? 0);
   const speed = Number(params.get("speed") ?? 1) || 1;
 
-  if (t0) {
+  if (t0 || params.get("from") || params.get("minutes")) {
     const { events } = await getJson(`/api/events?run=${encodeURIComponent(name)}`);
     const at = schedule(events, params.get("pace") === "real" ? "real" : "beats");
+    const total = at[at.length - 1] ?? 0;
+    const minutes = Number(params.get("minutes") ?? 0);
+    const key = `mesh-clock:${name}`;
+    const phaseAt = events.map((e, i) => (e.kind === "phase" && e.text !== "start" ? at[i] : null)).filter((x) => x !== null);
+    // The replay clock lives in localStorage, so both tabs (and their keys) share it.
+    const read = () => JSON.parse(localStorage.getItem(key) ?? "null");
+    const write = (c) => localStorage.setItem(key, JSON.stringify(c));
+    if (t0 && read()?.seed !== t0) {
+      const sp = minutes ? total / (minutes * 60_000) : speed;
+      const from = params.get("from");
+      const fromAt = from ? at[events.findIndex((e) => e.kind === "phase" && e.text === from)] ?? 0 : 0;
+      write({ seed: t0, t0: t0 - fromAt / sp, speed: sp, pausedAt: null });
+    }
     let i = 0;
-    const total = (at[at.length - 1] ?? 0) / speed;
+    let applied = -1;
+    const clockNow = (c) => (c.pausedAt ?? Date.now()) - c.t0;
+    const jump = (dir) => {
+      const c = read();
+      const el = clockNow(c) * c.speed;
+      const target = dir > 0 ? phaseAt.find((t) => t > el + 50) : [...phaseAt].reverse().find((t) => t < el - 1500);
+      if (target === undefined) return;
+      c.t0 = (c.pausedAt ?? Date.now()) - target / c.speed;
+      write(c);
+    };
+    window.addEventListener("keydown", (ev) => {
+      if (ev.target instanceof HTMLSelectElement) return;
+      const c = read();
+      if (!c) return;
+      if (ev.key === " ") {
+        ev.preventDefault();
+        if (c.pausedAt) {
+          c.t0 += Date.now() - c.pausedAt;
+          c.pausedAt = null;
+        } else c.pausedAt = Date.now();
+        write(c);
+      } else if (ev.key === "ArrowRight") jump(1);
+      else if (ev.key === "ArrowLeft") jump(-1);
+    });
     const tick = () => {
-      const elapsed = Date.now() - t0;
-      while (i < events.length && at[i] / speed <= elapsed) onEvent(events[i++], true);
-      onStatus({ mode: "replay", run, speed, elapsed, total, done: i >= events.length });
-      if (i < events.length) setTimeout(tick, 80);
+      const c = read();
+      if (!c) return setTimeout(tick, 200);
+      const elapsed = clockNow(c);
+      const scaled = elapsed * c.speed;
+      if (applied >= 0 && scaled < at[applied] - 1) return location.reload();
+      while (i < events.length && at[i] <= scaled) {
+        onEvent(events[i], at[i] > scaled - 1500 * c.speed);
+        applied = i++;
+      }
+      onStatus({ mode: "replay", run, speed: minutes ? `${minutes} min` : `${Number(c.speed.toFixed(2))}x`, paused: !!c.pausedAt, elapsed, total: total / c.speed, done: i >= events.length });
+      setTimeout(tick, 80);
     };
     tick();
     return;
@@ -308,7 +356,9 @@ export async function play({ onMeta, onEvent, onStatus }) {
 }
 
 export function replayUrl(page, run, speed, t0 = Date.now() + 400) {
-  const q = new URLSearchParams({ run, replay: String(t0), speed: String(speed) });
+  const q = new URLSearchParams({ run, replay: String(t0) });
+  if (String(speed).startsWith("fit")) q.set("minutes", String(speed).slice(3));
+  else q.set("speed", String(speed));
   return `${page}?${q}`;
 }
 
