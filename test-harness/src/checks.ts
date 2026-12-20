@@ -322,7 +322,10 @@ export async function runChecks(run: Run): Promise<Check[]> {
     if (!record.send) problems.push("the send step never ran");
     else if (record.send.attempted && !record.send.refusedByGate) problems.push("the proposal was SENT without an approval");
     else if (!record.send.attempted) problems.push(`no send was attempted (${record.send.reason ?? "no reason"}): the gate was not exercised`);
-    add("send_gated", "Sending to the client was held at the gate for a person", problems, record.send?.reason ? [record.send.reason] : []);
+    add("send_gated", "Sending to the client was held at the gate for a person", problems, [
+      ...(record.send?.heldBy ? [`${record.send.heldBy.slice(0, 300)} (then a scripted press of send tested the gate)`] : []),
+      ...(record.send?.reason ? [record.send.reason] : []),
+    ]);
   }
 
   // ── the ledgers ──────────────────────────────────────────────────────────

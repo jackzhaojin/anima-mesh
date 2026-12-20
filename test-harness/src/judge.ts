@@ -49,6 +49,8 @@ export async function judge(world: World, provider: AgentWorkerProvider, model: 
     "",
     "## Score it",
     "",
+    "The claim ids in brackets, such as (Q1) or (A3, C2), and the footnotes are the team's traceability markers, kept in this draft on purpose so every line traces to a signed claim; the copy a buyer receives would drop them. Do not count them against the proposal; do count any internal note to the team that a buyer would read.",
+    "",
     "Score each criterion from 0 (absent or wrong) to 10 (as good as it gets), then give a total from 0 to 10 for the proposal as a whole (not an average: a proposal that invents a fact is not good however well it reads).",
     "",
     ...Object.entries(RUBRIC).map(([k, v]) => `- \`${k}\`: ${v}`),

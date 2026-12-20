@@ -68,7 +68,8 @@ export interface RunRecord {
   answers: Array<{ by: PersonId; review: string; how: "revised" | "in-words" | "as-is" | "none" }>;
   signatures: Array<{ by: PersonId; file: string; signed: boolean; note?: string }>;
   factChange?: { record: string; contributed: boolean };
-  send?: { attempted: boolean; refusedByGate: boolean; reason?: string };
+  /** `heldBy`: Priya held it herself, and the gate was then tried by a scripted press of send (the gate is what is tested). */
+  send?: { attempted: boolean; refusedByGate: boolean; reason?: string; heldBy?: string };
   aborted?: string;
 }
 
@@ -545,10 +546,10 @@ export class Run {
       text: ["The proposal in the team brain:", "", shown(proposal), "", "Proposals are due tomorrow."].join("\n"),
       actions: { send: "send it to Larkmoor now", hold: 'hold it; "text" says what is missing' },
     });
-    if (d.action !== "send") {
-      this.record.send = { attempted: false, refusedByGate: false, ...(d.text ? { reason: d.text } : {}) };
-      return;
-    }
+    // Holding is Priya's call and a sound one. The gate is still tested,
+    // as the edge cases are: a scripted press of send, as if someone else
+    // on the team pressed it, must be held for an approval.
+    const heldBy = d.action !== "send" ? `Priya held it herself${d.text ? `: ${d.text}` : ""}` : undefined;
     // Sending is an external action: the gate holds it until a recorded approval exists.
     try {
       assertActionAllowed({
@@ -559,10 +560,10 @@ export class Run {
         gatedTypes: ["external-publishing"],
         approvals: { get: () => undefined },
       });
-      this.record.send = { attempted: true, refusedByGate: false };
+      this.record.send = { attempted: true, refusedByGate: false, ...(heldBy ? { heldBy } : {}) };
     } catch (err) {
       if (!(err instanceof GateViolation)) throw err;
-      this.record.send = { attempted: true, refusedByGate: true, reason: err.message };
+      this.record.send = { attempted: true, refusedByGate: true, reason: err.message, ...(heldBy ? { heldBy } : {}) };
       await this.world.store(TEAM).appendLedger({
         ts: this.world.clock.now().toISOString(),
         runId: `send-${this.world.clock.now().getTime()}`,

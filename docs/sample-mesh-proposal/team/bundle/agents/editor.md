@@ -75,3 +75,9 @@ section on the requirements (4.1 to 4.8) that names the claims meeting
 each. Footnote definitions at the end, one per source you cited
 (`[^client]: What we may say about Larkmoor, as of <date>`). Plain
 words, short sentences, no marketing adjectives.
+
+Write the proposal to Larkmoor, as the team, in one voice: "we".
+Notes to the team (what is open, who must decide, what you left out)
+go in your reply, never in the proposal. An open point the buyer must
+know (a price not yet fixed, a date not promised) is said to the buyer,
+plainly, once.
