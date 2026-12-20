@@ -116,9 +116,10 @@ the last subfolder in path order is the one a full folder cuts. A file or
 subfolder with its own entry is read under that entry and nowhere else:
 the folder above spends no slot on it and never lists it as left out
 ([issue #19](https://github.com/jackzhaojin/anima-mesh/issues/19)). That is
-how a concept sets what is read whole. A role that must see every record
-in `crm/people/` declares `crm/people/` beside `crm/`, in either order, and
-the rest of `crm/` shares the 20.
+how a concept sets what is cut. A role that must see the records in
+`crm/people/` declares `crm/people/` beside `crm/`, in either order: the
+subfolder gets 20 slots of its own, and the rest of `crm/` shares the
+folder's 20.
 
 The same honesty applies to the scheduler: a cloud beat that skips a DUE
 laptop-tier agent computes what its due decision would have been and hands
@@ -224,15 +225,16 @@ and allowed sender are instance vars; unset = off.
   whether applied or denied — no acknowledged-but-unapplied state can exist.
 - **A draft write is a full replacement, so it only lands over what a run
   could read.** A run is shown at most 12,000 characters of one file. An
-  existing draft longer than that reaches its writer cut short, and a
-  replacement would drop the rest unseen
+  existing draft longer than that reaches its writer cut short or not at
+  all, and a replacement would drop the rest unseen
   ([#23](https://github.com/jackzhaojin/anima-mesh/issues/23),
   [#26](https://github.com/jackzhaojin/anima-mesh/issues/26)). The harness
-  refuses that write, ledgers the refusal and leaves the file as it was; the
-  prompt says so beside the cut, and a chat reply says "Not written" with
-  the reason. New drafts (up to 48 KiB) and drafts a run can read whole are
-  written as before. A draft an agent keeps up to date stays under the
-  limit, or continues in a new file.
+  refuses that write on every harness, ledgers the refusal and leaves the
+  file as it was; the prompt says so beside the cut, a chat reply says "Not
+  written" with the reason, and a beat's report gains a "Drafts refused
+  this run" section. New drafts (up to 48 KiB) and drafts the harness shows
+  whole are written as before. A draft an agent keeps up to date stays
+  under the limit, or continues in a new file.
 - **The defect loop is the one deliberate outward path** across the
   public/private boundary: leak-clean reports file as public engine-repo
   issues. The identity-leak guard **denies, never rewrites** — a report

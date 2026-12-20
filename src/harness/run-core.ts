@@ -364,6 +364,7 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
 
   // `draft-request` blocks: the same propose/dispose contract, generalized to
   // artifacts under the drafts dir (see drafts.ts for the jail + caps).
+  const draftsRefused: Array<{ path: string; reason: string }> = [];
   await applyDraftRequests({
     store,
     config,
@@ -374,7 +375,17 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
     clock,
     text: result.text,
     progress,
+    refused: draftsRefused,
   });
+  // The report was written before its drafts were applied. A draft the
+  // agent says it wrote and the harness refused is said in that report, so
+  // "updated" is never its last word (the direction report does the same).
+  if (draftsRefused.length > 0) {
+    await store.writeReport(
+      reportName,
+      [reportContent.trimEnd(), "", "## Drafts refused this run", "", ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`), ""].join("\n"),
+    );
+  }
 
   // `defect-report` blocks: engine-feedback issues on the public engine repo
   // (see defects/report-core.ts for the leak guard + dedup).
@@ -783,9 +794,10 @@ const MAX_DIR_FILES = 20;
  * A folder read shows at most MAX_DIR_FILES files, in path order, and names
  * the rest. A file or subfolder with its own `reads:` entry is read under
  * that entry only (issue #19): the folder above neither spends a slot on it
- * nor lists it as left out. So the order of what is cut is the concept's to
- * set: declare the subfolder a role cannot work without, and it is read
- * whole while the rest of the folder shares the cap.
+ * nor lists it as left out. So what is cut is the concept's to set: a
+ * subfolder a role cannot work without gets an entry and with it
+ * MAX_DIR_FILES slots of its own, while the rest of the folder shares the
+ * folder's.
  */
 export async function declaredReadsContext(
   store: InstanceStore,
@@ -806,7 +818,7 @@ export async function declaredReadsContext(
     if (raw.length <= MAX_READ_CHARS) return raw;
     const note = instancePath.startsWith(draftsPrefix)
       ? `…(truncated by the harness: the first ${MAX_READ_CHARS} of ${raw.length} characters are shown. A draft-request that replaces ` +
-        "this file is refused, because it would drop the part you were not shown. Continue in a new file.)"
+        "this file is refused, because it would drop the part past this cut. Continue in a new file.)"
       : "…(truncated by the harness)";
     return `${raw.slice(0, MAX_READ_CHARS)}\n${note}`;
   };
@@ -915,9 +927,9 @@ export async function declaredReadsContext(
       const successorsShown = extra.filter((s) => !listedPaths.has(s));
       const shown = names.slice(0, MAX_DIR_FILES);
       const room = MAX_DIR_FILES - shown.length;
-      parts.push(`\n### ${decl} (directory — ${listed.length} file(s)${own.names.size ? `; ${own.names.size} read under their own \`reads:\` entry` : ""})`);
+      parts.push(`\n### ${decl} (directory — ${listed.length} file(s)${own.names.size ? `; ${own.names.size} under their own \`reads:\` entry` : ""})`);
       if (own.names.size) {
-        parts.push(`\n(${own.names.size} file(s) are read under their own \`reads:\` entry and are not repeated here: ${own.labels.join(", ")})`);
+        parts.push(`\n(${own.names.size} file(s) have their own \`reads:\` entry and are shown or named there, not here: ${own.labels.join(", ")})`);
       }
       for (const name of shown) {
         const raw = (await store.readOptional(`${candidate}/${name}`)) ?? "";
@@ -947,8 +959,8 @@ export async function declaredReadsContext(
         const example = `${decl.replace(/\/+$/, "")}/${first.includes("/") ? first.slice(0, first.indexOf("/") + 1) : first}`;
         parts.push(
           `\nA folder read shows ${MAX_DIR_FILES} files in path order. A file or subfolder with its own entry in the concept's \`reads:\` ` +
-            `(for example \`${example}\`) is read whole under that entry and takes no slot here. \`reads:\` is the principal's to change: ` +
-            "if your role needs these files on every run, say which entry would close the gap.",
+            `(for example \`${example}\`) is read under that entry, a folder with ${MAX_DIR_FILES} slots of its own, and takes none here. ` +
+            "`reads:` is the principal's to change: if your role needs these files on every run, say which entry would close the gap.",
         );
       }
       resolved = true;

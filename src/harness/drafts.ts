@@ -29,13 +29,15 @@ import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
  * is L3-reversible rather than human-gated.
  *
  * A write is a full replacement, so it is only safe over what the writer
- * could read (issues #23, #26). A run is shown at most
+ * could read (issues #23, #26). The harness shows a run at most
  * DECLARED_READ_MAX_CHARS of one file, and a draft may be four times that.
  * An agent given the first part of a long draft could only replace it by
  * dropping the rest unseen. So a replacement of an existing draft longer
- * than a run can be shown is refused, and ledgered: the same number cuts
- * the read and guards the write. New files, and drafts a run can read
- * whole, are written as before.
+ * than the harness shows is refused, and ledgered: the same number cuts
+ * the read and guards the write. New files, and drafts the harness shows
+ * whole, are written as before. The rule is the same on every harness: the
+ * drafts dir sits beside the bundle, outside the working directory a
+ * file-reading harness is given, so no run is known to have read more.
  */
 
 export interface DraftRequest {
@@ -135,6 +137,9 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
   }
 
   const written: string[] = [];
+  // A path this run has already written holds what this run wrote: a later
+  // block for it replaces that, and the last block wins.
+  const writtenThisRun = new Set<string>();
   for (const req of requests.slice(0, MAX_DRAFTS_PER_RUN)) {
     // Models routinely write the drafts dir into the path ("drafts/x.md")
     // even when asked for a subpath — strip it rather than nest it.
@@ -156,12 +161,12 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
       continue;
     }
     const rel = `${config.drafts}/${sub}`;
-    // Issues #23, #26: no run was shown this draft whole, so a full
+    // Issues #23, #26: the harness shows no run this draft whole, so a full
     // replacement would drop the part its writer never read.
     const existing = await store.readOptional(rel);
-    if (existing !== null && existing.length > DRAFT_REPLACE_MAX_CHARS) {
+    if (existing !== null && existing.length > DRAFT_REPLACE_MAX_CHARS && !writtenThisRun.has(rel)) {
       const reason =
-        `the existing draft is ${existing.length} characters and a run is shown at most ${DRAFT_REPLACE_MAX_CHARS} of one file: ` +
+        `the existing draft is ${existing.length} characters and the harness shows a run at most ${DRAFT_REPLACE_MAX_CHARS} of one file: ` +
         "a full replacement would drop the part that was not shown. Nothing was changed; continue in a new file";
       await store.appendLedger({
         ts: clock(),
@@ -186,7 +191,8 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
       detail: { path: rel, bytes: req.content.length, ...(existing !== null ? { replacedChars: existing.length } : {}) },
     });
     progress(`run ${runId.slice(0, 8)}: draft written — ${rel}`);
-    written.push(rel);
+    if (!writtenThisRun.has(rel)) written.push(rel);
+    writtenThisRun.add(rel);
   }
   const overflow = requests.slice(MAX_DRAFTS_PER_RUN);
   if (overflow.length > 0) {
@@ -217,9 +223,9 @@ export function draftCapabilityLines(draftsDir: string): string[] {
     "  ```",
     "  The harness applies each through your whitelist gate, commits it with this run, and",
     "  records it in the ledger. Reference the draft's path in your report so readers find it.",
-    `  A block replaces the whole file, so it is only applied over a draft you could read whole. An existing`,
-    `  draft over ${DRAFT_REPLACE_MAX_CHARS} characters is shown to you cut short, and replacing it is refused: the part you`,
-    "  were not shown would be lost. Keep a draft you maintain under that size, or continue it in a new file,",
+    `  A block replaces the whole file, and the harness shows at most ${DRAFT_REPLACE_MAX_CHARS} characters of one file. So`,
+    "  replacing an existing draft longer than that is refused, whether or not it was shown to you: the part",
+    "  past the cut would be lost. Keep a draft you maintain under that size, or continue it in a new file,",
     "  and never report a refused draft as updated.",
     "  A draft meant to become a bundle record or a deliverable carries frontmatter `sources:` with",
     "  `x-animamesh-role` on each entry, so it can be promoted with its lineage.",

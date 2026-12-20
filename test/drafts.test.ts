@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { rm, readFile } from "node:fs/promises";
+import { rm, readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 import { makeTree, concept } from "./helpers.js";
@@ -197,7 +197,7 @@ describe("a full replacement only lands over a draft a run could read whole (iss
 
     // the prompt said so before the agent wrote anything
     expect(prompt).toContain(
-      `…(truncated by the harness: the first ${DECLARED_READ_MAX_CHARS} of 20000 characters are shown. A draft-request that replaces this file is refused`,
+      `…(truncated by the harness: the first ${DECLARED_READ_MAX_CHARS} of 20000 characters are shown. A draft-request that replaces this file is refused, because it would drop the part past this cut.`,
     );
     expect(prompt).not.toContain("## Quiz");
     // the file is byte for byte what it was, tail included
@@ -208,6 +208,22 @@ describe("a full replacement only lands over a draft a run could read whole (iss
     expect(String((denied?.detail as { reason?: string }).reason)).toContain("would drop the part that was not shown");
     // the run itself is sound: a refusal is a recorded outcome, not a failure
     expect(report.ok).toBe(true);
+    // and the beat's own report does not leave "Pack updated." as its last word
+    const written = await readFile(path.join(root, "reports", (await readdir(path.join(root, "reports")))[0]!), "utf8");
+    expect(written).toContain("Pack updated.");
+    expect(written).toMatch(/## Drafts refused this run\n\n- nag-prep\/07-plan\.md: the existing draft is 20000 characters/);
+  });
+
+  it("two blocks for one path in a run: the last one wins, as it always did, and it is listed once", async () => {
+    const root = await makeInstance(HUB);
+    const first = longPack(13_000);
+    const text = ["## Brief", "", draftBlock("nag-prep/new.md", first), "", draftBlock("nag-prep/new.md", "# Final\n\nShort.\n"), ""].join("\n");
+    const { entries } = await run(root, "run-twice", text);
+    expect(await readFile(path.join(root, "drafts/nag-prep/new.md"), "utf8")).toContain("# Final");
+    expect(entries.filter((e) => e.action === "draft-request-denied")).toHaveLength(0);
+    expect(entries.filter((e) => e.action === "draft-written")).toHaveLength(2);
+    const reports = await readdir(path.join(root, "reports"));
+    expect(await readFile(path.join(root, "reports", reports[0]!), "utf8")).not.toContain("## Drafts refused this run");
   });
 
   it("replaces a draft that fits what a run is shown, and records what it replaced", async () => {
@@ -236,7 +252,8 @@ describe("a full replacement only lands over a draft a run could read whole (iss
 
   it("tells a draft-writing agent the rule, with the number", () => {
     const lines = draftCapabilityLines("drafts").join("\n");
-    expect(lines).toContain(`draft over ${DECLARED_READ_MAX_CHARS} characters is shown to you cut short, and replacing it is refused`);
+    expect(lines).toContain(`the harness shows at most ${DECLARED_READ_MAX_CHARS} characters of one file`);
+    expect(lines).toContain("replacing an existing draft longer than that is refused, whether or not it was shown to you");
     expect(lines).toContain("never report a refused draft as updated");
   });
 

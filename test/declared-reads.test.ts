@@ -181,14 +181,14 @@ describe("role-declared reads in the prompt (issue #5)", () => {
     it("is shown once, takes no slot in the folder above, and is never named as left out", async () => {
       const prompt = await promptFor(await makeInstance({ reads: ["crm/taxonomy.md", "crm/"] }, shape()));
       expect(count(prompt, "TAXONOMY-BODY")).toBe(1);
-      expect(prompt).toContain("### crm/ (directory — 26 file(s); 1 read under their own `reads:` entry)");
-      expect(prompt).toContain("(1 file(s) are read under their own `reads:` entry and are not repeated here: taxonomy.md)");
+      expect(prompt).toContain("### crm/ (directory — 26 file(s); 1 under their own `reads:` entry)");
+      expect(prompt).toContain("(1 file(s) have their own `reads:` entry and are shown or named there, not here: taxonomy.md)");
       // 25 files share 20 slots: what is left out is real, and named exactly.
       expect(prompt).toContain("(5 more file(s) NOT inlined: people/r05.md, people/r06.md, people/r07.md, people/r08.md, people/r09.md)");
       expect(prompt).toContain('bundle: ["crm/people/r05.md","crm/people/r06.md","crm/people/r07.md","crm/people/r08.md"]');
       expect(prompt).not.toMatch(/NOT inlined:[^\n]*taxonomy\.md/);
       // and the notice says how the concept changes what is cut
-      expect(prompt).toContain("(for example `crm/people/`) is read whole under that entry and takes no slot here");
+      expect(prompt).toContain("(for example `crm/people/`) is read under that entry, a folder with 20 slots of its own, and takes none here");
     });
 
     it.each([
@@ -197,8 +197,8 @@ describe("role-declared reads in the prompt (issue #5)", () => {
     ])("a subfolder declared %s is read whole, and the rest of the folder then fits", async (_label, reads) => {
       const prompt = await promptFor(await makeInstance({ reads }, shape()));
       expect(prompt).toContain("### crm/people/ (directory — 9 file(s))");
-      expect(prompt).toContain("; 10 read under their own `reads:` entry)");
-      expect(prompt).toMatch(/not repeated here: (taxonomy\.md, people\/ \(9\)|people\/ \(9\), taxonomy\.md)\)/);
+      expect(prompt).toContain("; 10 under their own `reads:` entry)");
+      expect(prompt).toMatch(/shown or named there, not here: (taxonomy\.md, people\/ \(9\)|people\/ \(9\), taxonomy\.md)\)/);
       expect(prompt).not.toContain("NOT inlined");
       for (const [folder, n] of [["engagements", 6], ["interactions", 5], ["orgs", 5], ["people", 9]] as const) {
         for (let i = 1; i <= n; i++) expect(count(prompt, `BODY-${folder}-${i};`)).toBe(1);
@@ -211,9 +211,22 @@ describe("role-declared reads in the prompt (issue #5)", () => {
       for (const f of ["a/x.md", "a/b/y.md", "a/b/c/z.md"]) files[`bundle/${f}`] = `BODY-${f};\n`;
       const prompt = await promptFor(await makeInstance({ reads: ["a/", "a/b/", "a/b/c/"] }, files));
       for (const f of ["a/x.md", "a/b/y.md", "a/b/c/z.md"]) expect(count(prompt, `BODY-${f};`)).toBe(1);
-      expect(prompt).toContain("### a/ (directory — 3 file(s); 2 read under their own `reads:` entry)");
-      expect(prompt).toContain("### a/b/ (directory — 2 file(s); 1 read under their own `reads:` entry)");
+      expect(prompt).toContain("### a/ (directory — 3 file(s); 2 under their own `reads:` entry)");
+      expect(prompt).toContain("### a/b/ (directory — 2 file(s); 1 under their own `reads:` entry)");
       expect(prompt).toContain("### a/b/c/ (directory — 1 file(s))");
+    });
+
+    it("a subfolder too big for its own entry is cut there, and nothing says it is read whole", async () => {
+      const files: Record<string, string> = { "bundle/crm/orgs/o1.md": "ORG\n" };
+      for (let i = 1; i <= 25; i++) files[`bundle/crm/people/p${String(i).padStart(2, "0")}.md`] = `PERSON-${i};\n`;
+      const prompt = await promptFor(await makeInstance({ reads: ["crm/", "crm/people/"] }, files));
+      expect(prompt).toContain("### crm/ (directory — 26 file(s); 25 under their own `reads:` entry)");
+      expect(prompt).toContain("(25 file(s) have their own `reads:` entry and are shown or named there, not here: people/ (25))");
+      expect(prompt).toContain("### crm/people/ (directory — 25 file(s))");
+      expect(prompt).toContain("(5 more file(s) NOT inlined: p21.md, p22.md, p23.md, p24.md, p25.md)");
+      expect(count(prompt, "PERSON-20;")).toBe(1);
+      expect(count(prompt, "PERSON-21;")).toBe(0);
+      expect(prompt).not.toMatch(/read whole/);
     });
 
     it("a folder whose every file has an entry of its own still gets its section, and a draft folder works the same", async () => {
@@ -221,7 +234,7 @@ describe("role-declared reads in the prompt (issue #5)", () => {
         await makeInstance({ reads: ["drafts/prep/one.md", "drafts/prep/"] }, { "drafts/prep/one.md": "DRAFT-ONE\n" }),
       );
       expect(count(prompt, "DRAFT-ONE")).toBe(1);
-      expect(prompt).toContain("### drafts/prep/ (directory — 1 file(s); 1 read under their own `reads:` entry)");
+      expect(prompt).toContain("### drafts/prep/ (directory — 1 file(s); 1 under their own `reads:` entry)");
     });
   });
 

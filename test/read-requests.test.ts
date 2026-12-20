@@ -255,6 +255,20 @@ describe("parse + strip", () => {
     expect(nested[1]).toEqual({ source: "bundle", path: "cabinet/legal.md" });
   });
 
+  it("a path that starts with * is a path, and no block makes the parser throw", () => {
+    // YAML reads a leading * as an alias; resolving one that names nothing throws.
+    expect(parseReadRequests("```read-request\nbundle: [*.md]\n```")).toEqual([{ source: "bundle", path: "*.md" }]);
+    expect(parseReadRequests("```read-request\nonedrive: [*Agreement*.pdf, Legal/a.pdf]\n```").map((r) => r.path)).toEqual(["*Agreement*.pdf", "Legal/a.pdf"]);
+    expect(parseReadRequests("```read-request\nbundle: *x\n```")).toEqual([{ source: "bundle", path: "*x" }]);
+    const search = parseReadRequests("```read-request\ngoogle-drive-search: [*x]\nbundle: [cabinet/legal.md]\n```");
+    expect(search[0]).toMatchObject({ source: "(malformed)" });
+    expect(search[0]!.path).toMatch(/under 'google-drive-search': .*alias/i);
+    expect(search[1]).toEqual({ source: "bundle", path: "cabinet/legal.md" });
+    for (const block of ["&a [*a]", "bundle: &a [*a, *a]", "? *x\n: [a.md]", "bundle: !!binary x", "%YAML 9.9\n---\nbundle: [a.md]", "\u0000"]) {
+      expect(() => parseReadRequests("```read-request\n" + block + "\n```"), block).not.toThrow();
+    }
+  });
+
   it("the prompt shows quoted paths and says why", () => {
     const lines = readRequestCapabilityLines({ sources: ["onedrive"] } as unknown as AgentConcept).join("\n");
     expect(lines).toContain('onedrive: ["Folder/File.pdf"]');
@@ -384,6 +398,16 @@ describe("the retrieval loop — beat runs", () => {
     expect(entry?.detail).toMatchObject({ requested: 4, served: 4, refused: 0 });
   });
 
+  it("a run whose request starts with * finishes, with the refusal in what it is served", async () => {
+    const root = await makeInstance();
+    const provider = askingProvider("```read-request\nbundle: [*.md, cabinet/legal.md]\n```", "Final report: grounded in ALPHA-42.");
+    const report = await runAgent({ instanceRoot: root, agentName: "hub", provider, runId: "run-reads-star" });
+    expect(report.ok).toBe(true);
+    const served = provider.calls[1]!.prompt;
+    expect(served).toMatch(/#### bundle: \*\.md\n\n_\(read failed: not found in the bundle\)_/);
+    expect(served).toContain("ALPHA-42");
+  });
+
   it("pieces that spell no file together are refused each by name, with how to write a comma", async () => {
     const root = await makeInstance();
     const provider = askingProvider("```read-request\nbundle: [cabinet/nope, still nope.md, ../up.md]\n```", "Final report: nothing served.");
@@ -493,5 +517,37 @@ describe("cabinet reads (issue #22)", () => {
     expect(out).toMatchObject({ requested: 2, served: 2, refused: 0, taken: 2 });
     // one walk of the cabinet, however many paths and longer readings were tried
     expect(mock.calls.filter((u) => u.includes("/items/root-1/children"))).toHaveLength(1);
+  });
+
+  it("a listing that fails once does not refuse the reads after it", async () => {
+    const root = await makeInstance();
+    const mock = graph();
+    let failed = false;
+    const flaky: typeof fetch = async (input, init) => {
+      if (!failed && String(input).includes("/items/root-1/children")) {
+        failed = true;
+        return new Response("busy", { status: 503 });
+      }
+      return mock.fetchImpl(input, init);
+    };
+    const agent = { name: "hub", sources: ["onedrive"] } as unknown as AgentConcept;
+    const requests = parseReadRequests('```read-request\nonedrive: ["Legal/memo.txt", "Legal/memo.txt"]\n```');
+    const out = await serveReadRequests({ requests, agent, store: new FsInstanceStore(root), config: loadInstance(root).config, sourceCtx: { env: ENV, fetchImpl: flaky } });
+    expect(out).toMatchObject({ served: 1, refused: 1 });
+    expect(out.section).toContain("Memo text: DELTA-3.");
+  });
+
+  it("says another round remains when a name put back together left a request unused", async () => {
+    const root = await makeInstance();
+    const mock = graph();
+    const agent = { name: "hub", sources: ["onedrive"] } as unknown as AgentConcept;
+    const requests = parseReadRequests(`\`\`\`read-request\nonedrive: [Legal/${NAME}]\n\`\`\``);
+    expect(requests).toHaveLength(2);
+    const base = { requests, agent, store: new FsInstanceStore(root), config: loadInstance(root).config, sourceCtx: { env: ENV, fetchImpl: mock.fetchImpl } };
+    const left = await serveReadRequests({ ...base, remainingRequests: 2, remainingRounds: 2 });
+    expect(left.taken).toBe(1);
+    expect(left.section).toContain("at most 2 retrieval round(s) remain");
+    const spent = await serveReadRequests({ ...base, remainingRequests: 1, remainingRounds: 2 });
+    expect(spent.section).toContain("No further read-requests will be served this run");
   });
 });
