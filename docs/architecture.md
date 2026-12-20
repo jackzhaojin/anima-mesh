@@ -222,6 +222,17 @@ and allowed sender are instance vars; unset = off.
   drafts dir), and `defect-report` (file an engine bug). Each is parsed,
   checked against the same ladder-level + whitelist gate, and ledgered
   whether applied or denied — no acknowledged-but-unapplied state can exist.
+- **A draft write is a full replacement, so it only lands over what a run
+  could read.** A run is shown at most 12,000 characters of one file. An
+  existing draft longer than that reaches its writer cut short, and a
+  replacement would drop the rest unseen
+  ([#23](https://github.com/jackzhaojin/anima-mesh/issues/23),
+  [#26](https://github.com/jackzhaojin/anima-mesh/issues/26)). The harness
+  refuses that write, ledgers the refusal and leaves the file as it was; the
+  prompt says so beside the cut, and a chat reply says "Not written" with
+  the reason. New drafts (up to 48 KiB) and drafts a run can read whole are
+  written as before. A draft an agent keeps up to date stays under the
+  limit, or continues in a new file.
 - **The defect loop is the one deliberate outward path** across the
   public/private boundary: leak-clean reports file as public engine-repo
   issues. The identity-leak guard **denies, never rewrites** — a report

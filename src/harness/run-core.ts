@@ -799,8 +799,17 @@ export async function declaredReadsContext(
     "explicit NOT AVAILABLE marker. A path marked NOT AVAILABLE was not given to you this run:",
     'treat it as a data gap and say so; never let it read as "nothing to report".',
   ];
-  const clip = (raw: string): string =>
-    raw.length > MAX_READ_CHARS ? raw.slice(0, MAX_READ_CHARS) + "\n…(truncated by the harness)" : raw;
+  // A draft shown cut short says so with its size, and that it cannot be
+  // replaced this way: the write guard in drafts.ts refuses it (#23, #26).
+  const draftsPrefix = `${config.drafts.replace(/^\.\//, "").replace(/\/+$/, "")}/`;
+  const clip = (raw: string, instancePath = ""): string => {
+    if (raw.length <= MAX_READ_CHARS) return raw;
+    const note = instancePath.startsWith(draftsPrefix)
+      ? `…(truncated by the harness: the first ${MAX_READ_CHARS} of ${raw.length} characters are shown. A draft-request that replaces ` +
+        "this file is refused, because it would drop the part you were not shown. Continue in a new file.)"
+      : "…(truncated by the harness)";
+    return `${raw.slice(0, MAX_READ_CHARS)}\n${note}`;
+  };
   // v3.2: reads skip notes a dream absorbed (deprecated with a live
   // successor) and show the successor instead, so compaction really shrinks
   // what agents read. Bundle paths only: instance-root reads are never
@@ -878,7 +887,7 @@ export async function declaredReadsContext(
           parts.push(`${live.length === 1 ? "" : `\n#### ${s}\n`}\n${text.trim() ? clip(text) : "(file exists and is EMPTY)"}`);
         }
       } else {
-        parts.push(`\n### ${decl}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+        parts.push(`\n### ${decl}\n\n${raw.trim() ? clip(raw, candidate) : "(file exists and is EMPTY)"}`);
       }
       resolved = true;
     }
@@ -912,7 +921,7 @@ export async function declaredReadsContext(
       }
       for (const name of shown) {
         const raw = (await store.readOptional(`${candidate}/${name}`)) ?? "";
-        parts.push(`\n#### ${decl.replace(/\/+$/, "")}/${name}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+        parts.push(`\n#### ${decl.replace(/\/+$/, "")}/${name}\n\n${raw.trim() ? clip(raw, `${candidate}/${name}`) : "(file exists and is EMPTY)"}`);
       }
       for (const s of successorsShown.slice(0, room)) {
         const raw = (await store.readOptional(`${bundlePrefix}${s}`)) ?? "";
