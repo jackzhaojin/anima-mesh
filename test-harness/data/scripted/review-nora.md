@@ -9,7 +9,7 @@ generated: { by: "{{ACTOR}}", at: "{{NOW}}" }
 sources:
   - { id: ask, resource: "Nora, {{DATE}}: review Tomas's claims about the approach against his records and against what I know of Larkmoor", author: human:nora, x-animamesh-role: intent }
   - { id: claims, resource: approach-claims.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-22 }
-  - { id: year, resource: /evidence/nora/larkmoor-year.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-01-12 }
+  - { id: year, resource: /evidence/nora/larkmoor-year.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-28 }
 ---
 
 # Review of what we may say about how we would do the work
@@ -25,4 +25,4 @@ Read claim by claim against the records the claims cite.[^claims]
 One change asked: give A2 the window in which nothing goes live.
 
 [^claims]: What we may say about how we would do the work, as contributed
-[^year]: Larkmoor's year, as of 2026-01-12
+[^year]: Larkmoor's year, as of 2026-09-28

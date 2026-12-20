@@ -49,9 +49,28 @@ export function parseDraftRequests(text: string): DraftRequest[] {
   for (const m of text.matchAll(BLOCK_RE)) {
     const path = m[1]?.trim();
     const content = m[2] ?? "";
-    if (path && content.trim().length > 0) out.push({ path, content });
+    if (path && content.trim().length > 0) out.push({ path, content: restoreFrontmatterFence(content) });
   }
   return out;
+}
+
+/**
+ * The block's own `---` (under `path:`) and a file's opening frontmatter
+ * fence look the same, and models sometimes write only one of them: the
+ * content then starts with `type: ...` and closes its frontmatter with a
+ * lone `---`. When everything above the first `---` line is YAML-shaped
+ * (keys, indented or list lines) and it has a `type:` key, the opening
+ * fence was folded into the separator: put it back.
+ */
+export function restoreFrontmatterFence(content: string): string {
+  if (/^---\r?\n/.test(content)) return content;
+  const lines = content.split(/\r?\n/);
+  const close = lines.findIndex((l) => l.trim() === "---");
+  if (close < 1 || close > 200) return content;
+  const head = lines.slice(0, close);
+  const yamlShaped = head.every((l) => l.trim() === "" || /^[A-Za-z_][\w-]*:(\s|$)/.test(l) || /^\s+\S/.test(l) || /^-\s/.test(l));
+  if (!yamlShaped || !head.some((l) => /^type:\s*\S/.test(l))) return content;
+  return `---\n${content}`;
 }
 
 /** Remove draft-request blocks from text bound for a chat reply. */
@@ -178,6 +197,8 @@ export function draftCapabilityLines(draftsDir: string): string[] {
     "  ---",
     "  <complete file content>",
     "  ```",
+    "  The `---` under `path:` only separates the path from the content. A file with frontmatter",
+    "  starts with its own `---` on the next line, so such a block has two `---` lines in a row.",
     "  The harness applies each through your whitelist gate, commits it with this run, and",
     "  records it in the ledger. Reference the draft's path in your report so readers find it.",
     "  A draft meant to become a bundle record or a deliverable carries frontmatter `sources:` with",

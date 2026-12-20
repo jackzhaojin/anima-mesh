@@ -66,6 +66,19 @@ describe("parseDraftRequests / stripDraftRequests", () => {
   });
 });
 
+describe("restoreFrontmatterFence", () => {
+  it("puts back an opening fence folded into the block separator, and leaves other content alone", () => {
+    const folded = "```draft-request\npath: a.md\n---\ntype: claims\ntitle: \"T\"\nsources:\n  - { id: x, resource: /x.md }\n---\n\n# T\n```";
+    expect(parseDraftRequests(folded)[0]!.content.startsWith("---\ntype: claims\n")).toBe(true);
+    const fenced = draftBlock("b.md", "---\ntype: fact\n---\n\n# B\n");
+    expect(parseDraftRequests(fenced)[0]!.content.startsWith("---\ntype: fact")).toBe(true);
+    const prose = draftBlock("c.md", "Note: this is prose\n\n---\n\nmore");
+    expect(parseDraftRequests(prose)[0]!.content.startsWith("Note:")).toBe(true);
+    const untyped = draftBlock("d.md", "title: x\n---\nbody");
+    expect(parseDraftRequests(untyped)[0]!.content.startsWith("title:")).toBe(true);
+  });
+});
+
 describe("draftPathViolation — the jail", () => {
   it("accepts clean nested .md paths and rejects escapes", () => {
     expect(draftPathViolation("nag-prep/07-plan.md")).toBeNull();

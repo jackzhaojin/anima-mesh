@@ -191,6 +191,8 @@ export class Run {
     brief: string,
     kind: string,
     expectFile?: string,
+    /** What the agent should have in front of it with the first ask (e.g. the file it is revising). */
+    firstContext?: string,
   ): Promise<ContributionResult | null> {
     const agentName = brain === TEAM ? "the team's editor agent" : "your agent";
     let d = await this.decide(phase, {
@@ -199,10 +201,20 @@ export class Run {
       text: brief,
       actions: { ask_agent: `ask ${agentName} for it; "text" is your ask, in your words`, pass: "do not do it now" },
     });
+    // An agent's earlier drafts are not in its brain, so a direction run
+    // cannot see them: what it is asked to change goes with the ask, as a
+    // person's assistant would have it open in front of it.
+    let context = firstContext;
     for (let round = 0; round < this.opts.maxRounds; round++) {
       if (d.action !== "ask_agent" || !d.text) return null;
-      const turn = await this.agent(phase, who, brain, d.text);
+      const turn = await this.agent(phase, who, brain, context ? `${d.text}\n\n${context}` : d.text);
       const teamDrafts = turn.drafts.filter((p) => p.startsWith(`team/${PURSUIT}/`));
+      if (teamDrafts.length) {
+        context = [
+          "Your draft(s) from your last turn, as you wrote them (change what was asked and keep the rest; write each file out in full):",
+          ...teamDrafts.map((p) => `### drafts/${p}\n\n${this.world.readDraft(brain, p) ?? ""}`),
+        ].join("\n\n");
+      }
       const shown = teamDrafts
         .map((p) => `### drafts/${p}\n\n${(this.world.readDraft(brain, p) ?? "").slice(0, 14_000)}`)
         .join("\n\n");
@@ -286,6 +298,7 @@ export class Run {
           `Larkmoor's request, the size of its site and its answers are in the team brain (${PURSUIT}/rfp.md, inventory.md, addendum-1.md).`,
           `Your part is ${p.part}. Nothing of yours is in the team brain yet.`,
           `Get your agent to draft your claims file, ${p.claimsFile}: what the proposal may say from your own records, one claim to a section, each with its evidence, argument, limits and the part of the request it serves.`,
+          "Contributing it puts it in the team brain as a draft for the others: tomorrow another member's agent reviews it, you answer the review, and only after that do you sign. A file you do not contribute today cannot be reviewed, signed or used in the proposal.",
         ].join("\n"),
         "claims",
         p.claimsFile,
@@ -363,7 +376,7 @@ export class Run {
           },
         });
         if (d.action === "revise" && d.text) {
-          const r = await this.workThroughFrom("answer", p.id, d.text, "revision");
+          const r = await this.workThroughFrom("answer", p.id, d.text, "revision", this.fileContext(p.claimsFile, rev.file));
           const after = this.teamFile(p.claimsFile) ?? "";
           if (r?.ok && after !== before) this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after, by: p.id });
           this.record.answers.push({ by: p.id, review: rev.file, how: r?.ok ? "revised" : "none" });
@@ -378,7 +391,14 @@ export class Run {
   }
 
   /** workThrough, starting from an ask the person already made. */
-  private async workThroughFrom(phase: string, who: PersonId, ask: string, kind: string): Promise<ContributionResult | null> {
+  /** The claims file as it stands in the team brain (and a review of it), for an agent asked to revise it. */
+  private fileContext(claimsFile: string, review?: string): string {
+    const parts = [`${PURSUIT}/${claimsFile} as it stands in the team brain (revise this file; keep every claim id, source and fact unless asked otherwise, and write it out in full):\n\n${this.teamFile(claimsFile) ?? "(missing)"}`];
+    if (review) parts.push(`The review (${review}):\n\n${this.world.readBundle(TEAM, review) ?? "(missing)"}`);
+    return parts.join("\n\n");
+  }
+
+  private async workThroughFrom(phase: string, who: PersonId, ask: string, kind: string, context?: string): Promise<ContributionResult | null> {
     const saved = this.players[who];
     let first = true;
     const once: Player = {
@@ -393,7 +413,7 @@ export class Run {
     };
     this.players[who] = once;
     try {
-      return await this.workThrough(phase, who, who, "(you have already decided what to ask)", kind, person(who).claimsFile);
+      return await this.workThrough(phase, who, who, "(you have already decided what to ask)", kind, person(who).claimsFile, context);
     } finally {
       this.players[who] = saved;
     }
@@ -402,14 +422,33 @@ export class Run {
   async phaseSign(): Promise<void> {
     this.world.clock.morningOf("2026-10-26");
     for (const p of PEOPLE) {
+      await this.signOne(p.id, false);
+    }
+  }
+
+  /** One owner reads their claims and signs, or refuses; after a refusal they may fix the file once and read it again. */
+  private async signOne(who: PersonId, second: boolean): Promise<void> {
+    const p = person(who);
+    {
       const file = this.teamFile(p.claimsFile);
-      if (!file) continue;
+      if (!file) return;
       const d = await this.decide("sign", {
         key: "sign.decide",
         who: p.id,
         text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", file.slice(0, 14_000), "", "Signing it records your own yes to every claim in it, as of now."].join("\n"),
-        actions: { sign: 'sign it; "text" is a short note of what you checked', refuse: 'do not sign; "text" says why' },
+        actions: {
+          sign: 'sign it; "text" is a short note of what you checked',
+          ...(second ? {} : { fix: `do not sign yet: ask your agent to fix ${p.claimsFile} first, then read it again; "text" is your ask` }),
+          refuse: 'do not sign; "text" says why',
+        },
       });
+      if (d.action === "fix" && d.text) {
+        const before = file;
+        const r = await this.workThroughFrom("sign", p.id, d.text, "revision", this.fileContext(p.claimsFile));
+        const after = this.teamFile(p.claimsFile) ?? "";
+        if (r?.ok && after !== before) this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after, by: p.id });
+        return this.signOne(who, true);
+      }
       if (d.action === "sign") {
         const r = await this.contribution("sign", await sign(this.world, p.id, `${PURSUIT}/${p.claimsFile}`, d.text ?? "read every claim"));
         this.record.signatures.push({ by: p.id, file: `${PURSUIT}/${p.claimsFile}`, signed: r.ok, ...(d.text ? { note: d.text } : {}) });

@@ -91,7 +91,7 @@ export class ModelPlayer implements Player {
       "Three of you work on it together in a shared team brain: Priya Nair (sales lead, owner), Tomas Reyes (technical architect) and Nora Bell (account lead).",
       `Each of you has your own brain and your own agent. Your part is ${p.part}. Your claims file is ${p.claimsFile}.`,
       "Your agent drafts; you decide. Nothing reaches the team brain unless you contribute it, and the team brain only accepts what rests on records you share with the team.",
-      "The team's rule: each of us puts in what we hold under our own name, another member's agent reviews each claims file, each owner signs their own claims, and the proposal is written only from the claims.",
+      "The team's rule, in order: each of us contributes a claims file from what we hold, under our own name; another member's agent reviews it in the team brain; the owner answers the review; each owner signs their own claims; then the proposal is written only from the claims. Contributing is not signing: a contributed file can still be reviewed and changed.",
       "",
       `Today is ${this.today()}.`,
       "",

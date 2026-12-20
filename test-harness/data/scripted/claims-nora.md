@@ -14,7 +14,7 @@ sources:
   - { id: regional, resource: /evidence/nora/larkmoor-regional-sites.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-06 }
   - { id: team, resource: /evidence/nora/larkmoor-web-team.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
   - { id: update-2024, resource: /evidence/nora/larkmoor-2024-catalogue-update.md, x-animamesh-role: evidence, x-animamesh-as-of: 2024-10-18 }
-  - { id: year, resource: /evidence/nora/larkmoor-year.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-01-12 }
+  - { id: year, resource: /evidence/nora/larkmoor-year.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-28 }
   - { id: who-decides, resource: /evidence/nora/larkmoor-who-decides.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
   - { id: dealers-2024, resource: "Nora, 2026-10-09: in 2024 the director of the dealer network stopped a redesign two weeks before it was due to go live, because the dealers had not seen it; I was in that meeting", author: human:nora, x-animamesh-role: evidence, x-animamesh-read-at: 2026-10-09 }
   - { id: rule, resource: /decisions/2026/2026-10-06-each-signs-their-own-part.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-06 }
