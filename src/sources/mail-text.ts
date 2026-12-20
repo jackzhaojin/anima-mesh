@@ -122,12 +122,22 @@ export function decodeEntities(text: string): string {
 }
 
 /**
- * An inline style that keeps its element off the screen: the hidden preview
- * line. Tested against the style's value alone, so a zero at its very end
- * counts. `mso-hide` is not here: it hides in one mail client only, and
+ * An inline style that takes its element off the screen with everything
+ * inside it: the hidden preview line, or text meant for a reader a person
+ * cannot see. `mso-hide` is not here: it hides in one mail client only, and
  * mail puts it on links everyone else sees.
  */
-const HIDDEN_STYLE = /display\s*:\s*none|visibility\s*:\s*hidden|(?:max-height|font-size|opacity)\s*:\s*0(?:px|pt|em|%)?\s*(?:;|!|$)/i;
+const HIDES_ALL = /display\s*:\s*none|visibility\s*:\s*hidden/i;
+
+/**
+ * An inline style that sets its element's own text to nothing. What is
+ * inside may set a size of its own, and in mail it does: a layout built
+ * from tables puts every block of text in a cell styled `font-size:0` and
+ * gives the block its real size. So this hides an element only when it
+ * holds text and no element. Tested against the style's value alone, so a
+ * zero at its very end counts.
+ */
+const HIDES_OWN_TEXT = /(?:max-height|font-size|opacity)\s*:\s*0(?:px|pt|em|%)?\s*(?:;|!|$)/i;
 
 /** A style value longer than this is not tested for hiding (a real one is a few dozen characters). */
 const MAX_STYLE_CHARS = 2048;
@@ -252,10 +262,12 @@ function commentEnd(src: string, lt: number): number {
 
 /**
  * Where a hidden element that opens just before `from` ends: the index
- * after its own closer, with elements of the same name inside it counted
- * and comments stepped over. -1 when no end comes within the window.
+ * after its own closer, with comments stepped over. `whole` counts
+ * elements of the same name inside it and goes on to the matching closer;
+ * without it, any element inside means the element is not hidden (-1).
+ * -1 too when no end comes within the window.
  */
-function hiddenEnd(src: string, from: number, name: string): number {
+function hiddenEnd(src: string, from: number, name: string, whole: boolean): number {
   const limit = Math.min(src.length, from + HIDDEN_WINDOW_CHARS);
   let depth = 1;
   let pos = from;
@@ -274,13 +286,13 @@ function hiddenEnd(src: string, from: number, name: string): number {
       continue;
     }
     if (tag.end > limit) return -1;
-    if (tag.name === name) {
-      if (tag.closing) {
-        depth--;
-        if (depth === 0) return tag.end;
-      } else if (!tag.selfClosing) {
-        depth++;
-      }
+    if (tag.name === name && tag.closing) {
+      depth--;
+      if (depth === 0) return tag.end;
+    } else if (!whole) {
+      return -1;
+    } else if (tag.name === name && !tag.selfClosing) {
+      depth++;
     }
     pos = tag.end;
   }
@@ -348,17 +360,27 @@ export function htmlToText(html: string): string {
       if (tag.name === "style" || tag.name === "script") break;
       continue;
     }
-    // An element styled off the screen: the hidden preview line, or text
-    // meant for a reader a person cannot see. All of it goes, to its own
-    // closer. A void one (a tracking image) is only itself.
-    if (!tag.closing && !tag.selfClosing && tag.style !== undefined && !VOID_TAGS.has(tag.name) && HIDDEN_STYLE.test(tag.style)) {
-      if (hiddenMisses < MAX_HIDDEN_MISSES) {
-        const end = hiddenEnd(src, i, tag.name);
+    // An element styled off the screen. `display:none` takes everything
+    // inside it, to its own closer. A zero size takes only an element that
+    // holds text and no element (see HIDES_OWN_TEXT). A void element (a
+    // tracking image) is only itself.
+    if (!tag.closing && !tag.selfClosing && tag.style !== undefined && !VOID_TAGS.has(tag.name)) {
+      if (HIDES_ALL.test(tag.style)) {
+        if (hiddenMisses < MAX_HIDDEN_MISSES) {
+          const end = hiddenEnd(src, i, tag.name, true);
+          if (end >= 0) {
+            i = end;
+            continue;
+          }
+          hiddenMisses++;
+        }
+      } else if (HIDES_OWN_TEXT.test(tag.style)) {
+        // Stops at the first element inside, so it is never a long look.
+        const end = hiddenEnd(src, i, tag.name, false);
         if (end >= 0) {
           i = end;
           continue;
         }
-        hiddenMisses++;
       }
     }
     out.push(tagAsText(tag.name, tag.closing));

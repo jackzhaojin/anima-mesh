@@ -79,6 +79,17 @@ describe("htmlToText", () => {
     expect(htmlToText('<p style="display:none">Preview<p>The message.</p>')).toBe("Preview\nThe message.");
   });
 
+  it("a zero size hides an element's own text, never the elements inside it", () => {
+    // the layout cell of a template: its blocks set their own size
+    expect(htmlToText('<td style="font-size:0px;padding:10px 25px;"><div style="font-size:13px">Your order shipped.</div></td>')).toBe("Your order shipped.");
+    expect(htmlToText('<div style="max-height:0"><p>Kept</p></div><div style="opacity:0"><b>Kept too</b></div>')).toBe("Kept\nKept too");
+    // with text and nothing else in it, it is the hidden preview line
+    expect(htmlToText('<div style="font-size:0">Preview<!-- x --></div><p>Shown</p>')).toBe("Shown");
+    // forty such cells do not switch the look for hidden elements off
+    const cells = '<td style="font-size:0"><div style="font-size:13px">Block</div></td>'.repeat(40);
+    expect(htmlToText(`<table><tr>${cells}</tr></table><div style="display:none"><b>Hidden</b></div><p>End</p>`)).toBe(`${"Block\n".repeat(40)}End`);
+  });
+
   it("what is taken out leaves nothing behind: a comment or a hidden span does not split a word or a number", () => {
     // server-rendered pages put an empty comment between neighbouring pieces of text
     expect(htmlToText("<p>Hi <!-- -->Sam<!-- -->, your total is $<!-- -->1,234<!-- -->.<!-- -->50</p>")).toBe("Hi Sam, your total is $1,234.50");
