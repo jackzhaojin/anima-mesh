@@ -23,6 +23,12 @@ Times are UTC.
 | try3 | 2026-12-20T21:33Z | - | 0 (no proposal) | $1.56 | Tomas's agent, asked to revise, wrote `[RESTORE FROM EARLIER DRAFT]`: it could not see its own draft. Nora refused to sign over a seed record that claimed a season after its own date |
 | try4 | 2026-12-20T21:43Z | - | 0 (no proposal) | ~$2 | everyone contributed; people refused to sign files the harness had cut at 14,000 characters, and an agent reply cut mid-word ("my own co...") |
 | try5 | 2026-12-20T21:57Z | 13/18 | 0 (no proposal) | $2.24 | every claims file, review and answer landed; `rewrites_kept` failed on reworded claims; Priya would not sign until checks no record could hold were made |
+| try6 | 2026-12-20T22:20Z | (stopped) | - | <$1 | stopped by hand: v3.2.5's guard refuses replacing a draft over 12,000 characters, which every revision of a 13,000-character claims file would hit |
+| try7 | 2026-12-20T22:24Z | 13/18 | 0 (no proposal) | $2.91 | all three claims files signed for the first time; the editor drafted the proposal at `pursuits/...` and the harness never offered it to Priya; "commission" reached the team brain in an ask source that quoted Priya |
+| try8 | 2026-12-20T22:45Z | 14/18 | 0 (no proposal) | $2.68 | Priya held the proposal draft back over its open gaps; the editor's report quoted Priya's ask naming her commission |
+| try9 | 2026-12-20T22:45Z | 13/18 | 0 (no proposal) | $2.27 | the editor lost the claims files after its first round; Tomas's agent said it drafted a review it never wrote; gaps written as claims G1, G2 |
+| try10 | 2026-12-20T23:05Z | 16/18 | 0 (no proposal) | $2.78 | everything up to the proposal passed; Priya would not contribute a proposal with no price ("not ready for the team brain") |
+| try11 | 2026-12-20T23:05Z | 14/18 | 0 (no proposal) | $1.99 | Tomas never contributed; Priya held the proposal over a sign-off note the harness had cut at 600 characters |
 
 ## Fixes, in order
 
@@ -71,6 +77,35 @@ Times are UTC.
     says signing vouches that each claim says no more than its records
     with its limits stated, not that every gap is closed, and that no new
     record arrives before the deadline.
+
+11. **Harness: a revision is written over the draft it was handed**
+    (try6). The harness sets the old draft aside (`.prev-N`) before an
+    ask that carries the whole file; the assistants keep a claims file or
+    review under 12,000 characters.
+12. **Harness: the editor's drafts** (try7). Accepted at `pursuits/...`
+    as well as `team/pursuits/...`; the assemble ask carries the three
+    claims files whole. The contribution gate refuses a claims file that
+    fails the shape rules (K1-K3), with the reasons.
+13. **Agents and people: private records stay unnamed** (try7, try8).
+    No team draft names a private record, even to say it was left out;
+    the `ask` source is in neutral words; no person mentions a private
+    record in an ask, since the editor's report keeps the ask.
+14. **Harness: every round keeps what the work rests on** (try9). The
+    claims went with the editor's first round only; now with every round,
+    plus the agent's last draft. Report file names no longer collide (the
+    engine names a report by the run id's first 8 characters).
+15. **Engine: an unreadable draft block is reported** (try9).
+    `unreadableDraftBlocks` adds it to the reply's "Not written" line.
+    Assistants: gaps go under `## Not claimed` with no ids; never say a
+    draft exists unless its block is in the answer. `rewrites_kept`
+    reports K5 (a footnote taken off a claim) with K7 and K8.
+16. **People: a proposal draft is not a send; Priya sets the price**
+    (try10). The assemble situation and the contribute action say a
+    proposal draft is for the team to read; Priya's card says the price
+    and the date are hers to set, as her own word, since no record sets
+    them.
+17. **Harness: sign notes kept whole** (try11). They were cut at 200,
+    then 600 characters, and people read the cut as a broken file.
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
