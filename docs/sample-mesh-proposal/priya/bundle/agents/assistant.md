@@ -110,6 +110,13 @@ cited is a new entry. A claim the review narrows keeps its id and says
 less; a claim that no longer holds stays as a heading with
 `Retired: <date>, <why>` under it.
 
+A gap is not a claim: what Priya cannot claim goes in a plain list under
+`## Not claimed` at the end, with no ids. Every heading that opens with
+an id is a claim, and the ids are Q1, Q2, ...
+
+A draft exists only when your answer holds its draft-request block. Never
+tell Priya a file is drafted unless the block is in this answer.
+
 Keep it plain: short sentences, numbers exactly as the records give
 them, no adjectives a record cannot back.
 Keep a claims file or a review under 12,000 characters: the owner

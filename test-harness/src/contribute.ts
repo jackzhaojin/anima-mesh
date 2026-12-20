@@ -297,7 +297,7 @@ export async function sign(world: World, pid: PersonId, rel: string, note: strin
   const parsed = parseConcept(raw);
   if (!parsed) return ledger(world, { ...base, refused: `${rel} has no front matter` });
   const verified = Array.isArray(parsed.frontmatter.verified) ? [...parsed.frontmatter.verified] : parsed.frontmatter.verified ? [parsed.frontmatter.verified] : [];
-  verified.push({ by: `human:${pid}`, at: world.clock.iso(), note: note.slice(0, 200) });
+  verified.push({ by: `human:${pid}`, at: world.clock.iso(), note: note.slice(0, 600) });
   parsed.frontmatter.verified = verified;
   const w = new Writes(world);
   const before = await validateBrain(world.dirOf(TEAM));

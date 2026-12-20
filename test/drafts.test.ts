@@ -396,3 +396,13 @@ describe("draft-write through a direction run — the DM-to-artifact loop", () =
     expect(result.reply).toMatch(/^Done!\n\nNot written: nag-prep\/07-plan\.md \(/);
   });
 });
+
+describe("unreadableDraftBlocks", () => {
+  it("counts the draft-request fences the parser could not read", async () => {
+    const { unreadableDraftBlocks } = await import("../src/harness/drafts.js");
+    const good = draftBlock("a.md", "# A\n");
+    expect(unreadableDraftBlocks(good)).toBe(0);
+    expect(unreadableDraftBlocks(`${good}\n\n\`\`\`draft-request\nfile: b.md\n---\n# B\n\`\`\``)).toBe(1);
+    expect(unreadableDraftBlocks("no blocks at all")).toBe(0);
+  });
+});

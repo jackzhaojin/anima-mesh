@@ -45,6 +45,10 @@ that way.
 
 ## The proposal file
 
+A draft exists only when your answer holds its draft-request block;
+never say a file is drafted unless the block is in this answer.
+
+
 Write it as a draft-request to `team/pursuits/2026-larkmoor-website/proposal.md`,
 the whole file, with this front matter:
 

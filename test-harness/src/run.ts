@@ -204,10 +204,13 @@ export class Run {
     // An agent's earlier drafts are not in its brain, so a direction run
     // cannot see them: what it is asked to change goes with the ask, as a
     // person's assistant would have it open in front of it.
-    let context = firstContext;
+    // What the work rests on (firstContext) goes with every round; from the
+    // second round on, so does the agent's own last draft.
+    let lastDraftContext: string | undefined;
     let lastDrafts: string[] = [];
     for (let round = 0; round < this.opts.maxRounds; round++) {
       if (d.action !== "ask_agent" || !d.text) return null;
+      const context = [firstContext, lastDraftContext].filter(Boolean).join("\n\n") || undefined;
       // The file being revised goes whole in the ask; its old draft steps aside (World.setDraftAside).
       if (context && expectFile) this.world.setDraftAside(brain, `team/${PURSUIT}/${expectFile}`);
       if (context) for (const p of lastDrafts) this.world.setDraftAside(brain, p);
@@ -215,7 +218,7 @@ export class Run {
       const teamDrafts = turn.drafts.filter((p) => p.startsWith(`team/${PURSUIT}/`) || (brain === TEAM && p.startsWith(`${PURSUIT}/`)));
       if (teamDrafts.length) {
         lastDrafts = teamDrafts;
-        context = [
+        lastDraftContext = [
           "Your draft(s) from your last turn, as you wrote them (change what was asked and keep the rest; write each file out in full):",
           ...teamDrafts.map((p) => `### drafts/${p}\n\n${this.world.readDraft(brain, p) ?? ""}`),
         ].join("\n\n");
@@ -478,13 +481,14 @@ export class Run {
         ...status,
         "",
         `Get the team's editor agent to put the proposal together as ${PURSUIT}/proposal.md, written only from the claims, one section per scoring criterion of the request.`,
+        "Contributing the proposal puts it in the team brain as a draft (stage: drafted) for all three of you to read; it is not sending. Sending is a separate step, and the approval gate holds it. A gap the claims leave open is stated in the proposal as a gap; it does not stop the draft going in.",
       ].join("\n"),
       "proposal",
       "proposal.md",
       // What the proposal is written from goes whole with the ask: a run is
       // shown at most 12,000 characters of a file it reads for itself.
       [
-        "The three claims files, whole, as they stand in the team brain:",
+        "The three claims files, whole, as they stand in the team brain (these are the full texts; a copy in your own context may be cut at 12,000 characters):",
         ...PEOPLE.map((p) => `### ${PURSUIT}/${p.claimsFile}\n\n${this.teamFile(p.claimsFile) ?? "(not contributed)"}`),
       ].join("\n\n"),
     );

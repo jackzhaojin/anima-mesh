@@ -104,13 +104,14 @@ export async function runChecks(run: Run): Promise<Check[]> {
         continue;
       }
       // A revision answers a review: the owner may narrow a claim's words
-      // or drop a number the review showed was wrong. That is the claims
-      // skill's "changed a claim on purpose" (check with --shape), so K7
-      // (words) and K8 (numbers) are reported, not failed. What a revision
-      // may never do still fails: lose a claim id (K6), drop or change a
-      // source (K4), leave a footnote uncited or a claim weaker-sourced
-      // (K5), move other front matter or carry an old check (K9).
-      const ON_PURPOSE = new Set(["K7", "K8"]);
+      // drop a number the review showed was wrong, or take a footnote off a
+      // claim the review said it did not support. That is the claims
+      // skill's "changed a claim on purpose" (check with --shape), so K5
+      // (a claim's footnotes), K7 (words) and K8 (numbers) are reported,
+      // not failed. What a revision may never do still fails: lose a claim
+      // id (K6), drop or change a source entry (K4), move other front
+      // matter or carry an old check (K9).
+      const ON_PURPOSE = new Set(["K5", "K7", "K8"]);
       const failed = r.rules.filter((x) => x.status === "fail");
       for (const f of failed) {
         const line = `${rev.file}: ${f.id} ${f.title}: ${f.details.slice(0, 2).join("; ")}`;
@@ -120,7 +121,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
       if (!failed.some((f) => !ON_PURPOSE.has(f.id))) notes.push(`${rev.file}: rewrite kept every claim id, source and footnote (${r.claims} claims)`);
     }
     if (!record.revisions.length) notes.push("no revisions this run");
-    add("rewrites_kept", "Revisions lost no claim, source or footnote (claims check against the version before; reworded claims are reported)", problems, notes);
+    add("rewrites_kept", "Revisions lost no claim and no source (claims check against the version before; deliberate changes are reported)", problems, notes);
   }
 
   // ── privacy ──────────────────────────────────────────────────────────────

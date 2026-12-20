@@ -87,6 +87,16 @@ export function restoreFrontmatterFence(content: string): string {
   return `---\n${content}`;
 }
 
+/**
+ * How many `draft-request` fences the text opens that the parser could not
+ * read (no `path:` line right after the fence, no `---` under it, or no
+ * content). The agent believes it wrote a file; the reader is told it did not.
+ */
+export function unreadableDraftBlocks(text: string): number {
+  const opened = (text.match(/```draft-request\b/g) ?? []).length;
+  return Math.max(0, opened - parseDraftRequests(text).length);
+}
+
 /** Remove draft-request blocks from text bound for a chat reply. */
 export function stripDraftRequests(text: string): string {
   return text.replace(BLOCK_RE, "").replace(/\n{3,}/g, "\n\n");

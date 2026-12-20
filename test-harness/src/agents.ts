@@ -32,7 +32,8 @@ export async function askAgent(
 ): Promise<AgentTurn> {
   const store = world.store(brain);
   const before = world.drafts(brain);
-  const runId = `${world.clock.date()}-${brain}-${Math.random().toString(16).slice(2, 10)}`;
+  // The engine names a run's report by the first 8 characters of its id: they must differ run to run.
+  const runId = `${Math.random().toString(16).slice(2, 10)}-${world.clock.date()}-${brain}`;
   try {
     const report = await runDirectionCore({
       store,

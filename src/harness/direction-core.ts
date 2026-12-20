@@ -11,7 +11,7 @@ import {
   levelMeaning,
   meshPhrase,
 } from "./run-core.js";
-import { applyDraftRequests, stripDraftRequests, draftCapabilityLines } from "./drafts.js";
+import { applyDraftRequests, stripDraftRequests, draftCapabilityLines, unreadableDraftBlocks } from "./drafts.js";
 import { REFUSED_DRAFTS_HEADING } from "../channels/brief-core.js";
 import { applyDefectReports } from "./defects.js";
 import { applyFocusUpdate, focusCapabilityLines, stripFocusUpdates } from "./focus.js";
@@ -219,6 +219,13 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     progress,
     refused: draftsRefused,
   });
+  const unreadable = unreadableDraftBlocks(result.text);
+  if (unreadable > 0) {
+    draftsRefused.push({
+      path: `${unreadable} draft-request block(s)`,
+      reason: "could not be read: a block is the fence, `path: <subpath>.md` on the next line, a line `---`, then the content",
+    });
+  }
   const defectsFiled = await applyDefectReports({
     store,
     config,
