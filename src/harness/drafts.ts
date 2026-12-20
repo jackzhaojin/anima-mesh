@@ -3,6 +3,7 @@ import type { InstanceConfig } from "../instance/config-core.js";
 import { assertActionAllowed, GateViolation } from "../gates/gatekeeper.js";
 import type { ApprovalRecord } from "../gates/approvals.js";
 import type { Level } from "../autonomy/ladder.js";
+import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
 
 /**
  * Draft requests — the schedule-request pattern generalized to artifacts.
@@ -26,6 +27,17 @@ import type { Level } from "../autonomy/ladder.js";
  * Drafts are non-bundle artifacts: reversible via git, never validated as
  * concepts, never delivered externally. That risk class is why the action
  * is L3-reversible rather than human-gated.
+ *
+ * A write is a full replacement, so it is only safe over what the writer
+ * could read (issues #23, #26). The harness shows a run at most
+ * DECLARED_READ_MAX_CHARS of one file, and a draft may be four times that.
+ * An agent given the first part of a long draft could only replace it by
+ * dropping the rest unseen. So a replacement of an existing draft longer
+ * than the harness shows is refused, and ledgered: the same number cuts
+ * the read and guards the write. New files, and drafts the harness shows
+ * whole, are written as before. The rule is the same on every harness: the
+ * drafts dir sits beside the bundle, outside the working directory a
+ * file-reading harness is given, so no run is known to have read more.
  */
 
 export interface DraftRequest {
@@ -36,6 +48,8 @@ export interface DraftRequest {
 
 export const MAX_DRAFT_BYTES = 48 * 1024;
 export const MAX_DRAFTS_PER_RUN = 4;
+/** The longest existing draft a full replacement may replace: what one run is shown of one file. */
+export const DRAFT_REPLACE_MAX_CHARS = DECLARED_READ_MAX_CHARS;
 
 const BLOCK_RE = /```draft-request\s*\r?\npath:[ \t]*(.+?)[ \t]*\r?\n---\r?\n([\s\S]*?)```/g;
 
@@ -104,6 +118,8 @@ export interface ApplyDraftsOptions {
   clock: () => string;
   text: string;
   progress: (note: string) => void;
+  /** Filled with every request that was not applied and why, for a caller that answers a person. */
+  refused?: Array<{ path: string; reason: string }>;
 }
 
 /** Paths (instance-relative) actually written this run. */
@@ -135,10 +151,14 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
       detail: { paths: requests.map((r) => r.path), reason: err.message },
     });
     progress(`run ${runId.slice(0, 8)}: draft-request denied — ${err.message}`);
+    for (const r of requests) options.refused?.push({ path: r.path, reason: err.message });
     return [];
   }
 
   const written: string[] = [];
+  // A path this run has already written holds what this run wrote: a later
+  // block for it replaces that, and the last block wins.
+  const writtenThisRun = new Set<string>();
   for (const req of requests.slice(0, MAX_DRAFTS_PER_RUN)) {
     // Models routinely write the drafts dir into the path ("drafts/x.md")
     // even when asked for a subpath — strip it rather than nest it.
@@ -156,9 +176,29 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
         detail: { paths: [req.path], reason: violation },
       });
       progress(`run ${runId.slice(0, 8)}: draft-request rejected (${req.path}) — ${violation}`);
+      options.refused?.push({ path: req.path, reason: violation });
       continue;
     }
     const rel = `${config.drafts}/${sub}`;
+    // Issues #23, #26: the harness shows no run this draft whole, so a full
+    // replacement would drop the part its writer never read.
+    const existing = await store.readOptional(rel);
+    if (existing !== null && existing.length > DRAFT_REPLACE_MAX_CHARS && !writtenThisRun.has(rel)) {
+      const reason =
+        `the existing draft is ${existing.length} characters and the harness shows a run at most ${DRAFT_REPLACE_MAX_CHARS} of one file: ` +
+        "a full replacement would drop the part that was not shown. Nothing was changed; continue in a new file";
+      await store.appendLedger({
+        ts: clock(),
+        runId,
+        agent: agent.name,
+        action: "draft-request-denied",
+        type: "draft-write",
+        detail: { paths: [req.path], reason, existingChars: existing.length },
+      });
+      progress(`run ${runId.slice(0, 8)}: draft-request rejected (${req.path}) — ${reason}`);
+      options.refused?.push({ path: req.path, reason });
+      continue;
+    }
     await store.writeFile(rel, req.content);
     await store.appendLedger({
       ts: clock(),
@@ -166,10 +206,12 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
       agent: agent.name,
       action: "draft-written",
       type: "draft-write",
-      detail: { path: rel, bytes: req.content.length },
+      // What a replacement replaced is part of the record of the write.
+      detail: { path: rel, bytes: req.content.length, ...(existing !== null ? { replacedChars: existing.length } : {}) },
     });
     progress(`run ${runId.slice(0, 8)}: draft written — ${rel}`);
-    written.push(rel);
+    if (!writtenThisRun.has(rel)) written.push(rel);
+    writtenThisRun.add(rel);
   }
   const overflow = requests.slice(MAX_DRAFTS_PER_RUN);
   if (overflow.length > 0) {
@@ -181,6 +223,7 @@ export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<s
       type: "draft-write",
       detail: { paths: overflow.map((r) => r.path), reason: `over the ${MAX_DRAFTS_PER_RUN}-drafts-per-run cap` },
     });
+    for (const r of overflow) options.refused?.push({ path: r.path, reason: `over the ${MAX_DRAFTS_PER_RUN}-drafts-per-run cap` });
   }
   return written;
 }
@@ -201,6 +244,10 @@ export function draftCapabilityLines(draftsDir: string): string[] {
     "  starts with its own `---` on the next line, so such a block has two `---` lines in a row.",
     "  The harness applies each through your whitelist gate, commits it with this run, and",
     "  records it in the ledger. Reference the draft's path in your report so readers find it.",
+    `  A block replaces the whole file, and the harness shows at most ${DRAFT_REPLACE_MAX_CHARS} characters of one file. So`,
+    "  replacing an existing draft longer than that is refused, whether or not it was shown to you: the part",
+    "  past the cut would be lost. Keep a draft you maintain under that size, or continue it in a new file,",
+    "  and never report a refused draft as updated.",
     "  A draft meant to become a bundle record or a deliverable carries frontmatter `sources:` with",
     "  `x-animamesh-role` on each entry, so it can be promoted with its lineage.",
   ];

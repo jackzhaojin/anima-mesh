@@ -12,6 +12,7 @@ import { continueRequestedReads, stripReadRequests, readRequestCapabilityLines }
 import type { ProviderImage } from "../providers/types.js";
 import { defectCapabilityLines } from "../defects/report-core.js";
 import { loadFocus, focusContextSection, focusRecordsSection, briefFormatLines } from "./focus.js";
+import { REFUSED_DRAFTS_HEADING } from "../channels/brief-core.js";
 import { isLocalMode } from "../instance/local-mode.js";
 import {
   resolveProvider,
@@ -276,7 +277,7 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
 
   // L1 contract: the harness, not the agent, writes the artifact.
   const reportName = `${dateStamp}-${agent.name}-${runId.slice(0, 8)}.md`;
-  const reportContent = [
+  const reportFrontmatter = [
     "---",
     "type: report",
     `agent: ${agent.name}`,
@@ -286,9 +287,8 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
     `model: ${cognition.model}`,
     "---",
     "",
-    finalText,
-    "",
-  ].join("\n");
+  ];
+  const reportContent = [...reportFrontmatter, finalText, ""].join("\n");
   await store.writeReport(reportName, reportContent);
   await store.appendLedger({
     ts: clock(),
@@ -365,6 +365,7 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
 
   // `draft-request` blocks: the same propose/dispose contract, generalized to
   // artifacts under the drafts dir (see drafts.ts for the jail + caps).
+  const draftsRefused: Array<{ path: string; reason: string }> = [];
   await applyDraftRequests({
     store,
     config,
@@ -375,7 +376,29 @@ export async function runAgentCore(options: RunCoreOptions): Promise<RunReport> 
     clock,
     text: result.text,
     progress,
+    refused: draftsRefused,
   });
+  // The report was written before its drafts were applied. A draft the
+  // agent says it wrote and the harness refused is said in that report, and
+  // at its top: the next agent reads a report's first 4,000 characters, a
+  // read-request its first 32,000, and a refused block can be longer than
+  // both. The brief digest carries the same line to the principal.
+  if (draftsRefused.length > 0) {
+    await store.writeReport(
+      reportName,
+      [
+        ...reportFrontmatter,
+        REFUSED_DRAFTS_HEADING,
+        "",
+        "The harness did not write these drafts. Where this report says otherwise, this section is right:",
+        "",
+        ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`),
+        "",
+        finalText,
+        "",
+      ].join("\n"),
+    );
+  }
 
   // `defect-report` blocks: engine-feedback issues on the public engine repo
   // (see defects/report-core.ts for the leak guard + dedup).
@@ -780,6 +803,14 @@ const MAX_DIR_FILES = 20;
  * facts, and the prompt keeps them distinguishable. Paths resolve
  * bundle-relative first (the job prose speaks bundle paths), then
  * instance-root-relative (drafts live beside the bundle, not in it).
+ *
+ * A folder read shows at most MAX_DIR_FILES files, in path order, and names
+ * the rest. A file or subfolder with its own `reads:` entry is read under
+ * that entry only (issue #19): the folder above neither spends a slot on it
+ * nor lists it as left out. So what is cut is the concept's to set: a
+ * subfolder a role cannot work without gets an entry and with it
+ * MAX_DIR_FILES slots of its own, while the rest of the folder shares the
+ * folder's.
  */
 export async function declaredReadsContext(
   store: InstanceStore,
@@ -793,8 +824,17 @@ export async function declaredReadsContext(
     "explicit NOT AVAILABLE marker. A path marked NOT AVAILABLE was not given to you this run:",
     'treat it as a data gap and say so; never let it read as "nothing to report".',
   ];
-  const clip = (raw: string): string =>
-    raw.length > MAX_READ_CHARS ? raw.slice(0, MAX_READ_CHARS) + "\n…(truncated by the harness)" : raw;
+  // A draft shown cut short says so with its size, and that it cannot be
+  // replaced this way: the write guard in drafts.ts refuses it (#23, #26).
+  const draftsPrefix = `${config.drafts.replace(/^\.\//, "").replace(/\/+$/, "")}/`;
+  const clip = (raw: string, instancePath = ""): string => {
+    if (raw.length <= MAX_READ_CHARS) return raw;
+    const note = instancePath.startsWith(draftsPrefix)
+      ? `…(truncated by the harness: the first ${MAX_READ_CHARS} of ${raw.length} characters are shown. A draft-request that replaces ` +
+        "this file is refused, because it would drop the part past this cut. Continue in a new file.)"
+      : "…(truncated by the harness)";
+    return `${raw.slice(0, MAX_READ_CHARS)}\n${note}`;
+  };
   // v3.2: reads skip notes a dream absorbed (deprecated with a live
   // successor) and show the successor instead, so compaction really shrinks
   // what agents read. Bundle paths only: instance-root reads are never
@@ -803,19 +843,67 @@ export async function declaredReadsContext(
   const liveSuccessors = (bundleRel: string): string[] => successors(bundle, bundleRel)?.live ?? [];
   const bundlePrefix = `${config.bundle}/`;
 
+  // What each declaration names, worked out before anything is shown, so a
+  // folder knows which of its files have an entry of their own.
+  type Target =
+    | { kind: "invalid" | "missing" }
+    | { kind: "file"; path: string; raw: string }
+    | { kind: "dir"; path: string; listed: string[] };
+  const targets: Target[] = [];
   for (const decl of agent.reads) {
     // Same jail as every declared surface: instance-relative, no escapes.
     if (decl.startsWith("/") || decl.split("/").includes("..")) {
-      parts.push(`\n### ${decl} — INVALID PATH (absolute or escaping the instance); not read`);
+      targets.push({ kind: "invalid" });
       continue;
     }
     const rel = decl.replace(/\/+$/, "");
     const candidates = [`${config.bundle}/${rel}`, rel];
-
-    let resolved = false;
+    let target: Target = { kind: "missing" };
     for (const candidate of candidates) {
       const raw = await store.readOptional(candidate);
       if (raw === null) continue;
+      target = { kind: "file", path: candidate, raw };
+      break;
+    }
+    if (target.kind === "missing") {
+      for (const candidate of candidates) {
+        // index.md/log.md are navigation, not records: a directory read spends
+        // its bounded slots on the records themselves.
+        const listed = (await store.listFiles(candidate)).filter((name) => !isReservedFile(name));
+        if (listed.length === 0) continue;
+        target = { kind: "dir", path: candidate, listed };
+        break;
+      }
+    }
+    targets.push(target);
+  }
+  /** The files of folder `self` that another declaration reads: a file entry, or a folder entry below this one. */
+  const ownEntries = (self: number): { names: Set<string>; labels: string[] } => {
+    const dir = targets[self] as { kind: "dir"; path: string; listed: string[] };
+    const names = new Set<string>();
+    const labels: string[] = [];
+    targets.forEach((other, j) => {
+      if (j === self || (other.kind !== "file" && other.kind !== "dir") || !other.path.startsWith(`${dir.path}/`)) return;
+      const sub = other.path.slice(dir.path.length + 1);
+      const mine = other.kind === "file" ? dir.listed.filter((name) => name === sub) : dir.listed.filter((name) => name.startsWith(`${sub}/`));
+      const fresh = mine.filter((name) => !names.has(name));
+      if (!fresh.length) return;
+      for (const name of fresh) names.add(name);
+      labels.push(other.kind === "file" ? sub : `${sub}/ (${fresh.length})`);
+    });
+    return { names, labels };
+  };
+
+  for (const [index, decl] of agent.reads.entries()) {
+    const target = targets[index]!;
+    if (target.kind === "invalid") {
+      parts.push(`\n### ${decl} — INVALID PATH (absolute or escaping the instance); not read`);
+      continue;
+    }
+
+    let resolved = false;
+    if (target.kind === "file") {
+      const { path: candidate, raw } = target;
       const live = candidate.startsWith(bundlePrefix) ? liveSuccessors(candidate.slice(bundlePrefix.length)) : [];
       if (live.length) {
         parts.push(`\n### ${decl} (absorbed into ${live.join(", ")}; showing ${live.length === 1 ? live[0] : "them"})`);
@@ -824,18 +912,16 @@ export async function declaredReadsContext(
           parts.push(`${live.length === 1 ? "" : `\n#### ${s}\n`}\n${text.trim() ? clip(text) : "(file exists and is EMPTY)"}`);
         }
       } else {
-        parts.push(`\n### ${decl}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+        parts.push(`\n### ${decl}\n\n${raw.trim() ? clip(raw, candidate) : "(file exists and is EMPTY)"}`);
       }
       resolved = true;
-      break;
     }
-    if (resolved) continue;
 
-    for (const candidate of candidates) {
-      // index.md/log.md are navigation, not records: a directory read spends
-      // its bounded slots on the records themselves.
-      const listed = (await store.listFiles(candidate)).filter((name) => !isReservedFile(name));
-      if (listed.length === 0) continue;
+    if (target.kind === "dir") {
+      const { path: candidate, listed } = target;
+      // Issue #19: a file or subfolder with its own entry is read there. It
+      // takes no slot here and is never named as left out.
+      const own = ownEntries(index);
       // v3.2: absorbed notes leave the list before the cap; their live
       // successors join it (when not already there), within the same cap.
       const inBundle = candidate.startsWith(bundlePrefix);
@@ -843,6 +929,7 @@ export async function declaredReadsContext(
       const skipped: string[] = [];
       const extra: string[] = [];
       const names = listed.filter((name) => {
+        if (own.names.has(name)) return false;
         const live = inBundle ? liveSuccessors(`${dirRel}/${name}`) : [];
         if (!live.length) return true;
         skipped.push(name);
@@ -853,10 +940,13 @@ export async function declaredReadsContext(
       const successorsShown = extra.filter((s) => !listedPaths.has(s));
       const shown = names.slice(0, MAX_DIR_FILES);
       const room = MAX_DIR_FILES - shown.length;
-      parts.push(`\n### ${decl} (directory — ${listed.length} file(s))`);
+      parts.push(`\n### ${decl} (directory — ${listed.length} file(s)${own.names.size ? `; ${own.names.size} under their own \`reads:\` entry` : ""})`);
+      if (own.names.size) {
+        parts.push(`\n(${own.names.size} file(s) have their own \`reads:\` entry and are shown or named there, not here: ${own.labels.join(", ")})`);
+      }
       for (const name of shown) {
         const raw = (await store.readOptional(`${candidate}/${name}`)) ?? "";
-        parts.push(`\n#### ${decl.replace(/\/+$/, "")}/${name}\n\n${raw.trim() ? clip(raw) : "(file exists and is EMPTY)"}`);
+        parts.push(`\n#### ${decl.replace(/\/+$/, "")}/${name}\n\n${raw.trim() ? clip(raw, `${candidate}/${name}`) : "(file exists and is EMPTY)"}`);
       }
       for (const s of successorsShown.slice(0, room)) {
         const raw = (await store.readOptional(`${bundlePrefix}${s}`)) ?? "";
@@ -877,9 +967,16 @@ export async function declaredReadsContext(
           const omitted = names.slice(MAX_DIR_FILES, MAX_DIR_FILES + 4).map((name) => `${prefix}/${name}`);
           parts.push(`\nOmitted bundle files remain readable through the harness (even without native file tools). To prioritize these files, end with:\n\`\`\`read-request\nbundle: ${JSON.stringify(omitted)}\n\`\`\`\nOne round, up to four files within the shared read budget; state any remaining coverage gaps.`);
         }
+        // How to change what is cut: the first file left out, or its subfolder, as an entry of its own.
+        const first = names[MAX_DIR_FILES]!;
+        const example = `${decl.replace(/\/+$/, "")}/${first.includes("/") ? first.slice(0, first.indexOf("/") + 1) : first}`;
+        parts.push(
+          `\nA folder read shows ${MAX_DIR_FILES} files in path order. A file or subfolder with its own entry in the concept's \`reads:\` ` +
+            `(for example \`${example}\`) is read under that entry, a folder with ${MAX_DIR_FILES} slots of its own, and takes none here. ` +
+            "`reads:` is the principal's to change: if your role needs these files on every run, say which entry would close the gap.",
+        );
       }
       resolved = true;
-      break;
     }
     if (!resolved) {
       parts.push(`\n### ${decl} — DECLARED IN YOUR ROLE BUT NOT AVAILABLE THIS RUN (missing, empty directory, or unreadable)`);

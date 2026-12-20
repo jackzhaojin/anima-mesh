@@ -12,6 +12,7 @@ import {
   meshPhrase,
 } from "./run-core.js";
 import { applyDraftRequests, stripDraftRequests, draftCapabilityLines } from "./drafts.js";
+import { REFUSED_DRAFTS_HEADING } from "../channels/brief-core.js";
 import { applyDefectReports } from "./defects.js";
 import { applyFocusUpdate, focusCapabilityLines, stripFocusUpdates } from "./focus.js";
 import { defectCapabilityLines, stripDefectReports } from "../defects/report-core.js";
@@ -205,6 +206,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
   // the prep artifact updates in the repo" a one-message loop. Blocks are
   // stripped from the chat reply (the ledger and the file are the evidence);
   // the report lists what was written.
+  const draftsRefused: Array<{ path: string; reason: string }> = [];
   const draftsWritten = await applyDraftRequests({
     store,
     config,
@@ -215,6 +217,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     clock,
     text: result.text,
     progress,
+    refused: draftsRefused,
   });
   const defectsFiled = await applyDefectReports({
     store,
@@ -248,7 +251,12 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     progress,
   });
   const fullReply = stripFocusUpdates(stripReadRequests(stripDefectReports(stripDraftRequests(result.text)))).trim();
-  const reply = clipReply(fullReply);
+  // A person reads this reply. A draft the agent says it wrote and the
+  // harness refused is said here, in the same message, within the limit.
+  const notWritten = draftsRefused.length
+    ? `\n\nNot written: ${draftsRefused.map((r) => `${r.path} (${r.reason})`).join("; ")}`.slice(0, 700)
+    : "";
+  const reply = clipReply(fullReply, REPLY_LIMIT - notWritten.length) + notWritten;
 
   // The artifact is the evidence: the inbound message AND the disposition,
   // written by the harness (L1 contract), named so brief delivery skips it.
@@ -276,6 +284,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     fullReply,
     "",
     ...(draftsWritten.length > 0 ? ["## Drafts written this run", "", ...draftsWritten.map((p) => `- ${p}`), ""] : []),
+    ...(draftsRefused.length > 0 ? [REFUSED_DRAFTS_HEADING, "", ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`), ""] : []),
     ...(defectsFiled.length > 0 ? ["## Engine defects captured this run", "", ...defectsFiled.map((p) => `- ${p}`), ""] : []),
     ...(focusWritten ? ["## Focus updated this run", "", `- ${focusWritten}`, ""] : []),
   ].join("\n");

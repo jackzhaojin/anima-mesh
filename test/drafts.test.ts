@@ -1,13 +1,22 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { rm, readFile } from "node:fs/promises";
+import { rm, readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 import { makeTree, concept } from "./helpers.js";
 import { runAgent } from "../src/harness/run.js";
 import { runDirectionCore, type DirectionMessage } from "../src/harness/direction-core.js";
-import { parseDraftRequests, stripDraftRequests, draftPathViolation, MAX_DRAFTS_PER_RUN } from "../src/harness/drafts.js";
+import {
+  parseDraftRequests,
+  stripDraftRequests,
+  draftPathViolation,
+  draftCapabilityLines,
+  MAX_DRAFTS_PER_RUN,
+  DRAFT_REPLACE_MAX_CHARS,
+} from "../src/harness/drafts.js";
+import { DECLARED_READ_MAX_CHARS } from "../src/okf/limits.js";
 import { FakeProvider } from "../src/providers/fake.js";
 import { Ledger } from "../src/ledger/ledger.js";
+import { digestBrief } from "../src/channels/brief-core.js";
 
 /**
  * Draft requests — the schedule-request pattern generalized to artifacts.
@@ -171,6 +180,116 @@ describe("draft-write through a beat run — model proposes, code disposes", () 
   });
 });
 
+/**
+ * Issues #23 and #26. A write is a full replacement, and a run is shown at
+ * most DECLARED_READ_MAX_CHARS of one file. An agent given the first part of
+ * a long pack could only update it by dropping the rest unseen. The guard is
+ * code: the replacement is refused and ledgered, and the file is untouched.
+ */
+describe("a full replacement only lands over a draft a run could read whole (issues #23, #26)", () => {
+  const HUB = { "bundle/agents/hub.md": agentFile("hub", { level: "L3", whitelist: ["draft-write"], heartbeat: "daily", reads: ["drafts/nag-prep/"] }) };
+  const longPack = (chars: number) => {
+    const tail = "\n\n## Quiz\n\n1. What changed since the last session?\n";
+    return `# Prep pack\n\n${"Section text. ".repeat(Math.ceil(chars / 14))}`.slice(0, chars - tail.length) + tail;
+  };
+  const run = async (root: string, runId: string, text: string) => {
+    const fake = new FakeProvider(() => ({ text }));
+    const report = await runAgent({ instanceRoot: root, agentName: "hub", provider: fake, runId });
+    return { report, prompt: fake.calls[0]!.prompt, entries: new Ledger(path.join(root, "ledger/actions.jsonl")).entriesForRun(runId) };
+  };
+
+  it("the guard and the read cut are one number", () => {
+    expect(DRAFT_REPLACE_MAX_CHARS).toBe(DECLARED_READ_MAX_CHARS);
+  });
+
+  it("refuses to replace a pack the agent was shown cut short: the unseen tail survives, the denial is ledgered", async () => {
+    const before = longPack(20_000);
+    const root = await makeInstance({ ...HUB, "drafts/nag-prep/07-plan.md": before });
+    // what an agent that saw only the first part would send back
+    const blind = before.slice(0, DECLARED_READ_MAX_CHARS) + "\n\n## Added today\n\n- one more point\n";
+    const { report, prompt, entries } = await run(root, "run-long", ["## Brief", "", "Pack updated.", "", draftBlock("nag-prep/07-plan.md", blind), ""].join("\n"));
+
+    // the prompt said so before the agent wrote anything
+    expect(prompt).toContain(
+      `…(truncated by the harness: the first ${DECLARED_READ_MAX_CHARS} of 20000 characters are shown. A draft-request that replaces this file is refused, because it would drop the part past this cut.`,
+    );
+    expect(prompt).not.toContain("## Quiz");
+    // the file is byte for byte what it was, tail included
+    expect(await readFile(path.join(root, "drafts/nag-prep/07-plan.md"), "utf8")).toBe(before);
+    expect(entries.some((e) => e.action === "draft-written")).toBe(false);
+    const denied = entries.find((e) => e.action === "draft-request-denied");
+    expect(denied?.detail).toMatchObject({ paths: ["nag-prep/07-plan.md"], existingChars: 20_000 });
+    expect(String((denied?.detail as { reason?: string }).reason)).toContain("would drop the part that was not shown");
+    // the run itself is sound: a refusal is a recorded outcome, not a failure
+    expect(report.ok).toBe(true);
+    // The beat's own report says so at its top, ahead of "Pack updated." and of the
+    // 12,000-character block: the next agent reads a report's first 4,000 characters.
+    const written = await readFile(path.join(root, "reports", (await readdir(path.join(root, "reports")))[0]!), "utf8");
+    expect(written).toContain("Pack updated.");
+    expect(written).toMatch(/^---\n[\s\S]*?\n---\n\n## Drafts refused this run\n\nThe harness did not write these drafts\.[^\n]*\n\n- nag-prep\/07-plan\.md: the existing draft is 20000 characters/);
+    expect(written.indexOf("## Drafts refused this run")).toBeLessThan(200);
+    expect(written.indexOf("## Drafts refused this run")).toBeLessThan(written.indexOf("Pack updated."));
+    expect(written.length).toBeGreaterThan(12_000);
+    // and the brief that reaches the principal carries it, outside the Also cap
+    const digest = digestBrief(written.replace(/^---\n[\s\S]*?\n---\n/, ""), { lines: 1, also: 0 }, "reports/x.md");
+    expect(digest.headline).toBe("Pack updated.");
+    expect(digest.thread).toContain("- Not written: nag-prep/07-plan.md (the harness refused; the report says why).");
+  });
+
+  it("two blocks for one path in a run: the last one wins, as it always did, and it is listed once", async () => {
+    const root = await makeInstance(HUB);
+    const first = longPack(13_000);
+    const text = ["## Brief", "", draftBlock("nag-prep/new.md", first), "", draftBlock("nag-prep/new.md", "# Final\n\nShort.\n"), ""].join("\n");
+    const { entries } = await run(root, "run-twice", text);
+    expect(await readFile(path.join(root, "drafts/nag-prep/new.md"), "utf8")).toContain("# Final");
+    expect(entries.filter((e) => e.action === "draft-request-denied")).toHaveLength(0);
+    expect(entries.filter((e) => e.action === "draft-written")).toHaveLength(2);
+    const reports = await readdir(path.join(root, "reports"));
+    expect(await readFile(path.join(root, "reports", reports[0]!), "utf8")).not.toContain("## Drafts refused this run");
+  });
+
+  it("replaces a draft that fits what a run is shown, and records what it replaced", async () => {
+    const root = await makeInstance({ ...HUB, "drafts/nag-prep/07-plan.md": longPack(DECLARED_READ_MAX_CHARS) });
+    const { prompt, entries } = await run(root, "run-fits", ["## Brief", "", draftBlock("nag-prep/07-plan.md", "# Prep pack\n\nRewritten whole.\n"), ""].join("\n"));
+    expect(prompt).toContain("## Quiz");
+    expect(prompt).not.toContain("A draft-request that replaces this file is refused");
+    expect(await readFile(path.join(root, "drafts/nag-prep/07-plan.md"), "utf8")).toContain("Rewritten whole.");
+    expect(entries.find((e) => e.action === "draft-written")?.detail).toEqual({
+      path: "drafts/nag-prep/07-plan.md",
+      bytes: expect.any(Number),
+      replacedChars: DECLARED_READ_MAX_CHARS,
+    });
+  });
+
+  it("a long draft no entry showed is guarded the same way, and a new long draft is still written", async () => {
+    const before = longPack(30_000);
+    const root = await makeInstance({ ...HUB, "drafts/memo.md": before });
+    const fresh = longPack(30_000).replace("# Prep pack", "# New memo");
+    const { entries } = await run(root, "run-unseen", ["## Brief", "", draftBlock("memo.md", "# Memo\n\nShort.\n"), "", draftBlock("memo-2.md", fresh), ""].join("\n"));
+    expect(await readFile(path.join(root, "drafts/memo.md"), "utf8")).toBe(before);
+    expect((await readFile(path.join(root, "drafts/memo-2.md"), "utf8")).trimEnd()).toBe(fresh.trimEnd());
+    expect(entries.filter((e) => e.action === "draft-written").map((e) => (e.detail as { path: string }).path)).toEqual(["drafts/memo-2.md"]);
+    expect(entries.filter((e) => e.action === "draft-request-denied")).toHaveLength(1);
+  });
+
+  it("tells a draft-writing agent the rule, with the number", () => {
+    const lines = draftCapabilityLines("drafts").join("\n");
+    expect(lines).toContain(`the harness shows at most ${DECLARED_READ_MAX_CHARS} characters of one file`);
+    expect(lines).toContain("replacing an existing draft longer than that is refused, whether or not it was shown to you");
+    expect(lines).toContain("never report a refused draft as updated");
+  });
+
+  it("a file outside the drafts folder keeps the plain cut note", async () => {
+    const root = await makeInstance({
+      "bundle/agents/hub.md": agentFile("hub", { heartbeat: "daily", reads: ["ops/pipeline.md"] }),
+      "bundle/ops/pipeline.md": "x".repeat(DECLARED_READ_MAX_CHARS + 500),
+    });
+    const { prompt } = await run(root, "run-plain", "## Brief\n\nNothing.\n");
+    expect(prompt).toContain("…(truncated by the harness)");
+    expect(prompt).not.toContain("A draft-request that replaces this file is refused");
+  });
+});
+
 describe("draft-write through a direction run — the DM-to-artifact loop", () => {
   const NOW = new Date("2026-07-23T16:00:00Z");
   const MESSAGE: DirectionMessage = {
@@ -222,6 +341,36 @@ describe("draft-write through a direction run — the DM-to-artifact loop", () =
     expect(entries.some((e) => e.action === "draft-written")).toBe(true);
   });
 
+  it("says in the reply and the report when a draft the agent claims it wrote was refused", async () => {
+    const before = `# Long memo\n\n${"Paragraph. ".repeat(2000)}`;
+    const root = await makeInstance({
+      "bundle/agents/chief-of-staff.md": agentFile("chief-of-staff", { level: "L3", whitelist: ["draft-write"], heartbeat: "daily" }),
+      "drafts/memo.md": before,
+      "ledger/actions.jsonl": "",
+    });
+    const fake = new FakeProvider(() => ({
+      text: `Updated the memo and started the outline.\n\n${draftBlock("memo.md", "# Long memo\n\nShorter now.\n")}\n\n${draftBlock("outline.md", "# Outline\n")}\n`,
+    }));
+    const { FsInstanceStore } = await import("../src/instance/store-fs.js");
+    const result = await runDirectionCore({
+      store: new FsInstanceStore(root),
+      message: MESSAGE,
+      provider: fake,
+      now: NOW,
+      timeZone: "America/New_York",
+      runId: "dir-long",
+    });
+
+    expect(await readFile(path.join(root, "drafts/memo.md"), "utf8")).toBe(before);
+    expect(result.reply).toContain("Updated the memo and started the outline.");
+    expect(result.reply).toMatch(/Not written: memo\.md \(the existing draft is \d+ characters[^)]*a full replacement would drop the part that was not shown/);
+    expect(result.reply).not.toContain("draft-request");
+    expect(result.reply.length).toBeLessThanOrEqual(1900);
+    const report = await readFile(result.reportPath, "utf8");
+    expect(report).toContain("## Drafts written this run\n\n- drafts/outline.md");
+    expect(report).toMatch(/## Drafts refused this run\n\n- memo\.md: the existing draft is/);
+  });
+
   it("a direction to an unwhitelisted agent cannot write drafts", async () => {
     const root = await makeInstance({
       "bundle/agents/chief-of-staff.md": agentFile("chief-of-staff", { heartbeat: "daily" }), // L1
@@ -243,5 +392,7 @@ describe("draft-write through a direction run — the DM-to-artifact loop", () =
     expect(existsSync(path.join(root, "drafts/nag-prep/07-plan.md"))).toBe(false);
     const entries = new Ledger(path.join(root, "ledger/actions.jsonl")).entriesForRun("dir-deny");
     expect(entries.some((e) => e.action === "draft-request-denied")).toBe(true);
+    // "Done!" is not the last word when nothing was written
+    expect(result.reply).toMatch(/^Done!\n\nNot written: nag-prep\/07-plan\.md \(/);
   });
 });

@@ -358,9 +358,24 @@ file NAMES (no contents) modified in the last 14 days. Knobs:
 `GCAL_READ_CALENDARS`, `GCAL_READ_DAYS_AHEAD`, `GCAL_READ_DAYS_BACK`,
 `GCAL_READ_DESCRIPTIONS`, `GDRIVE_READ_DAYS`, `GDRIVE_READ_MAX`,
 `GDRIVE_READ_QUERY` (a Drive `q` clause, e.g. one folder). A `read-request`
-can open one message in full (`gmail: [<message-id>]`) or one Drive file
-(`google-drive: [<file-id>]`: Docs and Slides as text, Sheets as CSV, text
+can open one message in full (`gmail: ["<message-id>"]`) or one Drive file
+(`google-drive: ["<file-id>"]`: Docs and Slides as text, Sheets as CSV, text
 files, PDFs extracted), redacted.
+
+A full message read is the message's text. The plain-text part is used when
+it holds the message; mail written by a system often has none, or a stub,
+so the HTML part is converted to text when it says clearly more (styles,
+scripts, hidden preview lines, invisible padding and link addresses are
+left out). A `Body:` line says which part the text came from. When no part
+can be read it says NOT READABLE and labels what follows as Gmail's own
+preview, which Gmail cuts at about 200 characters.
+
+A read-request block is YAML, so put each path or id in double quotes. An
+unquoted file name with a comma in it is two list items. The harness puts
+such a name back together when the pieces alone name no file, and says so
+in what it serves; an all-digit id and a name with a colon are kept as
+written. Anything it cannot read as a path is refused by name, never
+skipped.
 
 ### Search older Drive files and inspect images
 

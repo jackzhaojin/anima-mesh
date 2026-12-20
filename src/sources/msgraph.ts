@@ -264,10 +264,11 @@ export async function extractPdfText(data: Uint8Array, opts: { maxChars: number 
 export async function readCabinetPath(
   ctx: SourceContext,
   path: string,
-  opts: { maxChars?: number; pdfExtractor?: typeof extractPdfText } = {},
+  opts: { maxChars?: number; pdfExtractor?: typeof extractPdfText; listing?: CabinetListing } = {},
 ): Promise<string> {
   const maxChars = opts.maxChars ?? 12_000;
-  const listing = await listCabinet(ctx);
+  // A caller reading several paths lists the cabinet once and passes it in.
+  const listing = opts.listing ?? (await listCabinet(ctx));
   const want = path.replace(/^\/+|\/+$/g, "").toLowerCase();
   const entry = listing.entries.find((e) => !e.isFolder && e.path.toLowerCase() === want);
   if (!entry) {
