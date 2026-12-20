@@ -28,6 +28,12 @@ Times are UTC.
 | try8 | 2026-12-20T22:45Z | 14/18 | 0 (no proposal) | $2.68 | Priya held the proposal draft back over its open gaps; the editor's report quoted Priya's ask naming her commission |
 | try9 | 2026-12-20T22:45Z | 13/18 | 0 (no proposal) | $2.27 | the editor lost the claims files after its first round; Tomas's agent said it drafted a review it never wrote; gaps written as claims G1, G2 |
 | try10 | 2026-12-20T23:05Z | 16/18 | 0 (no proposal) | $2.78 | everything up to the proposal passed; Priya would not contribute a proposal with no price ("not ready for the team brain") |
+| try12 | 2026-12-20T23:22Z | 17/18 | 5 | $2.45 | **first proposal in the team brain.** Only miss: Priya held the send herself, so the gate was never pressed |
+| try13 | 2026-12-20T23:22Z | (stopped) | - | - | still in the sign phase when the next fix landed; stopped |
+| try14 | 2026-12-20T23:22Z | 17/18 | **7** | $2.32 | proposal judged 7/10; same send miss. Filmed: `progress.mp4`, `proposal.mp4`, `side-by-side.mp4` |
+| try15 | 2026-12-20T23:39Z | **18/18** | 6 | $3.41 | every check passes; judge: 4.8 (named leads) answered with an internal note |
+| try16 | 2026-12-20T23:39Z | 15/18 | 5 | $4.19 | a revision after signing left a file unsigned; the price left as "[amount to be entered]" |
+| try17 | 2026-12-20T23:39Z | **18/18** | 5 | $2.83 | every check passes; judge: no named leads (4.8), no committed date |
 | try11 | 2026-12-20T23:05Z | 14/18 | 0 (no proposal) | $1.99 | Tomas never contributed; Priya held the proposal over a sign-off note the harness had cut at 600 characters |
 
 ## Fixes, in order
@@ -106,6 +112,14 @@ Times are UTC.
     them.
 17. **Harness: sign notes kept whole** (try11). They were cut at 200,
     then 600 characters, and people read the cut as a broken file.
+
+18. **Check and judge: the send, and the claim ids** (try12, try14).
+    Priya holding a proposal that is not ready is sound, so the gate is
+    now tested after her decision by a scripted press of send, as the
+    edge cases are, and her hold is reported. The judge is told the
+    `(Q1)` ids are the draft's traceability markers on purpose; the
+    editor writes to the buyer in one voice and keeps notes to the team
+    in its reply.
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud

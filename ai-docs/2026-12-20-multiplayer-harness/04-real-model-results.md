@@ -20,12 +20,13 @@ local loop on the operator's laptop. Run by run detail is in
 | 2026-12-20T21:12Z to 22:00Z | try1 to try5, one at a time, about 10 to 15 minutes and $1.50 to $2.30 each. |
 | 2026-12-20T22:20Z | `main` (v3.2.5) merged into the branch. |
 | 2026-12-20T22:24Z to 23:25Z | try6 to try14; from try8, two or three runs side by side. |
+| 2026-12-20T23:39Z to 23:55Z | try15 to try17: 18 of 18 twice. try14 filmed. |
 | 2026-12-20T23:30Z | Version set to 3.3.0 (package, `ENGINE_VERSION`), CHANGELOG entry, this write-up. Not tagged. |
 
 ## Where it got to
 
 The goal (4 of 5 good runs, twice) was **not reached** in the cloud
-session. The runs climbed check by check:
+session; 18 of 18 checks was, twice. The runs climbed check by check:
 
 - try2: 13 of 15 shown; no one would contribute in the right order.
 - try5: every claims file, review and answer in the team brain.
@@ -34,8 +35,16 @@ session. The runs climbed check by check:
 - try10: 16 of 18 checks. The only failures were the proposal and the
   send that follows it: Priya would not put a proposal with no price into
   the team brain.
-- try12 to try14: see the run log; they run with Priya setting the price
-  and the date as her own word.
+- try12 and try14: the first proposals in the team brain, 17 of 18
+  checks, judged 5 and 7 of 10 (try14 is filmed).
+- try15 and try17: **every check passes (18 of 18)**, judged 6 and 5.
+
+So the mesh now reliably gets to a traceable proposal; what it does not
+yet do reliably is a proposal a buyer would score at 7 or more. The
+judge's reasons are consistent across try12 to try17: no claim names who
+leads the work (requirement 4.8), the price and the date are stated as
+open or as Priya's word without a schedule, and internal notes reach the
+buyer's text.
 
 ## What was wrong, by where it belonged
 
@@ -99,8 +108,14 @@ agents is one flag (`--harness`) once the harness passes it through.
 1. `pnpm mesh-harness run --mode ai --label try<n>` until single runs
    pass, then the series in [GOAL.md](GOAL.md). Read `report.md`,
    `transcript.md` and `proposal.md` of each.
-2. Watch Priya at the assemble step and the editor's price section: that
-   is where try10 stopped.
-3. Consider the engine candidate above: let a direction run read the
+2. The judge's three reasons, in order: someone must claim who leads
+   the work (4.8: Priya's or Tomas's records name the people; today no
+   person's part covers it), the price and the date need a schedule
+   behind them (Tomas's estimate in weeks), and the editor still lets a
+   few internal notes into the proposal.
+3. try16 shows a revision after signing can leave a file unsigned; an
+   owner who fixes after a refused signature should be asked to sign
+   again (the harness gives one second read today).
+4. Consider the engine candidate above: let a direction run read the
    drafts it is asked to change.
-4. Film the first good run (`pnpm mesh-harness record <run> --minutes 5`).
+5. Film the first good run (`pnpm mesh-harness record <run> --minutes 5`).

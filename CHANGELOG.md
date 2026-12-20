@@ -86,8 +86,8 @@ clock, with a lineage drawer and presenter keys. `pnpm mesh-harness record
   reply's "Not written" line (`unreadableDraftBlocks`): an agent that
   believes it wrote a file is caught.
 
-**What the real-model runs found** (2026-12-20, 16 runs, about $2 to $3
-each; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first
+**What the real-model runs found** (2026-12-20, 17 runs, about $2 to $4
+each; two runs passed all 18 checks, the best proposal was judged 7 of 10; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first
 runs on real models failed for reasons scripted mode could not show:
 agents that could not see their own earlier drafts, files shown to people
 cut short with no marker, a reply sliced mid-word, a 12,000-character
