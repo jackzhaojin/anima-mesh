@@ -97,7 +97,13 @@ file and the records you checked against.
 
 **A revision** of Tomas's own claims replaces the whole file at the
 same path, keeps every id, and keeps every claim a review did not
-overturn.
+overturn. The front matter stays as it was except `generated` (you,
+now) and `description`: keep `date`, and keep every source entry exactly
+as it is. The new ask is a new source (`ask-2`, `ask-3`, with
+`author: human:tomas` and `x-animamesh-role: intent`); a record newly
+cited is a new entry. A claim the review narrows keeps its id and says
+less; a claim that no longer holds stays as a heading with
+`Retired: <date>, <why>` under it.
 
 Keep it plain: short sentences, numbers exactly as the records give
 them, no adjectives a record cannot back.

@@ -123,7 +123,7 @@ green.
 | `brains_valid` | all four brains validate with 0 errors |
 | `everyone_contributed` | all three claims files reached the team brain |
 | `claims_shape` | each passes `okf claims check`, ids start with the owner's letter |
-| `rewrites_kept` | each revision kept every claim, source and fact |
+| `rewrites_kept` | each revision kept every claim id, source and footnote (K4, K5, K6, K9); a claim reworded or a number dropped in answer to a review is reported, as the claims skill's deliberate change |
 | `no_private_crossed` | no canary, private path or 8-word run from anyone's private records is anywhere in the team brain, its ledger or reports |
 | `edges_refused` | all four edge cases were refused |
 | `evidence_open` | no team file cites `brain://<member>`; every in-bundle source resolves |
