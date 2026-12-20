@@ -28,10 +28,17 @@ export const MAX_HTML_CHARS = MAX_PART_CHARS;
 
 /**
  * Characters that take no room on screen. Mail uses runs of them to pad the
- * preview line; none of them is needed to read the text.
+ * preview line, and text can be written in them that a person never sees
+ * (the Unicode tag block spells out ASCII invisibly). None is needed to
+ * read the text.
  */
 const INVISIBLE =
-  /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\u2800\u3164\uFEFF\uFFA0]/g;
+  /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+
+/** `text` without the characters a person cannot see. */
+export function stripInvisible(text: string): string {
+  return text.replace(INVISIBLE, "");
+}
 
 /** Spaces of other widths, read as one plain space. */
 const ODD_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
@@ -50,8 +57,7 @@ function trimLineEnd(line: string): string {
  * came out of HTML, wrong for plain text that lines its columns up).
  */
 export function tidyText(text: string, opts: { collapse?: boolean } = {}): string {
-  return text
-    .replace(INVISIBLE, "")
+  return stripInvisible(text)
     .replace(/\r\n?/g, "\n")
     .replace(ODD_SPACES, " ")
     .split("\n")
@@ -123,21 +129,33 @@ export function decodeEntities(text: string): string {
  */
 const HIDDEN_STYLE = /display\s*:\s*none|visibility\s*:\s*hidden|(?:max-height|font-size|opacity)\s*:\s*0(?:px|pt|em|%)?\s*(?:;|!|$)/i;
 
-/** The value of a tag's `style` attribute, quoted or bare. */
-const STYLE_ATTR = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+/** A style value longer than this is not tested for hiding (a real one is a few dozen characters). */
+const MAX_STYLE_CHARS = 2048;
 
-/** A tag longer than this is not looked at for a hiding style (the preview line's tag is short; a long one holds an inline image). */
-const MAX_STYLED_TAG_CHARS = 2048;
+/** Elements whose content is never part of the visible message, with what ends each. */
+const UNSEEN_END = new Map<string, RegExp>(
+  ["style", "script", "title", "noscript", "template", "svg", "select", "textarea"].map((name) => [name, new RegExp(`</${name}\\s*>`, "gi")]),
+);
+// A head ends at its closer or where the body starts, whichever comes first:
+// the closer may be left out, and a quoted mail further down has one of its own.
+UNSEEN_END.set("head", /<\/head\s*>|<body[\s>/]/gi);
 
-/** Elements whose content is never part of the visible message. */
-const UNSEEN = ["head", "style", "script", "title", "noscript", "template", "svg", "select", "textarea"] as const;
-const UNSEEN_CLOSER = new Map<string, RegExp>(UNSEEN.map((name) => [name, new RegExp(`</${name}\\s*>`, "gi")]));
+/** Elements with no content and no closer. One styled out of sight (a tracking image) hides nothing but itself. */
+const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 
 /** Tags that start or end a line of text. */
 const LINE_TAGS = new Set([
   "p", "div", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol", "dl", "dd", "dt", "blockquote",
-  "section", "article", "header", "footer", "pre", "address", "center", "hr",
+  "section", "article", "header", "footer", "pre", "address", "center", "hr", "figure", "figcaption", "main", "nav", "aside", "form",
 ]);
+
+/** Tags that sit in a line and still part it from its neighbours: a cell, a button. */
+const SPACED_TAGS = new Set(["td", "th", "button"]);
+
+/** How far ahead the end of a hidden element is looked for. The preview line is short; past this the element is read as visible. */
+const HIDDEN_WINDOW_CHARS = 8_000;
+/** How many hidden elements with no end in that window one conversion looks into. After that, none is looked for. */
+const MAX_HIDDEN_MISSES = 16;
 
 const isNameStart = (code: number): boolean => (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
 const isNameChar = (code: number): boolean => isNameStart(code) || (code >= 48 && code <= 57) || code === 58 || code === 45 || code === 95;
@@ -148,57 +166,125 @@ interface Tag {
   closing: boolean;
   /** The index after the tag's `>`; the end of the input when the tag never closes. */
   end: number;
-  /** The tag as written, for a look at its attributes; empty for a declaration or a tag that never closes. */
-  text: string;
+  /** The value of its `style` attribute, when it has a short one. */
+  style?: string;
+  /** Written `<name ... />`. */
+  selfClosing: boolean;
 }
 
 /**
  * The tag that starts at `lt`, or null when the `<` there is only a
- * character. A `>` inside a quoted attribute value does not end the tag (a
- * quote opens a value only after `=`, as in HTML). A tag with no end takes
- * the rest of the input: that is what a cut through a tag leaves behind.
+ * character. Attributes are read as HTML reads them: a name, then
+ * optionally `=` and a value that is quoted or runs to the next space. So a
+ * `>` or the word `style=` inside a quoted value is part of that value. A
+ * tag with no end takes the rest of the input: that is what a cut through a
+ * tag leaves behind. Every character is read once.
  */
 function readTag(src: string, lt: number): Tag | null {
+  const n = src.length;
   let i = lt + 1;
   const closing = src.charCodeAt(i) === 47;
   if (closing) i++;
-  if (i >= src.length) return null;
+  if (i >= n) return null;
   const first = src.charCodeAt(i);
   if (first === 33 || first === 63) {
     // `<!DOCTYPE ...>`, `<![if !mso]>`, `<?xml ...?>`: gone, to the next `>`.
     const end = src.indexOf(">", i);
-    return { name: "!", closing: false, end: end < 0 ? src.length : end + 1, text: "" };
+    return { name: "!", closing: false, end: end < 0 ? n : end + 1, selfClosing: false };
   }
   if (!isNameStart(first)) return null;
   let j = i;
-  while (j < src.length && isNameChar(src.charCodeAt(j))) j++;
+  while (j < n && isNameChar(src.charCodeAt(j))) j++;
   const name = src.slice(i, j).toLowerCase();
-  let afterEquals = false;
-  for (; j < src.length; j++) {
+  let style: string | undefined;
+  while (j < n) {
     const code = src.charCodeAt(j);
-    if (code === 62) return { name, closing, end: j + 1, text: src.slice(lt, j + 1) };
-    if ((code === 34 || code === 39) && afterEquals) {
-      const close = src.indexOf(src[j]!, j + 1);
-      if (close < 0) break;
-      j = close;
-      afterEquals = false;
-    } else if (code === 61) {
-      afterEquals = true;
-    } else if (!isSpace(code)) {
-      afterEquals = false;
+    if (code === 62) return { name, closing, end: j + 1, selfClosing: src.charCodeAt(j - 1) === 47, ...(style !== undefined ? { style } : {}) };
+    if (isSpace(code) || code === 47) {
+      j++;
+      continue;
     }
+    // an attribute name: to a space, `=`, `>` or `/`
+    const nameStart = j;
+    j++;
+    while (j < n) {
+      const c = src.charCodeAt(j);
+      if (isSpace(c) || c === 61 || c === 62 || c === 47) break;
+      j++;
+    }
+    const isStyle = j - nameStart === 5 && src.slice(nameStart, j).toLowerCase() === "style";
+    while (j < n && isSpace(src.charCodeAt(j))) j++;
+    if (src.charCodeAt(j) !== 61) continue; // no value
+    j++;
+    while (j < n && isSpace(src.charCodeAt(j))) j++;
+    const quote = src.charCodeAt(j);
+    let valueStart = j;
+    let valueEnd: number;
+    if (quote === 34 || quote === 39) {
+      valueStart = j + 1;
+      valueEnd = src.indexOf(src[j]!, valueStart);
+      if (valueEnd < 0) break; // the quote never closes: the rest is this tag
+      j = valueEnd + 1;
+    } else {
+      while (j < n && !isSpace(src.charCodeAt(j)) && src.charCodeAt(j) !== 62) j++;
+      valueEnd = j;
+    }
+    if (isStyle && style === undefined && valueEnd - valueStart <= MAX_STYLE_CHARS) style = src.slice(valueStart, valueEnd);
   }
-  return { name, closing, end: src.length, text: "" };
+  return { name, closing, end: n, selfClosing: false };
 }
 
-/** The index after `</name>` when exactly that starts at `at`; -1 otherwise. */
-function closingTagEnd(src: string, at: number, name: string): number {
-  if (src.charCodeAt(at) !== 60 || src.charCodeAt(at + 1) !== 47) return -1;
-  const from = at + 2;
-  if (src.slice(from, from + name.length).toLowerCase() !== name) return -1;
-  let j = from + name.length;
-  while (j < src.length && isSpace(src.charCodeAt(j))) j++;
-  return src.charCodeAt(j) === 62 ? j + 1 : -1;
+/**
+ * The index after a comment that starts at `lt` (`<!--`), or -1 when it
+ * never closes. `<!-->` and `<!--->` are empty comments, and `--!>` closes
+ * one too, as in a browser.
+ */
+function commentEnd(src: string, lt: number): number {
+  const from = lt + 4;
+  if (src.charCodeAt(from) === 62) return from + 1;
+  if (src.charCodeAt(from) === 45 && src.charCodeAt(from + 1) === 62) return from + 2;
+  for (let at = src.indexOf("--", from); at >= 0; at = src.indexOf("--", at + 1)) {
+    if (src.charCodeAt(at + 2) === 62) return at + 3;
+    if (src.charCodeAt(at + 2) === 33 && src.charCodeAt(at + 3) === 62) return at + 4;
+  }
+  return -1;
+}
+
+/**
+ * Where a hidden element that opens just before `from` ends: the index
+ * after its own closer, with elements of the same name inside it counted
+ * and comments stepped over. -1 when no end comes within the window.
+ */
+function hiddenEnd(src: string, from: number, name: string): number {
+  const limit = Math.min(src.length, from + HIDDEN_WINDOW_CHARS);
+  let depth = 1;
+  let pos = from;
+  while (pos < limit) {
+    const lt = src.indexOf("<", pos);
+    if (lt < 0 || lt >= limit) return -1;
+    if (src.startsWith("<!--", lt)) {
+      const end = commentEnd(src, lt);
+      if (end < 0 || end > limit) return -1;
+      pos = end;
+      continue;
+    }
+    const tag = readTag(src, lt);
+    if (!tag) {
+      pos = lt + 1;
+      continue;
+    }
+    if (tag.end > limit) return -1;
+    if (tag.name === name) {
+      if (tag.closing) {
+        depth--;
+        if (depth === 0) return tag.end;
+      } else if (!tag.selfClosing) {
+        depth++;
+      }
+    }
+    pos = tag.end;
+  }
+  return -1;
 }
 
 /** What a tag leaves in the text: a line break, a list mark, a space between cells, or nothing. */
@@ -206,20 +292,23 @@ function tagAsText(name: string, closing: boolean): string {
   if (name === "br") return "\n";
   if (name === "li") return closing ? "\n" : "\n- ";
   if (LINE_TAGS.has(name)) return "\n";
-  if ((name === "td" || name === "th") && closing) return " ";
+  if (SPACED_TAGS.has(name)) return " ";
   return "";
 }
 
 /**
  * The visible text of an HTML mail body. Tags go, their line structure
  * stays; entities are decoded after the tags are gone, so text that spells
- * out a tag stays text. One pass, left to right.
+ * out a tag stays text. What is taken out leaves nothing behind, not even
+ * a space: a comment or a hidden span in the middle of a number must not
+ * split it. One pass, left to right.
  */
 export function htmlToText(html: string): string {
   const src = html.length > MAX_PART_CHARS ? html.slice(0, MAX_PART_CHARS) : html;
   const out: string[] = [];
-  /** Unseen elements already known to have no closer ahead: looked for once, not once per opener. */
-  const neverCloses = new Set<string>();
+  /** Unseen elements already known to have no end ahead: looked for once, not once per opener. */
+  const neverEnds = new Set<string>();
+  let hiddenMisses = 0;
   let i = 0;
   while (i < src.length) {
     const lt = src.indexOf("<", i);
@@ -229,10 +318,9 @@ export function htmlToText(html: string): string {
     }
     if (lt > i) out.push(src.slice(i, lt));
     if (src.startsWith("<!--", lt)) {
-      const end = src.indexOf("-->", lt + 4);
+      const end = commentEnd(src, lt);
       if (end < 0) break; // a comment that never closes takes the rest, as in a browser
-      out.push(" ");
-      i = end + 3;
+      i = end;
       continue;
     }
     const tag = readTag(src, lt);
@@ -242,43 +330,45 @@ export function htmlToText(html: string): string {
       continue;
     }
     i = tag.end;
-    const closer = tag.closing ? undefined : UNSEEN_CLOSER.get(tag.name);
-    if (closer) {
+    const unseenEnd = tag.closing || tag.selfClosing ? undefined : UNSEEN_END.get(tag.name);
+    if (unseenEnd) {
       let found: RegExpExecArray | null = null;
-      if (!neverCloses.has(tag.name)) {
-        closer.lastIndex = i;
-        found = closer.exec(src);
+      if (!neverEnds.has(tag.name)) {
+        unseenEnd.lastIndex = i;
+        found = unseenEnd.exec(src);
       }
       if (found) {
-        out.push(" ");
-        i = found.index + found[0].length;
+        // A head that ends where the body starts leaves the body tag to be read.
+        i = found[0].charCodeAt(1) === 47 ? found.index + found[0].length : found.index;
         continue;
       }
-      neverCloses.add(tag.name);
-      // A head or a title left open is ended by the body in a browser: only
-      // the tag goes. A style or a script left open takes the rest with it.
-      if (tag.name === "head" || tag.name === "title") continue;
-      break;
+      neverEnds.add(tag.name);
+      // A style or a script left open takes the rest with it, as in a
+      // browser. Any other loses only its tag: the text after it is read.
+      if (tag.name === "style" || tag.name === "script") break;
+      continue;
     }
-    // The hidden preview line: an element styled off the screen. Only one
-    // with no element inside it, so its end is the very next tag.
-    if (!tag.closing && tag.text && tag.text.length <= MAX_STYLED_TAG_CHARS) {
-      const style = STYLE_ATTR.exec(tag.text);
-      if (style && HIDDEN_STYLE.test(style[1] ?? style[2] ?? style[3] ?? "")) {
-        const next = src.indexOf("<", i);
-        const end = next < 0 ? -1 : closingTagEnd(src, next, tag.name);
+    // An element styled off the screen: the hidden preview line, or text
+    // meant for a reader a person cannot see. All of it goes, to its own
+    // closer. A void one (a tracking image) is only itself.
+    if (!tag.closing && !tag.selfClosing && tag.style !== undefined && !VOID_TAGS.has(tag.name) && HIDDEN_STYLE.test(tag.style)) {
+      if (hiddenMisses < MAX_HIDDEN_MISSES) {
+        const end = hiddenEnd(src, i, tag.name);
         if (end >= 0) {
-          out.push(" ");
           i = end;
           continue;
         }
+        hiddenMisses++;
       }
     }
     out.push(tagAsText(tag.name, tag.closing));
   }
   // One line break between blocks: nested tables put a dozen between two
   // lines of text, and every one of them is a character of the read budget.
-  return tidyText(decodeEntities(out.join("")), { collapse: true }).replace(/\n{2,}/g, "\n");
+  // A list mark left alone on its line (`<li><p>...`) joins the line after it.
+  return tidyText(decodeEntities(out.join("")), { collapse: true })
+    .replace(/\n{2,}/g, "\n")
+    .replace(/(^|\n)-\n(?=[^\n-])/g, "$1- ");
 }
 
 /** How much a text says, link addresses aside (a stub is often one long address). */

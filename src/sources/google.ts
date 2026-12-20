@@ -2,7 +2,7 @@ import type { SourceContext } from "./types.js";
 import { getEnv } from "../instance/env-core.js";
 import { extractPdfText } from "./msgraph.js";
 import type { ProviderImage } from "../providers/types.js";
-import { htmlToText, tidyText, textWeight, MAX_PART_CHARS } from "./mail-text.js";
+import { htmlToText, tidyText, textWeight, stripInvisible, MAX_PART_CHARS } from "./mail-text.js";
 
 /**
  * The principal's own Google account as READ context - Gmail ('gmail'),
@@ -82,23 +82,63 @@ const UNTRUSTED =
 
 // ---- redaction (a safety property: tested, deterministic) ----------------------
 
+/** A word that says the number near it is a one-time code. */
+const CODE_LABEL = /\b(?:code|otp|one[- ]time|verification|verify|passcode|pin|2fa|mfa)\b/i;
+/** A line that is one number of 4 to 8 digits, alone but for marks around it. The digits may be set apart: `482 913`. */
+const CODE_ALONE = /^([\s>*_#"'([-]*)((?:\d[ -]?){3,7}\d)([\s*_"')\].,;:!-]*)$/;
+/** How many lines of text after its label a code alone on its line is still that label's code. */
+const CODE_LABEL_REACH = 3;
+
+/**
+ * Mail sets a one-time code in a block of its own, so in text it is a
+ * number alone on its line, a line or three under the sentence that names
+ * it (or one line over it). Words and other numbers may come between
+ * ("It expires in 10 minutes."), which a pattern that runs from the label
+ * to the digits cannot cross. So this works by lines.
+ */
+function redactCodeLines(text: string): string {
+  if (!text.includes("\n") || !CODE_LABEL.test(text)) return text;
+  const lines = text.split("\n");
+  const labelled = lines.map((line) => CODE_LABEL.test(line));
+  let since = Infinity; // lines of text since the last label line
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (labelled[i]) {
+      since = 0;
+      continue;
+    }
+    if (line.trim() === "") continue;
+    since++;
+    if (line.length > 64) continue;
+    const alone = CODE_ALONE.exec(line);
+    if (!alone) continue;
+    // the label may also be the line right under the code ("482913 / is your code")
+    const under = labelled[i + 1] === true || (lines[i + 1]?.trim() === "" && labelled[i + 2] === true);
+    if (since <= CODE_LABEL_REACH || under) lines[i] = `${alone[1]}[code redacted]${alone[3]}`;
+  }
+  return lines.join("\n");
+}
+
 /**
  * Redact what must never reach a prompt or a committed report. Conservative
  * on purpose - an over-redacted tracking number costs nothing; a leaked
  * account number in a git-hosted report costs a lot.
+ *
+ * Characters nobody can see go first: a zero-width character inside a
+ * number would hide it from every rule below.
  */
 export function redactSensitive(text: string): string {
   return (
-    text
+    redactCodeLines(stripInvisible(text))
       // "password: hunter2", "passcode=1234": keep the label, drop the value.
       .replace(/\b(password|passcode|passwd|pwd|pin)(\s*[:=]\s*)\S+/gi, "$1$2[redacted]")
-      // One-time codes near their label: "verification code is 123456". The
-      // code may sit on the next line or after a blank one: mail sets it in a
-      // block of its own, and text taken from HTML keeps that line break.
+      // One-time codes near their label: "verification code is 123456".
       .replace(
-        /\b(code|otp|one[- ]time|verification|security code|2fa|mfa)\b([^\n\d]{0,24}(?:\n[^\n\d]{0,24}){0,2})\b\d{4,8}\b/gi,
+        /\b(code|otp|one[- ]time|verification|security code|2fa|mfa)\b([^\n\d]{0,24})\b\d{4,8}\b/gi,
         "$1$2[code redacted]",
       )
+      // The code first: "123456 is your verification code".
+      .replace(/\b\d{4,8}\b(?=[^\n\d]{0,12}\b(?:is|as)\s+your\b[^\n]{0,60}\b(?:code|otp|passcode|pin)\b)/gi, "[code redacted]")
       // SSN shape.
       .replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[ssn redacted]")
       // Card shape: 13-19 digits in groups separated by single spaces/dashes.
@@ -192,6 +232,10 @@ function decodeBase64Url(data: string): string {
 
 /** A body part Gmail keeps apart is fetched only up to this size. */
 const DETACHED_BODY_MAX_BYTES = 1024 * 1024;
+/** The base64 of a part that is decoded at all: enough for MAX_PART_CHARS characters of three bytes each. */
+const MAX_PART_BASE64_CHARS = MAX_PART_CHARS * 4;
+/** A count as it is written in a note: with separators, so a long one is not taken for an account number and redacted. */
+const count = (n: number): string => n.toLocaleString("en-US");
 /** How many body parts kept apart one message read fetches. */
 const DETACHED_BODY_MAX_FETCHES = 2;
 /** The HTML part is taken when it says this many times more than the plain part. */
@@ -236,14 +280,21 @@ async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage)
   let fetches = 0;
   const read = async (type: "text/plain" | "text/html"): Promise<string> => {
     const texts: string[] = [];
+    let cut = false;
+    // Only the start of an oversized part is decoded: the rest would be cut below anyway.
+    const decode = (data: string): string => {
+      if (data.length <= MAX_PART_BASE64_CHARS) return decodeBase64Url(data);
+      cut = true;
+      return decodeBase64Url(data.slice(0, MAX_PART_BASE64_CHARS));
+    };
     for (const part of bodyParts(msg.payload!, type)) {
       try {
         if (part.body?.data) {
-          texts.push(decodeBase64Url(part.body.data));
+          texts.push(decode(part.body.data));
         } else if (part.body?.attachmentId) {
           const size = part.body.size ?? 0;
           if (size > DETACHED_BODY_MAX_BYTES) {
-            notes.push(`a ${type} part of ${size} bytes is over the ${DETACHED_BODY_MAX_BYTES}-byte limit and was not read`);
+            notes.push(`a ${type} part of ${count(size)} bytes is over the ${count(DETACHED_BODY_MAX_BYTES)}-byte limit and was not read`);
           } else if (fetches >= DETACHED_BODY_MAX_FETCHES) {
             notes.push(`a ${type} part was not read: only ${DETACHED_BODY_MAX_FETCHES} parts kept apart by Gmail are fetched per message`);
           } else {
@@ -253,7 +304,7 @@ async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage)
               token,
               `${GMAIL_API}/messages/${encodeURIComponent(msg.id)}/attachments/${encodeURIComponent(part.body.attachmentId)}`,
             );
-            if (held.data) texts.push(decodeBase64Url(held.data));
+            if (held.data) texts.push(decode(held.data));
           }
         }
       } catch (err) {
@@ -261,9 +312,9 @@ async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage)
       }
     }
     const text = texts.join("\n\n");
-    if (text.length <= MAX_PART_CHARS) return text;
+    if (text.length <= MAX_PART_CHARS && !cut) return text;
     // A cut is said, never silent. (An HTML tag the cut runs through is dropped by the conversion.)
-    notes.push(`the ${type} part is ${text.length} characters and only the first ${MAX_PART_CHARS} were read`);
+    notes.push(`the ${type} part is longer than the harness reads and only its first ${count(MAX_PART_CHARS)} characters were read`);
     return text.slice(0, MAX_PART_CHARS);
   };
   const plain = tidyText(await read("text/plain"));
@@ -477,7 +528,8 @@ export async function listAgenda(ctx: SourceContext): Promise<{ window: string; 
         organizedBySelf: ev.organizer?.self === true,
         attendeeCount: ev.attendees?.length ?? 0,
         ...(description
-          ? { description: redactSensitive(description.length > DESCRIPTION_CHARS ? description.slice(0, DESCRIPTION_CHARS) + "…" : description) }
+          ? // Redact, then cut: a number the cut runs through must not keep its first digits.
+            { description: ((safe) => (safe.length > DESCRIPTION_CHARS ? safe.slice(0, DESCRIPTION_CHARS) + "…" : safe))(redactSensitive(description)) }
           : {}),
       });
     }

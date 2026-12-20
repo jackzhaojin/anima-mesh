@@ -62,19 +62,47 @@ describe("redactSensitive", () => {
     expect(out).toContain("password: [redacted]");
   });
 
-  it("redacts a one-time code set on the line after its label, or after a blank line", () => {
+  it("redacts a one-time code alone on its line near its label, whatever comes between", () => {
     for (const text of [
       "Your verification code is\n482913",
       "Your verification code is:\n\n482913\nIt expires in 10 minutes.",
       "Security code\n  482913",
       "Use this one-time passcode to sign in:\n482913",
+      // the label's own line is long, or has a number of its own
+      "Use the following code to verify your email address:\n482913",
+      "Here is your verification code. It expires in 10 minutes.\n\n482913",
+      "Verification code\nValid for 10 minutes\n482913",
+      // set apart, marked up, or over its label
+      "Your code:\n482 913",
+      "Your code:\n482-913",
+      "Enter this PIN\n**4829**",
+      "482913\nis your Example verification code",
+      "482913 is your Example verification code",
     ]) {
       const out = redactSensitive(text);
-      expect(out, text).not.toMatch(/482913/);
+      expect(out, text).not.toMatch(/482.?913|4829/);
       expect(out, text).toContain("[code redacted]");
+      // only the code goes
+      expect(out.replace(/\[code redacted\]/, "").length, text).toBeGreaterThan(text.length - 12);
     }
-    // three lines away is no longer "near its label"
-    expect(redactSensitive("The dress code is casual.\nDoors at seven.\nBring a friend.\n2026 is the year.")).toContain("2026");
+    expect(redactSensitive("Here is your verification code. It expires in 10 minutes.\n\n482913")).toContain("expires in 10 minutes");
+  });
+
+  it("does not take a number for a code because the word is somewhere above it", () => {
+    for (const text of [
+      "Dress code is casual.\n\nCopyright 2026 Example Inc.",
+      "Use promo code SAVE at checkout.\n1234 Main Street",
+      "The dress code is casual.\nDoors at seven.\nBring a friend.\nSee you there.\n2026",
+      "Order total\n2026\nThank you",
+    ]) {
+      expect(redactSensitive(text), text).toBe(text);
+    }
+  });
+
+  it("finds a number that invisible characters were put inside", () => {
+    const out = redactSensitive("Card 4111\u200B1111\u200D1111\u{E0041}1111 on file, account 0001\uFEFF23456789.");
+    expect(out).not.toMatch(/4111|23456789/);
+    expect(out.match(/\[number redacted\]/g)).toHaveLength(2);
   });
 
   it("leaves ordinary text, dates, amounts, and short numbers alone", () => {
@@ -227,9 +255,16 @@ describe("gmail source", () => {
         { mimeType: "text/html", body: { data: b64url(big) } },
       ],
     });
-    expect(text).toMatch(/Not read: the text\/html part is \d+ characters and only the first 600000 were read\./);
+    expect(text).toMatch(/Not read: the text\/html part is longer than the harness reads and only its first 600,000 characters were read\./);
     expect(text).toContain("The notice text.");
     expect(text).not.toMatch(/AAAA|data:image/);
+  });
+
+  it("decodes only the start of a part far over the limit, and says it was cut", async () => {
+    const huge = b64url("<p>The notice text.</p>" + "<p>filler line</p>".repeat(200_000));
+    const { text } = await read({ headers, mimeType: "text/html", body: { data: huge } });
+    expect(text).toContain("The notice text.");
+    expect(text).toContain("is longer than the harness reads and only its first 600,000 characters were read");
   });
 
   it("takes the HTML part when the plain part is a stub: a stylesheet line and a tagline (#21)", async () => {
@@ -290,7 +325,7 @@ describe("gmail source", () => {
 
     const big = await read({ headers, mimeType: "multipart/alternative", parts: [part("att-2", 5 * 1024 * 1024)] });
     expect(big.calls.some((u) => u.includes("/attachments/"))).toBe(false);
-    expect(big.text).toMatch(/Body: NOT READABLE[\s\S]*5242880 bytes is over the 1048576-byte limit and was not read/);
+    expect(big.text).toMatch(/Body: NOT READABLE[\s\S]*5,242,880 bytes is over the 1,048,576-byte limit and was not read/);
 
     const failed = await read({ headers, mimeType: "multipart/alternative", parts: [part("att-3", 10)] }, [
       [/\/attachments\/att-3$/, () => new Response("gone", { status: 404 })],
