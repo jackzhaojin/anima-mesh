@@ -205,11 +205,16 @@ export class Run {
     // cannot see them: what it is asked to change goes with the ask, as a
     // person's assistant would have it open in front of it.
     let context = firstContext;
+    let lastDrafts: string[] = [];
     for (let round = 0; round < this.opts.maxRounds; round++) {
       if (d.action !== "ask_agent" || !d.text) return null;
+      // The file being revised goes whole in the ask; its old draft steps aside (World.setDraftAside).
+      if (context && expectFile) this.world.setDraftAside(brain, `team/${PURSUIT}/${expectFile}`);
+      if (context) for (const p of lastDrafts) this.world.setDraftAside(brain, p);
       const turn = await this.agent(phase, who, brain, context ? `${d.text}\n\n${context}` : d.text);
       const teamDrafts = turn.drafts.filter((p) => p.startsWith(`team/${PURSUIT}/`));
       if (teamDrafts.length) {
+        lastDrafts = teamDrafts;
         context = [
           "Your draft(s) from your last turn, as you wrote them (change what was asked and keep the rest; write each file out in full):",
           ...teamDrafts.map((p) => `### drafts/${p}\n\n${this.world.readDraft(brain, p) ?? ""}`),

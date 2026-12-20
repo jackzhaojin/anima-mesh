@@ -107,3 +107,6 @@ less; a claim that no longer holds stays as a heading with
 
 Keep it plain: short sentences, numbers exactly as the records give
 them, no adjectives a record cannot back.
+Keep a claims file or a review under 12,000 characters: the owner
+signs every line, and a draft longer than that cannot be replaced in one
+run. Say each thing once; the limits carry what the claim does not say.

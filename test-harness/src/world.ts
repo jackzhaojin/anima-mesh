@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FsInstanceStore } from "../../src/instance/store-fs.js";
@@ -160,6 +160,22 @@ export class World {
   readDraft(brain: string, rel: string): string | null {
     const p = path.join(this.dirOf(brain), "drafts", rel);
     return existsSync(p) ? readFileSync(p, "utf8") : null;
+  }
+
+  /**
+   * Move a draft aside (to `<name>.prev-<n>`), kept for the record. The
+   * harness does this before it hands the draft's whole text to the agent
+   * in the ask: the engine refuses a full replacement of a draft longer
+   * than one run is shown, because an agent in a brain only ever sees part
+   * of it. Here the agent was given all of it, so the old file steps aside
+   * and the revision is written as a new one.
+   */
+  setDraftAside(brain: string, rel: string): void {
+    const p = path.join(this.dirOf(brain), "drafts", rel);
+    if (!existsSync(p)) return;
+    let n = 1;
+    while (existsSync(`${p}.prev-${n}`)) n++;
+    renameSync(p, `${p}.prev-${n}`);
   }
 }
 
