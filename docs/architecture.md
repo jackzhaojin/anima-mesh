@@ -111,6 +111,15 @@ its context ([issue #5](https://github.com/jackzhaojin/anima-mesh/issues/5)) —
 "nothing to report" and "wasn't given the data" must stay distinguishable
 facts, stated in the prompt.
 
+A folder in `reads:` shows 20 files, in path order, and names the rest. So
+the last subfolder in path order is the one a full folder cuts. A file or
+subfolder with its own entry is read under that entry and nowhere else:
+the folder above spends no slot on it and never lists it as left out
+([issue #19](https://github.com/jackzhaojin/anima-mesh/issues/19)). That is
+how a concept sets what is read whole. A role that must see every record
+in `crm/people/` declares `crm/people/` beside `crm/`, in either order, and
+the rest of `crm/` shares the 20.
+
 The same honesty applies to the scheduler: a cloud beat that skips a DUE
 laptop-tier agent computes what its due decision would have been and hands
 the hub **beat notes** — a prompt section naming each blocked agent and the

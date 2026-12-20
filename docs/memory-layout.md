@@ -155,8 +155,10 @@ Record the migration in the log.
 The runtime loads nested concepts recursively but inlines only the root
 index, operational excerpts and recent events by default. Nested indexes
 are navigation, not automatic recursive prompt expansion. Roles declare
-required topics/files in `reads:`; directory reads are bounded and omitted
-files require explicit retrieval. A role that should see a year's catalog
+required topics/files in `reads:`; directory reads are bounded (20 files,
+in path order) and omitted files require explicit retrieval. A file or
+subfolder with its own `reads:` entry is read whole under that entry and
+takes no slot in the folder above. A role that should see a year's catalog
 declares that year's index (`decisions/2026/index.md`) and rolls it over
 in January.
 
