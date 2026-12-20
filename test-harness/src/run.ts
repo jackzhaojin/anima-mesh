@@ -241,7 +241,7 @@ export class Run {
           last ? "\nThis is your last round with the agent on this piece of work." : "",
         ].join("\n"),
         actions: {
-          ...(teamDrafts.length ? { contribute: "put the draft(s) above into the team brain under your name, as they are" } : {}),
+          ...(teamDrafts.length ? { contribute: `put the draft(s) above into the team brain under your name, as they are${kind === "proposal" ? " (a draft for the team to read, stage: drafted; not a send)" : ""}` } : {}),
           ...(last ? {} : { ask_agent: `send ${agentName} back with changes; "text" says what to change` }),
           pass: "leave it; contribute nothing",
         },
