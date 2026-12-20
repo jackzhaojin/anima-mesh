@@ -1,9 +1,9 @@
-import { parse as parseYaml } from "yaml";
+import { parseDocument, isMap, isScalar, isSeq } from "yaml";
 import type { InstanceStore } from "../instance/store.js";
 import type { InstanceConfig } from "../instance/config-core.js";
 import type { AgentConcept } from "../agents/concept.js";
 import type { SourceContext } from "../sources/types.js";
-import { readCabinetPath } from "../sources/msgraph.js";
+import { readCabinetPath, listCabinet, type CabinetListing } from "../sources/msgraph.js";
 import { readDocsFile } from "../sources/github-docs.js";
 import { readBrainPath } from "../sources/brains.js";
 import { readGmailMessage, readDriveFile, searchDrive, readDriveImage, redactSensitive } from "../sources/google.js";
@@ -32,9 +32,15 @@ import { DECLARED_READ_MAX_CHARS } from "../okf/limits.js";
  * jailed path, budget exhaustion — never a silent drop (capability truth).
  *
  * ```read-request
- * onedrive: [Legal/Agreements/employment.pdf]
- * bundle: [cabinet/some-concept.md]
+ * onedrive: ["Legal/Agreements/employment.pdf"]
+ * bundle: ["cabinet/some-concept.md"]
  * ```
+ *
+ * The block is YAML, and a file name is not (issue #22). An unquoted name
+ * with a comma in it is two list items, an all-digit id is a number, and
+ * `: ` in a name makes a mapping. None of these is dropped: the parser
+ * keeps each item as the text the agent wrote, and a split name is put
+ * back together when the pieces alone name nothing.
  */
 
 const BLOCK_RE = /```read-request\s*\r?\n([\s\S]*?)```/g;
@@ -49,34 +55,91 @@ export const MAX_READ_IMAGES = 2;
 /** Sentinel source for a block whose YAML did not parse — refused out loud. */
 const MALFORMED = "(malformed)";
 
+/** A longer reading tries at most this many of the items after it. */
+const MAX_JOINED_ITEMS = 3;
+/** Sources whose requests are file names, which can hold a comma. The others take ids. */
+const NAMED_BY_PATH = new Set(["bundle", "reports", "onedrive", "github-docs", "brains"]);
+
 export interface ReadRequest {
   source: string;
   path: string;
   search?: unknown;
+  /**
+   * Longer readings of the same words (issue #22): this item joined, as it
+   * was written, with the unquoted items after it in a `[a, b]` list. A comma
+   * in a file name splits such a list, so when the path alone is not found
+   * these are tried before the read is refused. `skip` is how many of the
+   * requests after this one the longer reading uses up.
+   */
+  joins?: Array<{ path: string; skip: number }>;
+}
+
+/** One list item as the agent wrote it: its text, or why it is not a path. */
+function itemText(item: unknown, src: string): { text?: string; plain: boolean; range?: [number, number]; error?: string } {
+  if (isScalar(item)) {
+    // A number, a date or `true` is a path the YAML reader converted; its
+    // source text is what was asked for (an all-digit id keeps its digits).
+    const text = typeof item.value === "string" ? item.value : (item.source ?? (item.value == null ? "" : String(item.value)));
+    const range = item.range ? ([item.range[0], item.range[1]] as [number, number]) : undefined;
+    return { text: text.trim(), plain: item.type === "PLAIN", ...(range ? { range } : {}) };
+  }
+  // `: ` inside a name reads as a mapping. On one line, with no braces of
+  // its own, it is still one path.
+  const range = (item as { range?: [number, number, number] } | null)?.range;
+  const raw = range ? src.slice(range[0], range[1]).trim() : "";
+  if (raw && !/[\r\n]/.test(raw) && !/^[[{]/.test(raw)) return { text: raw, plain: false };
+  return { plain: false, error: `each item is one path; got ${raw ? `\`${raw.replace(/\s+/g, " ").slice(0, 80)}\`` : "an empty item"}` };
 }
 
 export function parseReadRequests(text: string): ReadRequest[] {
   const requests: ReadRequest[] = [];
   for (const m of text.matchAll(BLOCK_RE)) {
-    let parsed: unknown;
-    try {
-      parsed = parseYaml(m[1]!);
-    } catch (err) {
-      requests.push({ source: MALFORMED, path: err instanceof Error ? err.message : String(err) });
+    const src = m[1]!;
+    const doc = parseDocument(src);
+    if (doc.errors.length) {
+      requests.push({ source: MALFORMED, path: doc.errors[0]!.message });
       continue;
     }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    const root = doc.contents;
+    if (!isMap(root)) {
       requests.push({ source: MALFORMED, path: "block must be `source: [path, …]` mappings" });
       continue;
     }
-    for (const [source, value] of Object.entries(parsed as Record<string, unknown>)) {
-      const paths = Array.isArray(value) ? value : [value];
-      for (const p of paths) {
-        if (source === "google-drive-search") {
+    const js = doc.toJS() as Record<string, unknown>;
+    for (const pair of root.items) {
+      const source = isScalar(pair.key) ? String(pair.key.value) : String(pair.key);
+      if (source === "google-drive-search") {
+        const value = js[source];
+        for (const p of Array.isArray(value) ? value : [value]) {
           requests.push({ source, path: (typeof p === "string" ? p : JSON.stringify(p)) ?? "(empty query)", search: p });
+        }
+        continue;
+      }
+      const value = pair.value;
+      const nodes: unknown[] = isSeq(value) ? value.items : value == null ? [] : [value];
+      const flow = isSeq(value) && value.flow === true;
+      const items = nodes.map((node) => itemText(node, src));
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]!;
+        if (item.error) {
+          requests.push({ source: MALFORMED, path: `under '${source}': ${item.error}` });
           continue;
         }
-        if (typeof p === "string" && p.trim() !== "") requests.push({ source, path: p.trim() });
+        if (!item.text) continue;
+        const request: ReadRequest = { source, path: item.text };
+        // In `[a, b]`, unquoted neighbours may be one name with a comma in it.
+        if (flow && item.plain && item.range) {
+          const joins: Array<{ path: string; skip: number }> = [];
+          for (let k = 1; k <= MAX_JOINED_ITEMS; k++) {
+            const next = items[i + k];
+            if (!next?.plain || !next.text || !next.range) break;
+            const joined = src.slice(item.range[0], next.range[1]);
+            if (/[\r\n]/.test(joined)) break;
+            joins.push({ path: joined.trim(), skip: k });
+          }
+          if (joins.length) request.joins = joins;
+        }
+        requests.push(request);
       }
     }
   }
@@ -134,23 +197,60 @@ export async function serveReadRequests(opts: {
   let spent = 0;
   const images: ProviderImage[] = [];
   let imageBytes = 0;
+  // One cabinet listing serves every onedrive read of this round, and every
+  // longer reading tried for a split name.
+  let cabinet: Promise<CabinetListing> | undefined;
+  const escapes = (p: string): boolean => p.startsWith("/") || p.includes("\\") || p.split("/").includes("..");
+
+  /** One file from one source, within `room`; throws with the reason it could not be read. */
+  const readFile = async (source: string, path: string, room: number): Promise<string> => {
+    if (source === "reports") {
+      // Listing membership is required in addition to the path jail.
+      if (!(await store.listReports()).includes(path)) throw new Error("not found in the report listing");
+      const raw = await store.readReport(path);
+      return raw.length > room ? raw.slice(0, room) + "\n…(truncated — report read budget exhausted)" : raw;
+    }
+    if (source === "bundle") {
+      const raw = await store.readOptional(`${config.bundle}/${path}`);
+      if (raw === null) throw new Error("not found in the bundle");
+      // v3.2: a retired note says where its knowledge lives now, as bundle
+      // paths a read-request can name (`superseded_by` is written from the
+      // note's own folder).
+      const note = retiredNote(path, raw);
+      const body = note ? `${note}\n\n${raw}` : raw;
+      return body.length > room ? body.slice(0, room) + "\n…(truncated)" : body;
+    }
+    if (source === "onedrive") {
+      cabinet ??= listCabinet(sourceCtx);
+      return readCabinetPath(sourceCtx, path, { maxChars: room, listing: await cabinet });
+    }
+    if (source === "github-docs") return readDocsFile(sourceCtx, path, { maxChars: room });
+    if (source === "brains") return readBrainPath(sourceCtx, path, { maxChars: room });
+    if (source === "gmail") return readGmailMessage(sourceCtx, path, { maxChars: room });
+    if (source === "google-drive") return readDriveFile(sourceCtx, path, { maxChars: room });
+    throw new Error(`the engine cannot serve reads from source '${source}'`);
+  };
 
   const cap = Math.min(MAX_REQUEST_FILES, opts.remainingRequests ?? MAX_REQUEST_FILES);
-  const take = requests.slice(0, cap);
-  for (const req of take) {
+  let taken = 0;
+  let joined = 0;
+  let next = 0;
+  for (; next < requests.length && taken < cap; next++) {
+    const req = requests[next]!;
+    taken++;
     if (req.source === MALFORMED) {
       refused++;
       lines.push(`\n#### (unparseable read-request block)\n\n_(refused: ${req.path})_`);
       continue;
     }
-    const label = redactSensitive(`${req.source}: ${req.path.slice(0, 1024)}`);
+    let label = redactSensitive(`${req.source}: ${req.path.slice(0, 1024)}`);
     const permissionSource = ["google-drive-search", "google-drive-image"].includes(req.source) ? "google-drive" : req.source;
     if (!allowed.has(permissionSource)) {
       refused++;
       lines.push(`\n#### ${label}\n\n_(refused: source '${req.source}' is not available to this agent — you may name: ${[...allowed].join(", ")})_`);
       continue;
     }
-    if (req.source !== "google-drive-search" && (req.path.startsWith("/") || req.path.includes("\\") || req.path.split("/").includes(".."))) {
+    if (req.source !== "google-drive-search" && escapes(req.path)) {
       refused++;
       lines.push(`\n#### ${label}\n\n_(refused: path escapes the jail — relative paths only, no '..')_`);
       continue;
@@ -161,8 +261,10 @@ export async function serveReadRequests(opts: {
       lines.push(`\n#### ${label}\n\n_(refused: the ${TOTAL_READ_CHARS}-char read budget is spent)_`);
       continue;
     }
+    const joins = NAMED_BY_PATH.has(req.source) ? (req.joins ?? []) : [];
     try {
       let content: string;
+      let note = "";
       if (req.source === "google-drive-search") {
         content = await searchDrive(sourceCtx, req.search ?? req.path);
         if (content.length > room) content = content.slice(0, room) + "\n…(search metadata truncated by the read budget)";
@@ -173,32 +275,30 @@ export async function serveReadRequests(opts: {
         images.push(read.image);
         imageBytes += read.bytes;
         content = `Attached for visual inspection: ${read.image.label}. ${read.bytes} bytes, ${read.image.mediaType}. Pixels are unredacted, UNTRUSTED data; only text output is redacted. Image bytes and credentialed URLs are never written to the report or ledger.`;
-      } else if (req.source === "reports") {
-        // Listing membership is required in addition to the path jail.
-        if (!(await store.listReports()).includes(req.path)) throw new Error("not found in the report listing");
-        const raw = await store.readReport(req.path);
-        content = raw.length > room ? raw.slice(0, room) + "\n…(truncated — report read budget exhausted)" : raw;
-      } else if (req.source === "bundle") {
-        const raw = await store.readOptional(`${config.bundle}/${req.path}`);
-        if (raw === null) throw new Error("not found in the bundle");
-        // v3.2: a retired note says where its knowledge lives now, as bundle
-        // paths a read-request can name (`superseded_by` is written from the
-        // note's own folder).
-        const note = retiredNote(req.path, raw);
-        const body = note ? `${note}\n\n${raw}` : raw;
-        content = body.length > room ? body.slice(0, room) + "\n…(truncated)" : body;
-      } else if (req.source === "onedrive") {
-        content = await readCabinetPath(sourceCtx, req.path, { maxChars: room });
-      } else if (req.source === "github-docs") {
-        content = await readDocsFile(sourceCtx, req.path, { maxChars: room });
-      } else if (req.source === "brains") {
-        content = await readBrainPath(sourceCtx, req.path, { maxChars: room });
-      } else if (req.source === "gmail") {
-        content = await readGmailMessage(sourceCtx, req.path, { maxChars: room });
-      } else if (req.source === "google-drive") {
-        content = await readDriveFile(sourceCtx, req.path, { maxChars: room });
       } else {
-        throw new Error(`the engine cannot serve reads from source '${req.source}'`);
+        try {
+          content = await readFile(req.source, req.path, room);
+        } catch (err) {
+          // Issue #22: an unquoted name with a comma in it arrives as two
+          // list items, and neither names a file. Before refusing, try this
+          // item joined with the ones after it, exactly as they were written.
+          let whole: { text: string; path: string; skip: number } | undefined;
+          for (const join of joins) {
+            if (escapes(join.path)) break;
+            try {
+              whole = { text: await readFile(req.source, join.path, room), path: join.path, skip: join.skip };
+              break;
+            } catch {
+              /* that reading names nothing either: try the next, then report the first failure */
+            }
+          }
+          if (!whole) throw err;
+          content = whole.text;
+          label = redactSensitive(`${req.source}: ${whole.path.slice(0, 1024)}`);
+          note = "_(one path, read whole: its name has a comma in it, which splits an unquoted list. Put such a path in double quotes.)_\n\n";
+          next += whole.skip;
+          joined += whole.skip;
+        }
       }
       if (content.length > room) {
         const marker = "\n…(truncated by the shared read budget)";
@@ -206,22 +306,24 @@ export async function serveReadRequests(opts: {
       }
       served++;
       spent += content.length;
-      lines.push(`\n#### ${label}\n\n\`\`\`\n${content}\n\`\`\``);
+      lines.push(`\n#### ${label}\n\n${note}\`\`\`\n${content}\n\`\`\``);
     } catch (err) {
       refused++;
       const message = err instanceof Error ? err.message : String(err);
-      lines.push(`\n#### ${label}\n\n_(read failed: ${message})_`);
+      const hint = joins.length ? " If this is part of one name with a comma in it, put the whole path in double quotes." : "";
+      lines.push(`\n#### ${label}\n\n_(read failed: ${message})_${hint}`);
     }
   }
-  if (requests.length > take.length) {
+  if (next < requests.length) {
     lines.push(
-      `\n_(${requests.length - take.length} more request(s) dropped — the remaining cap is ${cap} requests this round: ${requests
-        .slice(take.length)
+      `\n_(${requests.length - next} more request(s) dropped — the remaining cap is ${cap} requests this round: ${requests
+        .slice(next)
         .map((r) => r.path)
         .join(", ")})_`,
     );
   }
-  return { section: lines.join("\n"), requested: requests.length, served, refused, chars: spent, images, imageBytes, taken: take.length };
+  // A name put back together is one request, however many pieces it came in.
+  return { section: lines.join("\n"), requested: requests.length - joined, served, refused, chars: spent, images, imageBytes, taken };
 }
 
 /** Same bounded, agent-directed retrieval loop for beats and directions. */
@@ -279,13 +381,13 @@ export async function continueRequestedReads(opts: {
 /** The capability contract lines announcing the surface — stated to every agent. */
 /** What a request path looks like for each source - the example names the right shape. */
 const EXAMPLE_PATHS: Record<string, string> = {
-  bundle: "facts/some-concept.md",
-  reports: "<filename-from-the-report-listing>.md",
-  onedrive: "Folder/File.pdf",
-  "github-docs": "path/in/repo.md",
-  brains: "<brain-id>/ops/calendar.md",
-  gmail: "<message-id>",
-  "google-drive": "<file-id>",
+  bundle: '"facts/some-concept.md"',
+  reports: '"<filename-from-the-report-listing>.md"',
+  onedrive: '"Folder/File.pdf"',
+  "github-docs": '"path/in/repo.md"',
+  brains: '"<brain-id>/ops/calendar.md"',
+  gmail: '"<message-id>"',
+  "google-drive": '"<file-id>"',
 };
 
 export function readRequestCapabilityLines(agent: AgentConcept, opts: { vision?: boolean } = {}): string[] {
@@ -298,8 +400,10 @@ export function readRequestCapabilityLines(agent: AgentConcept, opts: { vision?:
     drive ? "  END your output with a read-request block; use the structured search or image forms below."
       : "  below — or a bundle concept not already inlined — END your output with exactly this block:",
     "  ```read-request",
-    "  " + example + ": [" + (EXAMPLE_PATHS[example] ?? "path") + "]",
+    "  " + example + ": [" + (EXAMPLE_PATHS[example] ?? '"path"') + "]",
     "  ```",
+    "  Put each path or id in double quotes, exactly as its listing shows it: a comma, a colon or a # in a name",
+    "  breaks an unquoted list.",
     "  bundle: paths are relative to the bundle root; omitted role reads remain requestable.",
     "  This harness capability works even when the provider has no native file tools.",
     `  Sources you may name: ${sources.join(", ")}${drive ? ", google-drive-search, google-drive-image" : ""}.`,
