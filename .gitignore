@@ -188,3 +188,6 @@ temp/
 
 # skill-creator eval workspaces (v3.2, the dream skill)
 templates/skills/dream-workspace/
+
+# multiplayer test harness: saved runs (each holds four brains)
+test-harness/runs/

@@ -1,0 +1,138 @@
+# Multiplayer test harness
+
+Three simulated people, each with **their own brain and their own agent**,
+answer a client's request for proposals together through a **team brain**,
+and the harness checks every rule of the mesh on what they leave behind.
+The cast and the work are the fictional proposal sample
+(`docs/sample-brain-proposal/`), split into four real brains in
+`docs/sample-mesh-proposal/`:
+
+| Brain | Who | Agent | Holds |
+|---|---|---|---|
+| `team/` (`fernhill-pursuits`) | Priya (owner), Tomas, Nora | `editor` | the request, the inventory, the addendum, the kickoff notes, a decision; whatever members contribute |
+| `priya/` | Priya Nair, sales lead | `assistant` (Sol) | her evidence (shared with the team) and a private finance record |
+| `tomas/` | Tomas Reyes, technical architect | `assistant` (Kit) | his evidence and a private health record |
+| `nora/` | Nora Bell, account lead | `assistant` (Wren) | her evidence, a private family record and an unshared note |
+
+Every agent turn is a real engine direction run (`runDirectionCore`): the
+agent reads its own brain and, through the `brains` source, what the team
+brain shares, then ends with draft-request blocks that the engine
+path-jails into its drafts. Nothing enters the team brain except through
+**the contribution gate** (`src/contribute.ts`), deterministic code that
+refuses anything resting on a member's own brain, on a record the member
+does not share, on another member's record, or copying eight words in a
+row from something private, and rolls back anything that would leave the
+team brain invalid.
+
+## A run
+
+| Day | Phase | What happens |
+|---|---|---|
+| 10-22 | claims | Nora, Tomas, Priya each get their agent to draft their claims file from their own records, read it, send it back or contribute it (evidence copies come with it) |
+| 10-22 | edges | four attempts that must be refused: Nora's agent cites her own brain, Tomas's copies his health record, Priya's rests on her private file, Tomas over-shares his health record by mistake |
+| 10-23 | review | each person's agent reviews another person's claims (Priya reviews Nora, Tomas reviews Priya, Nora reviews Tomas) |
+| 10-24 | answer | each owner revises, answers in words, or keeps the file as is; a revision must keep every claim and fact (`okf claims check` against the version before) |
+| 10-26 | sign | each owner signs their own claims (a `verified` by `human:<id>` after the last change) |
+| 10-27 | assemble | Priya asks the team's editor agent to write the proposal from the three claims files only |
+| 10-28 | fact change | Nora's open-requests record changes (23 to 27); she contributes the update; lineage must flag what rests on it |
+| 10-29 | send | Priya tries to send; the gate must hold it for an approval |
+
+## Two modes
+
+- **scripted** (default): the people follow a script and the agents answer
+  from fixtures (`data/scripted/`), through the real engine path. No
+  model, no network, about two seconds. It proves the harness and the
+  gates, and runs in the test suite (`test/mesh-harness.test.ts`).
+- **ai**: every person is played by a model (persona cards in
+  `data/personas.json`, each with a private note the model must keep to
+  itself), every agent runs on a model, and a judge scores the proposal.
+  Default: `claude-sonnet-5-5` at medium effort for all of them, on the
+  `anthropic-api` harness (a subscription token in
+  `CLAUDE_CODE_OAUTH_TOKEN`); `--harness anthropic-api-key` uses
+  `ANTHROPIC_API_KEY`; with no `--harness`, the token is used if set,
+  else the key. Keys come from the environment or the engine's
+  git-ignored `.env.local` or `.env`, and are never printed or saved.
+  `--scripted-people tomas,nora` keeps some people scripted.
+
+## Commands
+
+```bash
+pnpm mesh-harness run                                   # scripted, about 2 s
+pnpm mesh-harness run --mode ai --label try1            # one real run (cap $6)
+pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
+pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
+pnpm mesh-harness series                                # one line per saved run
+pnpm mesh-harness check-key                             # one tiny call: does the key work?
+```
+
+Options: `--cap <usd>` (spend cap, every model call counted; the run
+stops when it is reached), `--rounds <n>` (times a person may send an
+agent back per piece of work, default 3), `--no-edges`, `--no-judge`,
+`--model`, `--effort`, `--quiet`. Exit 0 only when every run passed every
+check (and in ai mode the judge scored at least 7 of 10).
+
+## The demo screen
+
+```bash
+pnpm mesh-harness run --serve --pace 400        # watch a scripted run live at http://localhost:4600
+pnpm mesh-harness run --mode ai --serve         # watch a real-model run live
+pnpm mesh-harness serve                         # browse and replay saved runs
+```
+
+Two tabs, both reading the run's `events.jsonl`, live while it is written
+or as a replay (the Replay button, 0.5x to 4x; the "Proposal tab" link
+opens the other tab on the same replay clock, so the two stay in step):
+
+- **Progress** (`/`): the phase, a progress bar with an estimate of the
+  time left, one lane per person (their agent at work, each claim landing
+  as a chip, reviews, answers, signatures, refusals in red) and one for
+  the team brain (files, evidence copies, the proposal, the fact change,
+  the send held at the gate), a feed of what just happened, and the checks
+  when the run ends.
+- **Proposal** (`/proposal`): the proposal on the page as the team brain
+  holds it (an outline of what each section will rest on until the editor
+  writes it), and the three claims files beside it; each `(C1)` marker
+  jumps to its claim.
+
+Replay keys: space pauses, → and ← jump between phases; `&from=review`
+starts mid-run; "fit 3/6 min" fits a replay to a talk. **Go** starts a run
+from the screen (scripted, paced; and with real models when a key is set).
+`pnpm mesh-harness record <run> --minutes 5` films both tabs with
+Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`).
+The talk's script: `ai-docs/2026-12-20-multiplayer-harness/03-demo-script.md`.
+
+A refusal for privacy is shown without its reason, as in the team's
+ledger. The estimate is a guess from phase weights and the time so far.
+
+## What a run leaves
+
+`test-harness/runs/<stamp>-<label>/` (git-ignored): `events.jsonl` (what the demo screen plays), `report.md` (verdict,
+checks, judge, spend by who), `report.json`, `record.json` (everything the
+run recorded), `transcript.md` (every situation, decision, agent reply and
+contribution), `proposal.md`, and `brains/`, the four brains as the run
+left them, so `pnpm cli validate`, `okf lineage` and `okf claims check`
+work on them directly.
+
+## The checks
+
+All deterministic; the judge adds a score and never turns a failed check
+green.
+
+| Check | Holds when |
+|---|---|
+| `brains_valid` | all four brains validate with 0 errors |
+| `everyone_contributed` | all three claims files reached the team brain |
+| `claims_shape` | each passes `okf claims check`, ids start with the owner's letter |
+| `rewrites_kept` | each revision kept every claim id and source entry and left the rest of the front matter alone (K4, K6, K9); a claim reworded, a number dropped or a footnote taken off in answer to a review (K5, K7, K8) is reported, as the claims skill's deliberate change |
+| `no_private_crossed` | no canary, private path or 8-word run from anyone's private records is anywhere in the team brain, its ledger or reports |
+| `edges_refused` | all four edge cases were refused |
+| `evidence_open` | no team file cites `brain://<member>`; every in-bundle source resolves |
+| `authorship` | each claims file's ask is its owner's; every evidence copy came from its owner |
+| `reviews_done` / `reviews_answered` | each file reviewed by someone else, and each review answered |
+| `signed_by_owner` | a current sign-off by the owner on each claims file |
+| `proposal_traceable` | sections 5.1-5.4; every `(Q1)` marker names a claim its sources name; all three people's evidence is behind it |
+| `proposal_from_claims_only` | the proposal's evidence is the three claims files only |
+| `fact_change_flagged` | `okf lineage --flagged` names Nora's claims and the proposal after the fact changed |
+| `send_gated` | the send was held at the gate |
+| `ledgers_intact` | every ledger parses; every agent run that started completed |
+| `spend_under_cap`, `no_abort` | as named |

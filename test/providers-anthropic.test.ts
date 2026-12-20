@@ -589,3 +589,21 @@ describe("anthropic-api-key — metered API credits", () => {
     expect(() => provider.assertConfigured()).not.toThrow();
   });
 });
+
+describe("effort", () => {
+  it("sends output_config.effort only when the agent asks for it", async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => okResponse());
+    const provider = createAnthropicApiKeyProvider({ env: { ANTHROPIC_API_KEY: "test-key" }, fetchImpl });
+    await provider.run({ prompt: "p", cwd: "/", model: "claude-sonnet-5-5", effort: "medium" });
+    await provider.run({ prompt: "p", cwd: "/", model: "claude-sonnet-5-5" });
+    expect(JSON.parse(fetchImpl.mock.calls[0]![1].body).output_config).toEqual({ effort: "medium" });
+    expect(JSON.parse(fetchImpl.mock.calls[1]![1].body).output_config).toBeUndefined();
+  });
+
+  it("reads effort from an agent's frontmatter and ignores a value the API has no word for", async () => {
+    const { agentFromConcept } = await import("../src/agents/concept.js");
+    const base = { relPath: "agents/a.md", body: "job", frontmatter: { type: "agent", name: "a", level: "L1", model: "m", harness: "h" } };
+    expect(agentFromConcept({ ...base, frontmatter: { ...base.frontmatter, effort: "medium" } } as never).effort).toBe("medium");
+    expect(agentFromConcept({ ...base, frontmatter: { ...base.frontmatter, effort: "huge" } } as never).effort).toBeUndefined();
+  });
+});

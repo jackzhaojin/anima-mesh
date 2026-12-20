@@ -465,7 +465,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.2.5 (2026-12-20). Package name on npm to be confirmed; pinned consumers
+v3.3.0 (prepared 2026-12-20, not yet tagged; latest tag v3.2.5). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, with 18 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

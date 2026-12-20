@@ -1,0 +1,101 @@
+{
+  "bundle": "bundle",
+  "ledger": "ledger/actions.jsonl",
+  "approvals": "approvals",
+  "reports": "reports",
+  "drafts": "drafts",
+  "engine": {
+    "repo": "github.com/jackzhaojin/anima-mesh",
+    "ref": "v3.2.4",
+    "localPath": "../../.."
+  },
+  "identity": {
+    "principal": {
+      "name": "Priya Nair",
+      "email": "priya@fernhill.example"
+    },
+    "members": [
+      {
+        "id": "priya",
+        "name": "Priya Nair",
+        "email": "priya@fernhill.example",
+        "role": "owner"
+      },
+      {
+        "id": "tomas",
+        "name": "Tomas Reyes",
+        "email": "tomas@fernhill.example",
+        "role": "contributor"
+      },
+      {
+        "id": "nora",
+        "name": "Nora Bell",
+        "email": "nora@fernhill.example",
+        "role": "contributor"
+      }
+    ],
+    "agents": [
+      "anthropic-api/*",
+      "anthropic-api-key/*",
+      "claude-code/*",
+      "fake/*"
+    ]
+  },
+  "brain": {
+    "id": "fernhill-pursuits",
+    "kind": "team",
+    "name": "Fernhill pursuit team"
+  },
+  "links": [
+    {
+      "id": "priya",
+      "relation": "has-member",
+      "role": "owner",
+      "localPath": "../priya"
+    },
+    {
+      "id": "tomas",
+      "relation": "has-member",
+      "role": "contributor",
+      "localPath": "../tomas"
+    },
+    {
+      "id": "nora",
+      "relation": "has-member",
+      "role": "contributor",
+      "localPath": "../nora"
+    }
+  ],
+  "activation": {
+    "boundaryMapVerified": false,
+    "optionTrigger": null,
+    "founderWaiver": false
+  },
+  "direction": {
+    "agent": "editor"
+  },
+  "delivery": {
+    "channels": [
+      "console"
+    ]
+  },
+  "cognition": {
+    "overrides": {
+      "anthropic-api": {
+        "harness": "fake",
+        "model": "fake"
+      },
+      "anthropic-api-key": {
+        "harness": "fake",
+        "model": "fake"
+      }
+    }
+  },
+  "okf": {
+    "outwardTypes": [
+      "proposal",
+      "proposal-section",
+      "letter"
+    ]
+  }
+}

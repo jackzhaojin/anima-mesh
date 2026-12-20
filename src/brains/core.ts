@@ -139,6 +139,9 @@ export function brainConfigProblems(config: InstanceConfig): string[] {
         if (link.tokenEnv !== undefined && (typeof link.tokenEnv !== "string" || !ENV_NAME_RE.test(link.tokenEnv))) {
           problems.push(`${at}.tokenEnv must be an ENV_VAR_NAME`);
         }
+        if (link.readChars !== undefined && (!Number.isInteger(link.readChars) || link.readChars < 1_000 || link.readChars > MAX_LINK_READ_CHARS)) {
+          problems.push(`${at}.readChars must be a whole number from 1000 to ${MAX_LINK_READ_CHARS}`);
+        }
         if (link.grants !== undefined) {
           if (typeof link.grants !== "object" || link.grants === null || Array.isArray(link.grants)) {
             problems.push(`${at}.grants must be an object`);
@@ -602,6 +605,9 @@ export interface BrainExport {
 export type ExportResult = { ok: true; view: BrainExport } | { ok: false; reason: string };
 
 export const MAX_EXPORT_CONCEPTS = 60;
+
+/** The most a link's `readChars` may ask for: a reading budget, not a way to inline a whole brain. */
+export const MAX_LINK_READ_CHARS = 200_000;
 
 function gatedActionsOf(concept: Concept | undefined): string[] {
   const declared = concept?.frontmatter["gated-actions"];

@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.2.5**.
+one. The latest tag is **v3.2.5**; **v3.3.0** is prepared on the multiplayer-harness branch and not yet tagged.
 
 ## Upgrade procedure
 
@@ -31,6 +31,77 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 ## [Unreleased]
 
 - Nothing yet.
+
+## [v3.3.x] - the mesh, played
+
+**v3.3.0 · prepared 2026-12-20, not yet tagged** (operator-chosen minor:
+a new feature line, agreed 2026-12-20).
+
+Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
+three simulated people, each with their own brain and their own agent,
+answer a client's request for proposals together through a team brain,
+and a harness checks every rule of the mesh on what they leave behind.
+
+**The multiplayer test harness** (`test-harness/`, `pnpm mesh-harness`).
+`run` plays a pursuit in phases (claims, four edge cases that must be
+refused, review, answer, sign, assemble, a fact that changes, a send the
+gate must hold) and runs 18 deterministic checks on the result: brains
+valid, every claims file whole (`okf claims check`), revisions that lost
+no claim or source, nothing private crossed (canaries, private paths and
+any eight words in a row), every team source open to its members,
+authorship, reviews done and answered, each owner's current sign-off, a
+traceable proposal written only from the claims, the changed fact flagged
+by `okf lineage --flagged`, the send gated, ledgers intact, spend under
+the cap. `--mode scripted` (the default) needs no model and runs in the
+test suite; `--mode ai` plays the people, the agents and a judge on
+Claude Sonnet 5.5 at medium effort, with a spend cap per run.
+`summary`, `series` read saved runs. Everything a person does goes
+through **the contribution gate**: deterministic code that refuses a draft
+resting on a member's own brain, an unshared or another member's record,
+copied private words, a claims file that fails its shape rules, or
+anything that would leave the team brain invalid.
+
+**A four-brain sample** (`docs/sample-mesh-proposal/`): the proposal
+sample split into a team brain and three person brains, linked both ways,
+each person with shared evidence, a private marked record and an agent.
+
+**A demo screen and recordings.** `pnpm mesh-harness serve` shows a run
+live or replays a saved one on two tabs, Progress and Proposal, on one
+clock, with a lineage drawer and presenter keys. `pnpm mesh-harness record
+<run> --minutes 5` films them to MP4.
+
+**Engine.**
+
+- `effort:` in an agent's frontmatter is passed to its provider; the
+  anthropic-api harnesses send it as `output_config.effort`.
+- A brain link may set `readChars` (1,000 to 200,000), its own reading
+  budget for the `brains` source (default 30,000).
+- A draft-request whose content folded its opening frontmatter fence into
+  the block's separator gets the fence back (`restoreFrontmatterFence`),
+  and the prompt says the two `---` lines are separate.
+- A direction reply over the chat limit is cut at a paragraph or sentence
+  and says so (`clipReply`); the run's report keeps the whole text, and
+  the prompt names the limit. It was sliced mid-word.
+- A `draft-request` fence the parser cannot read is reported in the
+  reply's "Not written" line (`unreadableDraftBlocks`): an agent that
+  believes it wrote a file is caught.
+
+**What the real-model runs found** (2026-12-20, 17 runs, about $2 to $4
+each; two runs passed all 18 checks, the best proposal was judged 7 of 10; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first
+runs on real models failed for reasons scripted mode could not show:
+agents that could not see their own earlier drafts, files shown to people
+cut short with no marker, a reply sliced mid-word, a 12,000-character
+replacement guard (v3.2.5) meeting claims files of 13,000, seed records
+that contradicted themselves, people who read "contribute" as "sign" or a
+draft as a send, and a private word carried into the team brain by a
+person's own ask. Each was fixed where it belonged (engine, seed, agent
+instructions, people, harness) and is logged. `rewrites_kept` now treats
+a claim reworded, a number dropped or a footnote taken off in answer to a
+review as the claims skill's deliberate change (reported, not failed);
+losing a claim id or a source entry still fails.
+
+**Upgrade notes.** No bundle or ledger changes. Instances may add
+`effort:` to agents and `readChars` to links. Nothing else is required.
 
 ## [v3.2.x] - traceable memory
 

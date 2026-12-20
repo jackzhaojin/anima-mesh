@@ -28,7 +28,16 @@ export interface ProviderRunOptions {
    * the provider, is where that gap is disclosed to the agent.
    */
   webSearchMaxUses?: number;
+  /**
+   * How hard the model thinks (frontmatter `effort:`), in the Messages API's
+   * own words: low | medium | high | xhigh | max. Absent = the model's
+   * default. Providers that have no such dial ignore it.
+   */
+  effort?: Effort;
 }
+
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+export const EFFORTS: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];
 
 export interface ProviderResult {
   text: string;

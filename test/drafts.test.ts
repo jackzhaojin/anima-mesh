@@ -75,6 +75,19 @@ describe("parseDraftRequests / stripDraftRequests", () => {
   });
 });
 
+describe("restoreFrontmatterFence", () => {
+  it("puts back an opening fence folded into the block separator, and leaves other content alone", () => {
+    const folded = "```draft-request\npath: a.md\n---\ntype: claims\ntitle: \"T\"\nsources:\n  - { id: x, resource: /x.md }\n---\n\n# T\n```";
+    expect(parseDraftRequests(folded)[0]!.content.startsWith("---\ntype: claims\n")).toBe(true);
+    const fenced = draftBlock("b.md", "---\ntype: fact\n---\n\n# B\n");
+    expect(parseDraftRequests(fenced)[0]!.content.startsWith("---\ntype: fact")).toBe(true);
+    const prose = draftBlock("c.md", "Note: this is prose\n\n---\n\nmore");
+    expect(parseDraftRequests(prose)[0]!.content.startsWith("Note:")).toBe(true);
+    const untyped = draftBlock("d.md", "title: x\n---\nbody");
+    expect(parseDraftRequests(untyped)[0]!.content.startsWith("title:")).toBe(true);
+  });
+});
+
 describe("draftPathViolation — the jail", () => {
   it("accepts clean nested .md paths and rejects escapes", () => {
     expect(draftPathViolation("nag-prep/07-plan.md")).toBeNull();
@@ -381,5 +394,15 @@ describe("draft-write through a direction run — the DM-to-artifact loop", () =
     expect(entries.some((e) => e.action === "draft-request-denied")).toBe(true);
     // "Done!" is not the last word when nothing was written
     expect(result.reply).toMatch(/^Done!\n\nNot written: nag-prep\/07-plan\.md \(/);
+  });
+});
+
+describe("unreadableDraftBlocks", () => {
+  it("counts the draft-request fences the parser could not read", async () => {
+    const { unreadableDraftBlocks } = await import("../src/harness/drafts.js");
+    const good = draftBlock("a.md", "# A\n");
+    expect(unreadableDraftBlocks(good)).toBe(0);
+    expect(unreadableDraftBlocks(`${good}\n\n\`\`\`draft-request\nfile: b.md\n---\n# B\n\`\`\``)).toBe(1);
+    expect(unreadableDraftBlocks("no blocks at all")).toBe(0);
   });
 });

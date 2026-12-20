@@ -119,3 +119,7 @@ the instance, never shipped), `model`, `harness`, `heartbeat`, `whitelist: []`,
 spend per run, honored only on harnesses that declare the `webSearch`
 capability; the prompt states the grant — or the refusal — out loud, so an
 unrun check is reported as a gap, never as "nothing changed".
+Optional: `effort: low|medium|high|xhigh|max` — how hard the model
+thinks, sent as the Messages API's `output_config.effort` by the
+`anthropic-api` harnesses and ignored by harnesses without that dial;
+absent means the model's own default.

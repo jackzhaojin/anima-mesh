@@ -142,7 +142,7 @@ function renderLink(read: LinkedRead, selfKind?: BrainKind): string {
   const name = view.brain.name ? `${view.brain.name} (${view.brain.kind})` : view.brain.kind;
   const role = link.role ? ` (role: ${link.role})` : "";
   const parts = [`\n### \`${link.id}\` - ${name} · this brain is ${link.relation} it${role} · via ${read.via}`, "", citeRule(link.id, selfKind, link.relation)];
-  let budget = PER_LINK_CHARS;
+  let budget = link.readChars ?? PER_LINK_CHARS;
 
   for (const c of view.constitutions ?? []) {
     const body = clip(c.content, Math.min(PER_CONCEPT_CHARS, budget));

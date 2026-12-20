@@ -11,7 +11,7 @@ import {
   levelMeaning,
   meshPhrase,
 } from "./run-core.js";
-import { applyDraftRequests, stripDraftRequests, draftCapabilityLines } from "./drafts.js";
+import { applyDraftRequests, stripDraftRequests, draftCapabilityLines, unreadableDraftBlocks } from "./drafts.js";
 import { REFUSED_DRAFTS_HEADING } from "../channels/brief-core.js";
 import { applyDefectReports } from "./defects.js";
 import { applyFocusUpdate, focusCapabilityLines, stripFocusUpdates } from "./focus.js";
@@ -112,7 +112,23 @@ export interface DirectionRunReport {
 export const DIRECTION_ACTIONS = ["direction-started", "direction-report-written", "direction-completed"];
 
 /** Max reply size — Discord caps content at 2000; email tolerates more but a direction reply is a note, not a memo. */
-const REPLY_LIMIT = 1900;
+export const REPLY_LIMIT = 1900;
+
+/**
+ * Fit a reply to REPLY_LIMIT. A reply that is too long is cut at the last
+ * paragraph or sentence end that fits, and says it was cut, so a reader
+ * never mistakes a sliced word for the end of the agent's answer. The run's
+ * report keeps the whole text.
+ */
+export function clipReply(text: string, limit = REPLY_LIMIT): string {
+  if (text.length <= limit) return text;
+  const note = "\n\n(Reply cut to fit a chat message; the whole text is in this run's report.)";
+  const room = text.slice(0, limit - note.length);
+  const para = room.lastIndexOf("\n\n");
+  const sentence = Math.max(room.lastIndexOf(". "), room.lastIndexOf(".\n"));
+  const cut = para > room.length * 0.5 ? para : sentence > room.length * 0.5 ? sentence + 1 : room.length;
+  return room.slice(0, cut).trimEnd() + note;
+}
 
 export async function runDirectionCore(options: DirectionRunOptions): Promise<DirectionRunReport> {
   const store = options.store;
@@ -178,6 +194,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
       cwd: store.bundleDir ?? (typeof process !== "undefined" ? process.cwd() : "/"),
       model: cognition.model,
       onProgress: progress,
+      ...(agent.effort ? { effort: agent.effort } : {}),
     });
   let result = await runOnce(prompt);
 
@@ -202,6 +219,13 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     progress,
     refused: draftsRefused,
   });
+  const unreadable = unreadableDraftBlocks(result.text);
+  if (unreadable > 0) {
+    draftsRefused.push({
+      path: `${unreadable} draft-request block(s)`,
+      reason: "could not be read: a block is the fence, `path: <subpath>.md` on the next line, a line `---`, then the content",
+    });
+  }
   const defectsFiled = await applyDefectReports({
     store,
     config,
@@ -233,13 +257,13 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     actor: `${provider.name}/${cognition.model}`,
     progress,
   });
+  const fullReply = stripFocusUpdates(stripReadRequests(stripDefectReports(stripDraftRequests(result.text)))).trim();
   // A person reads this reply. A draft the agent says it wrote and the
   // harness refused is said here, in the same message, within the limit.
   const notWritten = draftsRefused.length
     ? `\n\nNot written: ${draftsRefused.map((r) => `${r.path} (${r.reason})`).join("; ")}`.slice(0, 700)
     : "";
-  const reply =
-    stripFocusUpdates(stripReadRequests(stripDefectReports(stripDraftRequests(result.text)))).slice(0, REPLY_LIMIT - notWritten.length) + notWritten;
+  const reply = clipReply(fullReply, REPLY_LIMIT - notWritten.length) + notWritten;
 
   // The artifact is the evidence: the inbound message AND the disposition,
   // written by the harness (L1 contract), named so brief delivery skips it.
@@ -264,7 +288,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     "",
     "## Disposition",
     "",
-    reply,
+    fullReply,
     "",
     ...(draftsWritten.length > 0 ? ["## Drafts written this run", "", ...draftsWritten.map((p) => `- ${p}`), ""] : []),
     ...(draftsRefused.length > 0 ? [REFUSED_DRAFTS_HEADING, "", ...draftsRefused.map((r) => `- ${r.path}: ${r.reason}`), ""] : []),
@@ -416,6 +440,6 @@ async function buildDirectionPrompt(
     await instanceContext(store),
     ...external,
     directionSection,
-    "\n## Output\nReturn ONLY your reply text as markdown (no code fences around the whole thing).",
+    `\n## Output\nReturn ONLY your reply text as markdown (no code fences around the whole thing). The reply is a chat message: keep it under ${REPLY_LIMIT} characters, not counting any request blocks; detail belongs in a draft.`,
   ].join("\n");
 }
