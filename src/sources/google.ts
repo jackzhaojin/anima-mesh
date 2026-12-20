@@ -2,7 +2,7 @@ import type { SourceContext } from "./types.js";
 import { getEnv } from "../instance/env-core.js";
 import { extractPdfText } from "./msgraph.js";
 import type { ProviderImage } from "../providers/types.js";
-import { htmlToText, tidyText, textWeight, stripInvisible, MAX_PART_CHARS } from "./mail-text.js";
+import { htmlToText, tidyText, textWeight, joinSplitDigits, MAX_PART_CHARS } from "./mail-text.js";
 
 /**
  * The principal's own Google account as READ context - Gmail ('gmail'),
@@ -94,7 +94,9 @@ const CODE_LABEL_REACH = 3;
  * number alone on its line, a line or three under the sentence that names
  * it (or one line over it). Words and other numbers may come between
  * ("It expires in 10 minutes."), which a pattern that runs from the label
- * to the digits cannot cross. So this works by lines.
+ * to the digits cannot cross. So this works by lines. It is for mail only:
+ * in a document, short numbers listed under the word "code" are its
+ * content.
  */
 function redactCodeLines(text: string): string {
   if (!text.includes("\n") || !CODE_LABEL.test(text)) return text;
@@ -124,12 +126,13 @@ function redactCodeLines(text: string): string {
  * on purpose - an over-redacted tracking number costs nothing; a leaked
  * account number in a git-hosted report costs a lot.
  *
- * Characters nobody can see go first: a zero-width character inside a
- * number would hide it from every rule below.
+ * Invisible characters inside a number go first: a zero-width character
+ * there would hide it from every rule below. Nothing else about the text
+ * changes (this also runs over documents and over an agent's own report).
  */
 export function redactSensitive(text: string): string {
   return (
-    redactCodeLines(stripInvisible(text))
+    joinSplitDigits(text)
       // "password: hunter2", "passcode=1234": keep the label, drop the value.
       .replace(/\b(password|passcode|passwd|pwd|pin)(\s*[:=]\s*)\S+/gi, "$1$2[redacted]")
       // One-time codes near their label: "verification code is 123456".
@@ -146,6 +149,11 @@ export function redactSensitive(text: string): string {
       // Any remaining 8+ digit run: account, routing, policy, member numbers.
       .replace(/\b\d{8,}\b/g, "[number redacted]")
   );
+}
+
+/** Redaction for the text of a mail: everything `redactSensitive` does, and one-time codes by line. */
+export function redactMail(text: string): string {
+  return redactSensitive(redactCodeLines(text));
 }
 
 // ---- OAuth -------------------------------------------------------------------------
@@ -380,7 +388,8 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
     }
     const labels = new Set(msg.labelIds ?? []);
     const raw = (bodies ? (await messageBody(ctx, token, msg)).text : "") || unescapeHtml(msg.snippet ?? "");
-    const text = oneLine(raw);
+    // Redact while the body still has its lines (a code alone on its line), then fold and cut.
+    const text = oneLine(redactMail(raw));
     items.push({
       id: msg.id,
       from: redactSensitive(header(msg, "From")),
@@ -388,8 +397,8 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
       date: header(msg, "Date"),
       unread: labels.has("UNREAD"),
       important: labels.has("IMPORTANT"),
-      // Redact, then cut: a number the cut runs through must not keep its first digits.
-      text: ((safe) => (safe.length > BODY_CHARS ? safe.slice(0, BODY_CHARS) + "…" : safe))(redactSensitive(text)),
+      // Redacted above, then cut: a number the cut runs through must not keep its first digits.
+      text: text.length > BODY_CHARS ? text.slice(0, BODY_CHARS) + "…" : text,
     });
   }
   return { query, items };
@@ -445,7 +454,7 @@ export async function readGmailMessage(ctx: SourceContext, id: string, opts: { m
         : `Body: the message's plain-text part, ${body.text.length} characters.`) + notes;
     content = body.text;
   }
-  const text = redactSensitive(
+  const text = redactMail(
     [`From: ${header(msg, "From")}`, `Subject: ${header(msg, "Subject")}`, `Date: ${header(msg, "Date")}`, about, "", content].join("\n"),
   );
   if (text.length <= opts.maxChars) return text;

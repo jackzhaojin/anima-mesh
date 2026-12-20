@@ -32,12 +32,25 @@ export const MAX_HTML_CHARS = MAX_PART_CHARS;
  * (the Unicode tag block spells out ASCII invisibly). None is needed to
  * read the text.
  */
-const INVISIBLE =
-  /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+const INVISIBLE_SET =
+  "\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\u2800\\u3164\\uFE00-\\uFE0F\\uFEFF\\uFFA0\\uFFF9-\\uFFFB\\u{1D173}-\\u{1D17A}\\u{E0000}-\\u{E007F}\\u{E0100}-\\u{E01EF}";
+const INVISIBLE = new RegExp(`[${INVISIBLE_SET}]`, "gu");
+const INVISIBLE_IN_NUMBER = new RegExp(`(?<=\\d)[${INVISIBLE_SET}]+(?=\\d)`, "gu");
 
-/** `text` without the characters a person cannot see. */
+/** `text` without the characters a person cannot see. For text that comes in from outside (mail). */
 export function stripInvisible(text: string): string {
   return text.replace(INVISIBLE, "");
+}
+
+/**
+ * `text` with the invisible characters taken out of its numbers, and only
+ * there: `4111<zero width>1111` reads as one number again, while a joined
+ * emoji, a flag, or a script that spells with these characters is left as
+ * it was. For text whose wording is not ours to change (a document, a
+ * report) but whose numbers must still be found.
+ */
+export function joinSplitDigits(text: string): string {
+  return text.replace(INVISIBLE_IN_NUMBER, "");
 }
 
 /** Spaces of other widths, read as one plain space. */

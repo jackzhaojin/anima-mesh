@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   redactSensitive,
+  redactMail,
   gmailSection,
   calendarSection,
   readGmailMessage,
@@ -79,13 +80,19 @@ describe("redactSensitive", () => {
       "482913\nis your Example verification code",
       "482913 is your Example verification code",
     ]) {
-      const out = redactSensitive(text);
+      const out = redactMail(text);
       expect(out, text).not.toMatch(/482.?913|4829/);
       expect(out, text).toContain("[code redacted]");
       // only the code goes
       expect(out.replace(/\[code redacted\]/, "").length, text).toBeGreaterThan(text.length - 12);
     }
-    expect(redactSensitive("Here is your verification code. It expires in 10 minutes.\n\n482913")).toContain("expires in 10 minutes");
+    expect(redactMail("Here is your verification code. It expires in 10 minutes.\n\n482913")).toContain("expires in 10 minutes");
+  });
+
+  it("the line rule is for mail: a document's short numbers under the word code are its content", () => {
+    const doc = "Budget codes\n4410\n4420\n4430\nPostal code\n43215";
+    expect(redactSensitive(doc)).toBe(doc);
+    expect(redactMail(doc)).not.toBe(doc);
   });
 
   it("does not take a number for a code because the word is somewhere above it", () => {
@@ -95,14 +102,17 @@ describe("redactSensitive", () => {
       "The dress code is casual.\nDoors at seven.\nBring a friend.\nSee you there.\n2026",
       "Order total\n2026\nThank you",
     ]) {
-      expect(redactSensitive(text), text).toBe(text);
+      expect(redactMail(text), text).toBe(text);
     }
   });
 
-  it("finds a number that invisible characters were put inside", () => {
+  it("finds a number that invisible characters were put inside, and changes nothing else about the text", () => {
     const out = redactSensitive("Card 4111\u200B1111\u200D1111\u{E0041}1111 on file, account 0001\uFEFF23456789.");
     expect(out).not.toMatch(/4111|23456789/);
     expect(out.match(/\[number redacted\]/g)).toHaveLength(2);
+    // a joined emoji, a flag written with tag characters, a word spelled with a zero-width non-joiner
+    const kept = "Family \u{1F468}\u200D\u{1F469}\u200D\u{1F467}, heart \u2764\uFE0F, flag \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}, \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645, room 4\uFE0F\u20E3.";
+    expect(redactSensitive(kept)).toBe(kept);
   });
 
   it("leaves ordinary text, dates, amounts, and short numbers alone", () => {
@@ -549,6 +559,14 @@ describe("google-drive source", () => {
     expect(doc).toContain("Name: Notes");
     expect(doc).toContain("Type: Doc");
     expect(doc).not.toContain("4111");
+    // v3.2.5: a card number with a zero-width character inside it is still found in a document
+    const split = googleFetch([
+      [/\/files\/1DocDocDocDoc\/export\?mimeType=text%2Fplain/, () => new Response("Card 4111\u200B1111\u200B1111\u200B1111. Budget codes\n4410\n4420")],
+      [/\/files\/1DocDocDocDoc\?fields=/, () => Response.json({ id: "1DocDocDocDoc", name: "Notes", mimeType: "application/vnd.google-apps.document" })],
+    ]);
+    const hidden = await readDriveFile({ env: ENV, fetchImpl: split.fetchImpl }, "1DocDocDocDoc", { maxChars: 5000 });
+    expect(hidden).not.toContain("4111");
+    expect(hidden).toContain("Budget codes\n4410\n4420");
     const pdf = await readDriveFile(ctx, "1PdfPdfPdfPdf", { maxChars: 5000, pdfExtractor: async () => "Rent due; SSN 123-45-6789" });
     expect(pdf).toContain("Rent due");
     expect(pdf).not.toContain("123-45-6789");

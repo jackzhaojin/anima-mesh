@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { htmlToText } from "../src/sources/mail-text.js";
-import { redactSensitive } from "../src/sources/google.js";
+import { redactMail } from "../src/sources/google.js";
 
 /**
  * Whole mail bodies in the shapes real senders produce, each with the text a
@@ -121,10 +121,10 @@ describe("whole mail bodies read as a person reads them", () => {
   });
 
   it("the sign-in code is redacted from the text of its mail, and only the code", () => {
-    const text = redactSensitive(htmlToText(SHAPES.code));
+    const text = redactMail(htmlToText(SHAPES.code));
     expect(text).toBe(READS.code.replace("482913", "[code redacted]"));
     // the receipt keeps its amounts, its date and the last four digits it shows
-    expect(redactSensitive(htmlToText(SHAPES.receipt))).toBe(READS.receipt);
+    expect(redactMail(htmlToText(SHAPES.receipt))).toBe(READS.receipt);
   });
 
   it("is read the same with its line breaks and indentation as an editor would save it", () => {
