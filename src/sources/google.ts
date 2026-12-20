@@ -2,6 +2,7 @@ import type { SourceContext } from "./types.js";
 import { getEnv } from "../instance/env-core.js";
 import { extractPdfText } from "./msgraph.js";
 import type { ProviderImage } from "../providers/types.js";
+import { htmlToText, tidyText, textWeight } from "./mail-text.js";
 
 /**
  * The principal's own Google account as READ context - Gmail ('gmail'),
@@ -21,7 +22,7 @@ import type { ProviderImage } from "../providers/types.js";
  * - GMAIL_READ_QUERY           optional - Gmail search; default
  *                              `in:inbox newer_than:2d -category:promotions -category:social -category:forums`
  * - GMAIL_READ_MAX             optional - messages per run; default 20, cap 50
- * - GMAIL_READ_BODIES          optional - "true" inlines clipped plain-text
+ * - GMAIL_READ_BODIES          optional - "true" inlines clipped message
  *                              bodies; default snippets only (least exposure)
  * - GCAL_READ_CALENDARS        optional - comma-separated calendar ids; default `primary`
  * - GCAL_READ_DAYS_AHEAD       optional - default 14
@@ -163,7 +164,10 @@ async function googleHttpError(url: string, res: Response): Promise<Error> {
 
 interface GmailPart {
   mimeType?: string;
-  body?: { data?: string };
+  /** Set only on a part that is a file sent with the message. */
+  filename?: string;
+  /** `data` holds the part, or `attachmentId` names where Gmail keeps it apart. */
+  body?: { data?: string; attachmentId?: string; size?: number };
   parts?: GmailPart[];
   headers?: Array<{ name: string; value: string }>;
 }
@@ -184,13 +188,84 @@ function decodeBase64Url(data: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-function findPlain(part: GmailPart): string {
-  if (part.mimeType === "text/plain" && part.body?.data) return decodeBase64Url(part.body.data);
-  for (const p of part.parts ?? []) {
-    const found = findPlain(p);
-    if (found) return found;
-  }
-  return "";
+/** A body part Gmail keeps apart is fetched only up to this size. */
+const DETACHED_BODY_MAX_BYTES = 1024 * 1024;
+/** How many body parts kept apart one message read fetches. */
+const DETACHED_BODY_MAX_FETCHES = 2;
+/** The HTML part is taken when it says this many times more than the plain part. */
+const HTML_OVER_PLAIN = 1.5;
+
+/** The parts of one type that are the message itself, in order. A part with a filename is a file sent with it. */
+function bodyParts(part: GmailPart, type: "text/plain" | "text/html", out: GmailPart[] = []): GmailPart[] {
+  if (part.filename) return out;
+  if ((part.mimeType ?? "").toLowerCase() === type) out.push(part);
+  for (const p of part.parts ?? []) bodyParts(p, type, out);
+  return out;
+}
+
+/** Every leaf part's type, for saying what a message with no readable body holds. */
+function partTypes(part: GmailPart, out: string[] = []): string[] {
+  if (part.parts?.length) for (const p of part.parts) partTypes(p, out);
+  else if (part.mimeType) out.push(part.filename ? `${part.mimeType} (a file)` : part.mimeType);
+  return out;
+}
+
+export interface MailBody {
+  /** The message text, tidied; empty when no part could be read. */
+  text: string;
+  /** Which part it came from. */
+  from: "plain" | "html" | "none";
+  /** What could not be read, in words for the agent. */
+  notes: string[];
+}
+
+/**
+ * The text of a message (issues #20, #21, #24, #25). The plain-text part is
+ * the first choice, but mail written by a system often has none, or one that
+ * holds a stylesheet line or invisible padding and no message. So both parts
+ * are read and tidied, and the HTML part wins when it says clearly more. A
+ * part Gmail keeps apart (`attachmentId` in place of `data`) is fetched,
+ * within bounds. Nothing here falls back to the preview: the caller says so
+ * out loud when no body could be read.
+ */
+async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage): Promise<MailBody> {
+  const notes: string[] = [];
+  if (!msg.payload) return { text: "", from: "none", notes };
+  let fetches = 0;
+  const read = async (type: "text/plain" | "text/html"): Promise<string> => {
+    const texts: string[] = [];
+    for (const part of bodyParts(msg.payload!, type)) {
+      try {
+        if (part.body?.data) {
+          texts.push(decodeBase64Url(part.body.data));
+        } else if (part.body?.attachmentId) {
+          const size = part.body.size ?? 0;
+          if (size > DETACHED_BODY_MAX_BYTES) {
+            notes.push(`a ${type} part of ${size} bytes is over the ${DETACHED_BODY_MAX_BYTES}-byte limit and was not read`);
+          } else if (fetches >= DETACHED_BODY_MAX_FETCHES) {
+            notes.push(`a ${type} part was not read: only ${DETACHED_BODY_MAX_FETCHES} parts kept apart by Gmail are fetched per message`);
+          } else {
+            fetches++;
+            const held = await getJson<{ data?: string }>(
+              ctx,
+              token,
+              `${GMAIL_API}/messages/${encodeURIComponent(msg.id)}/attachments/${encodeURIComponent(part.body.attachmentId)}`,
+            );
+            if (held.data) texts.push(decodeBase64Url(held.data));
+          }
+        }
+      } catch (err) {
+        notes.push(`a ${type} part could not be read: ${oneLine(err instanceof Error ? err.message : String(err)).slice(0, 160)}`);
+      }
+    }
+    return texts.join("\n\n");
+  };
+  const plain = tidyText(await read("text/plain"));
+  const rawHtml = await read("text/html");
+  const html = rawHtml ? htmlToText(rawHtml) : "";
+  if (!plain && !html) return { text: "", from: "none", notes };
+  if (html && textWeight(html) > textWeight(plain) * HTML_OVER_PLAIN) return { text: html, from: "html", notes };
+  return plain ? { text: plain, from: "plain", notes } : { text: html, from: "html", notes };
 }
 
 function header(msg: GmailMessage, name: string): string {
@@ -247,7 +322,7 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
       continue; // one bad message must not kill the section
     }
     const labels = new Set(msg.labelIds ?? []);
-    const raw = bodies && msg.payload ? findPlain(msg.payload) || unescapeHtml(msg.snippet ?? "") : unescapeHtml(msg.snippet ?? "");
+    const raw = (bodies ? (await messageBody(ctx, token, msg)).text : "") || unescapeHtml(msg.snippet ?? "");
     const text = oneLine(raw);
     items.push({
       id: msg.id,
@@ -281,16 +356,45 @@ export function inboxMarkdown(inbox: { query: string; items: InboxItem[] }): str
   return lines.join("\n");
 }
 
-/** Full plain text of one message, redacted (read-request `gmail: [<id>]`). */
+/**
+ * The full text of one message, redacted (read-request `gmail: [<id>]`).
+ * A `Body:` line says which part the text came from. When no part could be
+ * read it says NOT READABLE and labels what follows as Gmail's own preview,
+ * so a cut-off preview is never passed off as the message.
+ */
 export async function readGmailMessage(ctx: SourceContext, id: string, opts: { maxChars: number }): Promise<string> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) throw new Error("gmail reads name a message id from the inbox listing");
   const token = await googleReadAccessToken(ctx);
   const msg = await getJson<GmailMessage>(ctx, token, `${GMAIL_API}/messages/${encodeURIComponent(id)}?format=full`);
-  const body = msg.payload ? findPlain(msg.payload) : "";
+  const body = await messageBody(ctx, token, msg);
+  const notes = body.notes.length ? ` Not read: ${body.notes.join("; ")}.` : "";
+  let about: string;
+  let content: string;
+  if (body.from === "none") {
+    const types = msg.payload ? [...new Set(partTypes(msg.payload))] : [];
+    const preview = unescapeHtml(msg.snippet ?? "").trim();
+    about =
+      `Body: NOT READABLE. This message has no text part the harness could read` +
+      `${types.length ? ` (its parts: ${types.slice(0, 8).join(", ")})` : ""}.${notes} ` +
+      (preview
+        ? "What follows is Gmail's own preview, which Gmail cuts at about 200 characters. It is not the whole message: report the rest as a gap."
+        : "Gmail gave no preview either: report the message as a gap.");
+    content = preview;
+  } else {
+    about =
+      (body.from === "html"
+        ? `Body: converted from the message's HTML part, ${body.text.length} characters (link addresses and images are left out).`
+        : `Body: the message's plain-text part, ${body.text.length} characters.`) + notes;
+    content = body.text;
+  }
   const text = redactSensitive(
-    [`From: ${header(msg, "From")}`, `Subject: ${header(msg, "Subject")}`, `Date: ${header(msg, "Date")}`, "", body || unescapeHtml(msg.snippet ?? "")].join("\n"),
+    [`From: ${header(msg, "From")}`, `Subject: ${header(msg, "Subject")}`, `Date: ${header(msg, "Date")}`, about, "", content].join("\n"),
   );
-  return text.length > opts.maxChars ? text.slice(0, opts.maxChars) + "\n…(truncated)" : text;
+  if (text.length <= opts.maxChars) return text;
+  // Cut to fit the caller's room with the note inside it, so the note is
+  // never the part a later cut removes.
+  const cut = `\n…(truncated: the first part of ${text.length} characters is shown)`;
+  return opts.maxChars > cut.length ? text.slice(0, opts.maxChars - cut.length) + cut : text.slice(0, opts.maxChars);
 }
 
 // ---- Calendar ----------------------------------------------------------------------

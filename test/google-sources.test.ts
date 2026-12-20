@@ -145,6 +145,138 @@ describe("gmail source", () => {
     expect(text).not.toContain("5500");
     await expect(readGmailMessage({ env: ENV, fetchImpl: mock.fetchImpl }, "../../etc", { maxChars: 10 })).rejects.toThrow(/message id/);
   });
+
+  // Issues #20, #21, #24, #25: a full read came back as the ~200-character
+  // preview, cut mid-sentence, with nothing to say it was not the message.
+  const ID = "19b7c2d3e4f5a6b7";
+  const headers = [
+    { name: "From", value: "Notices <notices@manager.example>" },
+    { name: "Subject", value: "Notice of work" },
+    { name: "Date", value: "Tue, 24 Nov 2026 08:00:00 -0500" },
+  ];
+  const SNIPPET = "We write to inform you that the project that was";
+  const NOTICE_HTML = `<html><head><style>@import url("https://fonts.example/a.css"); p{margin:0}</style></head><body>
+    <div style="display:none;max-height:0;overflow:hidden">We write to inform you&zwnj;&nbsp;&zwnj;&nbsp;</div>
+    <p>We write to inform you that the project that was planned for the north stair starts on <b>December 3</b>.</p>
+    <table><tr><td>Hours</td><td>8:00 AM to 4:00 PM</td></tr><tr><td>Access</td><td>Use the south entrance</td></tr></table>
+    <p>Reference 000123456789. <a href="https://click.example/t?u=SECRET">Read the full notice</a></p></body></html>`;
+  const read = (payload: unknown, extra: Array<[RegExp, () => Response]> = [], maxChars = 6000) => {
+    const mock = googleFetch([
+      [new RegExp(`/messages/${ID}\\?format=full`), () => Response.json({ id: ID, snippet: SNIPPET, payload })],
+      ...extra,
+    ]);
+    return readGmailMessage({ env: ENV, fetchImpl: mock.fetchImpl }, ID, { maxChars }).then((text) => ({ text, calls: mock.calls }));
+  };
+
+  it("reads an HTML-only message as text, not as its preview (#20, #24, #25)", async () => {
+    const { text } = await read({ headers, mimeType: "text/html", body: { data: b64url(NOTICE_HTML) } });
+    expect(text).toContain("Subject: Notice of work");
+    expect(text).toMatch(/Body: converted from the message's HTML part, \d+ characters/);
+    expect(text).toContain("the project that was planned for the north stair starts on December 3.");
+    expect(text).toContain("Hours 8:00 AM to 4:00 PM");
+    expect(text).toContain("Access Use the south entrance");
+    expect(text).not.toMatch(/@import|margin:0|SECRET|click\.example/);
+    expect(text.split("\n\n").slice(1).join("\n\n")).not.toMatch(/[<>]/);
+    // the hidden preview line is not repeated ahead of the message
+    expect(text.match(/We write to inform you/g)).toHaveLength(1);
+    // redaction runs on what was extracted
+    expect(text).not.toContain("000123456789");
+    expect(text).toContain("[number redacted]");
+  });
+
+  it("takes the HTML part when the plain part is a stub: a stylesheet line and a tagline (#21)", async () => {
+    const { text } = await read({
+      headers,
+      mimeType: "multipart/alternative",
+      parts: [
+        { mimeType: "text/plain", body: { data: b64url('@import url("https://fonts.example/a.css");\nFly better.') } },
+        { mimeType: "text/html", body: { data: b64url(NOTICE_HTML) } },
+      ],
+    });
+    expect(text).toContain("converted from the message's HTML part");
+    expect(text).toContain("Use the south entrance");
+    expect(text).not.toContain("Fly better.");
+  });
+
+  it("takes the HTML part when the plain part is only invisible padding (#21)", async () => {
+    const { text } = await read({
+      headers,
+      mimeType: "multipart/alternative",
+      parts: [
+        { mimeType: "text/plain", body: { data: b64url("\u200B\u200C\u00A0\u034F ".repeat(80)) } },
+        { mimeType: "text/html", body: { data: b64url(NOTICE_HTML) } },
+      ],
+    });
+    expect(text).toContain("Use the south entrance");
+    expect(text).not.toMatch(/[\u200B\u200C\u034F]/);
+  });
+
+  it("keeps the plain part when it is the message, and never takes a file sent with it as the body", async () => {
+    const plain = "The stair work starts on December 3.\nHours: 8:00 AM to 4:00 PM.\nUse the south entrance.";
+    const { text } = await read({
+      headers,
+      mimeType: "multipart/mixed",
+      parts: [
+        { mimeType: "text/plain", filename: "minutes.txt", body: { data: b64url("ATTACHED MINUTES ".repeat(200)) } },
+        {
+          mimeType: "multipart/alternative",
+          parts: [
+            { mimeType: "text/plain", body: { data: b64url(plain) } },
+            { mimeType: "text/html", body: { data: b64url(`<p>${plain.replace(/\n/g, "<br>")}</p><p>Unsubscribe</p>`) } },
+          ],
+        },
+      ],
+    });
+    expect(text).toContain(`Body: the message's plain-text part, ${plain.length} characters.`);
+    expect(text).toContain(plain);
+    expect(text).not.toContain("ATTACHED MINUTES");
+  });
+
+  it("fetches a body Gmail keeps apart, within bounds", async () => {
+    const part = (attachmentId: string, size: number) => ({ mimeType: "text/html", body: { attachmentId, size } });
+    const held = await read({ headers, mimeType: "multipart/alternative", parts: [part("att-1", 4096)] }, [
+      [new RegExp(`/messages/${ID}/attachments/att-1$`), () => Response.json({ size: 4096, data: b64url(NOTICE_HTML) })],
+    ]);
+    expect(held.text).toContain("Use the south entrance");
+    expect(held.calls.filter((u) => u.includes("/attachments/"))).toHaveLength(1);
+
+    const big = await read({ headers, mimeType: "multipart/alternative", parts: [part("att-2", 5 * 1024 * 1024)] });
+    expect(big.calls.some((u) => u.includes("/attachments/"))).toBe(false);
+    expect(big.text).toMatch(/Body: NOT READABLE[\s\S]*5242880 bytes is over the 1048576-byte limit and was not read/);
+
+    const failed = await read({ headers, mimeType: "multipart/alternative", parts: [part("att-3", 10)] }, [
+      [/\/attachments\/att-3$/, () => new Response("gone", { status: 404 })],
+    ]);
+    expect(failed.text).toMatch(/Body: NOT READABLE[\s\S]*part could not be read: google GET [^\n]*HTTP 404/);
+  });
+
+  it("says NOT READABLE and labels the preview as Gmail's when no part holds text (#25)", async () => {
+    const { text } = await read({
+      headers,
+      mimeType: "multipart/mixed",
+      parts: [{ mimeType: "image/png", filename: "notice.png", body: { attachmentId: "img-1", size: 90_000 } }],
+    });
+    expect(text).toContain("Body: NOT READABLE. This message has no text part the harness could read (its parts: image/png (a file)).");
+    expect(text).toContain("Gmail's own preview, which Gmail cuts at about 200 characters. It is not the whole message");
+    expect(text.trimEnd().endsWith(SNIPPET)).toBe(true);
+  });
+
+  it("a cut for room says so inside the room it was given", async () => {
+    const long = `<p>${"The work continues on the next floor. ".repeat(400)}</p>`;
+    const { text } = await read({ headers, mimeType: "text/html", body: { data: b64url(long) } }, [], 900);
+    expect(text.length).toBeLessThanOrEqual(900);
+    expect(text).toMatch(/…\(truncated: the first part of \d+ characters is shown\)$/);
+  });
+
+  it("the listing with bodies on reads the same way: HTML when there is no plain part", async () => {
+    const mock = googleFetch([
+      [/\/messages\?q=/, () => Response.json({ messages: [{ id: ID }] })],
+      [new RegExp(`/messages/${ID}\\?format=full`), () => Response.json({ id: ID, snippet: SNIPPET, labelIds: [], payload: { headers, mimeType: "text/html", body: { data: b64url(NOTICE_HTML) } } })],
+    ]);
+    const section = await gmailSection({ env: { ...ENV, GMAIL_READ_BODIES: "true" }, fetchImpl: mock.fetchImpl });
+    expect(section).toContain("planned for the north stair starts on December 3.");
+    expect(section).not.toMatch(/@import|SECRET/);
+  });
 });
 
 describe("google-calendar source", () => {
