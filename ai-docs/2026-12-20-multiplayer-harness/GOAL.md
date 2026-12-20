@@ -52,4 +52,4 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s<n> --quiet
 - Work on the feature branch `claude/project-thread-8h8ohw`; never push
   to `main`. The engine repository is public: nothing from any real brain
   goes into it, and runs (`test-harness/runs/`) are git-ignored.
-- Credentials only from the environment or `.env.local`; never printed.
+- Credentials only from the environment, `.env.local` or `.env`; never printed.

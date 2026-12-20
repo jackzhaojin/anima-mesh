@@ -30,13 +30,16 @@ const USAGE = `usage:
 
 ai mode reads CLAUDE_CODE_OAUTH_TOKEN (harness anthropic-api) or
 ANTHROPIC_API_KEY (anthropic-api-key) from the environment or from the
-engine's git-ignored .env.local. Keys are never printed or saved.`;
+engine's git-ignored .env.local or .env. Without --harness, the subscription
+token is used when present, otherwise the API key. Keys are never printed or
+saved.`;
 
-/** process.env, with .env.local filling what it lacks. Values are never printed. */
+/** process.env, with .env.local then .env filling what it lacks. Values are never printed. */
 function loadEnv(): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  const file = path.join(ENGINE_ROOT, ".env.local");
-  if (existsSync(file)) {
+  for (const name of [".env.local", ".env"]) {
+    const file = path.join(ENGINE_ROOT, name);
+    if (!existsSync(file)) continue;
     for (const line of readFileSync(file, "utf8").split("\n")) {
       const m = /^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
       if (!m || env[m[1]!]) continue;
@@ -157,6 +160,10 @@ export async function main(argv: string[]): Promise<number> {
   }
   const repeat = Math.max(1, Number(flags.get("repeat") ?? 1));
   const base = String(flags.get("label") ?? mode);
+  const env = mode === "ai" ? loadEnv() : {};
+  const harness = String(
+    flags.get("harness") ?? (!env["CLAUDE_CODE_OAUTH_TOKEN"] && env["ANTHROPIC_API_KEY"] ? "anthropic-api-key" : "anthropic-api"),
+  );
   const reports: RunReport[] = [];
   for (let i = 0; i < repeat; i++) {
     reports.push(
@@ -167,12 +174,12 @@ export async function main(argv: string[]): Promise<number> {
         rounds: Number(flags.get("rounds") ?? 3),
         edges: !flags.has("no-edges"),
         judge: !flags.has("no-judge"),
-        harness: String(flags.get("harness") ?? "anthropic-api"),
+        harness,
         model: String(flags.get("model") ?? "claude-sonnet-5-5"),
         effort,
         scriptedPeople,
         quiet: flags.has("quiet"),
-        env: mode === "ai" ? loadEnv() : {},
+        env,
       }),
     );
   }

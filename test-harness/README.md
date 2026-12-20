@@ -49,8 +49,9 @@ team brain invalid.
   Default: `claude-sonnet-5-5` at medium effort for all of them, on the
   `anthropic-api` harness (a subscription token in
   `CLAUDE_CODE_OAUTH_TOKEN`); `--harness anthropic-api-key` uses
-  `ANTHROPIC_API_KEY`. Keys come from the environment or the engine's
-  git-ignored `.env.local`, and are never printed or saved.
+  `ANTHROPIC_API_KEY`, and is the default when only that key is set. Keys
+  come from the environment or the engine's git-ignored `.env.local` or
+  `.env`, and are never printed or saved.
   `--scripted-people tomas,nora` keeps some people scripted.
 
 ## Commands
