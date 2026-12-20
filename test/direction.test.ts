@@ -210,3 +210,14 @@ describe("runDirectionCore — an inbound message becomes one agentic run", () =
     ).rejects.toThrow(/agent 'ghost' not found/);
   });
 });
+
+describe("clipReply", () => {
+  it("leaves a short reply alone and cuts a long one at a sentence or paragraph end, saying so", async () => {
+    const { clipReply, REPLY_LIMIT } = await import("../src/harness/direction-core.js");
+    expect(clipReply("Short.")).toBe("Short.");
+    const long = Array.from({ length: 80 }, (_, i) => `Sentence number ${i} says something useful.`).join(" ");
+    const out = clipReply(long);
+    expect(out.length).toBeLessThanOrEqual(REPLY_LIMIT);
+    expect(out).toMatch(/useful\.\n\n\(Reply cut to fit a chat message/);
+  });
+});

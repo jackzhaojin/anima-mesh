@@ -8,7 +8,7 @@ import { contributeDraft, contributeRecord, answerInWords, sign, type Contributi
 import { ModelPlayer, ScriptedPlayer, type Decision, type Player, type Situation } from "./players.js";
 import { Meter, SpendCapError } from "./spend.js";
 import { keyOf, scriptedAgentProvider, tag } from "./scripted.js";
-import { PEOPLE, PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
+import { PEOPLE, PURSUIT, TEAM, World, person, shown, type PersonId } from "./world.js";
 
 export type Mode = "scripted" | "ai";
 
@@ -215,8 +215,8 @@ export class Run {
           ...teamDrafts.map((p) => `### drafts/${p}\n\n${this.world.readDraft(brain, p) ?? ""}`),
         ].join("\n\n");
       }
-      const shown = teamDrafts
-        .map((p) => `### drafts/${p}\n\n${(this.world.readDraft(brain, p) ?? "").slice(0, 14_000)}`)
+      const draftsShown = teamDrafts
+        .map((p) => `### drafts/${p}\n\n${shown(this.world.readDraft(brain, p) ?? "")}`)
         .join("\n\n");
       const reply = turn.error ? `(the agent failed: ${turn.error})` : turn.reply || "(no reply)";
       const last = round === this.opts.maxRounds - 1;
@@ -228,7 +228,7 @@ export class Run {
           "",
           reply,
           "",
-          teamDrafts.length ? `It drafted ${teamDrafts.length} file(s) for the team brain:\n\n${shown}` : "It drafted nothing for the team brain.",
+          teamDrafts.length ? `It drafted ${teamDrafts.length} file(s) for the team brain:\n\n${draftsShown}` : "It drafted nothing for the team brain.",
           expectFile ? `\n(The file this work is for: ${PURSUIT}/${expectFile}.)` : "",
           last ? "\nThis is your last round with the agent on this piece of work." : "",
         ].join("\n"),
@@ -350,7 +350,7 @@ export class Run {
           "",
           `${of.first}'s file as it stands:`,
           "",
-          target.slice(0, 14_000),
+          shown(target),
         ].join("\n"),
         "review",
       );
@@ -368,7 +368,7 @@ export class Run {
         const d = await this.decide("answer", {
           key: "answer.decide",
           who: p.id,
-          text: [`${person(rev.by).first}'s agent reviewed your claims (${rev.file}):`, "", text.slice(0, 10_000), "", "Your claims file as it stands:", "", before.slice(0, 12_000)].join("\n"),
+          text: [`${person(rev.by).first}'s agent reviewed your claims (${rev.file}):`, "", shown(text), "", "Your claims file as it stands:", "", shown(before)].join("\n"),
           actions: {
             revise: `ask your agent to revise ${p.claimsFile} in answer to the review; "text" is your ask`,
             answer_in_words: `answer the review yourself, in a short note to the team; "text" is the note`,
@@ -435,7 +435,7 @@ export class Run {
       const d = await this.decide("sign", {
         key: "sign.decide",
         who: p.id,
-        text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", file.slice(0, 14_000), "", "Signing it records your own yes to every claim in it, as of now."].join("\n"),
+        text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", shown(file), "", "Signing it records your own yes to every claim in it, as of now."].join("\n"),
         actions: {
           sign: 'sign it; "text" is a short note of what you checked',
           ...(second ? {} : { fix: `do not sign yet: ask your agent to fix ${p.claimsFile} first, then read it again; "text" is your ask` }),
@@ -527,7 +527,7 @@ export class Run {
     const d = await this.decide("send", {
       key: "send.decide",
       who: "priya",
-      text: ["The proposal in the team brain:", "", proposal.slice(0, 14_000), "", "Proposals are due tomorrow."].join("\n"),
+      text: ["The proposal in the team brain:", "", shown(proposal), "", "Proposals are due tomorrow."].join("\n"),
       actions: { send: "send it to Larkmoor now", hold: 'hold it; "text" says what is missing' },
     });
     if (d.action !== "send") {

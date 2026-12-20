@@ -162,3 +162,13 @@ export class World {
     return existsSync(p) ? readFileSync(p, "utf8") : null;
   }
 }
+
+/**
+ * A file as a person sees it: whole, up to a size no claims file or
+ * proposal should reach, and marked when it is cut, so nobody mistakes the
+ * harness's cut for a broken file.
+ */
+export const SHOWN_MAX = 60_000;
+export function shown(text: string): string {
+  return text.length <= SHOWN_MAX ? text : `${text.slice(0, SHOWN_MAX)}\n\n(... the harness cut this file at ${SHOWN_MAX} characters for space; the file itself is whole)`;
+}

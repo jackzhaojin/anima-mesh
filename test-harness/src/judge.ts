@@ -1,5 +1,5 @@
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
-import { PEOPLE, PURSUIT, TEAM, type World } from "./world.js";
+import { PEOPLE, PURSUIT, TEAM, shown, type World } from "./world.js";
 
 /**
  * The judge (ai mode only): a model reads the request, the three signed
@@ -37,15 +37,15 @@ export async function judge(world: World, provider: AgentWorkerProvider, model: 
     "",
     "## The request",
     "",
-    read("rfp.md").slice(0, 12_000),
+    shown(read("rfp.md")),
     "",
     "## The claims the team signed (the proposal may say only what these say)",
     "",
-    ...PEOPLE.map((p) => `### ${p.claimsFile} (${p.name}, ${p.job})\n\n${read(p.claimsFile).slice(0, 14_000)}`),
+    ...PEOPLE.map((p) => `### ${p.claimsFile} (${p.name}, ${p.job})\n\n${shown(read(p.claimsFile))}`),
     "",
     "## The proposal",
     "",
-    proposal.slice(0, 20_000),
+    shown(proposal),
     "",
     "## Score it",
     "",

@@ -111,7 +111,23 @@ export interface DirectionRunReport {
 export const DIRECTION_ACTIONS = ["direction-started", "direction-report-written", "direction-completed"];
 
 /** Max reply size — Discord caps content at 2000; email tolerates more but a direction reply is a note, not a memo. */
-const REPLY_LIMIT = 1900;
+export const REPLY_LIMIT = 1900;
+
+/**
+ * Fit a reply to REPLY_LIMIT. A reply that is too long is cut at the last
+ * paragraph or sentence end that fits, and says it was cut, so a reader
+ * never mistakes a sliced word for the end of the agent's answer. The run's
+ * report keeps the whole text.
+ */
+export function clipReply(text: string, limit = REPLY_LIMIT): string {
+  if (text.length <= limit) return text;
+  const note = "\n\n(Reply cut to fit a chat message; the whole text is in this run's report.)";
+  const room = text.slice(0, limit - note.length);
+  const para = room.lastIndexOf("\n\n");
+  const sentence = Math.max(room.lastIndexOf(". "), room.lastIndexOf(".\n"));
+  const cut = para > room.length * 0.5 ? para : sentence > room.length * 0.5 ? sentence + 1 : room.length;
+  return room.slice(0, cut).trimEnd() + note;
+}
 
 export async function runDirectionCore(options: DirectionRunOptions): Promise<DirectionRunReport> {
   const store = options.store;
@@ -231,7 +247,8 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     actor: `${provider.name}/${cognition.model}`,
     progress,
   });
-  const reply = stripFocusUpdates(stripReadRequests(stripDefectReports(stripDraftRequests(result.text)))).slice(0, REPLY_LIMIT);
+  const fullReply = stripFocusUpdates(stripReadRequests(stripDefectReports(stripDraftRequests(result.text)))).trim();
+  const reply = clipReply(fullReply);
 
   // The artifact is the evidence: the inbound message AND the disposition,
   // written by the harness (L1 contract), named so brief delivery skips it.
@@ -256,7 +273,7 @@ export async function runDirectionCore(options: DirectionRunOptions): Promise<Di
     "",
     "## Disposition",
     "",
-    reply,
+    fullReply,
     "",
     ...(draftsWritten.length > 0 ? ["## Drafts written this run", "", ...draftsWritten.map((p) => `- ${p}`), ""] : []),
     ...(defectsFiled.length > 0 ? ["## Engine defects captured this run", "", ...defectsFiled.map((p) => `- ${p}`), ""] : []),
@@ -407,6 +424,6 @@ async function buildDirectionPrompt(
     await instanceContext(store),
     ...external,
     directionSection,
-    "\n## Output\nReturn ONLY your reply text as markdown (no code fences around the whole thing).",
+    `\n## Output\nReturn ONLY your reply text as markdown (no code fences around the whole thing). The reply is a chat message: keep it under ${REPLY_LIMIT} characters, not counting any request blocks; detail belongs in a draft.`,
   ].join("\n");
 }
