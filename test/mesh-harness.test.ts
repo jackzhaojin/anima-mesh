@@ -106,41 +106,46 @@ describe("mesh harness: each check fails when what it guards is broken", () => {
   });
 });
 
-describe("mesh harness: the gate dates a text no later than the moment it came in", () => {
+describe("mesh harness: the gate, not the agent, dates a text that comes in", () => {
   let run: Run;
   const rel = `${PURSUIT}/approach-claims.md`;
   beforeAll(async () => {
-    run = scripted("ahead");
+    run = scripted("dated");
     await run.play();
   }, 60_000);
 
-  /** Tomas's claims as the team holds them, as a new draft of his agent's, unsigned, with the time the agent wrote on it. */
-  const redraft = (at: string) => {
+  /** Tomas's claims as the team holds them, as a new draft of his agent's with the time the agent wrote on it. */
+  const redraft = (at: string, change: (c: NonNullable<ReturnType<typeof parseConcept>>) => void) => {
     const c = parseConcept(run.world.readBundle(TEAM, rel)!)!;
-    delete c.frontmatter.verified;
     c.frontmatter.generated = { by: "anima-mesh/kit", at };
+    change(c);
     const file = path.join(run.world.dirOf("tomas"), "drafts", "team", rel);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, serializeConcept(c), "utf8");
   };
   const held = () => parseConcept(run.world.readBundle(TEAM, rel)!)!.frontmatter;
+  const signers = () => currentVerifications(held()).map((v) => v.by);
 
-  it("an agent's guess hours ahead of the clock is set to the clock, so the owner's signature that follows counts", async () => {
+  it("a revision after signing does not keep the signature, whatever time the agent wrote on it", async () => {
+    expect(signers()).toContain("human:tomas");
+    // The revision keeps the old `verified` entry, as a revision must, and the agent's guess is before the signature.
+    redraft("2026-10-22T08:00:00-04:00", (c) => {
+      c.body = c.body.replace(/\n$/, "") + "\n\nOne more sentence, written after Tomas signed.\n";
+    });
+    expect((await contributeDraft(run.world, "tomas", `team/${rel}`, "revision")).ok).toBe(true);
+    expect(generatedAt(held())).toBe(run.world.clock.now().getTime());
+    expect(signers()).not.toContain("human:tomas");
+  });
+
+  it("a guess hours ahead of the clock does not undo the signature that follows", async () => {
     // An agent is told the day and not the hour: it writes an afternoon on a morning's draft.
     const now = run.world.clock.now().getTime();
-    redraft(new Date(now + 5 * 3600_000).toISOString());
+    redraft(new Date(now + 5 * 3600_000).toISOString(), () => {});
     expect((await contributeDraft(run.world, "tomas", `team/${rel}`, "revision")).ok).toBe(true);
     expect(generatedAt(held())).toBe(now);
     run.world.clock.advance(10);
     expect((await sign(run.world, "tomas", rel, "read it again")).ok).toBe(true);
-    expect(currentVerifications(held()).map((v) => v.by)).toContain("human:tomas");
-  });
-
-  it("a time at or before the clock stays as the agent wrote it", async () => {
-    const before = new Date(run.world.clock.now().getTime() - 3600_000).toISOString();
-    redraft(before);
-    expect((await contributeDraft(run.world, "tomas", `team/${rel}`, "revision")).ok).toBe(true);
-    expect(generatedAt(held())).toBe(Date.parse(before));
+    expect(signers()).toContain("human:tomas");
   });
 });
 

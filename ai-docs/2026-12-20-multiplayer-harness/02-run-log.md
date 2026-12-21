@@ -135,18 +135,23 @@ Times are UTC.
     its real time left; "fit 5 min" added; the feed says the editor
     drafted the proposal (its drafts carry no `team/`). Run folders
     start with an ISO date with dashes.
-20. **Harness: the gate dates a text no later than the moment it came
-    in** (local2; try16's unsigned file fits the same cause, which its
-    run folder would confirm). An agent is told the day and
-    not the hour, so the `generated.at` it writes is a guess, in local2
-    13:40 on a draft made at 09:20. The engine counts no signature older
-    than the text, so an owner who had a file fixed and signed it the
-    same morning was left unsigned by the agent's guess, not by anything
-    they did. The contribution gate now sets a time ahead of the clock to
-    the clock and leaves any other as written (`datedByNow`). Test:
-    `test/mesh-harness.test.ts`. Engine candidate: a run's prompt says
-    "Today is" and never the time, while agents are asked to stamp
-    `generated.at`; a deployed brain has the same guess on every draft.
+20. **Harness: the gate, not the agent, dates a text that comes in**
+    (local2; try16's unsigned file fits the same cause, which its run
+    folder would confirm). An agent is told the day and not the hour, so
+    the `generated.at` it writes is a guess, in local2 13:40 on a draft
+    made at 09:20. The engine counts no signature older than the text,
+    so an owner who had a file fixed and signed it the same morning was
+    left unsigned by the agent's guess, not by anything they did. A
+    guess the other way is worse: a revision keeps its old `verified`
+    entries, so a time written before the signature would let that
+    signature stand over the revised text, and `signed_by_owner` would
+    pass. The contribution gate now sets `generated.at` to its own clock
+    on every draft it accepts (`datedByNow`). Tests, both failing
+    before: `test/mesh-harness.test.ts`. No real-model run has been made
+    since this fix. Engine candidate: a run's prompt says "Today is" and
+    never the time, while agents are asked to stamp `generated.at`, and
+    nothing in the engine sets it for them; a deployed brain has the
+    same guess on every draft.
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud

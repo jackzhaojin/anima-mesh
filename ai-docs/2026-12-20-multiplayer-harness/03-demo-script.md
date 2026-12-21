@@ -28,6 +28,14 @@ and lineage are the real engine.
 - Two browser tabs (or two screens): Progress (`/`) and Proposal
   (`/proposal`). Start the replay from Progress, "fit 6 min", then the
   "Proposal tab" button: both follow one clock.
+- A five-minute slot: "fit 5 min", and the screen shows the time left.
+  Measured on a scripted run and on a real one (local1), the phases
+  start near: edge cases 1:10 to 1:25, review 1:35 to 1:45, answers
+  2:40, signing 3:35 to 3:45, the proposal 4:05 to 4:15, the fact change
+  4:30, the send 4:45. A replay gives each event a beat, so the last
+  three land in the last minute, later than the table below has them:
+  pause on the proposal (space) to open a claim. A film made with
+  `record --minutes 5` runs 5:09 and ends on the checks.
 
 Keys during the replay: **space** pauses (talk as long as you like),
 **→** jumps to the next phase, **←** back one. `&from=review` in the

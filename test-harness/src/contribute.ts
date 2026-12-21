@@ -7,7 +7,6 @@ import { PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
 import { issueKey, validateBrain } from "./validate.js";
 import { loadBundle } from "../../src/okf/bundle.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
-import { generatedAt } from "../../src/okf/trust.js";
 
 /**
  * Contributing: how something a person's agent drafted in that person's
@@ -28,8 +27,8 @@ import { generatedAt } from "../../src/okf/trust.js";
  *  - and it may not leave the team brain with a validation error it did
  *    not have before. If it would, everything it wrote is rolled back.
  *
- * One thing the gate sets itself: a text is dated no later than the moment
- * it came in (see `datedByNow`).
+ * One thing the gate sets itself: the time a text came in (see
+ * `datedByNow`), which is what a signature is measured against.
  */
 
 export interface ContributionResult {
@@ -116,20 +115,20 @@ function withShare(raw: string, token: string): string {
 }
 
 /**
- * A text cannot have been written after the moment it came in. An agent is
- * told the day and not the hour, so the `generated.at` it writes is a
- * guess, often an afternoon on a morning's draft. The engine reads a
- * signature older than the text as no signature (trust.ts,
- * currentVerifications), so an owner who had a file fixed and signed it the
- * same morning was left unsigned by their own agent's guess. A time ahead
- * of the clock is set to the clock; one at or before it stays as written.
+ * The gate, not the agent, says when a text came into the team brain. An
+ * agent is told the day and not the hour, so the `generated.at` it writes
+ * is a guess, and the engine reads a signature older than the text as no
+ * signature (trust.ts, currentVerifications). A guess ahead of the clock
+ * left an owner unsigned who had a file fixed and signed it the same
+ * morning; a guess behind it would let a signature stand over a text
+ * revised after it, since a revision keeps the old `verified` entries. So
+ * the time is set to the clock on the way in. A draft that records no
+ * generation is left as it is.
  */
 function datedByNow(raw: string, world: World): string {
   const parsed = parseConcept(raw);
   const gen = parsed?.frontmatter.generated;
   if (!parsed || typeof gen !== "object" || gen === null || Array.isArray(gen)) return raw;
-  const at = generatedAt(parsed.frontmatter);
-  if (at === null || at <= world.clock.now().getTime()) return raw;
   parsed.frontmatter.generated = { ...(gen as Record<string, unknown>), at: world.clock.iso() };
   return serializeConcept(parsed);
 }
