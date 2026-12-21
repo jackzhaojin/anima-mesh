@@ -83,8 +83,9 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
   return { flags, rest };
 }
 
+/** A run folder's start: `2026-12-20-213045`, the ISO date with its dashes, then the time (UTC). */
 function stamp(): string {
-  return new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
+  return new Date().toISOString().replace(/\..*$/, "").replace("T", "-").replace(/:/g, "");
 }
 
 async function playOne(opts: {

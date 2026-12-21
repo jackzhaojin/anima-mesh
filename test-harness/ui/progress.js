@@ -4,6 +4,22 @@ let state = null;
 let status = { mode: "loading" };
 const $ = (id) => document.getElementById(id);
 
+/**
+ * Write html into an element only when it differs from what was last
+ * written there; true when it wrote. The comparison is with our own
+ * string, never with el.innerHTML: the browser gives that back spelled
+ * its own way (an apostrophe is ' there and &#39; in ours), so anything
+ * with an apostrophe or a quote never matched and was written again on
+ * every tick, and its entrance animation started over before it showed.
+ */
+const written = new WeakMap();
+function put(el, html) {
+  if (written.get(el) === html) return false;
+  written.set(el, html);
+  el.innerHTML = html;
+  return true;
+}
+
 function laneHtml(p) {
   return `
   <article class="lane" id="lane-${p.id}" style="--c:${COLORS[p.id]}">
@@ -78,28 +94,26 @@ function pop(el) {
 
 function renderLane(p, animate, changed) {
   const act = $(`act-${p.id}`);
-  act.innerHTML = p.busy ? `${esc(p.activity)}<span class="dots"><i></i><i></i><i></i></span>` : esc(p.activity);
+  put(act, p.busy ? `${esc(p.activity)}<span class="dots"><i></i><i></i><i></i></span>` : esc(p.activity));
   act.classList.toggle("busy", p.busy);
   const talk = $(`talk-${p.id}`);
   const t = [];
   if (p.lastAsk?.text) t.push(`<div class="bubble me"><b>${esc(p.first)} → ${esc(p.lastAsk.to)}</b>${esc(p.lastAsk.text.length > 180 ? p.lastAsk.text.slice(0, 177) + "..." : p.lastAsk.text)}</div>`);
   if (p.lastReply) t.push(`<div class="bubble agent"><b>${esc(p.agent)}</b>${esc(p.lastReply)}</div>`);
-  const th = t.join("");
-  if (talk.innerHTML !== th) talk.innerHTML = th;
+  put(talk, t.join(""));
   const chips = $(`chips-${p.id}`);
   const html = p.claims
     .map((c) => `<span class="chip ${c.status}" title="${esc(c.text)}">${esc(c.id)}${c.status === "signed" ? " ✓" : ""}</span>`)
     .join("");
-  if (chips.innerHTML !== html) {
-    chips.innerHTML = html;
+  if (put(chips, html)) {
     if (animate) chips.querySelectorAll(".chip").forEach((el, i) => { el.style.animationDelay = `${i * 90}ms`; el.classList.add("land"); });
   }
   const b = [];
   if (p.reviewed) b.push(`<span class="badge soft">reviewed ${esc(state.people[p.reviewed].first)}</span>`);
   if (p.answered) b.push(`<span class="badge soft">${esc(p.answered)}</span>`);
   if (p.signed) b.push(`<span class="badge ok">signed</span>`);
-  $(`badges-${p.id}`).innerHTML = b.join("");
-  $(`ref-${p.id}`).innerHTML = p.refused.map((r) => `<span class="chip refused" title="${esc(r.reason)}">✕ ${esc(r.what)}</span>`).join("");
+  put($(`badges-${p.id}`), b.join(""));
+  put($(`ref-${p.id}`), p.refused.map((r) => `<span class="chip refused" title="${esc(r.reason)}">✕ ${esc(r.what)}</span>`).join(""));
   if (animate && changed) pop($(`lane-${p.id}`));
 }
 
@@ -108,19 +122,19 @@ function render(evt, animate = false) {
   const s = state;
   for (const p of Object.values(s.people)) renderLane(p, animate, evt && (evt.who === p.id));
   const ed = $("act-editor");
-  ed.innerHTML = s.editor.busy ? `${esc(s.editor.activity)}<span class="dots"><i></i><i></i><i></i></span>` : esc(s.editor.activity);
+  put(ed, s.editor.busy ? `${esc(s.editor.activity)}<span class="dots"><i></i><i></i><i></i></span>` : esc(s.editor.activity));
   ed.classList.toggle("busy", s.editor.busy);
   const files = Object.keys(s.files);
-  $("team-counts").innerHTML = `
+  put($("team-counts"), `
     <div><b>${files.length}</b><span>files contributed</span></div>
     <div><b>${s.copies}</b><span>evidence copies</span></div>
-    <div><b>${s.refusedCount}</b><span>refused</span></div>`;
+    <div><b>${s.refusedCount}</b><span>refused</span></div>`);
   const eb = [];
   if (s.files[`${s.meta.pursuit}/proposal.md`]) eb.push(`<span class="badge ok">proposal in</span>`);
   if (s.fact) eb.push(`<span class="badge warn">fact changed</span>`);
   if (s.send) eb.push(s.send.held ? `<span class="badge lock">🔒 held at gate</span>` : `<span class="badge bad">sent!</span>`);
-  $("badges-editor").innerHTML = eb.join("");
-  $("chips-editor").innerHTML = files.map((f) => `<span class="chip file">${esc(fileName(f))}</span>`).join("");
+  put($("badges-editor"), eb.join(""));
+  put($("chips-editor"), files.map((f) => `<span class="chip file">${esc(fileName(f))}</span>`).join(""));
   if (animate && evt && (evt.kind === "contribution" || evt.kind === "gate")) pop($("lane-editor"));
 
   const pr = progress(s);
@@ -139,11 +153,12 @@ function render(evt, animate = false) {
     li.classList.toggle("now", !s.final && i === idx);
   });
 
-  // Estimate: the time so far, over the share done (live: the wall clock; replay: the replay clock).
+  // Time left. A replay knows its own length; a live run estimates from the time so far over the share done.
   let elapsed = 0;
   if (status.mode === "replay") elapsed = status.elapsed;
   else if (s.firstWall) elapsed = (status.mode === "live" ? Date.now() : s.lastWall) - s.firstWall;
   if (s.final) $("eta").textContent = `finished in ${fmtDuration(status.mode === "replay" ? status.elapsed : s.lastWall - s.firstWall)}`;
+  else if (status.mode === "replay" && status.total) $("eta").textContent = `${fmtDuration(status.total - elapsed)} left · ${fmtDuration(elapsed)} so far`;
   else if (pr > 0.04 && elapsed > 0) $("eta").textContent = `about ${fmtDuration((elapsed * (1 - pr)) / pr)} left · ${fmtDuration(elapsed)} so far`;
   else $("eta").textContent = elapsed ? `${fmtDuration(elapsed)} so far` : "";
 
@@ -151,9 +166,16 @@ function render(evt, animate = false) {
     $("checks").classList.remove("hidden");
     const ok = s.final.checks.filter((c) => c.ok).length;
     $("checks-title").textContent = `Checks: ${ok} of ${s.final.checks.length} pass${s.final.judge ? ` · judge ${s.final.judge.total}/10` : ""}`;
-    $("check-grid").innerHTML = s.final.checks
-      .map((c, i) => `<div class="check ${c.ok ? "ok" : "bad"}" style="animation-delay:${animate ? i * 70 : 0}ms" title="${esc(c.detail)}"><b>${c.ok ? "✓" : "✕"}</b><span>${esc(c.title)}</span></div>`)
-      .join("");
+    // Drawn once: the grid is below the lanes, and a grid written again on every tick never finishes landing.
+    const grid = $("check-grid");
+    const key = JSON.stringify(s.final.checks.map((c) => [c.ok, c.title]));
+    if (grid.dataset.key !== key) {
+      grid.dataset.key = key;
+      grid.innerHTML = s.final.checks
+        .map((c, i) => `<div class="check ${c.ok ? "ok" : "bad"}" style="animation-delay:${animate ? i * 70 : 0}ms" title="${esc(c.detail)}"><b>${c.ok ? "✓" : "✕"}</b><span>${esc(c.title)}</span></div>`)
+        .join("");
+      if (animate) $("checks").scrollIntoView({ behavior: "smooth", block: "end" });
+    }
   }
 }
 
