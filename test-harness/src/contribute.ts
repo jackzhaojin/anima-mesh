@@ -7,6 +7,7 @@ import { PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
 import { issueKey, validateBrain } from "./validate.js";
 import { loadBundle } from "../../src/okf/bundle.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
+import { generatedAt } from "../../src/okf/trust.js";
 
 /**
  * Contributing: how something a person's agent drafted in that person's
@@ -26,6 +27,9 @@ import { checkClaimsFile } from "../../src/okf/claims-check.js";
  *    eight words in a row from a concept their brain does not share);
  *  - and it may not leave the team brain with a validation error it did
  *    not have before. If it would, everything it wrote is rolled back.
+ *
+ * One thing the gate sets itself: a text is dated no later than the moment
+ * it came in (see `datedByNow`).
  */
 
 export interface ContributionResult {
@@ -109,6 +113,25 @@ class Writes {
 function withShare(raw: string, token: string): string {
   if (/^share:/m.test(raw.split(/^---\s*$/m)[1] ?? "")) return raw.replace(/^share: .*$/m, `share: [${token}]`);
   return raw.replace(/^(type: .*)$/m, `$1\nshare: [${token}]`);
+}
+
+/**
+ * A text cannot have been written after the moment it came in. An agent is
+ * told the day and not the hour, so the `generated.at` it writes is a
+ * guess, often an afternoon on a morning's draft. The engine reads a
+ * signature older than the text as no signature (trust.ts,
+ * currentVerifications), so an owner who had a file fixed and signed it the
+ * same morning was left unsigned by their own agent's guess. A time ahead
+ * of the clock is set to the clock; one at or before it stays as written.
+ */
+function datedByNow(raw: string, world: World): string {
+  const parsed = parseConcept(raw);
+  const gen = parsed?.frontmatter.generated;
+  if (!parsed || typeof gen !== "object" || gen === null || Array.isArray(gen)) return raw;
+  const at = generatedAt(parsed.frontmatter);
+  if (at === null || at <= world.clock.now().getTime()) return raw;
+  parsed.frontmatter.generated = { ...(gen as Record<string, unknown>), at: world.clock.iso() };
+  return serializeConcept(parsed);
 }
 
 function titleOf(raw: string, fallback: string): { title: string; description: string } {
@@ -251,7 +274,7 @@ export async function contributeDraft(
   }
 
   for (const [file, content] of copies) base.copied.push(copyRecord(w, pid, file, content));
-  w.write(target, withShare(raw, "members"));
+  w.write(target, datedByNow(withShare(raw, "members"), world));
   const { title, description } = titleOf(raw, path.posix.basename(target));
   addIndexLine(
     w,

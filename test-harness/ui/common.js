@@ -162,7 +162,8 @@ export function apply(s, e) {
       q.activity = (d.drafts ?? []).length ? `${q.agent} drafted ${(d.drafts ?? []).map(fileName).join(", ")}` : `${q.agent} replied`;
     }
     if (d.ok === false) return { kind: "refused", who: byEditor ? "editor" : who, text: `${byEditor ? "The editor" : q?.agent ?? who} failed: ${e.text.slice(0, 160)}` };
-    const drafts = (d.drafts ?? []).filter((x) => x.startsWith("team/")).map(fileName);
+    // A person's agent drafts for the team under team/; the editor is in the team brain, so every draft of its is one.
+    const drafts = (d.drafts ?? []).filter((x) => byEditor || x.startsWith("team/")).map(fileName);
     return { kind: "agent", who: byEditor ? "editor" : who, text: `${byEditor ? "The editor" : q?.agent ?? who} ${drafts.length ? `drafted ${drafts.join(", ")}` : "replied, no draft for the team"}` };
   }
 

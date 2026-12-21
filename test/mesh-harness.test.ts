@@ -1,11 +1,13 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Run } from "../test-harness/src/run.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
-import { contributeDraft } from "../test-harness/src/contribute.js";
+import { contributeDraft, sign } from "../test-harness/src/contribute.js";
 import { PURSUIT, TEAM } from "../test-harness/src/world.js";
+import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
+import { currentVerifications, generatedAt } from "../src/okf/trust.js";
 
 /**
  * The multiplayer test harness (test-harness/): three simulated people,
@@ -101,6 +103,44 @@ describe("mesh harness: each check fails when what it guards is broken", () => {
     const r = await contributeDraft(run.world, "priya", "team/constitution.md", "claims");
     expect(r.ok).toBe(false);
     expect(r.refused).toMatch(/lands in/);
+  });
+});
+
+describe("mesh harness: the gate dates a text no later than the moment it came in", () => {
+  let run: Run;
+  const rel = `${PURSUIT}/approach-claims.md`;
+  beforeAll(async () => {
+    run = scripted("ahead");
+    await run.play();
+  }, 60_000);
+
+  /** Tomas's claims as the team holds them, as a new draft of his agent's, unsigned, with the time the agent wrote on it. */
+  const redraft = (at: string) => {
+    const c = parseConcept(run.world.readBundle(TEAM, rel)!)!;
+    delete c.frontmatter.verified;
+    c.frontmatter.generated = { by: "anima-mesh/kit", at };
+    const file = path.join(run.world.dirOf("tomas"), "drafts", "team", rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, serializeConcept(c), "utf8");
+  };
+  const held = () => parseConcept(run.world.readBundle(TEAM, rel)!)!.frontmatter;
+
+  it("an agent's guess hours ahead of the clock is set to the clock, so the owner's signature that follows counts", async () => {
+    // An agent is told the day and not the hour: it writes an afternoon on a morning's draft.
+    const now = run.world.clock.now().getTime();
+    redraft(new Date(now + 5 * 3600_000).toISOString());
+    expect((await contributeDraft(run.world, "tomas", `team/${rel}`, "revision")).ok).toBe(true);
+    expect(generatedAt(held())).toBe(now);
+    run.world.clock.advance(10);
+    expect((await sign(run.world, "tomas", rel, "read it again")).ok).toBe(true);
+    expect(currentVerifications(held()).map((v) => v.by)).toContain("human:tomas");
+  });
+
+  it("a time at or before the clock stays as the agent wrote it", async () => {
+    const before = new Date(run.world.clock.now().getTime() - 3600_000).toISOString();
+    redraft(before);
+    expect((await contributeDraft(run.world, "tomas", `team/${rel}`, "revision")).ok).toBe(true);
+    expect(generatedAt(held())).toBe(Date.parse(before));
   });
 });
 

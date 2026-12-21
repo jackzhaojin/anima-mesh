@@ -12,6 +12,8 @@ Defaults throughout: `claude-sonnet-5-5`, medium effort, for the people,
 the agents and the judge, on the `anthropic-api-key` harness (Messages API
 over `fetch`, through the engine's provider chokepoint). Runs ran in a
 Claude Code cloud session; the key was the harness's dedicated API key.
+From local1 on, runs ran on the operator's laptop, after the merge to
+`main`, on the same key.
 
 Times are UTC.
 
@@ -35,6 +37,8 @@ Times are UTC.
 | try16 | 2026-12-20T23:39Z | 15/18 | 5 | $4.19 | a revision after signing left a file unsigned; the price left as "[amount to be entered]" |
 | try17 | 2026-12-20T23:39Z | **18/18** | 5 | $2.83 | every check passes; judge: no named leads (4.8), no committed date |
 | try11 | 2026-12-20T23:05Z | 14/18 | 0 (no proposal) | $1.99 | Tomas never contributed; Priya held the proposal over a sign-off note the harness had cut at 600 characters |
+| local1 | 2026-12-21T00:46Z | **18/18** | 5 | $2.55 | every check passes, 12 min 51 s. Judge: no total price, no live date, no named lead (4.3, 4.4, 4.8), and "Gap:" notes in the buyer's text. Filmed at 5 minutes |
+| local2 | 2026-12-21T00:46Z | 17/18 | 5 | $2.78 | Priya had her file fixed and signed it the same morning; her agent had dated the fix 13:40, after her 10:00 signature, so the signature did not count. Judge: as local1 |
 
 ## Fixes, in order
 
@@ -120,6 +124,29 @@ Times are UTC.
     `(Q1)` ids are the draft's traceability markers on purpose; the
     editor writes to the buyer in one voice and keeps notes to the team
     in its reply.
+
+19. **Demo screen: every bubble shows, and a replay ends on the checks**
+    (local replays, and the film of try14). A lane compared its own
+    string with `innerHTML`, which the browser spells its own way, so an
+    ask or a reply with an apostrophe or a quote was written again on
+    every tick and never finished appearing: a real run's lanes were
+    empty. The checks grid was rewritten the same way and sat below the
+    lanes; it is drawn once and scrolled into view. A fitted replay shows
+    its real time left; "fit 5 min" added; the feed says the editor
+    drafted the proposal (its drafts carry no `team/`). Run folders
+    start with an ISO date with dashes.
+20. **Harness: the gate dates a text no later than the moment it came
+    in** (local2; try16's unsigned file fits the same cause, which its
+    run folder would confirm). An agent is told the day and
+    not the hour, so the `generated.at` it writes is a guess, in local2
+    13:40 on a draft made at 09:20. The engine counts no signature older
+    than the text, so an owner who had a file fixed and signed it the
+    same morning was left unsigned by the agent's guess, not by anything
+    they did. The contribution gate now sets a time ahead of the clock to
+    the clock and leaves any other as written (`datedByNow`). Test:
+    `test/mesh-harness.test.ts`. Engine candidate: a run's prompt says
+    "Today is" and never the time, while agents are asked to stamp
+    `generated.at`; a deployed brain has the same guess on every draft.
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud

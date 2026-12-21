@@ -115,7 +115,22 @@ agents is one flag (`--harness`) once the harness passes it through.
    few internal notes into the proposal.
 3. try16 shows a revision after signing can leave a file unsigned; an
    owner who fixes after a refused signature should be asked to sign
-   again (the harness gives one second read today).
+   again (the harness gives one second read today). **Found in local2
+   (2026-12-21T00:46Z):** the owner did sign again; the agent had dated
+   its fix hours ahead of the clock, so the signature read as older than
+   the text. Fixed at the gate (run log, fix 20).
 4. Consider the engine candidate above: let a direction run read the
    drafts it is asked to change.
 5. Film the first good run (`pnpm mesh-harness record <run> --minutes 5`).
+
+## After the merge: the first local runs (2026-12-21T00:46Z)
+
+On the operator's laptop, on `main` at the merge: `pnpm verify` green
+(989 tests and both Workers' suites, the storage case included), the
+scripted run 18 of 18, and two real-model runs side by side. local1
+passed every check and local2 missed one (fix 20); both were judged 5,
+for the same three reasons as before. Replaying them showed the demo
+screen hid most of a real run's conversation and never showed the checks
+(fix 19); local1 was filmed again at 5 minutes with that fixed. The goal
+is still not reached: the judge's three reasons are item 2 above, and no
+run in either session has both every check and a 7.
