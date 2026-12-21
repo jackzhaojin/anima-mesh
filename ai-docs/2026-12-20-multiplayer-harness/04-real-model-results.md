@@ -133,4 +133,6 @@ for the same three reasons as before. Replaying them showed the demo
 screen hid most of a real run's conversation and never showed the checks
 (fix 19); local1 was filmed again at 5 minutes with that fixed. The goal
 is still not reached: the judge's three reasons are item 2 above, and no
-run in either session has both every check and a 7.
+run in either session has both every check and a 7. A third run, local3,
+made after fix 20, passed every check on the path that failed local2 and
+was judged 6. Three local runs: $8.56.

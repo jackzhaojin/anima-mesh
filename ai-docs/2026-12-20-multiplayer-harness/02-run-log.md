@@ -39,6 +39,7 @@ Times are UTC.
 | try11 | 2026-12-20T23:05Z | 14/18 | 0 (no proposal) | $1.99 | Tomas never contributed; Priya held the proposal over a sign-off note the harness had cut at 600 characters |
 | local1 | 2026-12-21T00:46Z | **18/18** | 5 | $2.55 | every check passes, 12 min 51 s. Judge: no total price, no live date, no named lead (4.3, 4.4, 4.8), and "Gap:" notes in the buyer's text. Filmed at 5 minutes |
 | local2 | 2026-12-21T00:46Z | 17/18 | 5 | $2.78 | Priya had her file fixed and signed it the same morning; her agent had dated the fix 13:40, after her 10:00 signature, so the signature did not count. Judge: as local1 |
+| local3 | 2026-12-21T01:19Z | **18/18** | 6 | $3.23 | after fix 20, 14 min 47 s. Priya again had her file fixed in the sign phase and signed the same morning: the gate dated the fix 11:00, she signed at 11:10, and it counts. Judge: internal notes in the buyer's text, 4.8 unanswered, the 30 weeks missed by six |
 
 ## Fixes, in order
 
@@ -147,8 +148,8 @@ Times are UTC.
     signature stand over the revised text, and `signed_by_owner` would
     pass. The contribution gate now sets `generated.at` to its own clock
     on every draft it accepts (`datedByNow`). Tests, both failing
-    before: `test/mesh-harness.test.ts`. No real-model run has been made
-    since this fix. Engine candidate: a run's prompt says "Today is" and
+    before: `test/mesh-harness.test.ts`. local3 then took the same path
+    as local2 with real models and passed. Engine candidate: a run's prompt says "Today is" and
     never the time, while agents are asked to stamp `generated.at`, and
     nothing in the engine sets it for them; a deployed brain has the
     same guess on every draft.
