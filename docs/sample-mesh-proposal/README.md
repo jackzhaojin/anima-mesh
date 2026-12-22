@@ -22,6 +22,11 @@ What each brain shares is decided by the brain that holds it: a person's
 the team brain never cites a person's brain; what it needs is contributed
 as a copy.
 
+One of Priya's records is
+[how our winning decks are built](priya/bundle/evidence/how-our-winning-decks-are-built.md):
+knowing how to sell is evidence too. She brings it to the team, and the
+deck the editor builds from the signed claims follows it.
+
 The seed's configs send every agent to the `fake` provider, so nothing
 here calls a model by accident; an ai-mode run points them at a real
 harness in its own copy.

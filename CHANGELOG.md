@@ -44,8 +44,8 @@ and a harness checks every rule of the mesh on what they leave behind.
 
 **The multiplayer test harness** (`test-harness/`, `pnpm mesh-harness`).
 `run` plays a pursuit in phases (claims, four edge cases that must be
-refused, review, answer, sign, assemble, a fact that changes, a send the
-gate must hold) and runs 18 deterministic checks on the result: brains
+refused, review, answer, sign, assemble, a deck, a fact that changes, the change
+carried through, a send the gate must hold) and runs 20 deterministic checks on the result: brains
 valid, every claims file whole (`okf claims check`), revisions that lost
 no claim or source, nothing private crossed (canaries, private paths and
 any eight words in a row), every team source open to its members,
@@ -65,10 +65,20 @@ anything that would leave the team brain invalid.
 sample split into a team brain and three person brains, linked both ways,
 each person with shared evidence, a private marked record and an agent.
 
-**A demo screen and recordings.** `pnpm mesh-harness serve` shows a run
-live or replays a saved one on two tabs, Progress and Proposal, on one
-clock, with a lineage drawer and presenter keys. `pnpm mesh-harness record
-<run> --minutes 5` films them to MP4.
+**A deck three brains make.** The team's editor turns the signed claims
+into a slide deck that is a file in the team brain, built to the format
+the sales lead keeps as a record of hers. The gate refuses a deck when a
+figure or a date on a page is in no claim that page rests on and in no
+record behind one. When a fact changes, lineage names the pages that rest
+on it, its owner updates the claim and signs again, and only those pages
+are redone. `pnpm mesh-harness pdf <run>` prints it.
+
+**A demo on one screen.** `pnpm mesh-harness serve`, then `/stage`: a
+finished run as a story (what each person holds, the claims they bring,
+the pages the client sees), then the deck full screen, where a click on a
+figure opens the claims, records and people behind it. `pnpm mesh-harness
+record <run>` films it. Two working tabs, Progress and Proposal, show a
+run live or replay it on one clock (`record --screen tabs`).
 
 **Engine.**
 
@@ -87,7 +97,7 @@ clock, with a lineage drawer and presenter keys. `pnpm mesh-harness record
   believes it wrote a file is caught.
 
 **What the real-model runs found** (2026-12-20, 17 runs, about $2 to $4
-each; two runs passed all 18 checks, the best proposal was judged 7 of 10; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first
+each; two runs passed all 18 checks of that day, the best proposal was judged 7 of 10; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first
 runs on real models failed for reasons scripted mode could not show:
 agents that could not see their own earlier drafts, files shown to people
 cut short with no marker, a reply sliced mid-word, a 12,000-character

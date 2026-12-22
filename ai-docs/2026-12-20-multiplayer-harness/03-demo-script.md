@@ -1,59 +1,67 @@
 ---
-title: "Multiplayer harness: the demo, in about six minutes"
-date: 2026-12-20
-author: claude-code (Opus 5.5), operator-directed
+title: "Multiplayer harness: the demo, one screen and then the deck"
+date: 2026-12-22
+author: claude-code (Opus 5.6), operator-directed
 status: draft
 ---
 
-# The demo, in about six minutes
+# The demo, one screen and then the deck
 
-What it proves: three people, each with **their own brain and their own
-AI**, build one proposal together through a shared team brain, and every
-sentence of it can be traced back through a claim (evidence, argument,
-limits) to the person and the record it came from. The people and their
-agents are Claude, emulating humans; the brains, skills, gates, ledgers
-and lineage are the real engine.
+Rewritten 2026-12-22 (the version before it drove two tabs side by side;
+git has it). The operator's direction: narrative driven, one screen that
+reads on a TV and through a call, lineage and multiplayer called out with
+why each matters, played fast, and ending on a deck worth showing.
+
+What it shows: three people, each with their own brain and their own
+agent, make one client deck, and every figure on it can be traced to a
+claim, a record and a person.
 
 ## Before the talk
 
-- Pick the run: the best real-model run (`pnpm mesh-harness series`; a run
-  that passed every check and scored at least 7 from the judge). A
-  scripted run shows the same mechanics, labelled "scripted" on screen.
-- Backup video: `pnpm mesh-harness record <run> --minutes 5` writes
-  `progress.mp4`, `proposal.mp4` and `side-by-side.mp4` into the run's
-  `video/` folder.
-- Live option: `pnpm mesh-harness serve`, then **Go** on the screen (Go
-  (real models) appears when a key is set; a real run takes longer than a
-  talk, so start it before you speak and open it mid-run).
-- Two browser tabs (or two screens): Progress (`/`) and Proposal
-  (`/proposal`). Start the replay from Progress, "fit 6 min", then the
-  "Proposal tab" button: both follow one clock.
-- A five-minute slot: "fit 5 min", and the screen shows the time left.
-  Measured on a scripted run and on a real one (local1), the phases
-  start near: edge cases 1:10 to 1:25, review 1:35 to 1:45, answers
-  2:40, signing 3:35 to 3:45, the proposal 4:05 to 4:15, the fact change
-  4:30, the send 4:45. A replay gives each event a beat, so the last
-  three land in the last minute, later than the table below has them:
-  pause on the proposal (space) to open a claim. A film made with
-  `record --minutes 5` runs 5:09 and ends on the checks.
+- `pnpm mesh-harness serve`, then `http://localhost:4600/stage?run=<run>`
+  and **F** for full screen. Without a run it opens the newest finished
+  one with a deck.
+- The backup is the film: `pnpm mesh-harness record <run>` writes
+  `video/stage.mp4` (1920 x 1080). The deck alone, as a leave-behind:
+  `pnpm mesh-harness pdf <run>`.
+- The label at the top says "Scripted people and agents, real engine" or
+  "Real models, recorded". Say it out loud too.
 
-Keys during the replay: **space** pauses (talk as long as you like),
-**→** jumps to the next phase, **←** back one. `&from=review` in the
-address starts in the middle.
+Keys: **space** plays or pauses, **arrows** step, **1 2 4** speed, **D**
+straight to the deck, **L** or a click on a figure for its lineage.
 
-## The beats
+## The beats, at 2x
 
-| Time | On screen | Say |
-|---|---|---|
-| 0:00 | Progress, Claims. Three lanes, each with its own agent (Sol, Kit, Wren) | Three people, three brains, three AIs. Nobody shares a brain. Each holds what the others do not: sales history, delivery logs, the client relationship. |
-| 0:45 | A person's ask and the agent's answer, in bubbles; claims land as chips | Each person asks their own agent for their part. The agent reads only that person's brain and what the team shares. What comes back is a claims file: each claim with its evidence, its argument, its limits. |
-| 1:30 | Edge cases: red chips (✕ nora-own-brain, tomas-health, over-share) | Now the gate. An agent cites a private note, copies a health record, a person over-shares by mistake. Code refuses every one, and the team brain never even learns why: the reason stays in the person's own ledger. Safety in code, not prompts. |
-| 2:15 | Review, Answer: "reviewed Nora", "in words", "revised" | Each claims file is reviewed by someone else's agent. Owners answer: revise, or defend in words. A rewrite is checked to have lost no claim and no fact. |
-| 3:00 | Sign: ✓ on every chip | Each owner signs their own claims. A signature counts only for the text it signed. |
-| 3:30 | Switch to Proposal tab. Outline, then the proposal reveals | The editor writes the proposal from the signed claims only. Every sentence carries a marker. |
-| 4:15 | Click a marker, e.g. (C2): the claim opens, with its trail | Proposal ← Nora's claim C2 ← her request log and open requests, contributed as copies from her brain. Evidence, argument, limits, who signed and when. That's lineage. |
-| 5:00 | Banner: a fact changed (23 → 27 open requests); Nora's card flagged | Facts move. When Nora's record changes, lineage flags her claim and the proposal built on it, until someone re-checks. |
-| 5:30 | Banner: held at the gate; back to Progress, the 18 checks | Priya tries to send. Held: anything leaving needs a recorded approval. And the run ends on 18 deterministic checks: nothing private crossed, every line traces, everyone signed. |
+| Step | From | On screen | Say, if you talk over it |
+|---|---|---|---|
+| 1 | 0:00 | A client asks; what they score, and who holds the evidence | No one person can answer this. |
+| 2 | 0:09 | Three brains, with a count of what stays private | You will not put your private files in a shared AI. |
+| 3 | 0:18 | One claim, opened: evidence, argument, limits | This is the unit. Not a chat answer. |
+| 4 | 0:29 | The claims land in the team brain | The claims cross. The brains do not. |
+| 5 | 0:36 | A claim that took two brains | **Multiplayer**: not more agents, more evidence. |
+| 6 | 0:47 | Four attempts refused | Code at the door, not a line in a prompt. |
+| 7 | 0:57 | One agent finds the hole in another person's plan | The answer was in her records, not his. |
+| 8 | 1:10 | Everyone signs their own | A person, not an agent. |
+| 9 | 1:17 | The sales lead brings how a deck wins | Knowing how to sell is evidence too. |
+| 10 | 1:27 | The first deck, refused for a figure nobody claimed | We planted it in the scripted run. A model will do it for real. |
+| 11 | 1:37 | The deck lands | Every figure is checked. |
+| 12 | 1:46 | The price, lit back to all three people | **Lineage**: ask where it came from. |
+| 13 | 1:57 | A fact changes; the pages that rest on it light up | 23 became 27, and we know which pages. |
+| 14 | 2:08 | The claim is updated and signed; one page changes | Nobody re-read the whole deck. |
+| 15 | 2:18 | Send is held | People send. |
+| 16 to 29 | 2:26 | The deck, full screen; page 10 opens its own lineage | Let it play, or press the arrows and talk. |
+| 30 | 3:55 | Three brains, one deck | Every number has a person behind it. |
+
+About 4:05 in all. For five minutes, play it and talk over it. For eight,
+pause on 5, 12 and 13, and click figures on the deck. For three, press
+**D** after step 5.
+
+## What to be straight about
+
+- The scripted run's people and agents follow a script; the brains, the
+  gate, the signatures, the ledger and the lineage are the real engine.
+- The gate checks figures and dates, not whether a sentence is wise.
+- All people, companies and figures are fictional.
 
 ## The one line
 

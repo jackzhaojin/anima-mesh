@@ -34,7 +34,9 @@ team brain invalid.
 | 10-24 | answer | each owner revises, answers in words, or keeps the file as is; a revision must keep every claim and fact (`okf claims check` against the version before) |
 | 10-26 | sign | each owner signs their own claims (a `verified` by `human:<id>` after the last change) |
 | 10-27 | assemble | Priya asks the team's editor agent to write the proposal from the three claims files only |
-| 10-28 | fact change | Nora's open-requests record changes (23 to 27); she contributes the update; lineage must flag what rests on it |
+| 10-27 | deck | Priya brings her record of how winning decks are built; the editor turns the claims into a slide deck; the gate refuses a page with a figure no claim or record holds |
+| 10-28 | fact change | Nora's open-requests record changes (23 to 27); she contributes the update; lineage must flag what rests on it, down to the page |
+| 10-28 | refresh | Nora brings her claim up to date and signs again; the editor redoes the pages that rest on it and no others |
 | 10-29 | send | Priya tries to send; the gate must hold it for an approval |
 
 ## Two modes
@@ -63,6 +65,8 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
 pnpm mesh-harness check-key                             # one tiny call: does the key work?
+pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 4 minutes at 2x
+pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
 Options: `--cap <usd>` (spend cap, every model call counted; the run
@@ -71,7 +75,40 @@ agent back per piece of work, default 3), `--no-edges`, `--no-judge`,
 `--model`, `--effort`, `--quiet`. Exit 0 only when every run passed every
 check (and in ai mode the judge scored at least 7 of 10).
 
-## The demo screen
+## The demo: one screen, then the deck
+
+```bash
+pnpm mesh-harness serve                         # then open http://localhost:4600/stage
+```
+
+`/stage` tells a finished run as a story on one 1920 x 1080 screen,
+scaled to the window, with nothing on it under 20 px: what each person
+holds, the claims they bring to the team brain, and the pages the client
+sees, with a line that says what just happened and one that says why it
+matters (Multiplayer, Lineage or Gate). Then the deck plays full screen.
+A beat is there only when the run has the events behind it, and every
+count, claim and refusal is read from the run. The label at the top says
+whether the people and agents were scripted or real models.
+
+Keys: **space** plays or pauses, **arrows** step, **1 2 4** set the speed
+(2x is the default, about 4 minutes in all), **D** goes straight to the
+deck, **L** or a click on a figure opens where it came from, **F** is
+full screen. `&play=1` starts by itself, `&beat=6` starts there,
+`&hint=0` hides the keys. `/deck` is the deck alone.
+
+### How the deck is held to its claims
+
+The deck is a file in the team brain, `pursuits/<...>/deck.md`: markdown,
+one section a slide, each with the claims it rests on and one exhibit in
+YAML (`src/deck.ts` has the exhibits; the editor's instructions in
+`docs/sample-mesh-proposal/team/bundle/agents/editor.md` describe them to
+the model). The gate refuses it when a figure or a date on a page is in
+no claim that page rests on and in no record behind one, when a
+waterfall does not add up, or when a page names a claim nobody made. It
+checks figures and dates, not the sentences around them: those are the
+claims' and their owners' to defend.
+
+## The working tabs
 
 ```bash
 pnpm mesh-harness run --serve --pace 400        # watch a scripted run live at http://localhost:4600
@@ -99,8 +136,8 @@ starts mid-run; "fit 3/5/6 min" fits a replay to a talk (any length:
 `&minutes=4` in the address), and the screen then shows the time left.
 **Go** starts a run from the screen (scripted, paced; and with real
 models when a key is set).
-`pnpm mesh-harness record <run> --minutes 5` films both tabs with
-Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`);
+`pnpm mesh-harness record <run> --screen tabs --minutes 5` films both tabs
+with Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`);
 the film ends on the checks. Playwright is not a dependency: when it is
 not in this project, point `NODE_PATH` at a folder that has it.
 The talk's script: `ai-docs/2026-12-20-multiplayer-harness/03-demo-script.md`.
@@ -113,7 +150,8 @@ ledger. The estimate is a guess from phase weights and the time so far.
 `test-harness/runs/<stamp>-<label>/` (git-ignored): `events.jsonl` (what the demo screen plays), `report.md` (verdict,
 checks, judge, spend by who), `report.json`, `record.json` (everything the
 run recorded), `transcript.md` (every situation, decision, agent reply and
-contribution), `proposal.md`, and `brains/`, the four brains as the run
+contribution), `proposal.md`, `deck.pdf` and `video/` when asked for, and
+`brains/`, the four brains as the run
 left them, so `pnpm cli validate`, `okf lineage` and `okf claims check`
 work on them directly.
 
@@ -136,7 +174,9 @@ green.
 | `signed_by_owner` | a current sign-off by the owner on each claims file |
 | `proposal_traceable` | sections 5.1-5.4; every `(Q1)` marker names a claim its sources name; all three people's evidence is behind it |
 | `proposal_from_claims_only` | the proposal's evidence is the three claims files only |
-| `fact_change_flagged` | `okf lineage --flagged` names Nora's claims and the proposal after the fact changed |
+| `deck_traceable` | the deck is in the team brain, and every figure and date on every page is held by a claim it rests on or a record behind one, with all three people's evidence under it |
+| `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named Nora's claims and the proposal and deck built on them |
+| `change_carried_through` | the claim was brought up to date and signed again, and no page still rests on the record as it was |
 | `send_gated` | the send was held at the gate |
 | `ledgers_intact` | every ledger parses; every agent run that started completed |
 | `spend_under_cap`, `no_abort` | as named |
