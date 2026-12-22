@@ -44,9 +44,10 @@ and a harness checks every rule of the mesh on what they leave behind.
 
 **The multiplayer test harness** (`test-harness/`, `pnpm mesh-harness`).
 `run` plays a pursuit in phases (claims, four edge cases that must be
-refused, review, answer, sign, assemble, a deck, a fact that changes, the change
-carried through, a send the gate must hold) and runs 20 deterministic checks on the result: brains
-valid, every claims file whole (`okf claims check`), revisions that lost
+refused, review, answer, sign, assemble, a deck, a fact that changes, the
+change carried through, a send the gate must hold) and runs 20
+deterministic checks on the result: brains valid, every claims file
+whole (`okf claims check`), revisions that lost
 no claim or source, nothing private crossed (canaries, private paths and
 any eight words in a row), every team source open to its members,
 authorship, reviews done and answered, each owner's current sign-off, a
@@ -95,6 +96,10 @@ run live or replay it on one clock (`record --screen tabs`).
 - A `draft-request` fence the parser cannot read is reported in the
   reply's "Not written" line (`unreadableDraftBlocks`): an agent that
   believes it wrote a file is caught.
+
+**Sign-offs at the gate.** A contributed file enters with exactly the
+sign-offs the team brain already holds for it: no draft can bring a yes
+nobody gave, or lose one somebody did.
 
 **What the real-model runs found** (2026-12-20, 17 runs, about $2 to $4
 each; two runs passed all 18 checks of that day, the best proposal was judged 7 of 10; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first

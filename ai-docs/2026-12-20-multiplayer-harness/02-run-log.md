@@ -154,6 +154,50 @@ Times are UTC.
     nothing in the engine sets it for them; a deployed brain has the
     same guess on every draft.
 
+### 2026-12-22: the deck, and four runs with it
+
+21. **Seed: what the hours cover** (deck-ai1). The build log gave 1,920
+    hours and never said whether the redirect map, the launch and the
+    engineers' meetings were in them. The people rightly would not price
+    a job with lines missing, and the run ended with no proposal. The log
+    now says they are in.
+22. **Harness: the price's owner answers last, and knows the rule**
+    (deck-ai1, deck-ai2). Priya answered her review before Tomas's
+    estimate was settled, signed claims with no price, and only then
+    found that neither the proposal nor the deck could say one. She now
+    answers after the others and is told, whenever her claims are in
+    front of her, that both take figures from signed claims only.
+23. **Harness: a draft at the wrong path is named** (deck-ai1). The editor
+    filed a good deck at `drafts/larkmoor-deck-draft.md`; Priya was told
+    it "drafted nothing".
+24. **Gate: what a page prints** (deck-ai2, and an independent review of
+    the diff). Claim ids, dates in digits and overlong figures reached
+    the page; the page printed "Met" beside requirements the answer said
+    were not. The gate refuses the first three, and `status` is the
+    author's to write. The review found figures the page prints and the
+    gate never read (a section line, a signed page's title, a total the
+    code adds up, `€80k`, `40-percent`, an unquoted `20,000`).
+25. **Gate: sign-offs belong to people** (deck-ai2). Nora asked her agent
+    to take her old `verified` entry out of a revision. The gate accepted
+    that, and would have accepted one nobody gave. A file now enters with
+    exactly the sign-offs the team brain holds for it.
+26. **Check: `rewrites_kept` compared the wrong two versions** (all four
+    runs). It held an answer to a review against the file as the refresh
+    later left it, so any real run in which Nora revised failed. Each
+    rewrite is now held to the one before it, and a refresh may move the
+    date the claims cite the changed record at, and the file's own, and
+    nothing else. Replayed on all four runs with fix 25 applied, three
+    pass; deck-ai1 still fails, for two sources Priya's agent dropped.
+27. **Harness: a refusal on the last round gets one more** (deck-ai3).
+    Tomas's estimate was right and one footnote was missing; the fix
+    named a source the file did not have, his rounds were spent, and
+    his claims never entered. Everyone after him declined to invent.
+28. **Gate: none is 0** (deck-ai4). A slide said "0 errors on launch day";
+    the record says "none returned an error". The gate refused the deck
+    twice over it. "None" or "zero" in a record now vouches for 0. The
+    same draft, put through the corrected gate in a copy of the run,
+    enters with no other change.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).

@@ -71,7 +71,8 @@ pnpm mesh-harness pdf <run>                             # the run's deck as a PD
 
 Options: `--cap <usd>` (spend cap, every model call counted; the run
 stops when it is reached), `--rounds <n>` (times a person may send an
-agent back per piece of work, default 3), `--no-edges`, `--no-judge`,
+agent back per piece of work, default 3; a draft the gate refuses on the
+last one gets one more), `--no-edges`, `--no-judge`,
 `--model`, `--effort`, `--quiet`. Exit 0 only when every run passed every
 check (and in ai mode the judge scored at least 7 of 10).
 
@@ -177,7 +178,7 @@ green.
 | `proposal_from_claims_only` | the proposal's evidence is the three claims files only |
 | `deck_traceable` | the deck is in the team brain, and every figure and date on every page is held by a claim it rests on or a record behind one, with all three people's evidence under it |
 | `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named Nora's claims and the proposal and deck built on them |
-| `change_carried_through` | every claims file that cites the changed record cites it as it is now, says what it now says and is signed again; no page, and nothing in the proposal, still gives the old count |
+| `change_carried_through` | every claims file that cites the changed record cites it as it is now, says what it now says and is signed again; no page, and nothing in the proposal, still gives the old count as today's |
 | `send_gated` | the send was held at the gate |
 | `ledgers_intact` | every ledger parses; every agent run that started completed |
 | `spend_under_cap`, `no_abort` | as named |

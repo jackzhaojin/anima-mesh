@@ -288,6 +288,8 @@ export function figuresIn(text: string): Figure[] {
 function vouches(text: string): Set<string> {
   const keys = new Set<string>();
   for (const m of text.matchAll(WORD)) keys.add(String(WORDS[m[1]!.toLowerCase()]));
+  // "None returned an error" is what a slide may print as 0. A plain "no" is not: it is in every text.
+  if (/\b(?:none|zero)\b/i.test(text)) keys.add("0");
   for (const f of figuresIn(text)) {
     keys.add(f.key);
     const d = /^d:(\d{4})-(\d{2})-(\d{2})$/.exec(f.key);

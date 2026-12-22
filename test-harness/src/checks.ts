@@ -103,7 +103,8 @@ export async function runChecks(run: Run): Promise<Check[]> {
       const was = bundleOf(rev.file, rev.before);
       const now = bundleOf(rev.file, rev.after).concepts[0]!;
       if (rev.redates) {
-        // After a fact changed, the one thing that may move in the lineage is the date the claims cite that record at.
+        // After a fact changed, the one thing that may move in the lineage is the date the claims cite that record at, and with it the file's own date.
+        if (now.frontmatter.date !== undefined) was.concepts[0]!.frontmatter.date = now.frontmatter.date;
         const asOf = (c: Concept) => sourcesOf(c).filter((s) => typeof s.resource === "string" && resolvePathField(team, rev.file, s.resource) === rev.redates);
         const next = asOf(now);
         for (const s of asOf(was.concepts[0]!)) s["x-animamesh-as-of"] = next.find((x) => x.id === s.id)?.["x-animamesh-as-of"] ?? s["x-animamesh-as-of"];
@@ -384,6 +385,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
     const oldPages = (deck?.slides ?? []).filter((s) => saysOldFact(slideTexts(s).join(" "))).map((s) => s.n);
     if (oldPages.length) problems.push(`page(s) ${oldPages.join(", ")} of the deck still give the open requests as they were`);
     if (proposal && saysOldFact(proposal.body)) problems.push("the proposal still gives the open requests as they were");
+    if (proposal && !saysOldFact(proposal.body) && saysOldFact(proposal.body, true)) notes.push("the proposal gives the old count with its old date: true, and out of date");
     if (!problems.length) notes.push(`${owners.map((p) => p.first).join(" and ")}: claims up to date with the record, under a new signature`, deck ? `the deck was ${record.refresh?.deck ? "brought up to date" : "left as it was"}, and no page rests on the old record or gives the old count` : "there is no deck");
     add("change_carried_through", "The changed fact was carried through: the claims that cite it, their signatures, the proposal and the deck", problems, notes);
   }

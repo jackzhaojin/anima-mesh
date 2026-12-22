@@ -53,6 +53,7 @@
 .slide .val.few.in { position: absolute; display: block; color: var(--ink); }
 .slide .val.few.in.mark { color: #fff; }
 .slide .hbar .hnote { display: flex; align-items: center; height: 100%; padding-left: 16px; font-size: 25px; color: var(--grey); }
+.slide .hbar.mark .hnote { color: #fff; }
 .slide .val .n { font-weight: 400; font-size: 25px; color: var(--grey); margin-left: 14px; }
 .slide .limit { position: absolute; border-left: 4px dashed var(--ink); }
 .slide .limitlab { position: absolute; font-size: 27px; font-weight: 650; color: var(--ink); white-space: nowrap; transform: translateX(-50%); }

@@ -136,3 +136,29 @@ is still not reached: the judge's three reasons are item 2 above, and no
 run in either session has both every check and a 7. A third run, local3,
 made after fix 20, passed every check on the path that failed local2 and
 was judged 6. Three local runs: $8.56.
+
+## With the deck: four runs on 2026-12-22
+
+Same people, models and key; new phases `deck` and `refresh`, 20 checks.
+No run passed every check, and each one's failures are in the
+[run log](02-run-log.md), fixes 21 to 28.
+
+| Run | Checks | Judge | Deck in the team brain | Why it stopped short | $ |
+|---|---|---|---|---|---|
+| deck-ai1 | 16 of 20 | none | no | no price to propose; the deck filed at the wrong path | 3.57 |
+| deck-ai2 | 18 of 20 | 5 | yes, 13 pages, after one refusal | the price "for the logged work only"; five pages still cited the old record | 3.92 |
+| deck-ai3 | 14 of 20 | 3 | no | a missing footnote used up Tomas's last round | 2.75 |
+| deck-ai4 | 18 of 20 | 6 | no, refused twice over a true "0" | the gate's own fault (fix 28) | 4.37 |
+
+deck-ai1 and deck-ai2 ran side by side before fixes 21 to 25; deck-ai3
+and deck-ai4 after those and before 26 to 28. **No run has been made
+since fix 28.** deck-ai4 is the best evidence so far: a price of
+1,479,200 euros that adds up from Tomas's days and Priya's rates, a date
+with its conditions, all three people signed, and a 14-page deck written
+by the models that the corrected gate accepts as it stands.
+
+What the judge still asks for: named leads (4.8), which nobody claims
+although Tomas's and Nora's records would carry it, and no notes to the
+team left in the buyer's text.
+
+Local runs so far, both nights: seven, $23.17.

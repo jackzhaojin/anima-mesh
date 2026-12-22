@@ -111,12 +111,16 @@ function builtOnAny(index: LineageIndex, paths: string[]): string[] {
   return [...reached].filter((p) => !paths.includes(p));
 }
 
-/** Whether a text still gives the open requests as they were: a sentence with the old count and neither the new one nor the old date. */
-export function saysOldFact(text: string): boolean {
+/**
+ * Whether a text still gives the open requests as they were: a sentence
+ * with the old count and not the new one. With the old date beside it the
+ * sentence is still true, only out of date: `dated` counts those too.
+ */
+export function saysOldFact(text: string, dated = false): boolean {
   return text
     .replace(/\s+/g, " ")
     .split(/(?<=[.!?])\s|\s\|\s/)
-    .some((s) => /\b23\b[^.]{0,60}\b(?:open|requests?)\b|\b(?:open|requests?)\b[^.]{0,40}\b23\b/i.test(s) && !/\b27\b|2026-09-30|30 September/.test(s));
+    .some((s) => /\b23\b[^.]{0,60}\b(?:open|requests?)\b|\b(?:open|requests?)\b[^.]{0,40}\b23\b/i.test(s) && !/\b27\b/.test(s) && (dated || !/2026-09-30|30 September/.test(s)));
 }
 
 /** What the owner of the price is told whenever her claims are in front of her: a fact of how the team brain works. */
@@ -258,7 +262,10 @@ export class Run {
     // second round on, so does the agent's own last draft.
     let lastDraftContext: string | undefined;
     let lastDrafts: string[] = [];
-    for (let round = 0; round < this.opts.maxRounds; round++) {
+    // A draft the gate refuses on the last round gets one more: a missing
+    // footnote must not cost a person their whole part of the work.
+    let grace = 0;
+    for (let round = 0; round < this.opts.maxRounds + grace; round++) {
       if (d.action !== "ask_agent" || !d.text) return null;
       const context = [firstContext, lastDraftContext].filter(Boolean).join("\n\n") || undefined;
       // The file being revised goes whole in the ask; its old draft steps aside (World.setDraftAside).
@@ -280,7 +287,7 @@ export class Run {
       const elsewhere = turn.drafts.filter((p) => !teamDrafts.includes(p));
       const stray = elsewhere.length ? ` It left ${elsewhere.map((p) => `drafts/${p}`).join(", ")}, which is not a path the team brain takes${expectFile ? `: this work has to be at team/${PURSUIT}/${expectFile}` : ""}.` : "";
       const reply = turn.error ? `(the agent failed: ${turn.error})` : turn.reply || "(no reply)";
-      const last = round === this.opts.maxRounds - 1;
+      const last = round === this.opts.maxRounds + grace - 1;
       d = await this.decide(phase, {
         key: teamDrafts.length ? `${phase}.draft` : `${phase}.no-draft`,
         who,
@@ -307,11 +314,12 @@ export class Run {
           if (r.ok) accepted ??= r;
           else refusals.push(`${p}: ${r.refused}`);
         }
-        if (refusals.length === 0 || last) return accepted;
+        if (refusals.length === 0 || (last && grace > 0)) return accepted;
+        if (last) grace = 1;
         d = await this.decide(phase, {
           key: `${phase}.refused`,
           who,
-          text: `The team brain refused part of your contribution:\n\n${refusals.map((r) => `- ${r}`).join("\n")}\n\n${accepted ? `It accepted ${accepted.target}.` : "Nothing was accepted."}`,
+          text: `The team brain refused part of your contribution:\n\n${refusals.map((r) => `- ${r}`).join("\n")}\n\n${accepted ? `It accepted ${accepted.target}.` : "Nothing was accepted."}${last ? " You have one more round with the agent, to fix exactly this." : ""}`,
           actions: { ask_agent: `ask ${agentName} to fix it; "text" says what to fix`, pass: "leave it" },
         });
       }
@@ -690,7 +698,7 @@ export class Run {
           `${PURSUIT}/${file} as it stands (write it out in full; change only what the claims changed):\n\n${this.teamFile(file) ?? ""}\n\n${claims}`,
         )
       )?.ok;
-    if (saysOldFact(this.teamFile("proposal.md") ?? "")) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
+    if (saysOldFact(this.teamFile("proposal.md") ?? "", true)) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
     if (this.teamFile(DECK_FILE) && change.pages.length) done.deck = await redo(DECK_FILE, "deck", `Page(s) ${change.pages.join(" and ")} of the deck rest on claims that changed.`);
   }
 

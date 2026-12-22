@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Run } from "../test-harness/src/run.js";
+import { Run, saysOldFact } from "../test-harness/src/run.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { contributeDraft, sign } from "../test-harness/src/contribute.js";
 import { DECK_PATH, deckModel, deckProblems, figuresIn, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
@@ -20,14 +20,14 @@ import { currentVerifications, generatedAt } from "../src/okf/trust.js";
  * harness here: no network, no model).
  */
 
-function scripted(label: string): Run {
+function scripted(label: string, maxRounds = 3): Run {
   return new Run({
     mode: "scripted",
     label,
     runDir: mkdtempSync(path.join(tmpdir(), `mesh-${label}-`)),
     capUsd: 1,
     edges: true,
-    maxRounds: 3,
+    maxRounds,
     model: "claude-sonnet-5-5",
     effort: "medium",
     harness: "anthropic-api",
@@ -176,6 +176,9 @@ describe("mesh harness: the deck three brains make", () => {
       expect(next).not.toBe(deck());
       return deckProblems(next, t);
     };
+    // "None returned an error" vouches for 0 errors, and only where a claim rests on that record.
+    expect(deckProblems(deck().replace('value: "3,900 of 3,900"', 'value: "0 errors"'), t)).toEqual([]);
+    expect(change('value: "80"', 'value: "0"').join()).toMatch(/slide 5 says 0/);
     // A price that is not the claim's, in the title; a date a week off; a chart value; a step that breaks the sum.
     expect(change("The price is €1,416,000", "The price is €1,398,000").join()).toMatch(/slide 10 says 1,398,000/);
     expect(change("one launch on 9 August 2027", "one launch on 2 August 2027").join()).toMatch(/slide 6 says 2 August 2027/);
@@ -250,6 +253,10 @@ describe("mesh harness: the deck three brains make", () => {
     for (const t of ["€80k", "€80 000", "80 thousand", "80,000"]) expect(keys(t)).toEqual(["80000"]);
     for (const t of ["€1.416 million", "€1 416 000", "1,416,000"]) expect(keys(t)).toEqual(["1416000"]);
     for (const t of ["August 2, 2027", "2 Aug 2027", "2nd August 2027", "2 of August 2027"]) expect(keys(t)).toEqual(["d:2027-08-02"]);
+    expect(keys("0 errors")).toEqual(["0"]);
+    expect(saysOldFact("As of 30 September, 23 requests were open.")).toBe(false);
+    expect(saysOldFact("As of 30 September, 23 requests were open.", true)).toBe(true);
+    expect(saysOldFact("27 requests are open, up from 23.", true)).toBe(false);
     expect(keys("W27")).toEqual(["27"]);
     expect(keys("3x faster")).toEqual(["x:3x"]);
     expect(keys("24h a component")).toEqual(["24"]);
@@ -332,6 +339,9 @@ describe("mesh harness: the deck three brains make", () => {
     const answered = serializeConcept(unsigned);
     run.record.revisions = [{ file: rel, before: answered, after: answered.replace("23 requests are open.", "23 requests are open now."), by: "nora" }, ...was];
     expect((await kept()).ok).toBe(true);
+    // The file's own date may move with it.
+    run.record.revisions = [{ ...refresh, after: refresh.after.replace(/^date: .*$/m, "date: 2026-10-28") }];
+    expect((await kept()).ok).toBe(true);
     // The same re-dating outside a refresh is a source that moved, and so is another source inside one.
     run.record.revisions = [{ ...refresh, redates: undefined }];
     expect((await kept()).details.join()).toMatch(/K4 .*source id open was changed/);
@@ -356,6 +366,21 @@ describe("mesh harness: the deck three brains make", () => {
     run.world.writeBundle(TEAM, DECK_PATH, was);
     expect(byId(await runChecks(run), "deck_traceable").ok).toBe(true);
   });
+});
+
+describe("mesh harness: a refusal on the last round", () => {
+  it("leaves one more round to fix it, and only one", async () => {
+    const run = scripted("grace", 1);
+    await run.play();
+    expect(run.record.contributions.filter((c) => c.kind === "deck" && c.target === DECK_PATH).map((c) => c.ok)).toEqual([false, true, true]);
+    // An agent that never fixes it is not asked forever.
+    const stuck = scripted("stuck", 1);
+    const players = (stuck as unknown as { players: Record<string, Player> }).players;
+    const priya = players.priya!;
+    players.priya = { kind: priya.kind, decide: async (s) => (s.key === "deck.refused" ? priya.decide({ ...s, key: "deck.ask" }) : priya.decide(s)) };
+    await stuck.play();
+    expect(stuck.record.contributions.filter((c) => c.kind === "deck").map((c) => c.ok)).toEqual([false, false]);
+  }, 60_000);
 });
 
 describe("mesh harness: a sign-off is a person's, and no draft can give or take one", () => {
