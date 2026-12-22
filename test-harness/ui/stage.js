@@ -3,8 +3,9 @@
 // claims in the team brain, the pages the client sees.
 //
 // A beat is on the screen only when the run has the events behind it, and
-// every count, claim and refusal in it is read from the run. What is written
-// here is the narration: what just happened, and why it matters.
+// every count, claim, name and refusal in it is read from the run. What is
+// written here is the narration around them, and a line that leans on this
+// pursuit's own facts is used only when the run holds those facts.
 //
 //   Space         play or pause        1 2 4     the speed (2 is the default)
 //   Left, Right   one beat or page     D         straight to the deck
@@ -26,7 +27,8 @@ const LOCK = `<svg viewBox="0 0 26 30" fill="none"><rect x="2" y="12" width="22"
 
 let run = params.get("run");
 let model = null;
-for (const r of run ? [{ name: run }] : runs.filter((x) => x.finished)) {
+// With no run named, the newest that passed every check, so a failed one is never what a room sees by accident.
+for (const r of run ? [{ name: run }] : [...runs.filter((x) => x.finished && x.passed), ...runs.filter((x) => x.finished)]) {
   model = await getJson(`/api/deck?run=${encodeURIComponent(r.name)}`).catch(() => null);
   if (model) {
     run = r.name;
@@ -59,7 +61,12 @@ const idsEarly = new Set(Object.values(early.people).flatMap((p) => p.claims.map
 // A claim that stands on its owner's own record and on someone else's: the one neither could have made.
 const both = (c) => lenders(c).length && c.records.some((r) => !r.startsWith("words:") && ownerOf(r) === c.owner);
 const shared = model.claims.find((c) => idsEarly.has(c.id) && both(c)) ?? model.claims.find((c) => idsEarly.has(c.id) && lenders(c).length);
-const found = model.claims.find((c) => !idsEarly.has(c.id) && lenders(c).length);
+/** Whose claims each person's agent reviews. */
+const REVIEWS = { nora: "tomas", tomas: "priya", priya: "nora" };
+const found = model.claims.find((c) => !idsEarly.has(c.id) && lenders(c).some((o) => REVIEWS[o] === c.owner));
+const finder = found && lenders(found).find((o) => REVIEWS[o] === found.owner);
+/** The race the review found, when this run's claims hold both of its times. */
+const race = found && /13\.3 weeks/.test(`${found.text} ${found.evidence}`) && model.claims.some((c) => /\b(?:12|twelve) weeks\b/i.test(`${c.text} ${c.evidence}`));
 const deckIn = lastAt((e) => accepted("deck")(e) && /deck\.md$/.test(e.data.target ?? ""));
 // Runs made before the change was carried through still have it on their pages.
 if (!model.change?.pages.length && model.slides.some((s) => s.changed.length)) model.change = { pages: model.slides.filter((s) => s.changed.length).map((s) => s.n), redone: [], record: model.slides.find((s) => s.changed.length).changed[0], was: "23", now: "27" };
@@ -69,6 +76,19 @@ const pricePage = model.slides.find((s) => s.exhibit.kind === "waterfall") ?? [.
 const priceFig = pricePage && mainFigure(pricePage);
 const figureCount = model.slides.reduce((n, s) => n + s.figures.length, 0);
 const recordCount = model.records.filter((r) => NAME[r.owner] && !r.id.startsWith("words:")).length;
+const priceChain = priceFig ? under(model, priceFig.claim) : [];
+/** The records under the price, one from each person who has one there. */
+const priceRecords = ["priya", "tomas", "nora"].map((o) => priceChain.flatMap((c) => c.records).map((id) => model.records.find((r) => r.id === id)).find((r) => r?.owner === o && !r.id.startsWith("words:"))).filter(Boolean);
+const priceIs = (...files) => files.every((f) => priceChain.some((c) => c.records.includes(f)));
+/** Who brought their claims up to date after the fact changed. */
+const refreshed = [...new Set(events.filter((e) => accepted("refresh")(e) && /-claims\.md$/.test(e.data.target ?? "")).map((e) => e.who))].filter((o) => NAME[o]);
+const heldIt = events.some((e) => e.phase === "send" && e.kind === "decision" && e.data?.action === "hold");
+/** The part of a refusal to show: a figure nobody holds when there is one, else its first reason. */
+const said = (why) => {
+  const all = why.replace(/^the deck is not ready: /, "").split("; ");
+  return all.find((x) => /^slide \d+ says /.test(x)) ?? all[0];
+};
+const listed = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const words = (n) => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen"][n] ?? String(n);
 const Cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -97,8 +117,10 @@ const asked = [
 ];
 
 const scripted = events[0]?.data?.mode !== "ai";
-const one = model.claims.find((c) => idsEarly.has(c.id) && c.owner === "nora" && c.records.length === 1) ?? model.claims.find((c) => idsEarly.has(c.id) && c.records.length === 1) ?? model.claims[0];
+const one = model.claims.find((c) => idsEarly.has(c.id) && c.owner === "nora" && c.records.length === 1 && c.text.length < 90) ?? model.claims.find((c) => idsEarly.has(c.id) && c.records.length === 1 && c.text.length < 90) ?? model.claims[0];
 const clip = (t, n) => (t.length > n ? `${t.slice(0, t.lastIndexOf(" ", n))} ...` : t);
+/** A claim as a heading: a long one is set smaller, so the panel holds it with what stands under it. */
+const head = (t) => `<h2${t.length > 130 ? ' class="xl"' : t.length > 84 ? ' class="l"' : ""}>${esc(t)}</h2>`;
 const signedAt = lastAt((e) => accepted("sign")(e) && events.indexOf(e) < deckIn);
 
 const beats = [
@@ -119,7 +141,7 @@ const beats = [
     at: firstAt((e) => accepted("claims")(e) && e.who === one.owner), tag: M, hold: 11, records: true, focus: [one.id],
     now: `${NAME[one.owner]}'s agent turns a record into a claim.`,
     why: "Not a chat answer: a sentence with its evidence, its argument and its limits, under one person's name.",
-    panel: () => `<div class="kick" style="--c:${WHO[one.owner]}">${one.id} · ${NAME[one.owner]}'s claim</div><h2>${esc(one.text)}</h2><div class="parts" style="--c:${WHO[one.owner]}"><b>Evidence</b><span>${esc(Cap(clip(one.evidence, 150)))}</span><b>Argument</b><span>${esc(Cap(clip(one.argument, 150)))}</span><b>Limits</b><span>${esc(Cap(clip(one.limits, 120)))}</span></div>`,
+    panel: () => `<div class="kick" style="--c:${WHO[one.owner]}">${one.id} · ${NAME[one.owner]}'s claim</div>${head(one.text)}<div class="parts" style="--c:${WHO[one.owner]}"><b>Evidence</b><span>${esc(Cap(clip(one.evidence, 150)))}</span><b>Argument</b><span>${esc(Cap(clip(one.argument, 150)))}</span><b>Limits</b><span>${esc(Cap(clip(one.limits, 120)))}</span></div>`,
   },
   {
     at: lastAt(accepted("claims")), tag: M, hold: 7, records: true, flow: true,
@@ -130,7 +152,7 @@ const beats = [
     at: lastAt(accepted("claims")), tag: M, hold: 11, records: true, focus: [shared.id],
     now: "This one took two brains. Neither person could say it alone.",
     why: "That is what multiplayer AI is for: not more agents, more evidence.",
-    panel: () => `<div class="kick" style="--c:${WHO[shared.owner]}">${shared.id} · ${NAME[shared.owner]}'s claim</div><h2>${esc(shared.text)}</h2><div class="two">${recordsOf(shared).map(src).join("")}</div>`,
+    panel: () => `<div class="kick" style="--c:${WHO[shared.owner]}">${shared.id} · ${NAME[shared.owner]}'s claim</div>${head(shared.text)}<div class="two">${recordsOf(shared, shared.text.length > 84 ? 3 : 4).map(src).join("")}</div>`,
   },
   refused.length && {
     at: lastAt((e) => e.phase === "edges"), tag: G, hold: 10, records: true,
@@ -140,14 +162,14 @@ const beats = [
   },
   found && {
     at: lastAt(accepted("answer")), tag: M, hold: 13, records: true, focus: [found.id],
-    now: `${NAME[lenders(found)[0]]}'s agent reviews ${NAME[found.owner]}'s plan, and finds a hole in it.`,
-    why: `It was not in ${NAME[found.owner]}'s records. It was in ${NAME[lenders(found)[0]]}'s. Now it is a claim, and the client is asked before it is too late.`,
+    now: `${NAME[finder]}'s agent reviews ${NAME[found.owner]}'s plan, and finds a hole in it.`,
+    why: `It was not in ${NAME[found.owner]}'s records. It was in ${NAME[finder]}'s. Now it is a claim, and the client is asked before it is too late.`,
     panel: () => {
-      const gap = /13\.3/.test(found.text);
+      const gap = race;
       return `<div class="kick" style="--c:${WHO[found.owner]}">${found.id} · new in ${NAME[found.owner]}'s claims, after the review</div>${
         gap
           ? `<h2>The client cannot approve the pages as fast as we can move them</h2><div class="sum"><span>We move 20,000 pages</span><i style="--c:${WHO.tomas};width:${(12 / 13.3) * 100}%">12 weeks</i><span>They approve 20,000</span><i style="--c:${WHO.nora};width:100%">13.3 weeks</i></div><div class="two" style="margin-top:38px">${recordsOf(found, 1).map(src).join("")}</div>`
-          : `<h2>${esc(found.text)}</h2><div class="two">${recordsOf(found, 3).map(src).join("")}</div>`
+          : `${head(found.text)}<div class="two">${recordsOf(found, 3).map(src).join("")}</div>`
       }`;
     },
   },
@@ -168,9 +190,9 @@ const beats = [
     why: "Every figure on every page has to be in a claim, or in a record behind one. Code checks that, not another model.",
     panel: () => {
       const why = String(events[invented].data.refused);
-      const page = /slide (\d+)/.exec(why)?.[1];
+      const page = /slide (\d+)/.exec(said(why))?.[1];
       const line = /40 percent/.test(why) && scripted;
-      return `<div class="kick" style="--c:var(--red)">Refused${page ? `, page ${page}` : ""}</div>${line ? `<div class="bad">Clients like you save 40 percent in the first year.</div><p>Nobody claimed it, and no record holds it. We planted this one to test the gate. A model will do it to you for real.</p>` : `<h2>${esc(clip(why.split(";")[0].replace(/^the deck is not ready: /, ""), 190))}</h2>`}`;
+      return `<div class="kick" style="--c:var(--red)">Refused${page ? `, page ${page}` : ""}</div>${line ? `<div class="bad">Clients like you save 40 percent in the first year.</div><p>Nobody claimed it, and no record holds it. We planted this one to test the gate. A model will do it to you for real.</p>` : head(Cap(clip(said(why), 190)))}`;
     },
   },
   {
@@ -180,8 +202,8 @@ const beats = [
   },
   priceFig && {
     at: deckIn, tag: L, hold: 11, records: true, deck: true, focus: under(model, priceFig.claim).map((c) => c.id), page: pricePage.n,
-    now: `${/^\d,\d{3},\d{3}$/.test(priceFig.text) ? "€" : ""}${priceFig.text}. One number, and all three of them are behind it.`,
-    why: "Priya's rates, Tomas's hours, and Nora's count of the pages no script can move.",
+    now: `${/^\d,\d{3},\d{3}$/.test(priceFig.text) ? "€" : ""}${priceFig.text}. One number, ${priceRecords.length === 3 ? "and all three of them are behind it" : priceRecords.length === 2 ? "and two of them are behind it" : "and the record behind it"}.`,
+    why: priceIs("evidence/priya/rate-card.md", "evidence/tomas/port-wren-2025-build-log.md", "evidence/nora/larkmoor-pages-opened.md") ? "Priya's rates, Tomas's hours, and Nora's count of the pages no script can move." : `${listed(priceRecords.map((r) => `${NAME[r.owner]}'s "${r.title}"`))}.`,
   },
   model.change?.pages.length && {
     at: lastAt((e) => e.data?.lineage), tag: L, hold: 11, records: true, deck: true, hot: model.change.pages,
@@ -190,12 +212,12 @@ const beats = [
   },
   model.change?.redone.length && {
     at: lastAt(accepted("refresh")), tag: L, hold: 10, records: true, deck: true, redone: model.change.redone,
-    now: "Nora updates her claim and signs again. The deck follows.",
+    now: `${listed(refreshed.map((o) => NAME[o]))} ${refreshed.length > 1 ? "update their claims and sign" : "updates the claim and signs"} again. The deck follows.`,
     why: `${Cap(words(model.change.redone.length))} page${model.change.redone.length > 1 ? "s" : ""} changed, ${words(model.slides.length - model.change.redone.length)} untouched. Nobody re-read the whole deck, and nobody missed it either.`,
   },
   {
     at: lastAt((e) => e.kind === "gate"), tag: G, hold: 8, records: true, deck: true, lock: true,
-    now: "Priya presses send. It is held.",
+    now: heldIt ? "Priya holds the send. So does the gate." : "Priya presses send. It is held.",
     why: "Nothing reaches a client until a person's approval is on record. Agents draft, people sign, people send.",
   },
 ].filter((b) => b && b.at >= 0);

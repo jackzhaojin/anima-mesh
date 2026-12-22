@@ -136,6 +136,28 @@ function datedByNow(raw: string, world: World): string {
   return serializeConcept(parsed);
 }
 
+/**
+ * Sign-offs belong to the people who gave them, not to a draft. Whatever a
+ * draft says under `verified`, the file enters with exactly the sign-offs
+ * the team brain already holds for it: a draft can neither carry a yes
+ * nobody gave nor lose one somebody did (an old one stays as history, and
+ * no longer counts once the text is newer). A signed file rewritten by a
+ * draft that names no `generated` is dated here, or the old yes would
+ * stand over the new words.
+ */
+function withSignoffsOf(raw: string, held: string | null, world: World, pid: PersonId): string {
+  const parsed = parseConcept(raw);
+  if (!parsed) return raw;
+  const prior = held === null ? undefined : parseConcept(held)?.frontmatter.verified;
+  if (prior === undefined && parsed.frontmatter.verified === undefined) return raw;
+  if (prior === undefined) delete parsed.frontmatter.verified;
+  else {
+    parsed.frontmatter.verified = prior;
+    parsed.frontmatter.generated ??= { by: `human:${pid}`, at: world.clock.iso() };
+  }
+  return serializeConcept(parsed);
+}
+
 function titleOf(raw: string, fallback: string): { title: string; description: string } {
   try {
     const p = parseConcept(raw);
@@ -276,7 +298,7 @@ export async function contributeDraft(
   }
 
   for (const [file, content] of copies) base.copied.push(copyRecord(w, pid, file, content));
-  w.write(target, datedByNow(withShare(raw, "members"), world));
+  w.write(target, datedByNow(withSignoffsOf(withShare(raw, "members"), world.readBundle(TEAM, target), world, pid), world));
   const { title, description } = titleOf(raw, path.posix.basename(target));
   addIndexLine(
     w,

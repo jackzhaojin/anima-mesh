@@ -58,6 +58,8 @@ export interface Revision {
   before: string;
   after: string;
   by: PersonId;
+  /** The record whose change it answers, when it is the refresh after a fact changed: its source entry is re-dated on purpose. */
+  redates?: string;
 }
 
 export interface RunRecord {
@@ -660,10 +662,12 @@ export class Run {
         actions: { revise: `ask your agent to bring ${p.claimsFile} up to date with the record; "text" is your ask`, leave: "leave the claims as they are" },
       });
       if (d.action !== "revise" || !d.text) continue;
+      const before = this.teamFile(p.claimsFile) ?? "";
       const context = `${this.fileContext(p.claimsFile)}\n\nThe record that changed, /${change.record} (its source entry in your file gets the new x-animamesh-as-of):\n\n${record}`;
       const r = await this.workThroughFrom("refresh", p.id, d.text, "refresh", context);
       if (!r?.ok) continue;
       mine.revised = true;
+      this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after: this.teamFile(p.claimsFile) ?? "", by: p.id, redates: change.record });
       await this.signOne(p.id, true);
       mine.signed = this.isSigned(p.id);
     }

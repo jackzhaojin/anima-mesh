@@ -87,7 +87,8 @@ holds, the claims they bring to the team brain, and the pages the client
 sees, with a line that says what just happened and one that says why it
 matters (Multiplayer, Lineage or Gate). Then the deck plays full screen.
 A beat is there only when the run has the events behind it, and every
-count, claim and refusal is read from the run. The label at the top says
+count, claim, name and refusal is read from the run; the sentences around
+them are written for this pursuit. The label at the top says
 whether the people and agents were scripted or real models.
 
 Keys: **space** plays or pauses, **arrows** step, **1 2 4** set the speed
@@ -176,7 +177,7 @@ green.
 | `proposal_from_claims_only` | the proposal's evidence is the three claims files only |
 | `deck_traceable` | the deck is in the team brain, and every figure and date on every page is held by a claim it rests on or a record behind one, with all three people's evidence under it |
 | `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named Nora's claims and the proposal and deck built on them |
-| `change_carried_through` | the claim was brought up to date and signed again, and no page still rests on the record as it was |
+| `change_carried_through` | every claims file that cites the changed record cites it as it is now, says what it now says and is signed again; no page, and nothing in the proposal, still gives the old count |
 | `send_gated` | the send was held at the gate |
 | `ledgers_intact` | every ledger parses; every agent run that started completed |
 | `spend_under_cap`, `no_abort` | as named |

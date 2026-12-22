@@ -19,8 +19,8 @@ claim, a record and a person.
 ## Before the talk
 
 - `pnpm mesh-harness serve`, then `http://localhost:4600/stage?run=<run>`
-  and **F** for full screen. Without a run it opens the newest finished
-  one with a deck.
+  and **F** for full screen. Without a run it opens the newest one with
+  a deck that passed every check.
 - The backup is the film: `pnpm mesh-harness record <run>` writes
   `video/stage.mp4` (1920 x 1080). The deck alone, as a leave-behind:
   `pnpm mesh-harness pdf <run>`.

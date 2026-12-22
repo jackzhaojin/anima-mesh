@@ -99,7 +99,16 @@ export async function runChecks(run: Run): Promise<Check[]> {
     const problems: string[] = [];
     const notes: string[] = [];
     for (const rev of record.revisions) {
-      const r = checkClaimsFile(team, rev.file, bundleOf(rev.file, rev.before));
+      // Each rewrite is held to the version before it as it was handed in, not as a later one left it.
+      const was = bundleOf(rev.file, rev.before);
+      const now = bundleOf(rev.file, rev.after).concepts[0]!;
+      if (rev.redates) {
+        // After a fact changed, the one thing that may move in the lineage is the date the claims cite that record at.
+        const asOf = (c: Concept) => sourcesOf(c).filter((s) => typeof s.resource === "string" && resolvePathField(team, rev.file, s.resource) === rev.redates);
+        const next = asOf(now);
+        for (const s of asOf(was.concepts[0]!)) s["x-animamesh-as-of"] = next.find((x) => x.id === s.id)?.["x-animamesh-as-of"] ?? s["x-animamesh-as-of"];
+      }
+      const r = checkClaimsFile({ ...team, concepts: team.concepts.map((c) => (c.relPath === rev.file ? now : c)) }, rev.file, was);
       if (!r) {
         problems.push(`${rev.file}: gone after the revision`);
         continue;

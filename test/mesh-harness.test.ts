@@ -8,6 +8,7 @@ import { contributeDraft, sign } from "../test-harness/src/contribute.js";
 import { DECK_PATH, deckModel, deckProblems, figuresIn, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
 import { loadBundle } from "../src/okf/bundle.js";
 import { PURSUIT, TEAM } from "../test-harness/src/world.js";
+import type { Player } from "../test-harness/src/players.js";
 import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
 import { currentVerifications, generatedAt } from "../src/okf/trust.js";
 
@@ -318,6 +319,27 @@ describe("mesh harness: the deck three brains make", () => {
     expect((await ok()).ok).toBe(true);
   });
 
+  it("rewrites_kept: each rewrite is held to the one before it, and a refresh may move one date and no more", async () => {
+    const rel = `${PURSUIT}/client-claims.md`;
+    const kept = async () => byId(await runChecks(run), "rewrites_kept");
+    const was = run.record.revisions;
+    const refresh = was.find((r) => r.redates)!;
+    expect(refresh.file).toBe(rel);
+    expect((await kept()).ok).toBe(true);
+    // An answer to the review, before the fact changed: the refresh after it is not counted against it.
+    const unsigned = parseConcept(refresh.before)!;
+    delete unsigned.frontmatter.verified;
+    const answered = serializeConcept(unsigned);
+    run.record.revisions = [{ file: rel, before: answered, after: answered.replace("23 requests are open.", "23 requests are open now."), by: "nora" }, ...was];
+    expect((await kept()).ok).toBe(true);
+    // The same re-dating outside a refresh is a source that moved, and so is another source inside one.
+    run.record.revisions = [{ ...refresh, redates: undefined }];
+    expect((await kept()).details.join()).toMatch(/K4 .*source id open was changed/);
+    run.record.revisions = [{ ...refresh, after: refresh.after.replace(/(larkmoor-request-log\.md[\s\S]{0,80}?x-animamesh-as-of: )"?2026-09-30"?/, "$12026-10-28") }];
+    expect((await kept()).details.join()).toMatch(/K4 .*was changed/);
+    run.record.revisions = was;
+  });
+
   it("fact_change_flagged: flags that have nothing to do with the change do not count", async () => {
     const was = run.record.factChange!;
     run.record.factChange = { ...was, direct: [], reached: [] };
@@ -334,6 +356,73 @@ describe("mesh harness: the deck three brains make", () => {
     run.world.writeBundle(TEAM, DECK_PATH, was);
     expect(byId(await runChecks(run), "deck_traceable").ok).toBe(true);
   });
+});
+
+describe("mesh harness: a sign-off is a person's, and no draft can give or take one", () => {
+  it("drops a yes a draft brings, keeps the ones people gave, and lets none stand over a newer text", async () => {
+    const run = scripted("signoffs");
+    await run.play();
+    const { world } = run;
+    const rel = `${PURSUIT}/approach-claims.md`;
+    const held = parseConcept(world.readBundle(TEAM, rel)!)!;
+    const signed = held.frontmatter.verified as unknown[];
+    expect(signed.length).toBeGreaterThan(0);
+    const draft = `team/${rel}`;
+    const put = (raw: string) => {
+      world.setDraftAside("tomas", draft);
+      const abs = path.join(world.dirOf("tomas"), "drafts", draft);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, raw, "utf8");
+      return contributeDraft(world, "tomas", draft, "revision");
+    };
+    const file = () => parseConcept(world.readBundle(TEAM, rel)!)!;
+    const counts = () => currentVerifications(file().frontmatter).length;
+    expect(counts()).toBeGreaterThan(0);
+    // A yes for later than now, in Tomas's name, that Tomas never gave.
+    world.clock.advance(60);
+    const forged = { ...held, frontmatter: { ...held.frontmatter, verified: [...signed, { by: "human:tomas", at: "2026-12-31T09:00:00-05:00", note: "fine" }] } };
+    expect((await put(serializeConcept(forged))).ok).toBe(true);
+    expect(file().frontmatter.verified).toEqual(signed);
+    expect(counts()).toBe(0);
+    // A draft that leaves the sign-offs and its own date out: the old yes stays as history and does not count.
+    await sign(world, "tomas", rel, "read");
+    expect(counts()).toBe(1);
+    world.clock.advance(60);
+    const bare = { ...held, frontmatter: { ...held.frontmatter } };
+    delete bare.frontmatter.verified;
+    delete bare.frontmatter.generated;
+    expect((await put(serializeConcept(bare))).ok).toBe(true);
+    expect((file().frontmatter.verified as unknown[]).length).toBe(signed.length + 1);
+    expect(counts()).toBe(0);
+  }, 60_000);
+});
+
+describe("mesh harness: a change its owner does not sign goes no further", () => {
+  it("leaves the deck and the proposal as they are, says why, and fails the check", async () => {
+    const run = scripted("unsigned");
+    const players = (run as unknown as { players: Record<string, Player> }).players;
+    const nora = players.nora!;
+    // Nora signs on the 26th and not after the refresh.
+    players.nora = { kind: nora.kind, decide: async (s) => (s.key === "sign.decide" && run.world.clock.date() === "2026-10-28" ? { action: "refuse", text: "not yet" } : nora.decide(s)) };
+    await run.play();
+    expect(run.record.refresh).toEqual({ owners: [{ id: "nora", revised: true, signed: false }], proposal: null, deck: null });
+    expect(run.world.readBundle(TEAM, DECK_PATH)).toMatch(/value: "23"/);
+    const c = byId(await runChecks(run), "change_carried_through");
+    expect(c.ok).toBe(false);
+    expect(c.details.join()).toMatch(/Nora has not signed the claims as they are now/);
+    expect(c.details.join()).toMatch(/page\(s\) 3 of the deck still give/);
+  }, 60_000);
+
+  it("sets the editor's earlier draft aside under both paths it may have used", async () => {
+    const run = scripted("both-paths");
+    const drafts = path.join(run.world.dirOf(TEAM), "drafts");
+    const abs = path.join(drafts, DECK_PATH);
+    mkdirSync(path.dirname(abs), { recursive: true });
+    writeFileSync(abs, "an earlier deck, filed without the team/ prefix\n".repeat(400), "utf8");
+    await run.play();
+    expect(readFileSync(`${abs}.prev-1`, "utf8")).toMatch(/an earlier deck/);
+    expect(run.record.refresh?.deck).toBe(true);
+  }, 60_000);
 });
 
 describe("mesh harness: ai mode is wired end to end (fake harness)", () => {
@@ -409,6 +498,12 @@ describe("mesh harness: the demo screen", () => {
       const brains = (await (await fetch(`${base}/api/brains?run=20261220-000000-screen`)).json()) as Array<{ id: string; kept: number; records: Array<{ title: string }> }>;
       expect(brains.map((b) => b.id).sort()).toEqual(["nora", "priya", "tomas"]);
       expect(brains.every((b) => b.kept > 0 && b.records.length > 0)).toBe(true);
+      // A record filed among the shared ones but marked private is counted, and never named.
+      const kept = brains.find((b) => b.id === "tomas")!.kept;
+      writeFileSync(path.join(runsDir, "20261220-000000-screen", "brains", "tomas", "bundle", "evidence", "scan-results.md"), '---\ntype: reference\ntitle: "Scan results from the clinic"\ndescription: "x"\ndate: 2026-10-01\nshare: [groups]\nmarkings: [health]\n---\n\n# Scan results\n\nNothing.\n', "utf8");
+      const again = await (await fetch(`${base}/api/brains?run=20261220-000000-screen`)).text();
+      expect(again).not.toMatch(/clinic|scan-results/i);
+      expect((JSON.parse(again) as typeof brains).find((b) => b.id === "tomas")!.kept).toBe(kept + 1);
       expect(JSON.stringify([deck, brains])).not.toMatch(/commission|part time|reduced hours|hallway|private\//i);
     } finally {
       await server.close();
