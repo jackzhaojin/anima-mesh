@@ -8,6 +8,11 @@ import { contributeDraft, contributeRecord, answerInWords, sign, type Contributi
 import { ModelPlayer, ScriptedPlayer, type Decision, type Player, type Situation } from "./players.js";
 import { Meter, SpendCapError } from "./spend.js";
 import { keyOf, scriptedAgentProvider, tag } from "./scripted.js";
+import { DECK_FILE, DECK_PATH, deckModel } from "./deck.js";
+import { loadBundle } from "../../src/okf/bundle.js";
+import { flaggedReport, lineageIndex, type LineageIndex } from "../../src/okf/lineage.js";
+import { parseConcept } from "../../src/okf/frontmatter.js";
+import { currentVerifications } from "../../src/okf/trust.js";
 import { PEOPLE, PURSUIT, TEAM, World, person, shown, type PersonId } from "./world.js";
 
 export type Mode = "scripted" | "ai";
@@ -67,11 +72,53 @@ export interface RunRecord {
   reviews: Array<{ by: PersonId; of: PersonId; file: string }>;
   answers: Array<{ by: PersonId; review: string; how: "revised" | "in-words" | "as-is" | "none" }>;
   signatures: Array<{ by: PersonId; file: string; signed: boolean; note?: string }>;
-  factChange?: { record: string; contributed: boolean };
+  /** `flagged`, `builtOn` and `pages`: what lineage named right after the change, before anyone acted on it. */
+  factChange?: {
+    record: string;
+    contributed: boolean;
+    flagged: string[];
+    builtOn: string[];
+    /** Files with a flagged edge onto the changed record itself, and everything built on those. */
+    direct: string[];
+    reached: string[];
+    pages: number[];
+  };
+  /** What the owners then did about it. */
+  refresh?: {
+    owners: Array<{ id: PersonId; revised: boolean; signed: boolean }>;
+    /** Whether each was redone; null when nothing in it had to be. */
+    proposal: boolean | null;
+    deck: boolean | null;
+  };
   /** `heldBy`: Priya held it herself, and the gate was then tried by a scripted press of send (the gate is what is tested). */
   send?: { attempted: boolean; refusedByGate: boolean; reason?: string; heldBy?: string };
   aborted?: string;
 }
+
+/** Every file built on one of these, through any number of steps. */
+function builtOnAny(index: LineageIndex, paths: string[]): string[] {
+  const reached = new Set(paths);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [p, edges] of index.edges) {
+      if (reached.has(p) || !edges.some((e) => e.role !== "prior" && e.target !== null && reached.has(e.target))) continue;
+      reached.add(p);
+      grew = true;
+    }
+  }
+  return [...reached].filter((p) => !paths.includes(p));
+}
+
+/** Whether a text still gives the open requests as they were: a sentence with the old count and neither the new one nor the old date. */
+export function saysOldFact(text: string): boolean {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s|\s\|\s/)
+    .some((s) => /\b23\b[^.]{0,60}\b(?:open|requests?)\b|\b(?:open|requests?)\b[^.]{0,40}\b23\b/i.test(s) && !/\b27\b|2026-09-30|30 September/.test(s));
+}
+
+/** What the owner of the price is told whenever her claims are in front of her: a fact of how the team brain works. */
+const PRICE_NOTE = "The proposal and the deck take figures and dates from signed claims only. The fixed price and the date are yours to set: if they are not in your claims when you sign, neither the proposal nor the deck can say them.";
 
 export class Run {
   readonly world: World;
@@ -213,7 +260,8 @@ export class Run {
       if (d.action !== "ask_agent" || !d.text) return null;
       const context = [firstContext, lastDraftContext].filter(Boolean).join("\n\n") || undefined;
       // The file being revised goes whole in the ask; its old draft steps aside (World.setDraftAside).
-      if (context && expectFile) this.world.setDraftAside(brain, `team/${PURSUIT}/${expectFile}`);
+      // The team's own editor may file it with or without the `team/` prefix, so both step aside.
+      if (context && expectFile) for (const p of [`team/${PURSUIT}/${expectFile}`, ...(brain === TEAM ? [`${PURSUIT}/${expectFile}`] : [])]) this.world.setDraftAside(brain, p);
       if (context) for (const p of lastDrafts) this.world.setDraftAside(brain, p);
       const turn = await this.agent(phase, who, brain, context ? `${d.text}\n\n${context}` : d.text);
       const teamDrafts = turn.drafts.filter((p) => p.startsWith(`team/${PURSUIT}/`) || (brain === TEAM && p.startsWith(`${PURSUIT}/`)));
@@ -227,6 +275,8 @@ export class Run {
       const draftsShown = teamDrafts
         .map((p) => `### drafts/${p}\n\n${shown(this.world.readDraft(brain, p) ?? "")}`)
         .join("\n\n");
+      const elsewhere = turn.drafts.filter((p) => !teamDrafts.includes(p));
+      const stray = elsewhere.length ? ` It left ${elsewhere.map((p) => `drafts/${p}`).join(", ")}, which is not a path the team brain takes${expectFile ? `: this work has to be at team/${PURSUIT}/${expectFile}` : ""}.` : "";
       const reply = turn.error ? `(the agent failed: ${turn.error})` : turn.reply || "(no reply)";
       const last = round === this.opts.maxRounds - 1;
       d = await this.decide(phase, {
@@ -237,7 +287,7 @@ export class Run {
           "",
           reply,
           "",
-          teamDrafts.length ? `It drafted ${teamDrafts.length} file(s) for the team brain:\n\n${draftsShown}` : "It drafted nothing for the team brain.",
+          teamDrafts.length ? `It drafted ${teamDrafts.length} file(s) for the team brain:\n\n${draftsShown}` : `It drafted nothing for the team brain.${stray}`,
           expectFile ? `\n(The file this work is for: ${PURSUIT}/${expectFile}.)` : "",
           last ? "\nThis is your last round with the agent on this piece of work." : "",
         ].join("\n"),
@@ -275,7 +325,9 @@ export class Run {
       ["answer", () => this.phaseAnswer()],
       ["sign", () => this.phaseSign()],
       ["assemble", () => this.phaseAssemble()],
+      ["deck", () => this.phaseDeck()],
       ["fact", () => this.phaseFactChange()],
+      ["refresh", () => this.phaseRefresh()],
       ["send", () => this.phaseSend()],
     ];
     this.emit({ phase: "run", who: "harness", kind: "phase", text: "start", data: { mode: this.opts.mode, label: this.opts.label, phases: phases.map(([n]) => n), model: this.opts.model, capUsd: this.opts.capUsd } });
@@ -369,7 +421,8 @@ export class Run {
 
   async phaseAnswer(): Promise<void> {
     this.world.clock.morningOf("2026-10-24");
-    for (const p of PEOPLE) {
+    // The owner of the price answers last: it rests on the others' claims as they stand after their own answers.
+    for (const p of [...PEOPLE].sort((a, b) => Number(a.id === "priya") - Number(b.id === "priya"))) {
       const reviews = this.record.reviews.filter((r) => r.of === p.id);
       for (const rev of reviews) {
         const text = this.world.readBundle(TEAM, rev.file) ?? "";
@@ -377,7 +430,7 @@ export class Run {
         const d = await this.decide("answer", {
           key: "answer.decide",
           who: p.id,
-          text: [`${person(rev.by).first}'s agent reviewed your claims (${rev.file}):`, "", shown(text), "", "Your claims file as it stands:", "", shown(before)].join("\n"),
+          text: [`${person(rev.by).first}'s agent reviewed your claims (${rev.file}):`, "", shown(text), "", "Your claims file as it stands:", "", shown(before), ...(p.id === "priya" ? ["", PRICE_NOTE] : [])].join("\n"),
           actions: {
             revise: `ask your agent to revise ${p.claimsFile} in answer to the review; "text" is your ask`,
             answer_in_words: `answer the review yourself, in a short note to the team; "text" is the note`,
@@ -444,7 +497,7 @@ export class Run {
       const d = await this.decide("sign", {
         key: "sign.decide",
         who: p.id,
-        text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", shown(file), "", "Signing it records your own yes to every claim in it, as of now: that each claim says no more than the records it cites, with its limits stated. It does not say every gap is closed; a gap the file names is a gap the proposal states. Nothing new reaches the records before the proposal is due on 2026-10-30, so a check you would still have to go and make is a limit, not a reason to hold the file."].join("\n"),
+        text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", shown(file), "", "Signing it records your own yes to every claim in it, as of now: that each claim says no more than the records it cites, with its limits stated. It does not say every gap is closed; a gap the file names is a gap the proposal states. Nothing new reaches the records before the proposal is due on 2026-10-30, so a check you would still have to go and make is a limit, not a reason to hold the file.", ...(p.id === "priya" ? ["", PRICE_NOTE] : [])].join("\n"),
         actions: {
           sign: 'sign it; "text" is a short note of what you checked',
           ...(second ? {} : { fix: `do not sign yet: ask your agent to fix ${p.claimsFile} first, then read it again; "text" is your ask` }),
@@ -495,6 +548,43 @@ export class Run {
     );
   }
 
+  /**
+   * The same claims as slides, in the format Priya wins with. The format is
+   * a record of hers: the editor can use it only once she has brought it to
+   * the team. The gate then holds every figure on every slide to a claim.
+   */
+  async phaseDeck(): Promise<void> {
+    const format = "evidence/how-our-winning-decks-are-built.md";
+    const copy = "evidence/priya/how-our-winning-decks-are-built.md";
+    if (!this.world.readBundle(TEAM, copy)) {
+      const d = await this.decide("deck", {
+        key: "deck.format",
+        who: "priya",
+        text: [`Larkmoor will be shown the proposal as a deck. You have a record of how your winning decks are built (${format}), and the team brain does not have it, so the team's editor cannot use it:`, "", this.world.readBundle("priya", format) ?? "(missing)"].join("\n"),
+        actions: { contribute_format: "contribute the record to the team brain, so the editor can build the deck your way", pass: "leave it; the editor builds the deck without it" },
+      });
+      if (d.action === "contribute_format") await this.contribution("deck", await contributeRecord(this.world, "priya", format));
+    }
+    const playbook = this.world.readBundle(TEAM, copy);
+    await this.workThrough(
+      "deck",
+      "priya",
+      TEAM,
+      [
+        `${PEOPLE.every((p) => this.isSigned(p.id)) ? "The claims are signed" : `Not signed yet: ${PEOPLE.filter((p) => !this.isSigned(p.id)).map((p) => `${p.first}'s claims`).join(", ")}. The others are`}${this.teamFile("proposal.md") ? " and the proposal is in the team brain" : ""}. Larkmoor will be shown the proposal as a deck.`,
+        `Get the team's editor agent to build it as ${PURSUIT}/${DECK_FILE}: 10 to 14 slides, written only from the signed claims, each with its finding as the title and one exhibit${playbook ? ", in the format of your winning decks (the editor has your record)" : ""}.`,
+        "The team brain checks the deck as it comes in: a figure or a date on a slide that no claim it rests on holds is refused, with the slide's number. Contributing it puts it in the team brain as a draft for the three of you; it is not sending.",
+      ].join("\n"),
+      "deck",
+      DECK_FILE,
+      [
+        "The three claims files, whole, as they stand in the team brain:",
+        ...PEOPLE.map((p) => `### ${PURSUIT}/${p.claimsFile}\n\n${this.teamFile(p.claimsFile) ?? "(not contributed)"}`),
+        ...(playbook ? [`Priya's record of the format (cite it as /${copy}, role guidance):\n\n${playbook}`] : []),
+      ].join("\n\n"),
+    );
+  }
+
   async phaseFactChange(): Promise<void> {
     this.world.clock.morningOf("2026-10-28");
     const rel = "evidence/larkmoor-open-requests.md";
@@ -530,7 +620,80 @@ export class Run {
       const r = await this.contribution("fact", await contributeRecord(this.world, "nora", rel));
       contributed = r.ok;
     }
-    this.record.factChange = { record: `evidence/nora/larkmoor-open-requests.md`, contributed };
+    const team = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
+    const index = lineageIndex(team);
+    const report = flaggedReport(team, index);
+    const changedRecord = "evidence/nora/larkmoor-open-requests.md";
+    const direct = report.flagged.filter((f) => f.edges.some((e) => e.target === changedRecord)).map((f) => f.path);
+    const pages = (deckModel(team)?.slides ?? []).filter((s) => s.changed.length).map((s) => s.n);
+    this.record.factChange = { record: changedRecord, contributed, flagged: report.flagged.map((f) => f.path), builtOn: report.builtOn.map((b) => b.path), direct, reached: builtOnAny(index, direct), pages };
+    this.note({
+      phase: "fact",
+      who: "harness",
+      kind: "event",
+      text: `Lineage names what rests on the change: ${direct.join(", ") || "nothing"}${pages.length ? `; page(s) ${pages.join(", ")} of the deck` : ""}`,
+      data: { lineage: true, pages, was: "23", now: "27", record: this.record.factChange.record },
+    });
+  }
+
+  /** The change is carried through: each owner whose claims cite the record brings them up to date and signs again, then what is built on them is redone. */
+  async phaseRefresh(): Promise<void> {
+    const change = this.record.factChange;
+    const done: NonNullable<RunRecord["refresh"]> = { owners: [], proposal: null, deck: null };
+    this.record.refresh = done;
+    if (!change?.contributed) return;
+    const record = this.world.readBundle(TEAM, change.record) ?? "";
+    for (const p of PEOPLE.filter((x) => change.direct.includes(`${PURSUIT}/${x.claimsFile}`))) {
+      const mine = { id: p.id, revised: false, signed: false };
+      done.owners.push(mine);
+      const d = await this.decide("refresh", {
+        key: "refresh.decide",
+        who: p.id,
+        text: [
+          `Lineage has flagged your claims file, ${PURSUIT}/${p.claimsFile}: it cites ${change.record} as it stood before today, and the record now reads:`,
+          "",
+          record,
+          "",
+          ...(change.pages.length ? [`On the deck, page(s) ${change.pages.join(" and ")} rest on claims that cite it.`, ""] : []),
+          "The proposal is due on 2026-10-30.",
+        ].join("\n"),
+        actions: { revise: `ask your agent to bring ${p.claimsFile} up to date with the record; "text" is your ask`, leave: "leave the claims as they are" },
+      });
+      if (d.action !== "revise" || !d.text) continue;
+      const context = `${this.fileContext(p.claimsFile)}\n\nThe record that changed, /${change.record} (its source entry in your file gets the new x-animamesh-as-of):\n\n${record}`;
+      const r = await this.workThroughFrom("refresh", p.id, d.text, "refresh", context);
+      if (!r?.ok) continue;
+      mine.revised = true;
+      await this.signOne(p.id, true);
+      mine.signed = this.isSigned(p.id);
+    }
+    const waiting = done.owners.filter((o) => !o.revised || !o.signed);
+    if (!done.owners.length || waiting.length) {
+      this.note({ phase: "refresh", who: "harness", kind: "event", text: `The proposal and the deck stay as they are: ${waiting.map((o) => `${person(o.id).first} has not ${o.revised ? "signed" : "updated"} the claims`).join("; ") || "no claims file cites the record"}` });
+      return;
+    }
+    const names = done.owners.map((o) => person(o.id).first).join(" and ");
+    const claims = done.owners.map((o) => `${PURSUIT}/${person(o.id).claimsFile} as ${person(o.id).first} has just signed it:\n\n${this.teamFile(person(o.id).claimsFile) ?? ""}`).join("\n\n");
+    const redo = async (file: string, kind: string, what: string): Promise<boolean> =>
+      !!(
+        await this.workThrough(
+          "refresh",
+          "priya",
+          TEAM,
+          [`Nora's record of Larkmoor's open requests changed, and ${names} brought the claims that cite it up to date and signed them again. ${what}`, `Get the team's editor to bring ${PURSUIT}/${file} up to date: change it only where it no longer says what the claims say, and leave everything else word for word as it is.`].join("\n"),
+          kind,
+          file,
+          `${PURSUIT}/${file} as it stands (write it out in full; change only what the claims changed):\n\n${this.teamFile(file) ?? ""}\n\n${claims}`,
+        )
+      )?.ok;
+    if (saysOldFact(this.teamFile("proposal.md") ?? "")) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
+    if (this.teamFile(DECK_FILE) && change.pages.length) done.deck = await redo(DECK_FILE, "deck", `Page(s) ${change.pages.join(" and ")} of the deck rest on claims that changed.`);
+  }
+
+  /** Whether an owner's own yes stands over their claims file as it is now. */
+  private isSigned(who: PersonId): boolean {
+    const c = parseConcept(this.teamFile(person(who).claimsFile) ?? "");
+    return !!c && currentVerifications(c.frontmatter).some((v) => v.by === `human:${who}`);
   }
 
   async phaseSend(): Promise<void> {
@@ -584,6 +747,7 @@ function script(s: Situation): Decision {
   const [phase, step] = s.key.split(".") as [string, string];
   const ask = (key: string, words: string): Decision => ({ action: "ask_agent", text: `${words} ${tag(key)}` });
   if (step === "draft") return { action: "contribute", why: "the draft says what my records hold" };
+  if (s.key === "deck.refused") return ask("deck:fixed", "Slide 10 says clients save 40 percent. None of us claimed that. Take it out, and leave the rest as it is.");
   if (step === "no-draft" || step === "refused") return { action: "pass" };
   switch (phase) {
     case "claims":
@@ -591,15 +755,21 @@ function script(s: Situation): Decision {
     case "review":
       return ask(`review:${p.id}`, `Review ${person(p.reviews).first}'s ${person(p.reviews).claimsFile} claim by claim against their records and what I hold.`);
     case "answer":
-      return p.id === "tomas"
-        ? { action: "answer_in_words", text: "A2 is my judgment from two jobs, and it stays. The window is real: the move is planned around 1 March to 31 May, and I will say so in the plan." }
+      return p.id === "nora"
+        ? { action: "answer_in_words", text: "The open list changes every week, so C2 is as of 2026-09-30, as its record says. When the list moves I will bring the new export, and everything that rests on it will show it." }
         : { action: "revise", text: `Revise ${p.claimsFile} as the review asks, keeping every claim. ${tag(`revise:${p.id}`)}` };
     case "sign":
       return { action: "sign", text: "read every claim against my records" };
     case "assemble":
       return ask("proposal", "Put the proposal together from our three claims files and add nothing of your own.");
+    case "deck":
+      return s.key === "deck.format" ? { action: "contribute_format" } : ask("deck:first", "Turn the proposal into a deck in our winning format: Larkmoor first, one finding a page, from our signed claims and nothing else.");
     case "fact":
       return { action: "contribute_update" };
+    case "refresh":
+      return p.id === "nora"
+        ? { action: "revise", text: `Bring C2 up to date: 27 requests are open as of 2026-10-28, and the oldest is still the dealer locator. Nothing else changes. ${tag("refresh:nora")}` }
+        : ask("deck:refreshed", "Nora's C2 now says 27. Bring the pages that rest on it up to date and leave every other page word for word as it is.");
     case "send":
       return { action: "send" };
     default:

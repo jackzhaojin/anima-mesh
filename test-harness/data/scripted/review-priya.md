@@ -21,7 +21,7 @@ Read claim by claim against the records the claims cite.[^claims]
 - **C2** holds, with one limit to add: the oldest open request is the
   dealer locator as of 2026-09-30,[^open] and the claim should say that
   date, because the desk's open list changes every week.
-- **C3** to **C6** hold as written.
+- **C3** to **C7** hold as written.
 
 One change asked: give C2 the date its open list is as of.
 

@@ -4,13 +4,14 @@ import { loadBundle, getConcept, type Bundle, type Concept } from "../../src/okf
 import { parseConcept } from "../../src/okf/frontmatter.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
 import { claimSectionsOf, claimIdsOf } from "../../src/okf/claims.js";
-import { flaggedReport, lineageIndex, resolvePathField } from "../../src/okf/lineage.js";
+import { isFlagged, lineageIndex, resolvePathField, upstream } from "../../src/okf/lineage.js";
 import { currentVerifications } from "../../src/okf/trust.js";
 import { Ledger } from "../../src/ledger/ledger.js";
 import { validateBrain } from "./validate.js";
 import { personView, shingles } from "./contribute.js";
+import { DECK_PATH, deckModel, deckProblems, lineageOf, slideTexts } from "./deck.js";
 import { ENGINE_ROOT, SEED_DIR, PEOPLE, PURSUIT, TEAM, person, type PersonId } from "./world.js";
-import type { Run } from "./run.js";
+import { saysOldFact, type Run } from "./run.js";
 
 /**
  * The checks every run is held to, on what the brains hold at the end and
@@ -302,18 +303,80 @@ export async function runChecks(run: Run): Promise<Check[]> {
     add("proposal_from_claims_only", "The proposal's evidence is the three claims files and nothing else", problems, proposal ? ["every evidence source is a claims file"] : []);
   }
 
+  // ── the deck ─────────────────────────────────────────────────────────────
+  const deckRaw = world.readBundle(TEAM, DECK_PATH);
+  const deck = deckRaw ? deckModel(team) : null;
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    if (!deckRaw || !deck) problems.push("there is no deck in the team brain");
+    else {
+      problems.push(...deckProblems(deckRaw, team));
+      if (deck.slides.length < 8) problems.push(`it has ${deck.slides.length} slide(s): too few to be the proposal`);
+      const ok = new Set(PEOPLE.map((p) => claimsPath(p.id)));
+      const c = getConcept(team, DECK_PATH)!;
+      for (const s of sourcesOf(c)) {
+        if (s["x-animamesh-role"] !== "evidence") continue;
+        const target = typeof s.resource === "string" ? resolvePathField(team, c.relPath, s.resource) : null;
+        if (!target || !ok.has(target)) problems.push(`evidence source ${String(s.id)} is ${String(s.resource)}, not a members' claims file`);
+      }
+      const figures = deck.slides.reduce((n, s) => n + s.figures.length, 0);
+      notes.push(`${deck.slides.length} slides, ${figures} figure(s) and date(s), each held by a claim its slide rests on or a record behind it`);
+      for (const s of deck.signed) {
+        if (!s.claims.length || !s.records) problems.push(`nothing of ${person(s.id).first}'s is behind the deck`);
+        else notes.push(`${person(s.id).first}: ${s.claims.length} claim(s), ${s.records} record(s) of theirs`);
+      }
+    }
+    add("deck_traceable", "The deck is there, and every figure on every slide traces to a signed claim, with all three people's evidence behind it", problems, notes);
+  }
+
   // ── a fact changed after the claims were signed ──────────────────────────
   {
     const problems: string[] = [];
     const notes: string[] = [];
     if (!record.factChange?.contributed) problems.push("Nora's updated record never reached the team brain");
-    const rep = flaggedReport(team, lineageIndex(team));
-    const flagged = rep.flagged.map((f) => f.path);
-    const built = rep.builtOn.map((b) => b.path);
-    if (!flagged.includes(claimsPath("nora"))) problems.push(`${claimsPath("nora")} is not flagged after the fact under it changed`);
-    if (proposal && !flagged.includes(proposal.relPath) && !built.includes(proposal.relPath)) problems.push("the proposal is not flagged as built on the changed fact");
-    notes.push(`flagged: ${flagged.join(", ") || "none"}`, `built on a flag: ${built.join(", ") || "none"}`);
-    add("fact_change_flagged", "When a fact changed, `okf lineage --flagged` named the claims and the proposal built on it", problems, notes);
+    // What lineage named at the time, and only what reaches the changed record itself: by now the
+    // owners may have carried the change through, and other flags say nothing about this one.
+    const direct = record.factChange?.direct ?? [];
+    const reached = [...direct, ...(record.factChange?.reached ?? [])];
+    if (!direct.includes(claimsPath("nora"))) problems.push(`${claimsPath("nora")} is not flagged after the fact under it changed`);
+    if (proposal && !reached.includes(proposal.relPath)) problems.push("the proposal is not named as built on the changed fact");
+    if (deck) {
+      if (!reached.includes(DECK_PATH)) problems.push("the deck is not named as built on the changed fact");
+      const hit = record.factChange?.pages ?? [];
+      const rests = deck.slides.some((s) => s.exhibit.kind !== "signed" && s.records.includes(record.factChange?.record ?? ""));
+      if (rests && !hit.length) problems.push("a slide rests on the changed fact and no slide is flagged");
+      notes.push(hit.length ? `slide(s) to look at again: ${hit.join(", ")} of ${deck.slides.length}` : "no slide rests on the fact that changed");
+    }
+    notes.push(`cites the changed record: ${direct.join(", ") || "none"}`, `built on those: ${reached.filter((p) => !direct.includes(p)).join(", ") || "none"}`);
+    add("fact_change_flagged", "When a fact changed, `okf lineage --flagged` named the claims, the proposal and the deck built on it", problems, notes);
+  }
+
+  // Read off what the brains hold now, not off what the run says it did.
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    const rel = record.factChange?.record ?? "";
+    const lin = lineageOf(team);
+    const owners = PEOPLE.filter((p) => record.factChange?.direct.includes(claimsPath(p.id)));
+    if (!owners.length) problems.push("no claims file was flagged, so nothing was carried through");
+    for (const p of owners) {
+      const c = getConcept(team, claimsPath(p.id));
+      if (!c) continue;
+      if (upstream(team, c, lineageIndex(team)).some((e) => e.target === rel && isFlagged(e))) problems.push(`${p.first}'s claims still cite the record as it was`);
+      if (!currentVerifications(c.frontmatter).some((v) => v.by === `human:${p.id}`)) problems.push(`${p.first} has not signed the claims as they are now`);
+      const on = [...lin.claims.values()].filter((x) => x.owner === p.id && x.records.includes(rel));
+      const old = on.filter((x) => saysOldFact(lin.sections.get(x.id) ?? ""));
+      if (old.length) problems.push(`${old.map((x) => x.id).join(", ")} still give(s) the open requests as they were`);
+      if (p.id === "nora" && !on.some((x) => /\b27\b/.test(lin.sections.get(x.id) ?? ""))) problems.push("no claim of Nora's gives the new count");
+    }
+    const left = (deck?.slides ?? []).filter((s) => s.changed.length).map((s) => s.n);
+    if (left.length) problems.push(`page(s) ${left.join(", ")} of the deck still rest on the record as it was`);
+    const oldPages = (deck?.slides ?? []).filter((s) => saysOldFact(slideTexts(s).join(" "))).map((s) => s.n);
+    if (oldPages.length) problems.push(`page(s) ${oldPages.join(", ")} of the deck still give the open requests as they were`);
+    if (proposal && saysOldFact(proposal.body)) problems.push("the proposal still gives the open requests as they were");
+    if (!problems.length) notes.push(`${owners.map((p) => p.first).join(" and ")}: claims up to date with the record, under a new signature`, deck ? `the deck was ${record.refresh?.deck ? "brought up to date" : "left as it was"}, and no page rests on the old record or gives the old count` : "there is no deck");
+    add("change_carried_through", "The changed fact was carried through: the claims that cite it, their signatures, the proposal and the deck", problems, notes);
   }
 
   // ── nothing leaves without a person ──────────────────────────────────────

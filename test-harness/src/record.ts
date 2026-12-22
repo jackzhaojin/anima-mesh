@@ -5,17 +5,21 @@ import * as path from "node:path";
 import { RUNS_DIR, readEvents, startServer } from "./server.js";
 
 /**
- * Film a saved run's replay: both tabs, on one replay clock, as videos a
- * talk can fall back on. Uses Playwright (not an engine dependency: it is
+ * Film a saved run as a video a talk can fall back on: the demo screen
+ * (/stage, one 1920 x 1080 file), or the two working tabs on one replay
+ * clock. And print the run's deck as a PDF. Uses Playwright (not an engine dependency: it is
  * found where it is installed, or the command says how to get it) and
  * ffmpeg for mp4 and a side-by-side cut, when ffmpeg is there.
  *
- * Out: <run>/video/progress.mp4, proposal.mp4, side-by-side.mp4 (or .webm).
+ * Out: <run>/video/stage.mp4 and <run>/deck.pdf; <run>/video/progress.mp4, proposal.mp4, side-by-side.mp4 (or .webm).
  */
 
 interface PwPage {
   goto(url: string): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
+  waitForSelector(selector: string, o: { state: "attached"; timeout: number }): Promise<unknown>;
+  evaluate(js: string): Promise<unknown>;
+  pdf(o: { path: string; width: string; height: string; printBackground: boolean }): Promise<unknown>;
   click(selector: string): Promise<void>;
   keyboard: { press(key: string): Promise<void> };
   video(): { path(): Promise<string> } | null;
@@ -37,7 +41,6 @@ export async function record(runName: string, opts: { minutes: number; width: nu
   const runDir = path.join(RUNS_DIR, runName);
   if (!existsSync(path.join(runDir, "events.jsonl"))) throw new Error(`no run ${runName} in ${RUNS_DIR}`);
   const outDir = path.join(runDir, "video");
-  rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const events = readEvents(runDir).length;
   const server = await startServer(0);
@@ -84,7 +87,73 @@ export async function record(runName: string, opts: { minutes: number; width: nu
   }
 }
 
-function convert(outDir: string, webms: string[], log: (l: string) => void): string[] {
+/**
+ * Film the demo screen (/stage): one 1920 x 1080 file, the story and then
+ * the deck, played by itself. It ends when the page says it is done.
+ */
+export async function recordStage(runName: string, opts: { speed: number; log?: (l: string) => void }): Promise<string[]> {
+  const log = opts.log ?? (() => {});
+  const runDir = path.join(RUNS_DIR, runName);
+  if (!existsSync(path.join(runDir, "events.jsonl"))) throw new Error(`no run ${runName} in ${RUNS_DIR}`);
+  const outDir = path.join(runDir, "video");
+  mkdirSync(outDir, { recursive: true });
+  const server = await startServer(0);
+  const { chromium } = loadPlaywright();
+  const browser = await chromium.launch();
+  const size = { width: 1920, height: 1080 };
+  const errors: string[] = [];
+  try {
+    const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1, recordVideo: { dir: outDir, size } });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => errors.push(String(e)));
+    const opened = Date.now();
+    await page.goto(`http://127.0.0.1:${server.port}/stage?run=${encodeURIComponent(runName)}&speed=${opts.speed}&hint=0`);
+    await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
+    await page.waitForTimeout(400);
+    const lead = (Date.now() - opened) / 1000;
+    await page.keyboard.press("Space");
+    log(`filming the stage at ${opts.speed}x`);
+    for (let step = ""; ; ) {
+      await page.waitForTimeout(1000);
+      const now = String(await page.evaluate("document.body.dataset.step + (document.body.dataset.done ? ' done' : '')"));
+      if (now !== step) log(`  step ${now}`);
+      step = now;
+      if (now.endsWith("done")) break;
+      if (errors.length) throw new Error(`the stage failed: ${errors[0]}`);
+      if ((Date.now() - opened) / 1000 > 1200) throw new Error("the stage did not finish in 20 minutes");
+    }
+    const video = page.video();
+    await context.close();
+    if (!video) throw new Error("the browser recorded nothing");
+    const webm = path.join(outDir, "stage.webm");
+    renameSync(await video.path(), webm);
+    return convert(outDir, [webm], log, lead);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+/** The deck as a PDF, one page a slide, as the screen draws it. */
+export async function deckPdf(runName: string): Promise<string> {
+  const runDir = path.join(RUNS_DIR, runName);
+  const server = await startServer(0);
+  const { chromium } = loadPlaywright();
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+    await page.goto(`http://127.0.0.1:${server.port}/deck?run=${encodeURIComponent(runName)}&print=1`);
+    await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
+    const file = path.join(runDir, "deck.pdf");
+    await page.pdf({ path: file, width: "1920px", height: "1080px", printBackground: true });
+    return file;
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+function convert(outDir: string, webms: string[], log: (l: string) => void, lead = 0): string[] {
   let ffmpeg = true;
   try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
@@ -98,7 +167,7 @@ function convert(outDir: string, webms: string[], log: (l: string) => void): str
   const out: string[] = [];
   for (const w of webms) {
     const mp4 = w.replace(/\.webm$/, ".mp4");
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", w, "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", mp4]);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...(lead ? ["-ss", lead.toFixed(2)] : []), "-i", w, "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4]);
     rmSync(w);
     out.push(mp4);
   }

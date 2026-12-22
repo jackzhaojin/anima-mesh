@@ -6,6 +6,7 @@ contribute a copy to the team brain when a claim needs it.
 
 - [Priya's background](background.md) - Nine years selling web projects, thirty-one bids; she has never delivered one.
 - [Bids for website rebuilds, 2023 to 2026](bid-register.md) - Fourteen bids for rebuilds since 2023: five won, nine lost, and why.
+- [How our winning decks are built](how-our-winning-decks-are-built.md) - The proposal deck format Priya uses, drawn from the five decks that won and the nine that lost.
 - [The rebuilds we have delivered, 2021 to 2026](rebuilds-delivered.md) - Seven rebuilds since 2021: the order of the work and the weeks each took.
 - [What similar jobs were awarded for](award-notices.md) - Three public awards for rebuilds of 12,000 to 24,000 pages.
 - [Rate card for 2026](rate-card.md) - What a day of work costs, by the kind of work.

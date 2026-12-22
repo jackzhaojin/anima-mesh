@@ -1,0 +1,30 @@
+/* The canvas every full-screen page sits on, and the lineage overlay. */
+body.deckpage { margin: 0; background: #0a0d12; overflow: hidden; }
+.canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #0a0d12; }
+.trace { position: absolute; inset: 0; background: #0c1016; color: #e8ecf3; font: 400 26px/1.36 "Inter Deck", "Helvetica Neue", Arial, sans-serif; opacity: 0; animation: tracein .35s ease-out forwards; }
+@keyframes tracein { to { opacity: 1; } }
+.trace svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.trace path { fill: none; stroke-width: 3.5; opacity: .8; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw .9s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.trace .say { position: absolute; left: 72px; top: 48px; right: 72px; font: 700 58px/1.12 "Garamond Deck", Georgia, serif; color: #fff; letter-spacing: -0.01em; }
+.trace .say em { font-style: normal; color: #ffd27a; }
+.trace .colhead { position: absolute; top: 188px; font-size: 25px; font-weight: 600; color: #9aa6ba; }
+.trace .colm { position: absolute; top: 262px; bottom: 84px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.trace .number { font: 700 104px/1 "Garamond Deck", Georgia, serif; color: #ffd27a; letter-spacing: -0.02em; white-space: nowrap; display: inline-block; }
+.trace .number.long { font-size: 66px; }
+.trace .page { font-size: 26px; color: #b8c2d3; margin-top: 16px; }
+.trace .tc { border-left: 7px solid var(--c); background: #171d28; padding: 15px 20px 16px; border-radius: 0 10px 10px 0; }
+.trace .tc .who { font-size: 23px; font-weight: 650; color: var(--c); margin-bottom: 4px; }
+.trace .tc .txt { font-size: 26px; line-height: 1.32; color: #f0f3f8; }
+.trace .tc.top .txt { font-size: 32px; font-weight: 600; line-height: 1.26; }
+.trace .tc .ev { font-size: 24px; line-height: 1.38; color: #b8c2d3; margin-top: 12px; }
+.trace .tc .sig { font-size: 23px; color: #7fe0b0; margin-top: 12px; font-weight: 600; }
+.trace .tc.rec { padding: 11px 18px 12px; }
+.trace .tc.rec .txt { font-size: 25px; }
+.trace.tight .colm { gap: 12px; }
+.trace.tight .tc:not(.top) { padding: 9px 17px 10px; }
+.trace.tight .tc:not(.top) .txt { font-size: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.trace.tight .tc.rec .txt { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.trace .tc.changed { background: #3a1d10; }
+.trace .tc.changed .now { color: #ffb48a; font-size: 23px; font-weight: 600; margin-top: 4px; }
+.trace .hint { position: absolute; right: 72px; bottom: 26px; font-size: 22px; color: #7d899c; }

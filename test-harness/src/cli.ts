@@ -6,16 +6,18 @@ import { runChecks } from "./checks.js";
 import { judge } from "./judge.js";
 import { buildReport, reportMarkdown, saveReport, seriesLine, SERIES_HEAD, type RunReport } from "./report.js";
 import { Run, type Mode } from "./run.js";
-import { ENGINE_ROOT, PEOPLE, type PersonId } from "./world.js";
+import { ENGINE_ROOT, PEOPLE, TEAM_DIR, type PersonId } from "./world.js";
 import { startServer } from "./server.js";
-import { record } from "./record.js";
+import { deckPdf, record, recordStage } from "./record.js";
+import { DECK_PATH } from "./deck.js";
 
 /**
  * pnpm mesh-harness run [options]       play one run (or --repeat N) and check it
  * pnpm mesh-harness summary <run dir>   print a saved run's report
  * pnpm mesh-harness series [runs dir]   one line per saved run
  * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
- * pnpm mesh-harness record <run> [--minutes 5]  film a run's replay, both tabs
+ * pnpm mesh-harness record <run>        film the demo screen, or --screen tabs for the two working tabs
+ * pnpm mesh-harness pdf <run>           the run's deck as a PDF
  *
  * Exit 0 only when every run passed every check (and, in ai mode, the
  * judge scored the proposal at or above the bar).
@@ -33,7 +35,9 @@ const USAGE = `usage:
   pnpm mesh-harness summary <run dir>
   pnpm mesh-harness series [<runs dir>]
   pnpm mesh-harness serve [--port 4600]
-  pnpm mesh-harness record <run folder name> [--minutes 5] [--from review]
+  pnpm mesh-harness record <run folder name> [--speed 2]
+  pnpm mesh-harness record <run folder name> --screen tabs [--minutes 5] [--from review]
+  pnpm mesh-harness pdf <run folder name>
 
 --serve opens the demo screen (http://localhost:4600) and watches the run
 live; --pace slows each step of a scripted run so it can be watched.
@@ -179,6 +183,16 @@ export async function main(argv: string[]): Promise<number> {
       console.error(USAGE);
       return 2;
     }
+    const hasDeck = existsSync(path.join(RUNS_DIR, name, "brains", TEAM_DIR, "bundle", DECK_PATH));
+    const screen = String(flags.get("screen") ?? (hasDeck ? "stage" : "tabs"));
+    if (screen === "stage") {
+      if (!hasDeck) {
+        console.error(`${name} has no deck in its team brain; --screen tabs films its two working tabs`);
+        return 2;
+      }
+      for (const f of await recordStage(name, { speed: Number(flags.get("speed") ?? 2) || 2, log: (l) => console.log(l) })) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
+      return 0;
+    }
     const files = await record(name, {
       minutes: Number(flags.get("minutes") ?? 5),
       width: Number(flags.get("width") ?? 1600),
@@ -187,6 +201,15 @@ export async function main(argv: string[]): Promise<number> {
       log: (l) => console.log(l),
     });
     for (const f of files) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
+    return 0;
+  }
+  if (cmd === "pdf") {
+    const name = rest[0] ? path.basename(rest[0]) : undefined;
+    if (!name) {
+      console.error(USAGE);
+      return 2;
+    }
+    console.log(`Saved: ${path.relative(process.cwd(), await deckPdf(name))}`);
     return 0;
   }
   if (cmd === "serve") {
@@ -215,7 +238,8 @@ export async function main(argv: string[]): Promise<number> {
           }).catch(reject);
         }),
     });
-    console.log(`Demo screen: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal). Ctrl+C to stop.`);
+    console.log(`The demo:     http://localhost:${server.port}/stage  (the deck alone: http://localhost:${server.port}/deck)`);
+    console.log(`Working tabs: http://localhost:${server.port}/  and http://localhost:${server.port}/proposal. Ctrl+C to stop.`);
     await new Promise(() => {});
   }
   if (cmd !== "run") {

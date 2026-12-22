@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Run } from "../test-harness/src/run.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { contributeDraft, sign } from "../test-harness/src/contribute.js";
+import { DECK_PATH, deckModel, deckProblems, figuresIn, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
+import { loadBundle } from "../src/okf/bundle.js";
 import { PURSUIT, TEAM } from "../test-harness/src/world.js";
 import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
 import { currentVerifications, generatedAt } from "../src/okf/trust.js";
@@ -46,7 +48,7 @@ describe("mesh harness: a scripted run", () => {
   it("passes every check", () => {
     const failed = checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.details.join("; ")}`);
     expect(failed).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(18);
+    expect(checks.length).toBeGreaterThanOrEqual(20);
   });
 
   it("refuses every edge case at the contribution gate, and the team ledger keeps private reasons out", () => {
@@ -88,7 +90,7 @@ describe("mesh harness: each check fails when what it guards is broken", () => {
   });
 
   it("proposal_traceable: the text cites a claim nobody made", async () => {
-    edit(`${PURSUIT}/proposal.md`, (s) => s.replace("## 5.1", "We are the best (Q9).\n\n## 5.1"));
+    edit(`${PURSUIT}/proposal.md`, (s) => s.replace("## 5.1", "We are the best (Q99).\n\n## 5.1"));
     expect(byId(await runChecks(run), "proposal_traceable").ok).toBe(false);
   });
 
@@ -149,6 +151,191 @@ describe("mesh harness: the gate, not the agent, dates a text that comes in", ()
   });
 });
 
+describe("mesh harness: the deck three brains make", () => {
+  let run: Run;
+  const team = () => loadBundle(path.join(run.world.dirOf(TEAM), "bundle"));
+  const deck = () => run.world.readBundle(TEAM, DECK_PATH)!;
+  beforeAll(async () => {
+    run = scripted("deck");
+    await run.play();
+  }, 60_000);
+
+  it("the gate refuses the draft with a figure nobody claimed, by its slide, and takes the corrected one", () => {
+    const tries = run.record.contributions.filter((c) => c.kind === "deck");
+    expect(tries.map((c) => c.ok)).toEqual([false, true, true]);
+    expect(tries[0]!.refused).toMatch(/slide 10 says 40 percent, and no claim it rests on .* holds it/);
+    expect(deck()).not.toMatch(/40 percent/);
+  });
+
+  it("holds every figure and date on a slide to the claims it rests on and the records behind them", async () => {
+    const t = await team();
+    expect(deckProblems(deck(), t)).toEqual([]);
+    const change = (a: string | RegExp, b: string) => {
+      const next = deck().replace(a, b);
+      expect(next).not.toBe(deck());
+      return deckProblems(next, t);
+    };
+    // A price that is not the claim's, in the title; a date a week off; a chart value; a step that breaks the sum.
+    expect(change("The price is €1,416,000", "The price is €1,398,000").join()).toMatch(/slide 10 says 1,398,000/);
+    expect(change("one launch on 9 August 2027", "one launch on 2 August 2027").join()).toMatch(/slide 6 says 2 August 2027/);
+    expect(change("value: 212", "value: 312").join()).toMatch(/slide 3 says 312/);
+    expect(change("value: 56000", "value: 80000").join()).toMatch(/slide 10: its steps add up to 1,440,000/);
+    // A bar that ends in a week no claim holds is a figure too, though nothing prints it.
+    expect(change("from: 1, to: 2 }", "from: 1, to: 27 }").join()).toMatch(/slide 6 ends a bar in week 27/);
+    // The figure is real, and the page no longer rests on the claim that holds it.
+    expect(change("(Q8, Q5, A7, A5)[^quals][^approach]", "(A1)[^approach]").join()).toMatch(/slide 10 says/);
+    expect(change("(C2, C1, A9)[^client]", "(C2, C99)[^client]").join()).toMatch(/slide 3 rests on C99, which no claims file has/);
+  });
+
+  it("says what is wrong with a slide's shape instead of drawing it wrong", () => {
+    const bad = (md: string) => parseDeck(`---\ntitle: T\n---\n\n${md}`).problems.join("; ");
+    expect(bad("## 1. A finding\n\n- Rests on: (Q1)\n")).toMatch(/slide 1: no exhibit/);
+    expect(bad("## 1. A finding\n\n- Exhibit:\n    kind: pie\n")).toMatch(/no exhibit called pie/);
+    expect(bad("## 1. A finding\n\n- Exhibit:\n    kind: bars\n    unit: Weeks\n    items:\n      - { label: One, value: many }\n")).toMatch(/items\[1\] needs `value` \(a number, in digits alone\)/);
+    expect(bad("## 2. A finding\n\n- Exhibit:\n    kind: signed\n")).toMatch(/numbered 1, 2, 3/);
+    expect(bad("no slides here")).toMatch(/it has no slides/);
+  });
+
+  it("holds what a page prints outside its exhibit too: its section, a signed page's title, a total the code adds up", async () => {
+    const t = await team();
+    const change = (a: string | RegExp, b: string) => {
+      const next = deck().replace(a, b);
+      expect(next).not.toBe(deck());
+      return deckProblems(next, t).join("; ");
+    };
+    expect(change("## 13. Three people signed this proposal", "## 13. Clients save 40 percent: three people signed this proposal")).toMatch(/slide 13 says 40 percent/);
+    expect(change('- Section: "5.4 Price · 35 points"', '- Section: "5.4 Price · clients save 40 percent"')).toMatch(/slide 10 says 40 percent/);
+    expect(change(/(\n +- \{ label: "Main site", value: 14000 \})(?=\n +- \{ label: "Eleven)/, "$1$1")).toMatch(/adds up to 34,000/);
+    expect(change('label: "Launch, 9 August", week: 30', 'label: "Launch, 9 August", week: 18')).toMatch(/says 9 August at the end of week 18, which is 2027-05-17/);
+    expect(change("{ value: \"20,000\"", "{ value: 20,000")).toMatch(/written without separators/);
+    expect(change('text: "requests are open today.', 'text: "requests (C2) are open today.')).toMatch(/slide 3 prints \(C2\)/);
+    expect(change("one launch on 9 August 2027", "one launch on 2027-08-09")).toMatch(/slide 6 prints 2027-08-09: write a date in words/);
+  });
+
+  it("refuses a text the page has no room for, and still names the figure beside it", async () => {
+    const long = deck().replace(/meta: "[^"]+"/, `meta: "${"Up 40 percent. ".repeat(6)}"`);
+    const said = deckProblems(long, await team()).join("; ");
+    expect(said).toMatch(/slide 1 says 40 percent/);
+    expect(said).toMatch(/slide 1: `meta` has 90 characters and the page has room for 64/);
+  });
+
+  it("takes a deck it cannot check back out of the team brain", async () => {
+    const world = run.world;
+    const draft = `team/${DECK_PATH}`;
+    for (const kind of ["constructor", "toString", "__proto__"]) {
+      world.setDraftAside(TEAM, draft);
+      const file = path.join(world.dirOf(TEAM), "drafts", draft);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, deck().replace("kind: proof", `kind: ${kind}`), "utf8");
+      const was = deck();
+      const r = await contributeDraft(world, "priya", draft, "deck", TEAM);
+      expect(r.ok).toBe(false);
+      expect(deck()).toBe(was);
+    }
+  });
+
+  it("says a shape the page cannot draw, before the page has to", () => {
+    const bad = (yaml: string) => parseDeck(`---\ntitle: T\n---\n\n## 1. A finding\n\n- Exhibit:\n${yaml.split("\n").map((l) => `    ${l}`).join("\n")}\n`).problems.join("; ");
+    expect(bad('kind: table\ncolumns: ["A", "B"]\nrows:\n  - { a: 1, b: 2 }')).toMatch(/rows\[1\] must be a list of 2 texts/);
+    expect(bad('kind: stack\nunit: Pages\ncolumns:\n  - { label: X, parts: [{ label: Y }] }')).toMatch(/columns\[1\]\.parts\[1\] needs `value`/);
+    expect(bad('kind: team\npeople: [{ name: A, role: B, text: C }]\ngroups: [{ value: "-10", label: D }]')).toMatch(/groups\[1\] needs `value` \(a whole number\)/);
+    expect(bad('kind: checklist\nitems: [{ id: "4.1", ask: A, answer: "Not yet" }]')).toMatch(/items\[1\] needs `status`/);
+    expect(bad("kind: bars\nunit: U\nitems: [{ label: A, value: 1 }]\nlimit: { label: L }")).toMatch(/`limit` needs `value`/);
+  });
+
+  it("reads a figure however it is written, so a disguise does not get it past", () => {
+    const keys = (t: string) => figuresIn(t).map((f) => f.key);
+    for (const t of ["40-percent", "40 pct", "40%", "40 per cent", "forty percent", "40 percentage points"]) expect(keys(t)).toEqual(["p:40"]);
+    for (const t of ["€80k", "€80 000", "80 thousand", "80,000"]) expect(keys(t)).toEqual(["80000"]);
+    for (const t of ["€1.416 million", "€1 416 000", "1,416,000"]) expect(keys(t)).toEqual(["1416000"]);
+    for (const t of ["August 2, 2027", "2 Aug 2027", "2nd August 2027", "2 of August 2027"]) expect(keys(t)).toEqual(["d:2027-08-02"]);
+    expect(keys("W27")).toEqual(["27"]);
+    expect(keys("3x faster")).toEqual(["x:3x"]);
+    expect(keys("24h a component")).toEqual(["24"]);
+    expect(keys("All 14 may be fixed")).toEqual(["14"]);
+    expect(keys("March 2022")).toEqual(["m:2022-03"]);
+  });
+
+  it("reads a figure the way it is written, and a percentage as a percentage", () => {
+    expect(figuresIn("€1,416,000 by 9 August 2027, 13.3 weeks (A9), 40 percent").map((f) => f.key).sort()).toEqual(["13.3", "1416000", "d:2027-08-09", "p:40"].sort());
+    expect(figuresIn("2027-08-09").map((f) => f.key)).toEqual(["d:2027-08-09"]);
+  });
+
+  it("names the pages a changed record is under, and only what rests on it is redone", async () => {
+    expect(run.record.factChange?.pages).toEqual([2, 3]);
+    expect(run.record.factChange?.flagged).toContain(`${PURSUIT}/client-claims.md`);
+    expect(run.record.factChange?.direct).toContain(`${PURSUIT}/client-claims.md`);
+    expect(run.record.refresh).toEqual({ owners: [{ id: "nora", revised: true, signed: true }], proposal: null, deck: true });
+    const m = deckModel(await team())!;
+    expect(m.slides.flatMap((s) => s.changed)).toEqual([]);
+    expect(deck()).toMatch(/value: "27"/);
+    expect(pagesChanged(deck(), deck().replace('value: "27"', 'value: "23"'))).toEqual([3]);
+    // The old signature covered the old text: the claim counts as signed because Nora signed it again.
+    const signings = run.record.signatures.filter((s) => s.by === "nora");
+    expect(signings).toHaveLength(2);
+  });
+
+  it("traces the price to all three people, and shows a record that changed after a claim cited it", async () => {
+    const m = deckModel(await team())!;
+    const price = m.slides[9]!;
+    expect(price.figures.find((f) => f.text === "1,416,000")?.claim).toBe("Q8");
+    expect([...price.owners].sort()).toEqual(["nora", "priya", "tomas"]);
+    // Put the claim back to citing the record as it was: the page that rests on it is named again.
+    const rel = `${PURSUIT}/client-claims.md`;
+    const was = run.world.readBundle(TEAM, rel)!;
+    run.world.writeBundle(TEAM, rel, was.replace(/(larkmoor-open-requests\.md[\s\S]{0,80}?x-animamesh-as-of: )2026-10-28/, "$12026-09-30"));
+    const old = deckModel(await team())!;
+    expect(old.slides.filter((s) => s.changed.length).map((s) => s.n)).toEqual([2, 3]);
+    expect(old.records.find((r) => r.id === "evidence/nora/larkmoor-open-requests.md")?.changed?.was).toMatch(/^23 requests/);
+    run.world.writeBundle(TEAM, rel, was);
+    // The format is Priya's own record, brought to the team.
+    expect(m.format?.owner).toBe("priya");
+    expect(m.format?.rules.length).toBeGreaterThanOrEqual(6);
+    expect(m.signed.every((s) => s.at !== "")).toBe(true);
+  });
+
+  it("change_carried_through: a date moved on, a count left behind, a yes that no longer stands", async () => {
+    const rel = `${PURSUIT}/client-claims.md`;
+    const ok = async () => byId(await runChecks(run), "change_carried_through");
+    const claims = run.world.readBundle(TEAM, rel)!;
+    const slides = deck();
+    expect((await ok()).ok).toBe(true);
+    // Only the as-of date was moved: the claim and the page still say 23.
+    run.world.writeBundle(TEAM, rel, claims.replace("27 requests are open", "23 requests are open"));
+    expect((await ok()).details.join()).toMatch(/still give\(s\) the open requests as they were/);
+    run.world.writeBundle(TEAM, rel, claims);
+    run.world.writeBundle(TEAM, DECK_PATH, slides.replace('value: "27"', 'value: "23"'));
+    expect((await ok()).details.join()).toMatch(/page\(s\) 3 of the deck still give/);
+    run.world.writeBundle(TEAM, DECK_PATH, slides);
+    // Nora's yes is taken out: updated and unsigned is not carried through.
+    run.world.writeBundle(TEAM, rel, claims.replace(/by: "?human:nora"?/g, "by: human:someone"));
+    expect((await ok()).details.join()).toMatch(/Nora has not signed/);
+    run.world.writeBundle(TEAM, rel, claims);
+    const prop = run.world.readBundle(TEAM, `${PURSUIT}/proposal.md`)!;
+    run.world.writeBundle(TEAM, `${PURSUIT}/proposal.md`, `${prop}\nToday 23 requests are open.\n`);
+    expect((await ok()).details.join()).toMatch(/the proposal still gives/);
+    run.world.writeBundle(TEAM, `${PURSUIT}/proposal.md`, prop);
+    expect((await ok()).ok).toBe(true);
+  });
+
+  it("fact_change_flagged: flags that have nothing to do with the change do not count", async () => {
+    const was = run.record.factChange!;
+    run.record.factChange = { ...was, direct: [], reached: [] };
+    const c = byId(await runChecks(run), "fact_change_flagged");
+    expect(c.ok).toBe(false);
+    expect(c.details.join()).toMatch(/the deck is not named as built on the changed fact/);
+    run.record.factChange = was;
+  });
+
+  it("deck_traceable: a figure slipped into the team brain past the gate", async () => {
+    const was = deck();
+    run.world.writeBundle(TEAM, DECK_PATH, was.replace("The price is €1,416,000", "The price is €1,398,000"));
+    expect(byId(await runChecks(run), "deck_traceable").ok).toBe(false);
+    run.world.writeBundle(TEAM, DECK_PATH, was);
+    expect(byId(await runChecks(run), "deck_traceable").ok).toBe(true);
+  });
+});
+
 describe("mesh harness: ai mode is wired end to end (fake harness)", () => {
   it("runs every phase on a model-shaped provider, meters each call, and fails the checks honestly", async () => {
     const run = new Run({
@@ -203,15 +390,26 @@ describe("mesh harness: the demo screen", () => {
       const runs = (await (await fetch(`${base}/api/runs`)).json()) as Array<{ name: string; finished: boolean; passed: boolean }>;
       expect(runs).toEqual([expect.objectContaining({ name: "20261220-000000-screen", finished: true, passed: true })]);
       const { events } = (await (await fetch(`${base}/api/events?run=20261220-000000-screen`)).json()) as { events: Array<{ kind: string; text: string; data?: Record<string, unknown> }> };
-      expect(events.filter((e) => e.kind === "phase").map((e) => e.text)).toEqual(["start", "claims", "edges", "review", "answer", "sign", "assemble", "fact", "send"]);
+      expect(events.filter((e) => e.kind === "phase").map((e) => e.text)).toEqual(["start", "claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "send"]);
       expect(events.some((e) => e.kind === "contribution" && typeof e.data?.content === "string" && String(e.data.content).includes("type: proposal"))).toBe(true);
       expect(events.at(-1)?.data).toMatchObject({ final: true, passed: true });
       const since = (await (await fetch(`${base}/api/events?run=20261220-000000-screen&since=${events.length - 1}`)).json()) as { events: unknown[] };
       expect(since.events).toHaveLength(1);
-      for (const page of ["/", "/proposal", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
+      for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
       expect((await fetch(`${base}/api/events?run=..`)).status).toBe(404);
       expect((await fetch(`${base}/api/events?run=..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/ui/..%2F..%2Fpackage.json`)).status).toBe(404);
+      expect((await fetch(`${base}/ui/fonts/..%2F..%2F..%2Fpackage.json`)).status).toBe(404);
+      expect((await fetch(`${base}/api/deck?run=..`)).status).toBe(404);
+      expect((await fetch(`${base}/api/brains?run=..`)).status).toBe(404);
+      // The demo names what a person shares and only counts what they keep: no private title, path or word of it.
+      const deck = (await (await fetch(`${base}/api/deck?run=20261220-000000-screen`)).json()) as { slides: unknown[]; change?: { pages: number[]; redone: number[] } };
+      expect(deck.slides).toHaveLength(14);
+      expect(deck.change).toMatchObject({ pages: [2, 3], redone: [3], was: "23", now: "27" });
+      const brains = (await (await fetch(`${base}/api/brains?run=20261220-000000-screen`)).json()) as Array<{ id: string; kept: number; records: Array<{ title: string }> }>;
+      expect(brains.map((b) => b.id).sort()).toEqual(["nora", "priya", "tomas"]);
+      expect(brains.every((b) => b.kept > 0 && b.records.length > 0)).toBe(true);
+      expect(JSON.stringify([deck, brains])).not.toMatch(/commission|part time|reduced hours|hallway|private\//i);
     } finally {
       await server.close();
     }

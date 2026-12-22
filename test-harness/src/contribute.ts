@@ -7,6 +7,7 @@ import { PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
 import { issueKey, validateBrain } from "./validate.js";
 import { loadBundle } from "../../src/okf/bundle.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
+import { DECK_PATH, deckProblems } from "./deck.js";
 
 /**
  * Contributing: how something a person's agent drafted in that person's
@@ -24,6 +25,8 @@ import { checkClaimsFile } from "../../src/okf/claims-check.js";
  *    is not already in the team brain;
  *  - it may not copy text from what the contributor keeps private (any
  *    eight words in a row from a concept their brain does not share);
+ *  - a deck may say no figure and no date that is not in a claim its slide
+ *    rests on, or in a record behind that claim (deck.ts);
  *  - and it may not leave the team brain with a validation error it did
  *    not have before. If it would, everything it wrote is rolled back.
  *
@@ -291,6 +294,20 @@ export async function contributeDraft(
     if (bad.length) {
       w.rollback();
       return ledger(world, { ...base, refused: `its claims are not whole (okf claims check): ${bad.map((f) => `${f.id} ${f.details.slice(0, 3).join("; ")}`).join("; ")}` });
+    }
+  }
+  // A deck enters only when every figure on every slide has a claim under it.
+  if (target === DECK_PATH) {
+    let bad: string[];
+    try {
+      bad = deckProblems(raw, await loadBundle(path.join(world.dirOf(TEAM), "bundle")));
+    } catch (err) {
+      // A deck the rule cannot read has not passed it: it never stays in.
+      bad = [`it could not be checked (${err instanceof Error ? err.message : String(err)})`];
+    }
+    if (bad.length) {
+      w.rollback();
+      return ledger(world, { ...base, copied: [], refused: `the deck is not ready: ${bad.slice(0, 8).join("; ")}${bad.length > 8 ? `; and ${bad.length - 8} more` : ""}` });
     }
   }
   return finish(world, w, { ...base, ok: true }, errorsBefore, warnBefore);

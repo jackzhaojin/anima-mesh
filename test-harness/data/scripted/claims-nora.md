@@ -12,6 +12,9 @@ sources:
   - { id: log, resource: /evidence/nora/larkmoor-request-log.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-30 }
   - { id: open, resource: /evidence/nora/larkmoor-open-requests.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-30 }
   - { id: regional, resource: /evidence/nora/larkmoor-regional-sites.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-06 }
+  - { id: inventory, resource: inventory.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-21 }
+  - { id: addendum, resource: addendum-1.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-21 }
+  - { id: pages, resource: /evidence/nora/larkmoor-pages-opened.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-30 }
   - { id: team, resource: /evidence/nora/larkmoor-web-team.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-01 }
   - { id: update-2024, resource: /evidence/nora/larkmoor-2024-catalogue-update.md, x-animamesh-role: evidence, x-animamesh-as-of: 2024-10-18 }
   - { id: year, resource: /evidence/nora/larkmoor-year.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-28 }
@@ -40,27 +43,31 @@ section, each resting on records Nora contributed from her desk.
 
 - Evidence: of the 1,140 requests, 212 were about the dealer locator and
   187 about manuals that no longer matched the product on sale.[^log]
-  The oldest request still open is the locator listing dealers who have
-  closed.[^open]
+  23 requests are open. The oldest, open since July 2025, is the locator
+  listing dealers who have closed.[^open]
 - Argument: the request asks for a rebuild and does not say what is
   wrong with the site today. The log does, so the proposal can say what
   the rebuild should put right first.
 - Limits: what was reported to our desk. A problem nobody reported is
-  not in it.
+  not in it. The largest kind, 292 corrections to text and prices, is
+  Larkmoor's own upkeep and not something a visitor trips over; that
+  reading is Nora's.
 - Serves: criterion 5.1, understanding of the people who use the
   site.[^rfp]
 
-## C3. Larkmoor has eleven regional sites, each edited by a dealer manager, and attachment B does not count them
+## C3. Larkmoor's eleven regional sites hold 6,000 pages that attachment B did not count, so the site is 20,000 pages and not 14,000
 
 - Evidence: the desk's list shows eleven regional sites, one for each
   country, each edited by that country's dealer manager, and none of the
-  eleven is listed in attachment B.[^regional] 231 of the 1,140 requests
-  came from them.[^log]
-- Argument: our desk takes their requests, so we know they exist and who
-  edits them. Larkmoor's count leaves them out, which is why we asked
-  whether they are in scope.
-- Limits: we know that they exist, not how big they are. The desk sees
-  requests, not page counts.
+  eleven is listed in attachment B,[^regional] whose count is the main
+  site's 14,000 pages.[^inventory] We asked, and Larkmoor's addendum
+  puts them in scope: 6,000 pages and 21,000 assets more, which makes
+  20,000 pages and 70,000 assets in all.[^addendum]
+- Argument: our desk takes their requests, so we knew they existed when
+  the count did not. Asking before we priced is why the price holds the
+  whole site.
+- Limits: the sizes are Larkmoor's, from its addendum of 2026-10-21. The
+  desk sees requests, not page counts.
 - Serves: criterion 5.1, understanding of Larkmoor's site, and
   requirement 4.4, a fixed price.[^rfp]
 
@@ -104,10 +111,25 @@ section, each resting on records Nora contributed from her desk.
   record of it. The request says nothing about dealers.
 - Serves: criterion 5.3, approach.[^rfp]
 
+## C7. Of the pages our desk has opened, one in eight was built by hand, outside any template
+
+- Evidence: to answer requests the desk has opened 640 different pages
+  of the main site, and 80 of them were built by hand.[^pages]
+- Argument: nobody at Larkmoor keeps a list of them, and the request
+  does not mention them. The desk has had each of the 640 open.
+- Limits: the 640 are pages that needed fixing, not a sample of the
+  whole site, and none is from a regional site. What a page built by
+  hand costs to move is Tomas's to say.
+- Serves: requirement 4.1, all content is moved, and requirement 4.4, a
+  fixed price.[^rfp]
+
 [^contract]: Larkmoor: the support contract, as renewed 2026-03-01
 [^log]: Larkmoor: the request log, to 2026-09-30
 [^open]: Larkmoor: what is open now, 2026-09-30
 [^regional]: Larkmoor's regional sites, as of 2026-10-06
+[^inventory]: The size of Larkmoor's site, as of 2026-10-21
+[^addendum]: Addendum 1: Larkmoor's answers, 2026-10-21
+[^pages]: Larkmoor: the pages we have opened, to 2026-09-30
 [^team]: Larkmoor's web team, as of 2026-09-01
 [^update-2024]: Larkmoor, 2024: the catalogue update
 [^year]: Larkmoor's year, from its change calendar for 2026

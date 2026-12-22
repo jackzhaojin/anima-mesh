@@ -24,7 +24,7 @@ Requirements:
 - **4.2** Every address on the present site still works after
   launch.[^rfp]
 - **4.3** The new site is live within 30 weeks of the start.[^rfp]
-- **4.4** A fixed price.[^rfp]
+- **4.4** A fixed price, in euros.[^rfp]
 - **4.5** Work starts on 2027-01-11.[^rfp]
 - **4.6** Larkmoor's web team approves every page before it goes
   live.[^rfp]

@@ -1,0 +1,159 @@
+/* The deck's pages, drawn at 1920 x 1080 and scaled by whatever holds them.
+   One accent marks what a page's title is about; everything else is grey. */
+@font-face { font-family: "Inter Deck"; src: url("/ui/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Garamond Deck"; src: url("/ui/fonts/eb-garamond-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Garamond Deck"; src: url("/ui/fonts/eb-garamond-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
+
+.slide {
+  --ink: #10231f;
+  --body: #33443f;
+  --grey: #66756f;
+  --rule: #cfd7d3;
+  --bar: #b7c2bd;
+  --pale: #eef3f0;
+  --mark: #0a7a5c;
+  --mark-dark: #06513d;
+  --alert: #c2410c;
+  position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #fff; color: var(--body);
+  font: 400 28px/1.36 "Inter Deck", "Helvetica Neue", Arial, sans-serif; font-feature-settings: "tnum" 0, "cv11" 1;
+  text-align: left; letter-spacing: -0.005em;
+}
+.slide * { box-sizing: border-box; }
+.slide .abs { position: absolute; }
+.slide .tracker { position: absolute; left: 96px; top: 58px; font-size: 24px; font-weight: 600; color: var(--mark); }
+.slide h1 { position: absolute; left: 96px; top: 96px; width: 1700px; margin: 0; font: 700 61px/1.08 "Garamond Deck", Georgia, serif; letter-spacing: -0.012em; color: var(--ink); text-wrap: balance; }
+.slide .body { position: absolute; left: 96px; top: 282px; width: 1728px; height: 676px; }
+.slide .foot { position: absolute; left: 96px; right: 96px; bottom: 40px; display: flex; align-items: flex-end; gap: 30px; border-top: 1.5px solid var(--rule); padding-top: 15px; font-size: 21px; letter-spacing: -0.012em; line-height: 1.35; color: var(--grey); }
+.slide .foot .src { flex: 1; }
+.slide .foot .firm { white-space: nowrap; }
+.slide .foot .no { font-weight: 600; color: var(--ink); min-width: 34px; text-align: right; }
+.slide .unit { font-size: 25px; font-weight: 600; color: var(--ink); }
+.slide .mark { color: var(--mark); }
+
+/* the right-hand takeaway, and the line under an exhibit */
+.slide .take { position: absolute; right: 0; top: 0; width: 484px; border-left: 5px solid var(--mark); padding: 4px 0 6px 36px; }
+.slide .take .v { font: 700 132px/0.95 "Garamond Deck", Georgia, serif; color: var(--mark); letter-spacing: -0.02em; margin-bottom: 14px; }
+.slide .take .h { font: 700 44px/1.1 "Garamond Deck", Georgia, serif; color: var(--ink); margin-bottom: 14px; }
+.slide .take .t { font-size: 31px; line-height: 1.38; color: var(--ink); }
+.slide .aside { position: absolute; left: 0; bottom: 0; width: 100%; background: var(--pale); padding: 21px 30px; font-size: 28px; line-height: 1.36; color: var(--ink); }
+
+/* figures: what a click opens */
+.slide .fig { cursor: pointer; }
+.traceable .slide .fig:hover, .slide .fig.on { background: #ffe9a8; box-shadow: 0 0 0 5px #ffe9a8; border-radius: 2px; }
+
+/* horizontal bars */
+.slide .hbar { position: absolute; height: 46px; background: var(--bar); }
+.slide .hbar.mark { background: var(--mark); }
+.slide .hbar.muted { background: repeating-linear-gradient(135deg, #dbe2de 0 7px, #eef2f0 7px 14px); }
+.slide .rowlab { position: absolute; left: 0; font-size: 29px; line-height: 1.2; color: var(--ink); display: flex; align-items: center; }
+.slide .rowlab.strong { font-weight: 650; }
+.slide .val { position: absolute; font-size: 31px; font-weight: 650; color: var(--ink); white-space: nowrap; }
+.slide .val.mark { color: var(--mark-dark); }
+.slide .val.few { font: 700 76px/1 "Garamond Deck", Georgia, serif; letter-spacing: -0.02em; }
+.slide .val.few.in { position: absolute; display: block; color: var(--ink); }
+.slide .val.few.in.mark { color: #fff; }
+.slide .hbar .hnote { display: flex; align-items: center; height: 100%; padding-left: 16px; font-size: 25px; color: var(--grey); }
+.slide .val .n { font-weight: 400; font-size: 25px; color: var(--grey); margin-left: 14px; }
+.slide .limit { position: absolute; border-left: 4px dashed var(--ink); }
+.slide .limitlab { position: absolute; font-size: 27px; font-weight: 650; color: var(--ink); white-space: nowrap; transform: translateX(-50%); }
+
+/* columns, stacks, waterfall */
+.slide .col { position: absolute; background: var(--bar); }
+.slide .col.mark { background: var(--mark); }
+.slide .col.total { background: var(--ink); }
+.slide .coltop { position: absolute; text-align: center; font-size: 34px; font-weight: 650; color: var(--ink); white-space: nowrap; }
+.slide .coltop.big { font: 700 58px/1 "Garamond Deck", Georgia, serif; }
+.slide .coltop.mark { color: var(--mark-dark); }
+.slide .collab { position: absolute; text-align: center; font-size: 28px; line-height: 1.24; font-weight: 600; color: var(--ink); letter-spacing: -0.015em; }
+.slide .collab small { display: block; font-size: 25px; font-weight: 400; color: var(--grey); margin-top: 3px; }
+.slide .collab.mark small { color: var(--mark-dark); font-weight: 600; }
+.slide .base { position: absolute; height: 2px; background: var(--ink); }
+.slide .link { position: absolute; border-top: 2px dotted #8b9a94; }
+.slide .in { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; color: var(--ink); font-size: 29px; line-height: 1.22; text-align: center; }
+.slide .in b { font-weight: 650; }
+.slide .in.light { color: #fff; }
+
+/* timeline */
+.slide .month { position: absolute; font-size: 25px; color: var(--grey); padding-left: 9px; border-left: 1.5px solid var(--rule); }
+.slide .band { position: absolute; background: #f6ecd6; }
+.slide .bandlab { position: absolute; font-size: 25px; font-weight: 600; color: #7a5310; text-align: center; }
+.slide .gbar { position: absolute; height: 56px; background: var(--bar); color: var(--ink); font-size: 26px; line-height: 56px; padding: 0 18px; white-space: nowrap; }
+.slide .gbar.mark { background: var(--mark); color: #fff; }
+.slide .gline { position: absolute; height: 1.5px; background: #e4e9e6; }
+.slide .goal { position: absolute; width: 4px; background: var(--mark-dark); }
+.slide .goallab { position: absolute; font-size: 28px; font-weight: 700; color: var(--mark-dark); white-space: nowrap; text-align: right; }
+.slide .diamond { position: absolute; width: 30px; height: 30px; background: var(--mark-dark); transform: rotate(45deg); }
+
+/* text exhibits */
+.slide .kpis { display: grid; grid-template-columns: 1fr 1.24fr 1fr; gap: 0 40px; border-bottom: 1.5px solid var(--rule); padding-bottom: 38px; }
+.slide .kpi { padding-left: 34px; border-left: 5px solid var(--mark); }
+.slide .kpi .v { font: 700 112px/0.95 "Garamond Deck", Georgia, serif; color: var(--mark); letter-spacing: -0.025em; white-space: nowrap; }
+.slide .kpi .l { font-size: 30px; color: var(--ink); margin-top: 14px; padding-right: 36px; }
+.slide .points { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 72px; margin-top: 44px; }
+.slide .point .h { font-size: 33px; font-weight: 650; color: var(--ink); margin-bottom: 7px; }
+.slide .point .t { font-size: 30px; }
+.slide .proofs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding-top: 34px; }
+.slide .proof { padding: 6px 46px 0 40px; border-left: 1.5px solid var(--rule); min-height: 470px; }
+.slide .proof:first-child { border-left: 5px solid var(--mark); }
+.slide .proof .v { font: 700 78px/1 "Garamond Deck", Georgia, serif; color: var(--ink); letter-spacing: -0.02em; min-height: 84px; display: flex; align-items: flex-end; white-space: nowrap; text-wrap: balance; }
+.slide .proof:first-child .v { color: var(--mark); }
+.slide .proof .l { font-size: 33px; font-weight: 650; line-height: 1.25; color: var(--ink); margin: 20px 0 16px; min-height: 84px; }
+.slide .proof .t { font-size: 30px; }
+.slide .quote { position: absolute; left: 0; top: 10px; width: 1010px; }
+.slide .quote .q { font: 400 86px/1.12 "Garamond Deck", Georgia, serif; color: var(--ink); letter-spacing: -0.012em; }
+.slide .quote .q::before { content: "\201C"; display: block; font: 700 190px/0.72 "Garamond Deck", Georgia, serif; color: var(--mark); height: 84px; margin-left: -8px; }
+.slide .quote .w { font-size: 30px; font-weight: 600; color: var(--ink); margin-top: 30px; }
+.slide .facts { position: absolute; right: 0; top: 14px; width: 610px; }
+.slide .fact { display: flex; align-items: baseline; gap: 26px; padding: 40px 0 34px; border-top: 1.5px solid var(--rule); }
+.slide .fact .v { font: 700 86px/0.95 "Garamond Deck", Georgia, serif; color: var(--ink); min-width: 238px; letter-spacing: -0.02em; }
+.slide .fact .l { font-size: 30px; }
+.slide .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 46px; }
+.slide .person { border-top: 5px solid var(--c, var(--bar)); padding-top: 28px; }
+.slide .mono { width: 104px; height: 104px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 46px/104px "Garamond Deck", Georgia, serif; text-align: center; margin-bottom: 20px; }
+.slide .person .mono { background: var(--c); }
+.slide .person .n { font: 700 48px/1.05 "Garamond Deck", Georgia, serif; color: var(--ink); }
+.slide .person .r { font-size: 30px; font-weight: 650; line-height: 1.28; color: var(--ink); margin: 10px 0 12px; }
+.slide .groups { position: absolute; left: 0; bottom: 126px; width: 100%; display: flex; gap: 90px; }
+.slide .group { display: flex; align-items: center; gap: 24px; font-size: 30px; color: var(--ink); }
+.slide .group .v { font: 700 66px/1 "Garamond Deck", Georgia, serif; }
+.slide .heads { display: flex; gap: 9px; }
+.slide .heads i { width: 22px; height: 46px; position: relative; }
+.slide .heads i::before { content: ""; position: absolute; left: 4px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--mark); }
+.slide .heads i::after { content: ""; position: absolute; left: 0; top: 17px; width: 22px; height: 26px; border-radius: 10px 10px 3px 3px; background: var(--mark); }
+.slide table.grid { width: 100%; border-collapse: collapse; }
+.slide table.grid th { text-align: left; font-size: 25px; font-weight: 600; color: var(--grey); padding: 0 34px 14px 0; border-bottom: 2.5px solid var(--ink); }
+.slide table.grid td { vertical-align: top; font-size: 31px; line-height: 1.32; color: var(--ink); padding: 26px 34px 26px 0; border-bottom: 1.5px solid var(--rule); }
+.slide table.grid td:first-child { font: 700 40px/1.12 "Garamond Deck", Georgia, serif; width: 560px; }
+.slide table.grid td.you { color: var(--mark); font-weight: 650; }
+.slide .checks { display: grid; grid-template-rows: repeat(8, 1fr); height: 100%; }
+.slide .checkrow { display: grid; grid-template-columns: 84px 620px 1fr 226px; align-items: center; border-top: 1.5px solid var(--rule); font-size: 30px; color: var(--ink); }
+.slide .checkrow.head { border-top: 0; font-size: 25px; font-weight: 600; color: var(--grey); }
+.slide .checkrow.head + .checkrow { border-top: 2.5px solid var(--ink); }
+.slide .checkrow .id { font-weight: 650; color: var(--grey); }
+.slide .checkrow .ans { padding-right: 24px; }
+.slide .checkrow .st { font-weight: 650; text-align: right; color: var(--grey); }
+.slide .checkrow.mark { background: var(--pale); box-shadow: -24px 0 0 var(--pale), 24px 0 0 var(--pale); }
+.slide .checkrow.mark .st, .slide .checkrow.mark .ans { color: var(--mark-dark); font-weight: 650; }
+.slide .signers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 46px; }
+.slide .signer { border-top: 5px solid var(--c, var(--bar)); padding-top: 28px; }
+.slide .signer .mono { background: var(--c); }
+.slide .signer .part { font-size: 30px; line-height: 1.34; min-height: 126px; margin-top: 12px; }
+.slide .signer .cnt { display: flex; gap: 44px; margin-top: 24px; }
+.slide .signer .cnt b { display: block; margin-bottom: 8px; font: 700 82px/1 "Garamond Deck", Georgia, serif; color: var(--ink); }
+.slide .signer .cnt span { font-size: 27px; color: var(--grey); }
+.slide .signer .when { margin-top: 26px; font-size: 28px; font-weight: 600; color: var(--ink); }
+
+.slide .sidelab { position: absolute; height: 68px; display: flex; flex-direction: column; justify-content: center; font-size: 25px; line-height: 1.2; color: var(--ink); }
+.slide .sidelab b { font-size: 27px; }
+
+/* cover */
+.slide.cover { background: #0b2a24; color: #dfeae5; }
+.slide.cover h1 { left: 120px; top: 392px; width: 1130px; font-size: 104px; line-height: 1.02; color: #fff; }
+.slide.cover .sub { position: absolute; left: 120px; top: 312px; font-size: 36px; font-weight: 500; color: #8fd3bd; }
+.slide.cover .meta { position: absolute; left: 120px; bottom: 96px; font-size: 30px; color: #b9cec6; }
+.slide.cover .firm { position: absolute; left: 120px; top: 92px; font: 700 42px/1 "Garamond Deck", Georgia, serif; color: #fff; }
+.slide.cover svg { position: absolute; right: 0; top: 0; }
+
+/* a page whose evidence moved */
+.slide .stale { position: absolute; right: 96px; top: 46px; background: var(--alert); color: #fff; font-size: 26px; font-weight: 650; padding: 9px 20px; border-radius: 4px; }
+.slide.is-stale { box-shadow: inset 0 0 0 10px var(--alert); }

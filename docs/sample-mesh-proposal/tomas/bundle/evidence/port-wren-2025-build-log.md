@@ -27,7 +27,9 @@ By kind of component:
 
 Nine components were built a second time after the client changed a
 design, and both builds are in the hours.[^log] Testing took 500 of the
-1,920 hours.[^log]
+1,920 hours.[^log] The redirect map, the launch and the engineers' own
+meetings were booked to the components as well, so the hours are all the
+engineering the job took.[^log]
 
 Nobody asked for this log: Tomas kept it for himself, one row a
 component, and chose to put it here.[^log]

@@ -16,6 +16,10 @@ built from a template.[^notes] They cannot move a page that was built by
 hand, because it has no template for them to read.[^notes] A page the
 scripts moved still has to be checked by a person.[^notes]
 
+A page can be moved only once the components it is made of
+exist.[^notes] A picture or a download has no components, so assets can
+be moved at any time.[^notes]
+
 They were written for the Port Wren job and have been used on no other
 site.[^notes]
 

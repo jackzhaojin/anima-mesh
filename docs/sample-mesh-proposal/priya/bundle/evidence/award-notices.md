@@ -13,9 +13,12 @@ sources:
 
 # What similar jobs were awarded for
 
-- 2024: a rebuild of 12,000 pages was awarded for 1,120,000.[^n1]
-- 2025: a rebuild of 18,000 pages was awarded for 1,390,000.[^n2]
-- 2025: a rebuild of 24,000 pages was awarded for 1,640,000.[^n3]
+- 2024: a rebuild of 12,000 pages was awarded for 1,120,000
+  euros.[^n1]
+- 2025: a rebuild of 18,000 pages was awarded for 1,390,000
+  euros.[^n2]
+- 2025: a rebuild of 24,000 pages was awarded for 1,640,000
+  euros.[^n3]
 
 The first of them says it was a fixed price.[^n1] The last of them, like
 the other two, does not say what was included or how long the work

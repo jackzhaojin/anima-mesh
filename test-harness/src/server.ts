@@ -1,7 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
-import { ENGINE_ROOT, PEOPLE, PURSUIT } from "./world.js";
+import { loadBundle } from "../../src/okf/bundle.js";
+import { DECK_PATH, deckModel, pagesChanged, type DeckModel } from "./deck.js";
+import { personView } from "./contribute.js";
+import { ENGINE_ROOT, PEOPLE, PURSUIT, TEAM_DIR, World } from "./world.js";
 
 /**
  * The demo screen: a small local web server over the saved runs.
@@ -11,8 +14,12 @@ import { ENGINE_ROOT, PEOPLE, PURSUIT } from "./world.js";
  *               chips, refusals, signatures, the gate, the checks at the end.
  *   /proposal   The proposal and the three claims files as they fill in,
  *               each (C1) marker linked to its claim.
+ *   /stage      The demo on one 1920 x 1080 screen: the run told as a
+ *               story, ending on the deck.
+ *   /deck       The deck the run made, full screen; any figure opens its
+ *               lineage.
  *
- * Both read the run's events.jsonl: live while a run writes it, or as a
+ * All read the run's events.jsonl: live while a run writes it, or as a
  * replay of a finished run. Read-only, no dependencies, localhost only.
  */
 
@@ -20,7 +27,7 @@ export const RUNS_DIR = path.join(ENGINE_ROOT, "test-harness/runs");
 const UI_DIR = path.join(ENGINE_ROOT, "test-harness/ui");
 
 /** How much of a run each phase usually takes (a guess, refined by nothing yet): the progress bar's weights. */
-export const PHASE_WEIGHTS: Record<string, number> = { claims: 30, edges: 6, review: 18, answer: 14, sign: 6, assemble: 16, fact: 6, send: 4 };
+export const PHASE_WEIGHTS: Record<string, number> = { claims: 30, edges: 6, review: 18, answer: 14, sign: 6, assemble: 14, deck: 16, fact: 4, refresh: 10, send: 4 };
 
 export const PHASE_LABELS: Record<string, string> = {
   claims: "Claims: each person drafts what they may say",
@@ -29,7 +36,9 @@ export const PHASE_LABELS: Record<string, string> = {
   answer: "Answers: owners revise or answer the review",
   sign: "Sign-off: each owner signs their own claims",
   assemble: "Assembly: the editor writes the proposal from the claims",
+  deck: "Deck: the same claims as slides, in Priya's winning format",
   fact: "A fact changes: Nora's open requests, 23 to 27",
+  refresh: "Carried through: the claim, its signature, the pages",
   send: "Send: the gate holds it for an approval",
 };
 
@@ -42,9 +51,9 @@ const SECTIONS = [
   { id: "5.4", title: "Price", from: "Q" },
 ];
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
-function send(res: ServerResponse, status: number, body: string, type = "application/json; charset=utf-8"): void {
+function send(res: ServerResponse, status: number, body: string | Buffer, type = "application/json; charset=utf-8"): void {
   res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
   res.end(body);
 }
@@ -98,6 +107,36 @@ export interface Launcher {
   go(mode: string): Promise<string>;
 }
 
+/** What each person's brain holds: the records they share with the team, and how many they keep to themselves (a count, never a name). */
+async function brainsOf(dir: string): Promise<Array<{ id: string; records: Array<{ file: string; title: string }>; kept: number }>> {
+  return Promise.all(
+    PEOPLE.map(async (p) => {
+      const b = await loadBundle(path.join(dir, "brains", p.id, "bundle"));
+      // What the engine's own export would hand the team: the share grant and the markings both count.
+      const view = await personView(new World(dir), p.id);
+      const mine = b.concepts.filter((c) => /^(evidence|personal|notes)\//.test(c.relPath) && !/(^|\/)index\.md$/.test(c.relPath) && c.frontmatter.type !== "person");
+      const shared = mine.filter((c) => c.relPath.startsWith("evidence/") && view.shared.has(c.relPath));
+      return {
+        id: p.id,
+        records: shared.filter((c) => !c.relPath.endsWith("/background.md")).map((c) => ({ file: path.posix.basename(c.relPath), title: String(c.frontmatter.title ?? c.relPath) })),
+        kept: mine.length - shared.length,
+      };
+    }),
+  );
+}
+
+/** The deck as the run left it, with what the run's events say about the fact that changed under it. */
+async function deckOf(dir: string): Promise<DeckModel | null> {
+  const model = deckModel(await loadBundle(path.join(dir, "brains", TEAM_DIR, "bundle")));
+  if (!model) return null;
+  type Ev = { kind: string; data?: { ok?: boolean; target?: string; content?: string; lineage?: boolean; pages?: number[]; record?: string; was?: string; now?: string } };
+  const events = readEvents(dir) as Ev[];
+  const flag = events.find((e) => e.data?.lineage)?.data;
+  const decks = events.filter((e) => e.kind === "contribution" && e.data?.ok && e.data.target === DECK_PATH && e.data.content).map((e) => e.data!.content!);
+  if (flag) model.change = { pages: flag.pages ?? [], redone: decks.length > 1 ? pagesChanged(decks.at(-2)!, decks.at(-1)!) : [], record: flag.record ?? "", was: flag.was ?? "", now: flag.now ?? "" };
+  return model;
+}
+
 let launching: Promise<string> | null = null;
 
 function handle(req: IncomingMessage, res: ServerResponse, runsDir: string, launcher?: Launcher): void {
@@ -136,10 +175,21 @@ function handle(req: IncomingMessage, res: ServerResponse, runsDir: string, laun
     const since = Number(url.searchParams.get("since") ?? 0) || 0;
     return send(res, 200, JSON.stringify({ events: readEvents(dir, since), finished: existsSync(path.join(dir, "report.json")) }));
   }
-  const page = p === "/" ? "index.html" : p === "/proposal" ? "proposal.html" : p.startsWith("/ui/") ? p.slice(4) : null;
-  if (page && /^[\w.-]+$/.test(page)) {
+  if (p === "/api/deck" || p === "/api/brains") {
+    const dir = runDir(runsDir, url.searchParams.get("run"));
+    if (!dir) return send(res, 404, JSON.stringify({ error: "no such run" }));
+    const work = p === "/api/brains" ? brainsOf(dir) : deckOf(dir);
+    work.then(
+      (m) => (m ? send(res, 200, JSON.stringify(m)) : send(res, 404, JSON.stringify({ error: "this run has no deck" }))),
+      (err) => send(res, 500, JSON.stringify({ error: err instanceof Error ? err.message : String(err) })),
+    );
+    return;
+  }
+  const pages: Record<string, string> = { "/": "index.html", "/proposal": "proposal.html", "/stage": "stage.html", "/deck": "deck.html" };
+  const page = pages[p] ?? (p.startsWith("/ui/") ? p.slice(4) : null);
+  if (page && /^(fonts\/)?[\w-][\w.-]*$/.test(page)) {
     const file = path.join(UI_DIR, page);
-    if (existsSync(file)) return send(res, 200, readFileSync(file, "utf8"), TYPES[path.extname(file)] ?? "text/plain");
+    if (existsSync(file)) return send(res, 200, readFileSync(file), TYPES[path.extname(file)] ?? "text/plain");
   }
   send(res, 404, "not found", "text/plain");
 }

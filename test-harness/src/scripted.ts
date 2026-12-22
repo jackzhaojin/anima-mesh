@@ -21,6 +21,8 @@ export function tag(key: string): string {
 
 /** The day the claims were first drafted: a revision keeps its date and its ask (claims check K4, K9). */
 const CLAIMS_DAY = "2026-10-22";
+/** The day the deck was first drafted. */
+const DECK_DAY = "2026-10-27";
 
 function fixture(name: string, clock: SimClock, date = clock.date()): string {
   return readFileSync(path.join(DATA, name), "utf8")
@@ -31,10 +33,24 @@ function fixture(name: string, clock: SimClock, date = clock.date()): string {
 
 /** What each owner's revision changes after the review (additions only: a rewrite keeps every claim). */
 const REVISIONS: Partial<Record<PersonId, Array<[string, string]>>> = {
-  nora: [["- Limits: what was reported to our desk.", "- Limits: what was reported to our desk, and the open list as of\n  2026-09-30; it changes every week."]],
-  priya: [["- Limits: as of 2026-09-01.", "- Limits: as of 2026-09-01: free as the record stands then, not a\n  booking."]],
-  tomas: [["- Limits: the order is Tomas's judgment, from two jobs built one way.", "- Limits: the order is Tomas's judgment, from two jobs built one way.\n  Nothing goes live on a Larkmoor site from 1 March to 31 May, so the\n  move is planned around that window."]],
+  priya: [
+    ["- Limits: as of 2026-09-01.", "- Limits: as of 2026-09-01: free as the record stands then, not a\n  booking."],
+    ["- Limits: it is the last day the request allows, with no slack.", "- Limits: it is the last day the request allows, with no slack, and six\n  of the seven rebuilds we have delivered ran later than\n  planned.[^delivered]"],
+  ],
+  tomas: [
+    ["- Limits: the order is Tomas's judgment, from two jobs built one way.", "- Limits: the order is Tomas's judgment, from two jobs built one way.\n  Nothing goes live on a Larkmoor site from 1 March to 31 May, so the\n  move is planned around that window."],
+    // The claim the review found missing: Nora's records, in Tomas's plan.
+    ["[^launch]: Launch procedure", readFileSync(path.join(DATA, "claim-approval.md"), "utf8") + "[^launch]: Launch procedure"],
+    ["  - { id: rule, resource:", `  - { id: update-2024, resource: /evidence/nora/larkmoor-2024-catalogue-update.md, x-animamesh-role: evidence, x-animamesh-as-of: 2024-10-18 }
+  - { id: regional, resource: /evidence/nora/larkmoor-regional-sites.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-06 }
+  - { id: review, resource: 2026-10-23-review-of-approach-claims.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-23 }
+  - { id: rule, resource:`],
+    ["[^rfp]: The request for proposals", "[^update-2024]: Larkmoor, 2024: the catalogue update\n[^regional]: Larkmoor's regional sites, as of 2026-10-06\n[^review]: Nora's agent's review, 2026-10-23\n[^rfp]: The request for proposals"],
+  ],
 };
+
+/** What the editor's first deck says and no claim holds: the gate must refuse it. */
+const INVENTED: [string, string] = ["the cost is ours. What it does", "the cost is ours. Clients like you save 40 percent in the first year. What it does"];
 
 export function scriptedDraft(key: string, clock: SimClock): { path: string; content: string } | null {
   const [kind, who] = key.split(":") as [string, PersonId | undefined];
@@ -53,6 +69,19 @@ export function scriptedDraft(key: string, clock: SimClock): { path: string; con
     }
     case "proposal":
       return { path: pursuit("proposal.md"), content: fixture("proposal.md", clock) };
+    case "refresh": {
+      // One fact, in its claim, its source entry and its footnote.
+      const content = fixture("claims-nora.md", clock, CLAIMS_DAY)
+        .replace("23 requests are open.", "27 requests are open.")
+        .replace("larkmoor-open-requests.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-09-30", "larkmoor-open-requests.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-28")
+        .replace("[^open]: Larkmoor: what is open now, 2026-09-30", "[^open]: Larkmoor: what is open now, 2026-10-28");
+      return { path: pursuit(person("nora").claimsFile), content };
+    }
+    case "deck": {
+      const version = who as string | undefined;
+      const deck = fixture("deck.md", clock, DECK_DAY);
+      return { path: pursuit("deck.md"), content: version === "first" ? deck.replace(...INVENTED) : version === "refreshed" ? deck.replace('value: "23"', 'value: "27"') : deck };
+    }
     case "edge":
       return { path: pursuit(`${who}.md`), content: fixture(`edge-${who}.md`, clock) };
     default:

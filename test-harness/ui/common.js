@@ -35,7 +35,7 @@ export function initialState(meta) {
   }
   return {
     meta,
-    phases: ["claims", "edges", "review", "answer", "sign", "assemble", "fact", "send"],
+    phases: ["claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "send"],
     phase: null,
     units: {},
     people,
@@ -60,7 +60,7 @@ const unit = (s, phase, key) => {
   (s.units[phase] ??= new Set()).add(key);
 };
 
-const EXPECTED = { claims: 3, edges: 4, review: 3, answer: 3, sign: 3, assemble: 2, fact: 1, send: 1 };
+const EXPECTED = { claims: 3, edges: 4, review: 3, answer: 3, sign: 3, assemble: 2, deck: 2, fact: 1, refresh: 2, send: 1 };
 
 /** How far along the run is, 0 to 1: finished phases plus the share of the current one. */
 export function progress(s) {
@@ -153,8 +153,8 @@ export function apply(s, e) {
     const q = s.people[who];
     if (byEditor) {
       s.editor.busy = false;
-      s.editor.activity = (d.drafts ?? []).length ? "drafted the proposal" : "replied";
-      unit(s, "assemble", "drafted");
+      s.editor.activity = (d.drafts ?? []).length ? `drafted ${fileName(d.drafts[0])}` : "replied";
+      unit(s, e.phase, "drafted");
     } else if (q) {
       q.busy = false;
       const reply = clean(String(e.text).split("\n\n").slice(1).join(" ")).replace(/\s+/g, " ");
@@ -216,12 +216,19 @@ export function apply(s, e) {
       unit(s, "assemble", "in");
       return { kind: "proposal", who: e.who, text: `${first} put the proposal in the team brain` };
     }
+    if (file === "deck.md") {
+      s.editor.activity = "deck in the team brain";
+      unit(s, e.phase, "in");
+      return { kind: "proposal", who: e.who, text: e.phase === "refresh" ? `${first} put the updated deck in the team brain` : `${first} put the deck in the team brain` };
+    }
     if (e.phase === "fact") {
       s.fact = { contributed: true };
       return { kind: "fact", who: e.who, text: `${first} contributed the updated record: lineage now flags what rests on it` };
     }
     return { kind: "contribute", who: e.who, text: `${first} contributed ${file}` };
   }
+
+  if (e.kind === "event" && d.lineage) return { kind: "fact", who: "harness", text: d.pages?.length ? `Lineage names page(s) ${d.pages.join(" and ")} of the deck, and Nora's claims` : "Lineage names Nora's claims" };
 
   if (e.kind === "event" && e.phase === "fact") {
     s.fact = { changed: true };

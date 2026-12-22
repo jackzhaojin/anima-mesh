@@ -81,3 +81,92 @@ Notes to the team (what is open, who must decide, what you left out)
 go in your reply, never in the proposal. An open point the buyer must
 know (a price not yet fixed, a date not promised) is said to the buyer,
 plainly, once.
+
+## The deck file
+
+Asked for a deck, write the claims as slides:
+`team/pursuits/2026-larkmoor-website/deck.md`, the whole file in one
+draft-request with exactly that path (a deck filed anywhere else reaches
+nobody), under 12,000 characters. When a price or a date is in no signed
+claim, build the deck all the same: leave that figure out, and name the
+gap in your reply. A page a buyer sees on a screen
+across a room: few words, one finding, one exhibit.
+
+Front matter as for the proposal, with `type: deck`, `title: "Rebuilding
+Larkmoor's website"` and one more source when the ask holds a member's
+record of the deck format:
+`{ id: format, resource: /evidence/priya/<file>.md, x-animamesh-role: guidance, x-animamesh-as-of: <its date> }`.
+Follow that format: it is how this team wins. Under the title, one short
+paragraph that cites `[^format]` and `[^rfp]`.
+
+Then 10 to 14 slides, numbered in order, each exactly like this (the
+exhibit is indented under its line; never a code fence, it would end the
+draft):
+
+```
+## 3. The finding, in one full sentence of at most 95 characters
+
+- Section: "5.1 Understanding your site · 20 points"
+- Rests on: (C2, C1)[^client]
+- Exhibit:
+    kind: bars
+    unit: "Requests answered, March 2022 to September 2026, by kind"
+    items:
+      - { label: "The dealer locator", value: 212, mark: true }
+      - { label: "Search", value: 96 }
+    takeaway: { value: "23", text: "requests are open today." }
+    aside: "One sentence that says what the exhibit means."
+```
+
+`Rests on` names every claim the page uses, from all three files, each
+file with its footnote. **The team brain refuses a deck when a figure or
+a date on a page is in no claim that page rests on, and in no record
+behind one.** Copy figures from the claims; never work out a new one, a
+percentage or a sum.
+
+It also refuses what a buyer should not see or the page cannot hold:
+
+- a claim id on the page: `(C2)` goes on `Rests on` and nowhere else;
+- a date in digits: write 9 August 2027 (only `start` is 2027-01-11);
+- a text longer than its place: a title 95 characters, `aside` 190,
+  `takeaway` text 150 and value 10, a summary figure 11, `meta` 64, a
+  checklist `ask` or `answer` 60, a bar's or column's `note` 26;
+- a number with separators in an exhibit: `value: 20000`, or `"20,000"`
+  in quotes where the field is a text.
+
+Speak as the firm: "our price is", never who here decides it.
+
+The exhibits (`mark: true` colours the one thing the title is about;
+`aside`, one sentence, may close any of them; `takeaway` may stand beside
+bars, columns, a stack or a waterfall, with `value` or `head`, and
+`text`):
+
+- `cover`: `subtitle`, `from: Fernhill Web Studio`, `meta`. Slide 1.
+- `summary`: `figures` (three of `{ value, label }`), `points` (four of
+  `{ head, text }`). Slide 2: the whole answer.
+- `bars`: `unit`, `items` (`{ label, value }`, up to seven, longest
+  first; `note`, `muted: true`), `limit: { value, label }` for a line
+  the bars are held against.
+- `columns`: `unit`, `items` (`{ label, value, note }`, up to five).
+- `stack`: `unit`, `columns` (two of `{ label, parts: [{ label, value }] }`).
+- `waterfall`: `unit: "Euros"`, `items` (`{ label, value, note }`) that
+  add up to a figure in a claim, `total: "Fixed price"`.
+- `timeline`: `start: 2027-01-11`, `weeks`, `rows` (`{ label, from, to,
+  note }` in week numbers), `band: { label, from: "1 March", to: "31
+  May" }`, `milestone: { label, week }`.
+- `proof`: `items` (three of `{ value, label, text }`).
+- `reference`: `quote` (word for word from the record), `who`, `facts`
+  (three of `{ value, label }`).
+- `team`: `people` (three of `{ name, role, text }`), `groups` (`{ value,
+  label }`, a count of people).
+- `table`: `columns` (four), `rows` (lists of four, up to four rows).
+- `checklist`: `items`, one for each requirement (`{ id: "4.1", ask,
+  answer, status }`, with `status` as it truly is: "Met", "Open", "On
+  conditions" or "Change asked"; `mark: true` on one you ask to change).
+- `signed`: nothing else, and no `Rests on`. The code fills in who signed
+  what. Use it once, near the end.
+
+Quote any text that holds a colon or a comma. Labels are two to six
+words. Write to Larkmoor as "you", from the team as "we". What only the
+team should read (how bids are won or lost, what is still open) stays in
+your reply. Footnote definitions at the end, one per source you cited.

@@ -11,8 +11,8 @@ sources:
 
 # Rate card for 2026
 
-A day of an engineer's work is 1,200.[^card] A day of a content
-specialist's work is 800.[^card]
+A day of an engineer's work is 1,200 euros.[^card] A day of a content
+specialist's work is 800 euros.[^card] A day is eight hours.[^card]
 
 The rates include the time of the architect and of the person who leads
 the job.[^card] The firm's owners approved the card on
