@@ -112,7 +112,10 @@ let speed = 1;
 let voice = params.get("voice") !== "0";
 const clips = new Map();
 for (const l of scenes.flatMap((s) => s.lines)) if (l.voiced && !params.get("film")) clips.set(l.id, Object.assign(new Audio(`/voice/${l.id}.mp3`), { preload: "auto" }));
-const music = story.music && !params.get("film") ? Object.assign(new Audio("/voice/music.mp3"), { loop: true, volume: 0.36 }) : null;
+// The film lifts the voice 6.3 dB and lowers the music 9 (record.ts). A clip cannot play louder than it is
+// here, so the music goes down by both and the room hears the same balance; turn the speakers up.
+const MUSIC = 10 ** (-(6.3 + 9) / 20);
+const music = story.music && !params.get("film") ? Object.assign(new Audio("/voice/music.mp3"), { loop: true, volume: MUSIC }) : null;
 
 function sound() {
   const s = shown;
