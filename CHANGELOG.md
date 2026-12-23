@@ -75,11 +75,15 @@ on it, its owner updates the claim and signs again, and only those pages
 are redone. `pnpm mesh-harness pdf <run>` prints it.
 
 **A demo on one screen.** `pnpm mesh-harness serve`, then `/stage`: a
-finished run as a story (what each person holds, the claims they bring,
-the pages the client sees), then the deck full screen, where a click on a
-figure opens the claims, records and people behind it. `pnpm mesh-harness
-record <run>` films it. Two working tabs, Progress and Proposal, show a
-run live or replay it on one clock (`record --screen tabs`).
+finished run drawn as a map that builds itself. Records flow through an
+argument into claims, claims land on the page they hold up, and when a
+fact changes the change runs down the same lines. Almost no words on the
+screen; a script (`test-harness/data/story.json`) says what is happening,
+in a voice when somebody has made one. `/deck` shows the deck alone,
+where a click on a figure opens the claims, records and people behind it.
+`pnpm mesh-harness record <run>` films it frame by frame. Two working
+tabs, Progress and Proposal, show a run live or replay it on one clock
+(`record --screen tabs`).
 
 **Engine.**
 

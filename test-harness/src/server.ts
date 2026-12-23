@@ -51,7 +51,21 @@ const SECTIONS = [
   { id: "5.4", title: "Price", from: "Q" },
 ];
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".jpg": "image/jpeg" };
+
+/** The demo's voice clips and music, when someone has made them: never in git, and the demo plays without them. */
+const VOICE_DIR = path.join(ENGINE_ROOT, "test-harness", "voice");
+
+/** The demo's script, with the times of each line's words when it has been voiced. */
+function story(): unknown {
+  const script = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "test-harness/data/story.json"), "utf8")) as { scenes: Array<{ lines: Array<{ id: string }> }> };
+  const voice: Record<string, unknown> = {};
+  for (const { id } of script.scenes.flatMap((s) => s.lines)) {
+    const file = path.join(VOICE_DIR, `${id}.json`);
+    if (/^[\w-]+$/.test(id) && existsSync(file) && existsSync(path.join(VOICE_DIR, `${id}.mp3`))) voice[id] = JSON.parse(readFileSync(file, "utf8"));
+  }
+  return { ...script, voice, music: existsSync(path.join(VOICE_DIR, "music.mp3")) };
+}
 
 function send(res: ServerResponse, status: number, body: string | Buffer, type = "application/json; charset=utf-8"): void {
   res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
@@ -184,6 +198,11 @@ function handle(req: IncomingMessage, res: ServerResponse, runsDir: string, laun
       (err) => send(res, 500, JSON.stringify({ error: err instanceof Error ? err.message : String(err) })),
     );
     return;
+  }
+  if (p === "/api/story") return send(res, 200, JSON.stringify(story()));
+  if (/^\/voice\/[\w-]+\.mp3$/.test(p)) {
+    const file = path.join(VOICE_DIR, path.basename(p));
+    return existsSync(file) ? send(res, 200, readFileSync(file), TYPES[".mp3"]!) : send(res, 404, "not found", "text/plain");
   }
   const pages: Record<string, string> = { "/": "index.html", "/proposal": "proposal.html", "/stage": "stage.html", "/deck": "deck.html" };
   const page = pages[p] ?? (p.startsWith("/ui/") ? p.slice(4) : null);

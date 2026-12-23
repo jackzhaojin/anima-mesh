@@ -1,0 +1,360 @@
+{
+ "title": "Three brains, one deck",
+ "scenes": [
+  {
+   "id": "why",
+   "part": "Why",
+   "lines": [
+    {
+     "id": "why1",
+     "say": "Say your team owes a client a proposal. Fourteen pages, a price, a date, and it's due Friday."
+    },
+    {
+     "id": "why2",
+     "say": "Everybody has AI now, so everybody's agent starts writing. By lunch you have more pages than anybody can read."
+    },
+    {
+     "id": "why3",
+     "say": "Then the client points at one number and asks, where did you get this?"
+    },
+    {
+     "id": "why4",
+     "say": "And nobody can tell them. Maybe a person said it. Maybe somebody's agent did."
+    }
+   ]
+  },
+  {
+   "id": "what",
+   "part": "What",
+   "lines": [
+    {
+     "id": "what1",
+     "say": "So I built AnimaMesh. Everybody gets their own brain. It's a folder of their notes and records, with an agent that can read it."
+    },
+    {
+     "id": "what2",
+     "say": "Then the team shares one, and what you bring to it is claims."
+    },
+    {
+     "id": "what3",
+     "say": "A claim is something you're willing to say to the client. The evidence is the record behind it. And the argument is why that record lets you say it."
+    }
+   ]
+  },
+  {
+   "id": "care",
+   "part": "What",
+   "lines": [
+    {
+     "id": "care1",
+     "say": "And why have a few people do this? Because each of them knows something the others don't. If one person knew all of it, one person and one agent could write the whole thing."
+    }
+   ]
+  },
+  {
+   "id": "cast",
+   "part": "The build",
+   "lines": [
+    {
+     "id": "cast1",
+     "say": "So here's the team. Nora runs the account, so she knows the client. Tomas is the architect, and he's done two of these. Priya runs sales."
+    },
+    {
+     "id": "cast2",
+     "say": "The client sells garden tools, and they want their whole website rebuilt."
+    }
+   ],
+   "tail": 1.9
+  },
+  {
+   "id": "site",
+   "part": "The build",
+   "page": 3,
+   "lines": [
+    {
+     "id": "p3a",
+     "say": "Let's start with what's wrong today. Nora's help desk has answered eleven hundred and forty requests on that site."
+    },
+    {
+     "id": "p3b",
+     "say": "The thing people keep tripping on is the dealer locator, two hundred and twelve times. So Tomas says, fine, we build that first."
+    }
+   ]
+  },
+  {
+   "id": "count",
+   "part": "The build",
+   "page": 4,
+   "lines": [
+    {
+     "id": "p4a",
+     "say": "The client counted fourteen thousand pages. Nora knows about eleven dealer sites nobody put on the list. So it's really twenty thousand."
+    },
+    {
+     "id": "p4b",
+     "say": "That whole page is hers, and that's normal. A page doesn't need all three of them."
+    }
+   ],
+   "tail": 1.0
+  },
+  {
+   "id": "proof",
+   "part": "The build",
+   "page": 5,
+   "lines": [
+    {
+     "id": "p5a",
+     "say": "This one's all Priya. A client from last year said yes, have them call me, and she has it in writing."
+    }
+   ],
+   "min": 7.8
+  },
+  {
+   "id": "plan",
+   "part": "The build",
+   "page": 6,
+   "lines": [
+    {
+     "id": "p6a",
+     "say": "Now the plan. Eighteen weeks to build, twelve to move the pages. And nothing launches March through May, because Nora knows that's their busy season."
+    }
+   ]
+  },
+  {
+   "id": "race",
+   "part": "The build",
+   "page": 7,
+   "lines": [
+    {
+     "id": "p7a",
+     "say": "This next one is my favorite. The plan gives Tomas twelve weeks to move the pages. Then Nora's agent checks it against her records."
+    },
+    {
+     "id": "p7b",
+     "say": "The client's web team can only approve so many pages a week, and at that speed they need thirteen."
+    },
+    {
+     "id": "p7c",
+     "say": "Tomas had no way to know that. So it goes in as a claim, and the page asks the client for some help. Let the dealers approve their own pages."
+    },
+    {
+     "id": "p7d",
+     "say": "Now it's nine weeks, and it fits."
+    }
+   ]
+  },
+  {
+   "id": "launch",
+   "part": "The build",
+   "page": 8,
+   "lines": [
+    {
+     "id": "p8a",
+     "say": "Tomas moved thirty-nine hundred old addresses on his last launch, and every one of them still worked."
+    }
+   ],
+   "min": 8
+  },
+  {
+   "id": "team",
+   "part": "The build",
+   "page": 9,
+   "lines": [
+    {
+     "id": "p9a",
+     "say": "Who does the work. Ten engineers, six content people, all on staff."
+    }
+   ],
+   "min": 7.5
+  },
+  {
+   "id": "price",
+   "part": "The build",
+   "page": 10,
+   "lines": [
+    {
+     "id": "p10a",
+     "say": "Page ten is the price, and on this one you want to see the math."
+    },
+    {
+     "id": "p10b",
+     "say": "On his last job, Tomas logged nineteen hundred and twenty hours for eighty components. That's twenty-four hours each."
+    },
+    {
+     "id": "p10c",
+     "say": "This client has three hundred of them. So that's nine hundred days, and Priya's rate card says twelve hundred a day."
+    },
+    {
+     "id": "p10d",
+     "say": "One million, eighty thousand. That's the first bar."
+    },
+    {
+     "id": "p10e",
+     "say": "Next, the pages. Nora's desk has opened six hundred and forty of them, and one in eight was built by hand. A script can't move those, so somebody has to. That's the second bar."
+    },
+    {
+     "id": "p10f",
+     "say": "Add the rest, and it's one million, four hundred and sixteen thousand euros."
+    },
+    {
+     "id": "p10g",
+     "say": "That's three people's records in one number. Ask about any part of it, and you end up at a document."
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "part": "The build",
+   "lines": [
+    {
+     "id": "gate1",
+     "say": "So what doesn't make it in? Say the agent writes, clients like you save forty percent. Nothing is holding that up, so it gets kicked out."
+    },
+    {
+     "id": "gate2",
+     "say": "Same thing if Priya's own pay shows up as evidence. That's hers, and it stays in her brain."
+    }
+   ],
+   "tail": 1.4
+  },
+  {
+   "id": "fair",
+   "part": "The build",
+   "page": 11,
+   "lines": [
+    {
+     "id": "p11a",
+     "say": "Is it a fair price? Priya has what three jobs like this went for, and it lands inside that range."
+    }
+   ],
+   "min": 8.6
+  },
+  {
+   "id": "asks",
+   "part": "The build",
+   "page": 12,
+   "lines": [
+    {
+     "id": "p12a",
+     "say": "Then the eight things the client asked for, one by one."
+    }
+   ],
+   "min": 6.6
+  },
+  {
+   "id": "needs",
+   "part": "The build",
+   "page": 14,
+   "lines": [
+    {
+     "id": "p14a",
+     "say": "And the three things that have to hold for the date to work."
+    }
+   ],
+   "min": 6
+  },
+  {
+   "id": "summary",
+   "part": "The build",
+   "page": 2,
+   "lines": [
+    {
+     "id": "p2a",
+     "say": "The summary goes in last, because it can only say what the other pages already back up."
+    }
+   ],
+   "min": 8
+  },
+  {
+   "id": "sign",
+   "part": "The build",
+   "page": 13,
+   "lines": [
+    {
+     "id": "p13a",
+     "say": "Then they sign. Each person signs their own claims, and an agent can't do that for them."
+    }
+   ],
+   "min": 9.2
+  },
+  {
+   "id": "map",
+   "part": "The change",
+   "lines": [
+    {
+     "id": "map1",
+     "say": "Pull back, and this is the whole thing. Every page, every claim, and every record under it."
+    }
+   ],
+   "min": 8.6
+  },
+  {
+   "id": "change",
+   "part": "The change",
+   "lines": [
+    {
+     "id": "chg1",
+     "say": "Next morning, one of Nora's records changes. Twenty-three open requests is now twenty-seven."
+    },
+    {
+     "id": "chg2",
+     "say": "And you can watch where that goes. One claim, two pages. The other twelve are fine."
+    },
+    {
+     "id": "chg3",
+     "say": "She updates it, signs it again, and the page catches up."
+    }
+   ]
+  },
+  {
+   "id": "deck",
+   "part": "The deck",
+   "lines": [
+    {
+     "id": "deck1",
+     "say": "And this is what the client gets."
+    }
+   ],
+   "min": 31
+  },
+  {
+   "id": "matters",
+   "part": "The deck",
+   "lines": [
+    {
+     "id": "mat1",
+     "say": "That's the part I care about. You get what each person knows, and you never lose track of whose it was."
+    }
+   ]
+  },
+  {
+   "id": "ran",
+   "part": "The proof",
+   "lines": [
+    {
+     "id": "ran1",
+     "say": "So what ran here, and what's mocked up? The people, the client and the numbers are made up. The agents in this run follow a script, so it comes out the same every time. And I planted that forty percent."
+    },
+    {
+     "id": "ran2",
+     "say": "The checks are actual code, and the tracing is the same code my own brain runs on."
+    },
+    {
+     "id": "ran3b",
+     "say": "I also ran it four times with actual models playing everybody. None of them has passed every check yet. The best two got eighteen out of twenty, and one of them wrote this deck."
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "part": "The proof",
+   "lines": [
+    {
+     "id": "end1",
+     "say": "It's called AnimaMesh. It's open source, and it's on GitHub. That's the demo."
+    }
+   ],
+   "min": 7
+  }
+ ]
+}

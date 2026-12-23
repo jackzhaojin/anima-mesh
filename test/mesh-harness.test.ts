@@ -509,13 +509,17 @@ describe("mesh harness: the demo screen", () => {
       expect(events.at(-1)?.data).toMatchObject({ final: true, passed: true });
       const since = (await (await fetch(`${base}/api/events?run=20261220-000000-screen&since=${events.length - 1}`)).json()) as { events: unknown[] };
       expect(since.events).toHaveLength(1);
-      for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
+      for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js", "/ui/story-kit.js", "/ui/story-page.js", "/ui/story-opening.js", "/ui/story-scenes.js", "/ui/story-ending.js", "/ui/models-deck.jpg"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
       expect((await fetch(`${base}/api/events?run=..`)).status).toBe(404);
       expect((await fetch(`${base}/api/events?run=..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/ui/..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/ui/fonts/..%2F..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/api/deck?run=..`)).status).toBe(404);
       expect((await fetch(`${base}/api/brains?run=..`)).status).toBe(404);
+      // The demo's script is served with or without the clips somebody voiced, and nothing beside them.
+      const told = (await (await fetch(`${base}/api/story`)).json()) as { scenes: unknown[]; voice: Record<string, unknown> };
+      expect(told.scenes.length).toBeGreaterThan(20);
+      for (const bad of ["nobody.mp3", "..%2F..%2Fpackage.json", "..%2Fdata%2Fstory.json", "p10a.json"]) expect((await fetch(`${base}/voice/${bad}`)).status).toBe(404);
       // The demo names what a person shares and only counts what they keep: no private title, path or word of it.
       const deck = (await (await fetch(`${base}/api/deck?run=20261220-000000-screen`)).json()) as { slides: unknown[]; change?: { pages: number[]; redone: number[] } };
       expect(deck.slides).toHaveLength(14);

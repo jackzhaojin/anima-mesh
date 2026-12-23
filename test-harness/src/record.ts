@@ -1,8 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import { RUNS_DIR, readEvents, startServer } from "./server.js";
+import { ENGINE_ROOT } from "./world.js";
 
 /**
  * Film a saved run as a video a talk can fall back on: the demo screen
@@ -19,6 +21,7 @@ interface PwPage {
   waitForTimeout(ms: number): Promise<void>;
   waitForSelector(selector: string, o: { state: "attached"; timeout: number }): Promise<unknown>;
   evaluate(js: string): Promise<unknown>;
+  screenshot(o: { path: string; type: "jpeg"; quality: number }): Promise<unknown>;
   pdf(o: { path: string; width: string; height: string; printBackground: boolean }): Promise<unknown>;
   click(selector: string): Promise<void>;
   keyboard: { press(key: string): Promise<void> };
@@ -87,51 +90,108 @@ export async function record(runName: string, opts: { minutes: number; width: nu
   }
 }
 
+interface Film {
+  duration: number;
+  scenes: Array<{ id: string; from: number; to: number; lines: Array<{ id: string; say: string; at: number; dur: number }> }>;
+}
+
+const FPS = 30;
+/** One level each, from start to end: the music clearly there, the voice clearly over it. */
+const VOICE_LUFS = -16;
+const MUSIC_LUFS = -23.5;
+
 /**
- * Film the demo screen (/stage): one 1920 x 1080 file, the story and then
- * the deck, played by itself. It ends when the page says it is done.
+ * Film the demo screen (/stage), one 1920 x 1080 file. The page draws any
+ * moment it is asked for, so each frame is drawn and kept on its own and
+ * none is dropped; the voice clips and the music go under it when they have
+ * been made (test-harness/voice/, not in git). With `sound`, the name of a
+ * film already in the folder, its picture is kept and only its sound is made
+ * again.
  */
-export async function recordStage(runName: string, opts: { speed: number; log?: (l: string) => void }): Promise<string[]> {
+export async function recordStage(runName: string, opts: { from?: number; to?: number; out?: string; sound?: string; log?: (l: string) => void } = {}): Promise<string[]> {
   const log = opts.log ?? (() => {});
   const runDir = path.join(RUNS_DIR, runName);
   if (!existsSync(path.join(runDir, "events.jsonl"))) throw new Error(`no run ${runName} in ${RUNS_DIR}`);
   const outDir = path.join(runDir, "video");
+  const frames = mkdtempSync(path.join(tmpdir(), "mesh-film-"));
   mkdirSync(outDir, { recursive: true });
   const server = await startServer(0);
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch();
-  const size = { width: 1920, height: 1080 };
-  const errors: string[] = [];
   try {
-    const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1, recordVideo: { dir: outDir, size } });
-    const page = await context.newPage();
-    page.on("pageerror", (e) => errors.push(String(e)));
-    const opened = Date.now();
-    await page.goto(`http://127.0.0.1:${server.port}/stage?run=${encodeURIComponent(runName)}&speed=${opts.speed}&hint=0`);
-    await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
-    await page.waitForTimeout(400);
-    const lead = (Date.now() - opened) / 1000;
-    await page.keyboard.press("Space");
-    log(`filming the stage at ${opts.speed}x`);
-    for (let step = ""; ; ) {
-      await page.waitForTimeout(1000);
-      const now = String(await page.evaluate("document.body.dataset.step + (document.body.dataset.done ? ' done' : '')"));
-      if (now !== step) log(`  step ${now}`);
-      step = now;
-      if (now.endsWith("done")) break;
-      if (errors.length) throw new Error(`the stage failed: ${errors[0]}`);
-      if ((Date.now() - opened) / 1000 > 1200) throw new Error("the stage did not finish in 20 minutes");
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const errors: string[] = [];
+    const open = async (): Promise<PwPage> => {
+      const page = await context.newPage();
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.goto(`http://127.0.0.1:${server.port}/stage?run=${encodeURIComponent(runName)}&film=1`);
+      await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
+      return page;
+    };
+    const first = await open();
+    const film = JSON.parse(String(await first.evaluate("JSON.stringify({ duration: film.duration, scenes: film.scenes })"))) as Film;
+    const from = opts.from ?? 0;
+    const to = Math.min(opts.to ?? film.duration, film.duration);
+    const total = Math.round((to - from) * FPS);
+    log(opts.sound ? `new sound for ${opts.sound}` : `filming ${(to - from).toFixed(1)} s, ${total} frames`);
+    let next = 0;
+    const work = async (page: PwPage): Promise<void> => {
+      while (next < total) {
+        const i = next++;
+        await page.evaluate(`film.seek(${from + i / FPS})`);
+        await page.screenshot({ path: path.join(frames, `${String(i).padStart(6, "0")}.jpg`), type: "jpeg", quality: 94 });
+        if (errors.length) throw new Error(`the stage failed: ${errors[0]}`);
+        if (i % 900 === 0 && i) log(`  ${i} of ${total}`);
+      }
+    };
+    if (!opts.sound) await Promise.all([work(first), ...Array.from({ length: 5 }, async () => work(await open()))]);
+    const mp4 = path.join(outDir, opts.out ?? "stage.mp4");
+    const voice = path.join(ENGINE_ROOT, "test-harness", "voice");
+    const lines = film.scenes.flatMap((s) => s.lines).filter((l) => l.at >= from - 0.01 && l.at < to && existsSync(path.join(voice, `${l.id}.mp3`)));
+    const args = ["-y", "-loglevel", "error", ...(opts.sound ? ["-i", path.join(outDir, path.basename(opts.sound))] : ["-framerate", String(FPS), "-i", path.join(frames, "%06d.jpg")])];
+    if (lines.length) {
+      const sound = path.join(frames, "sound.wav");
+      mixSound(lines.map((l) => ({ file: path.join(voice, `${l.id}.mp3`), at: l.at - from })), path.join(voice, "music.mp3"), to - from, sound, log);
+      args.push("-i", sound);
+      if (opts.sound) args.push("-map", "0:v", "-map", "1:a");
+      args.push("-c:a", "aac", "-b:a", "224k");
     }
-    const video = page.video();
-    await context.close();
-    if (!video) throw new Error("the browser recorded nothing");
-    const webm = path.join(outDir, "stage.webm");
-    renameSync(await video.path(), webm);
-    return convert(outDir, [webm], log, lead);
+    if (opts.sound) args.push("-c:v", "copy", "-movflags", "+faststart", mp4);
+    else args.push("-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-shortest", mp4);
+    execFileSync("ffmpeg", args, { stdio: ["ignore", "ignore", "inherit"] });
+    return [mp4];
   } finally {
     await browser.close();
     await server.close();
+    rmSync(frames, { recursive: true, force: true });
   }
+}
+
+/** How loud a file is over all of it (LUFS). */
+function loudness(file: string): number {
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128", "-f", "null", "-"], { encoding: "utf8" });
+  const m = [...r.stderr.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1);
+  if (!m) throw new Error(`no loudness for ${file}`);
+  return Number(m[1]);
+}
+
+/**
+ * The voice and the music, each at one gain from start to end. Nothing here
+ * listens to anything else: no ducking, no loudness riding, so the music
+ * stays where it is while someone talks, and the voice where it is over it.
+ * The last limiter only catches the rare peak where the two meet.
+ */
+function mixSound(lines: Array<{ file: string; at: number }>, music: string, seconds: number, out: string, log: (l: string) => void): void {
+  const dry = `${out}.voice.wav`;
+  const ff = (args: string[]) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: ["ignore", "ignore", "inherit"] });
+  const to = "aformat=sample_rates=48000:channel_layouts=stereo";
+  ff([...lines.flatMap((l) => ["-i", l.file]), "-filter_complex", `${lines.map((l, i) => `[${i}:a]${to},adelay=${Math.round(l.at * 1000)}:all=1[v${i}]`).join(";")};${lines.map((_, i) => `[v${i}]`).join("")}amix=inputs=${lines.length}:normalize=0:duration=longest,apad,atrim=0:${seconds.toFixed(3)}[a]`, "-map", "[a]", dry]);
+  const up = VOICE_LUFS - loudness(dry);
+  const spoken = `volume=${up.toFixed(2)}dB,alimiter=limit=0.74:level=0:attack=2:release=40`;
+  if (!existsSync(music)) return void ff(["-i", dry, "-af", spoken, out]);
+  const bed = MUSIC_LUFS - loudness(music);
+  log(`voice ${up.toFixed(1)} dB, music ${bed.toFixed(1)} dB, both held`);
+  ff(["-i", dry, "-stream_loop", "-1", "-i", music, "-filter_complex", `[0:a]${spoken}[v];[1:a]${to},volume=${bed.toFixed(2)}dB,atrim=0:${seconds.toFixed(3)},afade=t=in:d=0.8,afade=t=out:st=${Math.max(0, seconds - 2.5).toFixed(3)}:d=2.5[m];[v][m]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.89:level=0:attack=1:release=20[a]`, "-map", "[a]", out]);
 }
 
 /** The deck as a PDF, one page a slide, as the screen draws it. */

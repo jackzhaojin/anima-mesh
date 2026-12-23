@@ -9,21 +9,10 @@
   <link rel="stylesheet" href="/ui/stage.css" />
 </head>
 <body class="deckpage">
-  <div id="canvas" class="canvas traceable">
-    <div id="story">
-      <header><b>Three brains, one deck</b><span id="mode"></span><span class="sp"></span><span id="speed"></span></header>
-      <div class="colh" style="left:56px">Three people, each with their own brain</div>
-      <div class="colh" style="left:700px">One team brain: the claims they bring</div>
-      <div class="colh" style="left:1300px">What the client sees</div>
-      <div id="people"></div>
-      <div id="claims"></div>
-      <div id="deck"></div>
-      <svg id="lines" width="1920" height="1080"></svg>
-      <div id="panel"></div>
-      <footer><div id="say"><div id="tag"></div><div id="now"></div><div id="why"></div></div><ol id="beats"></ol></footer>
-    </div>
-    <div id="page"></div>
-    <div id="trace"></div>
+  <div id="canvas" class="canvas">
+    <canvas id="under" width="1920" height="1080"></canvas>
+    <div id="pages"></div>
+    <canvas id="over" width="1920" height="1080"></canvas>
     <div id="hint"></div>
   </div>
   <script type="module" src="/ui/stage.js"></script>

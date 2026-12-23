@@ -1,70 +1,251 @@
 ---
-title: "Multiplayer harness: the demo, one screen and then the deck"
-date: 2026-12-22
+title: "Multiplayer harness: the demo, a map that draws itself"
+date: 2026-12-23
 author: claude-code (Opus 5.6), operator-directed
 status: draft
 ---
 
-# The demo, one screen and then the deck
+# The demo, a map that draws itself
 
-Rewritten 2026-12-22 (the version before it drove two tabs side by side;
-git has it). The operator's direction: narrative driven, one screen that
-reads on a TV and through a call, lineage and multiplayer called out with
-why each matters, played fast, and ending on a deck worth showing.
+Rewritten 2026-12-23. The version before it (2026-12-22, in git) told the
+story in panels of text; the operator found it wordy and hard to follow.
+His direction for this one: a mind map, almost no words, evidence and
+arguments seen flowing into claims and landing on the page they hold up,
+not every page from all three people, a voice that says what is
+happening, and a why and a what before any of it. About six minutes.
 
 What it shows: three people, each with their own brain and their own
-agent, make one client deck, and every figure on it can be traced to a
-claim, a record and a person.
+agent, make one client deck, and every figure on it can be followed back
+to a claim, a record and a person.
+
+## How to read the picture
+
+| Shape | Means |
+|---|---|
+| Sheet with an icon | a record: the evidence |
+| White diamond | the argument: why that record lets you say it |
+| Pill with a number | the claim |
+| Colour | whose: Nora amber, Tomas blue, Priya violet, the client grey |
+| Two colours on one pill | one person's claim on another person's evidence |
 
 ## Before the talk
 
-- `pnpm mesh-harness serve`, then `http://localhost:4600/stage?run=<run>`
-  and **F** for full screen. Without a run it opens the newest one with
-  a deck that passed every check.
-- The backup is the film: `pnpm mesh-harness record <run>` writes
-  `video/stage.mp4` (1920 x 1080). The deck alone, as a leave-behind:
-  `pnpm mesh-harness pdf <run>`.
-- The label at the top says "Scripted people and agents, real engine" or
-  "Real models, recorded". Say it out loud too.
+- `pnpm mesh-harness serve`, then `http://localhost:4600/stage` and **F**
+  for full screen. It tells the newest scripted run that passed.
+- Keys: **space** plays or pauses, **arrows** go a scene at a time, **V**
+  voice, **B** music, **1 2** speed (the voice speaks at 1), **D** the
+  deck.
+- To talk over it yourself: **V** turns the voice off and the picture
+  keeps the same timing. Pause whenever you like; the picture holds.
+- The film is the backup: `pnpm mesh-harness record <run>` draws it frame
+  by frame. The deck as a PDF: `pnpm mesh-harness pdf <run>`.
+- The voice and the music are files in `test-harness/voice/`, never in
+  git. Without them the demo plays silent, paced at 2.9 words a second.
 
-Keys: **space** plays or pauses, **arrows** step, **1 2 4** speed, **D**
-straight to the deck, **L** or a click on a figure for its lineage.
+For five minutes, start at `cast` (`?scene=cast`) and say the why
+yourself. For three, play `why`, `race`, `price` and `change`.
 
-## The beats, at 2x
+## The script
 
-| Step | From | On screen | Say, if you talk over it |
-|---|---|---|---|
-| 1 | 0:00 | A client asks; what they score, and who holds the evidence | No one person can answer this. |
-| 2 | 0:09 | Three brains, with a count of what stays private | You will not put your private files in a shared AI. |
-| 3 | 0:18 | One claim, opened: evidence, argument, limits | This is the unit. Not a chat answer. |
-| 4 | 0:29 | The claims land in the team brain | The claims cross. The brains do not. |
-| 5 | 0:36 | A claim that took two brains | **Multiplayer**: not more agents, more evidence. |
-| 6 | 0:47 | Four attempts refused | Code at the door, not a line in a prompt. |
-| 7 | 0:57 | One agent finds the hole in another person's plan | The answer was in her records, not his. |
-| 8 | 1:10 | Everyone signs their own | A person, not an agent. |
-| 9 | 1:17 | The sales lead brings how a deck wins | Knowing how to sell is evidence too. |
-| 10 | 1:27 | The first deck, refused for a figure nobody claimed | We planted it in the scripted run. A model will do it for real. |
-| 11 | 1:37 | The deck lands | Every figure is checked. |
-| 12 | 1:46 | The price, lit back to all three people | **Lineage**: ask where it came from. |
-| 13 | 1:57 | A fact changes; the pages that rest on it light up | 23 became 27, and we know which pages. |
-| 14 | 2:08 | The claim is updated and signed; one page changes | Nobody re-read the whole deck. |
-| 15 | 2:18 | Send is held | People send. |
-| 16 to 29 | 2:26 | The deck, full screen; page 10 opens its own lineage | Let it play, or press the arrows and talk. |
-| 30 | 3:55 | Three brains, one deck | Every number has a person behind it. |
+### why
 
-About 4:05 in all. For five minutes, play it and talk over it. For eight,
-pause on 5, 12 and 13, and click figures on the deck. For three, press
-**D** after step 5.
+Agents bury the team in pages; one number, and no way back to who said it.
 
-## What to be straight about
+> Say your team owes a client a proposal. Fourteen pages, a price, a date, and it's due Friday.
+>
+> Everybody has AI now, so everybody's agent starts writing. By lunch you have more pages than anybody can read.
+>
+> Then the client points at one number and asks, where did you get this?
+>
+> And nobody can tell them. Maybe a person said it. Maybe somebody's agent did.
 
-- The scripted run's people and agents follow a script; the brains, the
-  gate, the signatures, the ledger and the lineage are the real engine.
-- The gate checks figures and dates, not whether a sentence is wise.
-- All people, companies and figures are fictional.
+### what
 
-## The one line
+Three brains, a shared circle, claims crossing into it; then evidence, argument, claim.
 
-Multiplayer AI is not many agents in one context. It is many people, each
-with their own AI and their own memory, contributing claims with evidence
-to a shared space, where the lineage, not the model, is what you trust.
+> So I built AnimaMesh. Everybody gets their own brain. It's a folder of their notes and records, with an agent that can read it.
+>
+> Then the team shares one, and what you bring to it is claims.
+>
+> A claim is something you're willing to say to the client. The evidence is the record behind it. And the argument is why that record lets you say it.
+
+### care
+
+A ring only three people can close.
+
+> And why have a few people do this? Because each of them knows something the others don't. If one person knew all of it, one person and one agent could write the whole thing.
+
+### cast
+
+Three people by what they hold; a garden turns into pages.
+
+> So here's the team. Nora runs the account, so she knows the client. Tomas is the architect, and he's done two of these. Priya runs sales.
+>
+> The client sells garden tools, and they want their whole website rebuilt.
+
+### site (page 3)
+
+Nora's request log grows the bars; the dealer locator turns green.
+
+> Let's start with what's wrong today. Nora's help desk has answered eleven hundred and forty requests on that site.
+>
+> The thing people keep tripping on is the dealer locator, two hundred and twelve times. So Tomas says, fine, we build that first.
+
+### count (page 4)
+
+14,000, then eleven sites stack to 20,000.
+
+> The client counted fourteen thousand pages. Nora knows about eleven dealer sites nobody put on the list. So it's really twenty thousand.
+>
+> That whole page is hers, and that's normal. A page doesn't need all three of them.
+
+### proof (page 5)
+
+A letter becomes the quote.
+
+> This one's all Priya. A client from last year said yes, have them call me, and she has it in writing.
+
+### plan (page 6)
+
+Two bars, a launch date, a season blocked out.
+
+> Now the plan. Eighteen weeks to build, twelve to move the pages. And nothing launches March through May, because Nora knows that's their busy season.
+
+### race (page 7)
+
+Nora's agent finds that thirteen weeks do not fit in twelve; dealers take their share and it does.
+
+> This next one is my favorite. The plan gives Tomas twelve weeks to move the pages. Then Nora's agent checks it against her records.
+>
+> The client's web team can only approve so many pages a week, and at that speed they need thirteen.
+>
+> Tomas had no way to know that. So it goes in as a claim, and the page asks the client for some help. Let the dealers approve their own pages.
+>
+> Now it's nine weeks, and it fits.
+
+### launch (page 8)
+
+3,900 addresses.
+
+> Tomas moved thirty-nine hundred old addresses on his last launch, and every one of them still worked.
+
+### team (page 9)
+
+Ten and six people.
+
+> Who does the work. Ten engineers, six content people, all on staff.
+
+### price (page 10)
+
+The price worked out: hours, blocks, days, rate, bar by bar.
+
+> Page ten is the price, and on this one you want to see the math.
+>
+> On his last job, Tomas logged nineteen hundred and twenty hours for eighty components. That's twenty-four hours each.
+>
+> This client has three hundred of them. So that's nine hundred days, and Priya's rate card says twelve hundred a day.
+>
+> One million, eighty thousand. That's the first bar.
+>
+> Next, the pages. Nora's desk has opened six hundred and forty of them, and one in eight was built by hand. A script can't move those, so somebody has to. That's the second bar.
+>
+> Add the rest, and it's one million, four hundred and sixteen thousand euros.
+>
+> That's three people's records in one number. Ask about any part of it, and you end up at a document.
+
+### gate
+
+40% has nothing under it and is thrown out; a pay record bounces back into its brain.
+
+> So what doesn't make it in? Say the agent writes, clients like you save forty percent. Nothing is holding that up, so it gets kicked out.
+>
+> Same thing if Priya's own pay shows up as evidence. That's hers, and it stays in her brain.
+
+### fair (page 11)
+
+Three awards, and this price among them.
+
+> Is it a fair price? Priya has what three jobs like this went for, and it lands inside that range.
+
+### asks (page 12)
+
+Eight claims, eight rows.
+
+> Then the eight things the client asked for, one by one.
+
+### needs (page 14)
+
+Three conditions.
+
+> And the three things that have to hold for the date to work.
+
+### summary (page 2)
+
+Seven finished pages each send it one line.
+
+> The summary goes in last, because it can only say what the other pages already back up.
+
+### sign (page 13)
+
+Three signatures; an agent's bounces off.
+
+> Then they sign. Each person signs their own claims, and an agent can't do that for them.
+
+### map
+
+Every page, claim and record at once.
+
+> Pull back, and this is the whole thing. Every page, every claim, and every record under it.
+
+### change
+
+23 turns to 27; the pulse runs down one claim to two pages; page 3 catches up.
+
+> Next morning, one of Nora's records changes. Twenty-three open requests is now twenty-seven.
+>
+> And you can watch where that goes. One claim, two pages. The other twelve are fine.
+>
+> She updates it, signs it again, and the page catches up.
+
+### deck
+
+The fourteen pages, full screen.
+
+> And this is what the client gets.
+
+### matters
+
+The brains around the deck; lights run back to each.
+
+> That's the part I care about. You get what each person knows, and you never lose track of whose it was.
+
+### ran
+
+Outlines for what is made up, ticks for what ran; four runs of twenty dots.
+
+> So what ran here, and what's mocked up? The people, the client and the numbers are made up. The agents in this run follow a script, so it comes out the same every time. And I planted that forty percent.
+>
+> The checks are actual code, and the tracing is the same code my own brain runs on.
+>
+> I also ran it four times with actual models playing everybody. None of them has passed every check yet. The best two got eighteen out of twenty, and one of them wrote this deck.
+
+### close
+
+The name and the address.
+
+> It's called AnimaMesh. It's open source, and it's on GitHub. That's the demo.
+
+## If someone asks
+
+- **What was scripted?** The people and agents in this run, so it plays
+  the same every time. The made-up 40 percent was planted.
+- **What is code?** The gate on what comes in, the figure check on every
+  page, the signatures and the tracing. The tracing is the engine's
+  (`okf lineage`); the gate and the figure check are the harness's.
+- **How did the models do?** Four runs with the deck: 16, 18, 14 and 18 of
+  20 checks ([results](04-real-model-results.md)). The deck shown is the
+  fourth run's. The gate refused it that day over a fault of the gate's
+  own; the corrected gate accepts it as it stands. No run has been made
+  since that fix.
+- **What does the check not do?** It holds figures and dates to claims
+  and records. It does not know whether a sentence is wise.

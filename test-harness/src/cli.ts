@@ -35,7 +35,7 @@ const USAGE = `usage:
   pnpm mesh-harness summary <run dir>
   pnpm mesh-harness series [<runs dir>]
   pnpm mesh-harness serve [--port 4600]
-  pnpm mesh-harness record <run folder name> [--speed 2]
+  pnpm mesh-harness record <run folder name> [--from <s> --to <s>] [--out <name>.mp4] [--sound <film>.mp4]
   pnpm mesh-harness record <run folder name> --screen tabs [--minutes 5] [--from review]
   pnpm mesh-harness pdf <run folder name>
 
@@ -190,7 +190,7 @@ export async function main(argv: string[]): Promise<number> {
         console.error(`${name} has no deck in its team brain; --screen tabs films its two working tabs`);
         return 2;
       }
-      for (const f of await recordStage(name, { speed: Number(flags.get("speed") ?? 2) || 2, log: (l) => console.log(l) })) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
+      for (const f of await recordStage(name, { ...(flags.has("from") ? { from: Number(flags.get("from")) } : {}), ...(flags.has("to") ? { to: Number(flags.get("to")) } : {}), ...(flags.has("sound") ? { sound: path.basename(String(flags.get("sound"))) } : {}), ...(flags.has("out") ? { out: path.basename(String(flags.get("out"))) } : {}), log: (l) => console.log(l) })) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
       return 0;
     }
     const files = await record(name, {

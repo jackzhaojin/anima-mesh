@@ -65,7 +65,7 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
 pnpm mesh-harness check-key                             # one tiny call: does the key work?
-pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 4 minutes at 2x
+pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6 minutes
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
@@ -82,21 +82,37 @@ check (and in ai mode the judge scored at least 7 of 10).
 pnpm mesh-harness serve                         # then open http://localhost:4600/stage
 ```
 
-`/stage` tells a finished run as a story on one 1920 x 1080 screen,
-scaled to the window, with nothing on it under 20 px: what each person
-holds, the claims they bring to the team brain, and the pages the client
-sees, with a line that says what just happened and one that says why it
-matters (Multiplayer, Lineage or Gate). Then the deck plays full screen.
-A beat is there only when the run has the events behind it, and every
-count, claim, name and refusal is read from the run; the sentences around
-them are written for this pursuit. The label at the top says
-whether the people and agents were scripted or real models.
+`/stage` draws a finished scripted run as a map on one 1920 x 1080 screen,
+scaled to the window: records (sheets) flow through an argument (a
+diamond) into claims (pills), each claim lands on the part of the page it
+holds up, and the page builds from it. Colour says whose. Then the whole
+map, a change running through it, and the deck full screen. There are
+almost no words on it beside the deck's own; the script says what is
+happening. About six minutes.
 
-Keys: **space** plays or pauses, **arrows** step, **1 2 4** set the speed
-(2x is the default, about 4 minutes in all), **D** goes straight to the
-deck, **L** or a click on a figure opens where it came from, **F** is
-full screen. `&play=1` starts by itself, `&beat=6` starts there,
-`&hint=0` hides the keys. `/deck` is the deck alone.
+- **The script** is `data/story.json`: scenes, and the lines said in each.
+  The moves hang on the words (`ui/story-*.js`), so a line said longer or
+  shorter moves the picture with it.
+- **The claims, records, pages and figures** are read from the run. Which
+  of them stand where, and the labels on them, are written for this
+  pursuit; `test/mesh-harness-story.test.ts` holds every figure said or
+  shown to the run.
+- **The voice and the music** are optional files in `voice/` (git-ignored):
+  `<line id>.mp3` with `<line id>.json` beside it, which holds
+  `character_start_times_seconds` and `character_end_times_seconds`, and
+  `music.mp3`. Without them the demo plays silent at 2.9 words a second.
+
+Keys: **space** plays or pauses, **arrows** go a scene at a time, **V**
+voice, **B** music, **1 2** speed (the voice speaks at 1), **D** goes
+straight to the deck, **F** is full screen. `?play=1` starts by itself,
+`?scene=price` starts there, `?hint=0` hides the keys. `/deck` is the deck
+alone.
+
+`record <run>` draws every frame at its own moment, so none is dropped,
+and puts the voice and the music under it at one level each: neither
+moves for the other. `--from` and `--to` (seconds) film a part;
+`--sound <film>.mp4 --out <new>.mp4` keeps a film's picture and makes only
+its sound again.
 
 ### How the deck is held to its claims
 
