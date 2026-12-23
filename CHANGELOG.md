@@ -74,6 +74,11 @@ record behind one. When a fact changes, lineage names the pages that rest
 on it, its owner updates the claim and signs again, and only those pages
 are redone. `pnpm mesh-harness pdf <run>` prints it.
 
+**The README makes its own case.** Why the engine builds work from claims,
+arguments and evidence is now written as one: the claim, what nuclear,
+aviation and medical device regulators say about the same three parts, the
+argument, and the limits.
+
 **A demo on one screen.** `pnpm mesh-harness serve`, then `/stage`: a
 finished run drawn as a map that builds itself. Records flow through an
 argument into claims, claims land on the page they hold up, and when a

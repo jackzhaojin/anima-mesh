@@ -509,7 +509,7 @@ describe("mesh harness: the demo screen", () => {
       expect(events.at(-1)?.data).toMatchObject({ final: true, passed: true });
       const since = (await (await fetch(`${base}/api/events?run=20261220-000000-screen&since=${events.length - 1}`)).json()) as { events: unknown[] };
       expect(since.events).toHaveLength(1);
-      for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js", "/ui/story-kit.js", "/ui/story-page.js", "/ui/story-opening.js", "/ui/story-scenes.js", "/ui/story-ending.js", "/ui/models-deck.jpg"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
+      for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js", "/ui/story-kit.js", "/ui/story-page.js", "/ui/story-opening.js", "/ui/story-idea.js", "/ui/story-scenes.js", "/ui/story-ending.js", "/ui/models-deck.jpg"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
       expect((await fetch(`${base}/api/events?run=..`)).status).toBe(404);
       expect((await fetch(`${base}/api/events?run=..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/ui/..%2F..%2Fpackage.json`)).status).toBe(404);

@@ -12,7 +12,7 @@ story in panels of text; the operator found it wordy and hard to follow.
 His direction for this one: a mind map, almost no words, evidence and
 arguments seen flowing into claims and landing on the page they hold up,
 not every page from all three people, a voice that says what is
-happening, and a why and a what before any of it. About six minutes.
+happening, and a why and a what before any of it. About six and a half minutes.
 
 What it shows: three people, each with their own brain and their own
 agent, make one client deck, and every figure on it can be followed back
@@ -43,7 +43,7 @@ to a claim, a record and a person.
   git. Without them the demo plays silent, paced at 2.9 words a second.
 
 For five minutes, start at `cast` (`?scene=cast`) and say the why
-yourself. For three, play `why`, `race`, `price` and `change`.
+yourself. For three, play `idea`, `race`, `price` and `change`.
 
 ## The script
 
@@ -59,6 +59,20 @@ Agents bury the team in pages; one number, and no way back to who said it.
 >
 > And nobody can tell them. Maybe a person said it. Maybe somebody's agent did.
 
+### idea
+
+Three trades where being wrong costs lives; a claim, its evidence and its argument for a pump; somebody checks it; a whole case, and then the same shape for a proposal.
+
+> People in nuclear power, aviation and medical devices ran into this a long time ago. You can't switch on a reactor and say, trust me, bro.
+>
+> So they write it down, in three parts. Say it's a pump that gives a patient medicine. The claim is, this pump gives the right dose.
+>
+> The evidence is all the tests they ran. And the argument is why those tests are enough to say it.
+>
+> Then somebody else goes through it and checks. It's a formal thing, it's called a safety case, and they've done it that way for decades.
+>
+> I wanted that for everyday work. Like a proposal.
+
 ### what
 
 Three brains, a shared circle, claims crossing into it; then evidence, argument, claim.
@@ -67,7 +81,7 @@ Three brains, a shared circle, claims crossing into it; then evidence, argument,
 >
 > Then the team shares one, and what you bring to it is claims.
 >
-> A claim is something you're willing to say to the client. The evidence is the record behind it. And the argument is why that record lets you say it.
+> Same three parts. The claim is what you'd say to the client. The evidence is the record behind it. And the argument is why that record lets you say it.
 
 ### care
 
@@ -227,7 +241,7 @@ Outlines for what is made up, ticks for what ran; four runs of twenty dots.
 >
 > The checks are actual code, and the tracing is the same code my own brain runs on.
 >
-> I also ran it four times with actual models playing everybody. None of them has passed every check yet. The best two got eighteen out of twenty, and one of them wrote this deck.
+> I also ran it four times with actual models playing everybody. None of them has passed every check yet. The best two got eighteen out of twenty, and this one wrote its own deck.
 
 ### close
 
@@ -237,6 +251,13 @@ The name and the address.
 
 ## If someone asks
 
+- **Who really uses claims, arguments and evidence?** The UK nuclear
+  regulator expects that trail in a safety case, the UK CAA describes an
+  air traffic safety case that way, and the US FDA recommends it for
+  infusion pumps, which is why the example is a pump. Sources and limits:
+  the [README](../../README.md#why-claims-arguments-and-evidence).
+- **Is this a safety case, then?** No. It borrows the shape for ordinary
+  work, and claims no standard.
 - **What was scripted?** The people and agents in this run, so it plays
   the same every time. The made-up 40 percent was planted.
 - **What is code?** The gate on what comes in, the figure check on every

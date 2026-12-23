@@ -40,6 +40,72 @@ front-office domain shelf is a [CRM](docs/okf-crm-domain.md) that lives in
 the bundle itself, and the bundle as a whole reads as an ontology
 ([docs/ontology.md](docs/ontology.md)).
 
+## Why claims, arguments and evidence
+
+People in nuclear power, aviation and medical devices had this problem long
+before agents did: a thing has to be shown to be safe, to people who did not
+build it, and "trust me, bro" is not enough. So they write a **safety case**
+(also called an assurance case). It has three parts: a **claim**, the
+**evidence** under it, and the **argument** for why that evidence is enough
+to say it. AnimaMesh uses the same three parts for ordinary work that
+matters. Here is the case for that, written the way a brain writes one.
+
+### Claim: work that several people and their agents make together should be built from claims, arguments and evidence
+
+**Evidence:**
+
+- **Nuclear.** The UK regulator expects a safety case to lay out the trail
+  from claims, through arguments, to evidence. Its guide for inspectors
+  explains the three parts and gives them an appendix
+  ([ONR, NS-TAST-GD-051](https://www.onr.org.uk/media/kc0fgwwk/ns-tast-gd-051.docx),
+  issue 7.1, December 2022, "Safety case reasoning" and Appendix 4).
+- **Medical devices.** The US FDA recommends that makers of infusion pumps
+  submit their case as a safety assurance case, and names its three main
+  elements: claim, argument, evidence
+  ([FDA, Infusion Pumps Total Product Life Cycle](https://www.fda.gov/media/78369/download),
+  December 2014, section 5).
+- **Aviation.** The UK CAA's guidance for aerodromes and air traffic
+  services describes a safety case as documents that include claims,
+  arguments and evidence, and says evidence alone does not show that a
+  requirement is met: it needs a claim, and an argument that connects the
+  two ([CAP 760](https://caa.co.uk/publication/download/13108), 2010,
+  7.2.6).
+- **Here.** In the [multiplayer test harness](test-harness/README.md) three
+  simulated people, each with their own brain and agent, build a proposal
+  and a 14-page deck this way. A figure that no claim holds is refused by
+  code, and when one record changes, lineage names the claim and the two
+  pages that rest on it. A scripted run passes all 20 checks. Of four runs
+  with real models and the deck, none has: the best two passed 18
+  ([results](ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md)).
+
+**Argument:** The person who has to accept the work did not do it, cannot do
+it again, and needs to check the part they doubt. That is as true of a
+client reading a proposal as of an inspector reading a safety case. With
+the three parts written down, they can start at one statement and walk to
+the record under it, and see whose it is. Agents make this matter more,
+because they write faster than anyone can read. And since every claim names
+its evidence, code can say what a changed fact touches.
+
+**Limits:**
+
+- The shape is borrowed. A brain's claims file is not a safety case, and
+  AnimaMesh does not claim to conform to CAE, GSN or ISO/IEC/IEEE 15026.
+- The regulators ask for different things. The FDA recommends this and does
+  not require it, for infusion pumps and not every device. ONR expects the
+  trail and does not prescribe how it is presented, and says the UK's
+  approach differs from many other countries'.
+- That these fields use it shows the shape has been tested where mistakes
+  cost lives. It does not show that it makes an agent's work right. We have
+  not measured it against work done without it.
+- A neat diagram can fool the people who made it. ONR's guide repeats that
+  warning from the review of the 2006 Nimrod crash. The code here checks
+  that figures, dates, links and signatures hold. Whether an argument is
+  any good is for the reviewer, and for the person who signs.
+
+**Serves:** deciding whether this is the right way to run work you have to
+answer for. How it works in a brain is in
+[docs/lineage.md](docs/lineage.md).
+
 ## Where it runs
 
 **Cloud execution is the primary operating mode.** A normal AnimaMesh instance

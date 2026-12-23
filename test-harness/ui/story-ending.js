@@ -110,6 +110,7 @@ export const ending = {
       cx.shadowColor = cx.strokeStyle;
       cx.shadowBlur = 26 + 40 * flash;
       cx.setLineDash([2, 18]);
+      cx.lineDashOffset = -t * 16;
       cx.lineCap = "round";
       cx.beginPath();
       cx.ellipse(P[0], P[1], 520, 350, 0, 0, 7);
@@ -121,6 +122,16 @@ export const ending = {
         cx.globalAlpha = (1 - second) * (1 - gone);
         const B = [1700, 230];
         bot(pen, ...B, { who: "client", p: at(t, 0.3, 0.5, clamp), size: 1.5, wob: t > tWrites && t < tForty ? Math.sin(t * 24) * 0.08 : 0 });
+        // It is writing: line after line on a sheet of its own.
+        const wrote = at(t, 0.7, 0.5, clamp) * (1 - at(t, tForty - 0.1, 0.4));
+        pen.about(B[0] - 172, B[1] + 34, pop(wrote), wrote, () => {
+          cx.beginPath();
+          cx.roundRect(-74, -92, 148, 184, 10);
+          cx.fillStyle = "#e9edf3";
+          cx.fill();
+          cx.fillStyle = "#93a3b8";
+          for (let i = 0; i < 9; i++) cx.fillRect(-56, -72 + i * 17, (i % 3 === 2 ? 70 : 112) * clamp((t - 0.95 - i * 0.42) / 0.4), 7);
+        });
         const born = at(t, tForty - 0.25, 0.5, clamp);
         const fly = at(t, tForty + 0.35, 0.9);
         const hang = [1492, 560];
@@ -409,10 +420,10 @@ export const ending = {
     const tPlant = c("ran1", "planted");
     const tChecks = c("ran2", "checks");
     const tTrace = c("ran2", "tracing");
-    const t3 = c("ran3b");
-    const tNone = c("ran3b", "None");
-    const tBest = c("ran3b", "The best");
-    const tDeck = c("ran3b", "one of them");
+    const t3 = c("ran3c");
+    const tNone = c("ran3c", "None");
+    const tBest = c("ran3c", "The best");
+    const tDeck = c("ran3c", "this one");
     // Four runs on 2026-12-22, in order: ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md
     const runs = [16, 18, 14, 18];
     return (t, under, over) => {
@@ -456,6 +467,19 @@ export const ending = {
         pen.text("ran", 1420, 172, 58, { alpha: at(t, c("ran1", "what ran"), 0.4) });
         cx.fillStyle = "#ffffff30";
         cx.fillRect(958, 540 - 380 * wall, 4, 760 * wall);
+        cx.save();
+        cx.setLineDash([3, 16]);
+        cx.lineDashOffset = -t * 14;
+        cx.lineWidth = 5;
+        cx.lineCap = "round";
+        cx.globalAlpha *= 0.55 * at(t, 0.05, 0.4);
+        cx.strokeStyle = "#8fa0b8";
+        for (const x of [70, 1010]) {
+          cx.beginPath();
+          cx.roundRect(x, 96, 840, 912, 40);
+          cx.stroke();
+        }
+        cx.restore();
         for (let i = 0; i < 20; i++) pen.about(1184 + (i % 5) * 118, 300 + Math.floor(i / 5) * 112, pop(at(t, tChecks - 0.15 + i * 0.045, 0.35, clamp)), 1, () => tick(pen, 40));
         const tr = at(t, tTrace - 0.1, 0.8);
         const chain = [[1130, 860], [1330, 860], [1530, 860], [1740, 860]];
@@ -483,7 +507,7 @@ export const ending = {
           const y = lerp(270, 170, up) + r * lerp(170, 74, up);
           const mine = ok === Math.max(...runs);
           cx.save();
-          cx.globalAlpha *= mine ? 1 : lerp(1, 0.32, best);
+          cx.globalAlpha *= mine ? (r === 3 ? 1 : lerp(1, 0.32, up)) : lerp(1, 0.32, best);
           bot(pen, 250, y, { who: ["nora", "priya", "tomas", "client"][r], p: at(t, t3 + 0.1 + r * 0.22, 0.45, clamp), size: lerp(1.1, 0.68, up), color: mine && best > 0.3 ? GREEN : "#8fa0b8" });
           for (let i = 0; i < 20; i++) {
             const p = at(t, t3 + 0.35 + r * 0.22 + i * 0.05, 0.3, clamp);
@@ -502,7 +526,7 @@ export const ending = {
         if (picture.width) for (let i = 0; i < 14; i++) {
           const p = at(t, tDeck - 0.35 + i * 0.07, 0.5, clamp);
           const W = 226, H = 127;
-          pen.about(960 + ((i % 7) - 3) * (W + 14), 640 + Math.floor(i / 7) * (H + 16), pop(p), clamp(p * 2), () => cx.drawImage(picture, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360, -W / 2, -H / 2, W, H));
+          pen.about(960 + ((i % 7) - 3) * (W + 14), 640 + Math.floor(i / 7) * (H + 16) + 7 * Math.sin(t * 2.2 - i * 0.55), pop(p), clamp(p * 2), () => cx.drawImage(picture, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360, -W / 2, -H / 2, W, H));
         }
         cx.restore();
       }

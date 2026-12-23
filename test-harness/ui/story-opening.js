@@ -201,9 +201,10 @@ export const opening = {
     const tAgent = c("what1", "agent");
     const tTeam = c("what2");
     const tClaims = c("what2", "claims");
-    const tC = c("what3");
-    const tE = c("what3", "evidence");
-    const tA = c("what3", "argument");
+    const tC = c("what3b");
+    const tSay = c("what3b", "The claim");
+    const tE = c("what3b", "evidence");
+    const tA = c("what3b", "argument");
     const seat = { nora: [430, 470], tomas: [960, 470], priya: [1490, 470] };
     const away = { nora: [300, 300], tomas: [960, 850], priya: [1620, 300] };
     return (t, under, over) => {
@@ -253,10 +254,11 @@ export const opening = {
       if (near > 0) {
         const X = [400, 960, 1500];
         const Y = 480;
-        const pc = at(t, tC + 0.15, 0.6, clamp);
+        const pc = at(t, tSay, 0.5, clamp);
         const pe = at(t, tE - 0.1, 0.6, clamp);
         const pa = at(t, tA - 0.1, 0.6, clamp);
         const line = at(t, tE + 0.45, 0.7);
+        [pe, pa, pc].forEach((full, i) => pen.outlines([0, 1, 2].map((k) => (k === i ? [X[i], Y] : [-900, 0])), [2.5, 2.5, 1.7], 1 - clamp(full * 2), WHO.nora, [0, 1, 2].map((k) => at(t, tC + 0.1 + k * 0.16, 0.45, clamp))));
         pen.flow([X[0] + 150, Y], [X[2] - 170, Y], { color: WHO.nora, p: line, t, w: 9, sparks: 4 });
         pen.doc(X[0], Y, { who: "nora", icon: "list", p: pe, size: 2.5 });
         pen.why(X[1], Y, { p: pa, size: 2.5 });

@@ -65,7 +65,7 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
 pnpm mesh-harness check-key                             # one tiny call: does the key work?
-pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6 minutes
+pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6.5 minutes
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
@@ -88,7 +88,7 @@ diamond) into claims (pills), each claim lands on the part of the page it
 holds up, and the page builds from it. Colour says whose. Then the whole
 map, a change running through it, and the deck full screen. There are
 almost no words on it beside the deck's own; the script says what is
-happening. About six minutes.
+happening. About six and a half minutes.
 
 - **The script** is `data/story.json`: scenes, and the lines said in each.
   The moves hang on the words (`ui/story-*.js`), so a line said longer or

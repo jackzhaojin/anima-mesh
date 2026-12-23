@@ -72,6 +72,17 @@ claim ("safe to operate, in this setting"), broken into smaller claims,
 each tied by a stated argument to evidence someone else can inspect. An
 assessor who did not write it reads it one step at a time.
 
+The regulators say it in the same words. The UK's nuclear regulator
+expects the trail from claims, through arguments, to evidence
+([ONR, NS-TAST-GD-051](https://www.onr.org.uk/media/kc0fgwwk/ns-tast-gd-051.docx),
+December 2022). The UK's CAA describes an air traffic safety case as
+documents that include claims, arguments and evidence
+([CAP 760](https://caa.co.uk/publication/download/13108), 2010). The US FDA
+recommends the same three elements for infusion pumps
+([guidance](https://www.fda.gov/media/78369/download), December
+2014). What that supports, and what it does not, is the first claim in the
+[README](../README.md#why-claims-arguments-and-evidence).
+
 Two notations carry most of that work:
 
 - **Claims, Arguments, Evidence (CAE)**, from Adelard: a claim is a

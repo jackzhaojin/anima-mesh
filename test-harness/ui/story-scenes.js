@@ -5,6 +5,7 @@
 
 import { GREEN, INK, RED, WHO, along, at, clamp, during, iconOf, lerp, pop } from "./story-kit.js";
 import { bot, opening } from "./story-opening.js";
+import { idea } from "./story-idea.js";
 import { ending } from "./story-ending.js";
 
 // ── the pages so far, along the top ────────────────────────────────────────
@@ -244,6 +245,7 @@ const L = -STEP.land; // land on the word
 
 export const SCENES = {
   ...opening,
+  ...idea,
   ...ending,
 
   site: build([

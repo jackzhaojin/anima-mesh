@@ -150,6 +150,24 @@ export class Pen {
     });
   }
 
+  /** The three shapes with nothing in them yet: evidence, argument, claim, at the places they will stand. */
+  outlines(places, sizes, alpha, color = "#8fa0b8", p = [1, 1, 1]) {
+    const { c } = this;
+    places.forEach(([x, y], i) => this.about(x, y, pop(p[i]) * sizes[i], alpha * clamp(p[i] * 2), () => {
+      c.setLineDash([9, 8]);
+      c.lineWidth = 6 / sizes[i];
+      c.lineCap = "round";
+      c.strokeStyle = color;
+      if (i === 1) c.rotate(Math.PI / 4);
+      c.beginPath();
+      if (i === 0) c.roundRect(-42, -52, 84, 104, 10);
+      else if (i === 1) c.roundRect(-23, -23, 46, 46, 8);
+      else c.roundRect(-92, -41, 184, 82, 41);
+      c.stroke();
+      c.setLineDash([]);
+    }));
+  }
+
   /** Where a sheet's label ends, so a line can start after it. */
   endOf(x, label, size = 1) {
     this.c.font = `700 ${42}px ${SANS}`;

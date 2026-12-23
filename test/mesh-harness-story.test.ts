@@ -16,7 +16,7 @@ import { TEAM } from "../test-harness/src/world.js";
 
 const HERE = path.join(import.meta.dirname, "..", "test-harness");
 const ui = (f: string) => readFileSync(path.join(HERE, "ui", f), "utf8");
-const FILES = ["story-opening.js", "story-scenes.js", "story-ending.js"];
+const FILES = ["story-opening.js", "story-idea.js", "story-scenes.js", "story-ending.js"];
 interface Line {
   id: string;
   say: string;
@@ -104,7 +104,7 @@ describe("mesh harness: the demo's story", () => {
     expect(ui("story-ending.js")).toContain(`const runs = [${scores.join(", ")}];`);
     const best = scores.filter((n) => n === Math.max(...scores)).length;
     expect({ best, max: Math.max(...scores) }).toEqual({ best: 2, max: 18 });
-    expect(lines.find((l) => l.id === "ran3b")!.say).toMatch(/four times.*None of them has passed every check.*best two got eighteen out of twenty/);
+    expect(lines.find((l) => l.id === "ran3c")!.say).toMatch(/four times.*None of them has passed every check.*best two got eighteen out of twenty/);
   });
 
   it("puts almost no words on the screen beside the deck's own", () => {
