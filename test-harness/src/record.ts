@@ -90,12 +90,19 @@ export async function record(runName: string, opts: { minutes: number; width: nu
   }
 }
 
-interface Film {
+export interface Film {
   duration: number;
-  scenes: Array<{ id: string; from: number; to: number; lines: Array<{ id: string; say: string; at: number; dur: number }> }>;
+  scenes: Array<{ id: string; from: number; to: number; lines: FilmLine[] }>;
+}
+/** A line of the script: when it starts in the film, and how long it takes to say. */
+export interface FilmLine {
+  id: string;
+  say: string;
+  at: number;
+  dur: number;
 }
 
-const FPS = 30;
+export const FPS = 30;
 /** One level each, from start to end: the music clearly there, the voice clearly over it. */
 const VOICE_LUFS = -16;
 const MUSIC_LUFS = -23.5;
@@ -164,6 +171,22 @@ export async function recordStage(runName: string, opts: { from?: number; to?: n
     await browser.close();
     await server.close();
     rmSync(frames, { recursive: true, force: true });
+  }
+}
+
+/** The film as the page has it now: its scenes, and when each line is said. */
+export async function filmPlan(runName: string): Promise<Film> {
+  const server = await startServer(0);
+  const { chromium } = loadPlaywright();
+  const browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+    await page.goto(`http://127.0.0.1:${server.port}/stage?run=${encodeURIComponent(runName)}&film=1`);
+    await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
+    return JSON.parse(String(await page.evaluate("JSON.stringify({ duration: film.duration, scenes: film.scenes })"))) as Film;
+  } finally {
+    await browser.close();
+    await server.close();
   }
 }
 

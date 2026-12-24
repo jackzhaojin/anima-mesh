@@ -86,7 +86,9 @@ fact changes the change runs down the same lines. Almost no words on the
 screen; a script (`test-harness/data/story.json`) says what is happening,
 in a voice when somebody has made one. `/deck` shows the deck alone,
 where a click on a figure opens the claims, records and people behind it.
-`pnpm mesh-harness record <run>` films it frame by frame. Two working
+`pnpm mesh-harness record <run>` films it frame by frame. `check-film`
+measures the finished file (sound levels, every line heard, nothing
+standing still). Two working
 tabs, Progress and Proposal, show a run live or replay it on one clock
 (`record --screen tabs`).
 

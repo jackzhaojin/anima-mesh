@@ -114,6 +114,14 @@ moves for the other. `--from` and `--to` (seconds) film a part;
 `--sound <film>.mp4 --out <new>.mp4` keeps a film's picture and makes only
 its sound again.
 
+`check-film <run> <film>.mp4` measures the finished file: every frame is
+there, no picture stands still for over 4 seconds, the voice and the music
+each hold their level while the other plays, the music can be heard,
+nothing clips, and (with `WHISPER_MODEL` set to a whisper.cpp model) every
+line is heard over the music as it is written. It cannot say whether the
+film is any good: look at it, and have someone who has not seen the script
+say what happens in it with the sound off.
+
 ### How the deck is held to its claims
 
 The deck is a file in the team brain, `pursuits/<...>/deck.md`: markdown,

@@ -8,6 +8,7 @@ import { buildReport, reportMarkdown, saveReport, seriesLine, SERIES_HEAD, type 
 import { Run, type Mode } from "./run.js";
 import { ENGINE_ROOT, PEOPLE, TEAM_DIR, type PersonId } from "./world.js";
 import { startServer } from "./server.js";
+import { checkFilm } from "./film-check.js";
 import { deckPdf, record, recordStage } from "./record.js";
 import { DECK_PATH } from "./deck.js";
 
@@ -17,6 +18,7 @@ import { DECK_PATH } from "./deck.js";
  * pnpm mesh-harness series [runs dir]   one line per saved run
  * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
  * pnpm mesh-harness record <run>        film the demo screen, or --screen tabs for the two working tabs
+ * pnpm mesh-harness check-film <run> <film>.mp4   does a film of the demo hold up?
  * pnpm mesh-harness pdf <run>           the run's deck as a PDF
  *
  * Exit 0 only when every run passed every check (and, in ai mode, the
@@ -37,6 +39,7 @@ const USAGE = `usage:
   pnpm mesh-harness serve [--port 4600]
   pnpm mesh-harness record <run folder name> [--from <s> --to <s>] [--out <name>.mp4] [--sound <film>.mp4]
   pnpm mesh-harness record <run folder name> --screen tabs [--minutes 5] [--from review]
+  pnpm mesh-harness check-film <run folder name> <film>.mp4
   pnpm mesh-harness pdf <run folder name>
 
 --serve opens the demo screen (http://localhost:4600) and watches the run
@@ -202,6 +205,15 @@ export async function main(argv: string[]): Promise<number> {
     });
     for (const f of files) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
     return 0;
+  }
+  if (cmd === "check-film") {
+    if (!rest[0] || !rest[1]) {
+      console.error(USAGE);
+      return 2;
+    }
+    const checks = await checkFilm(path.basename(rest[0]), rest[1]);
+    for (const c of checks) console.log(`${c.skipped ? "SKIP" : c.ok ? "PASS" : "FAIL"}  ${c.id}: ${c.detail}`);
+    return checks.every((c) => c.ok) ? 0 : 1;
   }
   if (cmd === "pdf") {
     const name = rest[0] ? path.basename(rest[0]) : undefined;
