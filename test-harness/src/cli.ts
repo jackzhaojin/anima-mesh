@@ -8,7 +8,6 @@ import { buildReport, reportMarkdown, saveReport, seriesLine, SERIES_HEAD, type 
 import { Run, type Mode } from "./run.js";
 import { ENGINE_ROOT, PEOPLE, TEAM_DIR, type PersonId } from "./world.js";
 import { startServer } from "./server.js";
-import { makeClips } from "./clips.js";
 import { checkFilm } from "./film-check.js";
 import { deckPdf, record, recordStage } from "./record.js";
 import { DECK_PATH } from "./deck.js";
@@ -20,7 +19,6 @@ import { DECK_PATH } from "./deck.js";
  * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
  * pnpm mesh-harness record <run>        film the demo screen (--talk: the talk), or --screen tabs for the two working tabs
  * pnpm mesh-harness check-film <run> <film>.mp4   does a film of the demo hold up?
- * pnpm mesh-harness clips <run> <film>.mp4        the talk as a folder: a page and an MP4 for each press of the space bar
  * pnpm mesh-harness pdf <run>           the run's deck as a PDF
  *
  * Exit 0 only when every run passed every check (and, in ai mode, the
@@ -42,7 +40,6 @@ const USAGE = `usage:
   pnpm mesh-harness record <run folder name> [--talk] [--from <s> --to <s>] [--out <name>.mp4] [--sound <film>.mp4]
   pnpm mesh-harness record <run folder name> --screen tabs [--minutes 5] [--from review]
   pnpm mesh-harness check-film <run folder name> <film>.mp4 [--talk]
-  pnpm mesh-harness clips <run folder name> <film of the talk>.mp4 [--slices] [--out <folder>]
   pnpm mesh-harness pdf <run folder name>
 
 --serve opens the demo screen (http://localhost:4600) and watches the run
@@ -87,7 +84,7 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
     if (v !== undefined) flags.set(k, v);
-    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve", "talk", "slices"].includes(k)) flags.set(k, argv[++i]!);
+    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve", "talk"].includes(k)) flags.set(k, argv[++i]!);
     else flags.set(k, true);
   }
   return { flags, rest };
@@ -217,14 +214,6 @@ export async function main(argv: string[]): Promise<number> {
     const checks = await checkFilm(path.basename(rest[0]), rest[1], flags.has("talk"));
     for (const c of checks) console.log(`${c.skipped ? "SKIP" : c.ok ? "PASS" : "FAIL"}  ${c.id}: ${c.detail}`);
     return checks.every((c) => c.ok) ? 0 : 1;
-  }
-  if (cmd === "clips") {
-    if (!rest[0] || !rest[1]) {
-      console.error(USAGE);
-      return 2;
-    }
-    console.log(`Saved: ${path.relative(process.cwd(), await makeClips(rest[0], rest[1], { slices: flags.has("slices"), ...(flags.has("out") ? { out: String(flags.get("out")) } : {}), log: (l) => console.log(l) }))}`);
-    return 0;
   }
   if (cmd === "pdf") {
     const name = rest[0] ? path.basename(rest[0]) : undefined;

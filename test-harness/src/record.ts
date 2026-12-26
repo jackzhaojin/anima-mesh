@@ -16,12 +16,12 @@ import { ENGINE_ROOT } from "./world.js";
  * Out: <run>/video/stage.mp4 and <run>/deck.pdf; <run>/video/progress.mp4, proposal.mp4, side-by-side.mp4 (or .webm).
  */
 
-export interface PwPage {
+interface PwPage {
   goto(url: string): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
   waitForSelector(selector: string, o: { state: "attached"; timeout: number }): Promise<unknown>;
   evaluate(js: string): Promise<unknown>;
-  screenshot(o: { path: string; type: "jpeg"; quality: number } | { type: "png" }): Promise<unknown>;
+  screenshot(o: { path: string; type: "jpeg"; quality: number }): Promise<unknown>;
   pdf(o: { path: string; width: string; height: string; printBackground: boolean }): Promise<unknown>;
   click(selector: string): Promise<void>;
   keyboard: { press(key: string): Promise<void> };
@@ -176,32 +176,6 @@ export async function recordStage(runName: string, opts: { talk?: boolean; from?
 }
 
 const stageUrl = (port: number, runName: string, talk = false): string => `http://127.0.0.1:${port}/${talk ? "talk" : "stage"}?run=${encodeURIComponent(runName)}&film=1`;
-
-/** The talk, open on so many pages at once, each drawing whatever moment it is asked for. */
-export async function openTalk(runName: string, count: number): Promise<{ pages: PwPage[]; errors: string[]; close: () => Promise<void> }> {
-  const server = await startServer(0);
-  const { chromium } = loadPlaywright();
-  const browser = await chromium.launch();
-  const errors: string[] = [];
-  const close = async () => {
-    await browser.close();
-    await server.close();
-  };
-  try {
-    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-    const pages = await Promise.all(Array.from({ length: count }, async () => {
-      const page = await context.newPage();
-      page.on("pageerror", (e) => errors.push(String(e)));
-      await page.goto(stageUrl(server.port, runName, true));
-      await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
-      return page;
-    }));
-    return { pages, errors, close };
-  } catch (e) {
-    await close();
-    throw e;
-  }
-}
 
 /** The film, or the talk, as the page has it now: its scenes, and when each line is said. */
 export async function filmPlan(runName: string, talk = false): Promise<Film> {
