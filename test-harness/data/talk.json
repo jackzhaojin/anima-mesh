@@ -8,7 +8,7 @@
     {
       "name": "The idea",
       "scenes": [
-        { "use": "idea", "hold": ["idea1", "idea3", "idea4"] },
+        { "use": "idea", "hold": ["idea1b", "idea3b", "idea4"] },
         { "use": "what", "hold": [["what1", -0.1], "what2"] },
         { "use": "care" }
       ]

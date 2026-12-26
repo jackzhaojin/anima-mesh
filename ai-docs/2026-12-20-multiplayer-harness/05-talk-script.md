@@ -47,11 +47,11 @@ back from a number to its record.
 
 **4.** And nobody can tell them. Maybe a person said it. Maybe somebody's agent did.
 
-### 2. The idea (1:05)
+### 2. The idea (1:12)
 
-**5.** People in nuclear power, aviation and medical devices ran into this a long time ago. You can't switch on a reactor and say, trust me, bro.
+**5.** Nuclear power plants ran into this a long time ago. You can't switch on a reactor and say, trust me, bro.
 
-**6.** So they write it down, in three parts. Say it's a pump that gives a patient medicine. The claim is, this pump gives the right dose. The evidence is all the tests they ran. And the argument is why those tests are enough to say it.
+**6.** So they write it down, in three parts. A reactor stays hot after you shut it down, so the pumps that cool it can't stop. The claim is, if the power goes out, the pumps keep running. The evidence is the tests. Every month they start the backup generators and run them under load. And the argument is why that's enough. There are two, and either one can run the pumps by itself.
 
 **7.** Then somebody else goes through it and checks. It's a formal thing, it's called a safety case, and they've done it that way for decades.
 
@@ -145,7 +145,7 @@ back from a number to its record.
 
 **47 to 60.** And this is what the client gets.
 
-### 8. The end (0:42)
+### 8. The end (0:41)
 
 **61.** That's the part I care about. You get what each person knows, and you never lose track of whose it was.
 
@@ -153,6 +153,6 @@ back from a number to its record.
 
 **63.** The checks are actual code, and the tracing is the same code my own brain runs on.
 
-**64.** I also ran it four times with actual models playing everybody. None of them has passed every check yet. The best two got eighteen out of twenty, and this one wrote its own deck.
+**64.** I also ran it five times with actual models playing everybody. None of them has passed every check yet. The best one got nineteen out of twenty, and it wrote its own deck.
 
 **65.** It's called AnimaMesh. It's open source, and it's on GitHub. That's the demo.

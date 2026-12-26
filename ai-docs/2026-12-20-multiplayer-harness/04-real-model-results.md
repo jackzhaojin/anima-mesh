@@ -137,11 +137,12 @@ run in either session has both every check and a 7. A third run, local3,
 made after fix 20, passed every check on the path that failed local2 and
 was judged 6. Three local runs: $8.56.
 
-## With the deck: four runs on 2026-12-22
+## With the deck: four runs on 2026-12-22, a fifth on 2026-12-26
 
 Same people, models and key; new phases `deck` and `refresh`, 20 checks.
 No run passed every check, and each one's failures are in the
-[run log](02-run-log.md), fixes 21 to 28.
+[run log](02-run-log.md): fixes 21 to 28 for the first four, and an
+entry of its own for the fifth.
 
 | Run | Checks | Judge | Deck in the team brain | Why it stopped short | $ |
 |---|---|---|---|---|---|
@@ -149,16 +150,28 @@ No run passed every check, and each one's failures are in the
 | deck-ai2 | 18 of 20 | 5 | yes, 13 pages, after one refusal | the price "for the logged work only"; five pages still cited the old record | 3.92 |
 | deck-ai3 | 14 of 20 | 3 | no | a missing footnote used up Tomas's last round | 2.75 |
 | deck-ai4 | 18 of 20 | 6 | no, refused twice over a true "0" | the gate's own fault (fix 28) | 4.37 |
+| deck-ai5 | 19 of 20 | 6 | yes, 12 pages, after one refusal | three pages still rest on a claims file as it was before the change | 5.39 |
 
 deck-ai1 and deck-ai2 ran side by side before fixes 21 to 25; deck-ai3
-and deck-ai4 after those and before 26 to 28. **No run has been made
-since fix 28.** deck-ai4 is the best evidence so far: a price of
-1,479,200 euros that adds up from Tomas's days and Priya's rates, a date
-with its conditions, all three people signed, and a 14-page deck written
-by the models that the corrected gate accepts as it stands.
+and deck-ai4 after those and before 26 to 28. deck-ai4 ended with a price
+of 1,479,200 euros that adds up from Tomas's days and Priya's rates, a
+date with its conditions, all three people signed, and a 14-page deck
+written by the models that the corrected gate accepts as it stands.
+
+**deck-ai5 is the first run since fix 28**, and the best so far. It is the
+run folder `2026-12-26-030850-live-ai`, started 2026-12-26T03:08Z, 1,561
+seconds. The models' own deck went into the team brain, 12 pages, with a
+price of 1,478,400 euros. The one check that failed is "The changed fact
+was carried through": pages 2, 9 and 11 of the deck still rest on the
+record as it was. None of the three shows the number that changed. They
+rest on Priya's claim Q3, whose source is Nora's whole claims file with no
+claim named, so any change to that file flags them. **Whether the check is
+too broad there is an open question for the operator.** The check has not
+been changed, and the run stands as scored, 19 of 20.
 
 What the judge still asks for: named leads (4.8), which nobody claims
 although Tomas's and Nora's records would carry it, and no notes to the
-team left in the buyer's text.
+team left in the buyer's text. Of deck-ai5 it says the proposal reads as a
+list of limits, and never says how the 30 weeks will be met.
 
-Local runs so far, both nights: seven, $23.17.
+Local runs so far, three nights: eight, $28.56.

@@ -424,12 +424,15 @@ export const ending = {
     const tPrompts = w.said(s, "ran1", "The prompts") ? c("ran1", "The prompts") : 1e9;
     const tChecks = c("ran2", "checks");
     const tTrace = c("ran2", "tracing");
-    const t3 = c("ran3c");
-    const tNone = c("ran3c", "None");
-    const tBest = c("ran3c", "The best");
-    const tDeck = c("ran3c", "this one");
-    // Four runs on 2026-12-22, in order: ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md
-    const runs = [16, 18, 14, 18];
+    const t3 = c("ran3d");
+    const tNone = c("ran3d", "None");
+    const tBest = c("ran3d", "The best");
+    const tDeck = c("ran3d", "it wrote");
+    // The runs with models and a deck, in order: ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md
+    const runs = [16, 18, 14, 18, 19];
+    // The best one, and it is its deck in the picture: 12 pages, 4 across.
+    const top = runs.lastIndexOf(Math.max(...runs));
+    const PAGES = 12;
     return (t, under, over) => {
       const pen = over;
       const cx = pen.c;
@@ -517,19 +520,21 @@ export const ending = {
         });
         cx.restore();
       }
-      // Four runs with models: twenty checks each, and what failed.
+      // The runs with models: twenty checks each, and what failed.
       const b = at(t, t3 - 0.1, 0.5);
       if (b > 0) {
         const best = at(t, tBest - 0.2, 0.6);
         const up = at(t, tDeck - 0.7, 0.8);
+        // However many runs there are, they stand in the same room: high while they are counted, then lifted clear of the deck.
+        const row = (r) => lerp(270, 160, up) + (r * lerp(510, 262, up)) / (runs.length - 1);
         cx.save();
         cx.globalAlpha = b;
         runs.forEach((ok, r) => {
-          const y = lerp(270, 170, up) + r * lerp(170, 74, up);
-          const mine = ok === Math.max(...runs);
+          const y = row(r);
+          const mine = r === top;
           cx.save();
-          cx.globalAlpha *= mine ? (r === 3 ? 1 : lerp(1, 0.32, up)) : lerp(1, 0.32, best);
-          bot(pen, 250, y, { who: ["nora", "priya", "tomas", "client"][r], p: at(t, t3 + 0.1 + r * 0.22, 0.45, clamp), size: lerp(1.1, 0.68, up), color: mine && best > 0.3 ? GREEN : "#8fa0b8" });
+          cx.globalAlpha *= mine ? 1 : lerp(1, 0.32, best);
+          bot(pen, 250, y, { p: at(t, t3 + 0.1 + r * 0.22, 0.45, clamp), size: lerp(1.1, 0.62, up), color: mine && best > 0.3 ? GREEN : "#8fa0b8" });
           for (let i = 0; i < 20; i++) {
             const p = at(t, t3 + 0.35 + r * 0.22 + i * 0.05, 0.3, clamp);
             const bad = i >= ok;
@@ -542,12 +547,12 @@ export const ending = {
           }
           cx.restore();
         });
-        runs.forEach((ok, r) => ok === Math.max(...runs) && pen.about(1790, lerp(270 + r * 170, 170 + r * 74, up), pop(best) * lerp(1, 0.8, up), 1, () => pen.text(`${ok}/20`, 0, 0, 62, { weight: 750 })));
-        // The deck they wrote.
-        if (picture.width) for (let i = 0; i < 14; i++) {
+        pen.about(1790, row(top), pop(best) * lerp(1, 0.8, up), 1, () => pen.text(`${runs[top]}/20`, 0, 0, 62, { weight: 750 }));
+        // The deck it wrote.
+        if (picture.width) for (let i = 0; i < PAGES; i++) {
           const p = at(t, tDeck - 0.35 + i * 0.07, 0.5, clamp);
-          const W = 226, H = 127;
-          pen.about(960 + ((i % 7) - 3) * (W + 14), 640 + Math.floor(i / 7) * (H + 16) + 7 * Math.sin(t * 2.2 - i * 0.55), pop(p), clamp(p * 2), () => cx.drawImage(picture, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360, -W / 2, -H / 2, W, H));
+          const W = 262, H = 147;
+          pen.about(960 + ((i % 6) - 2.5) * (W + 18), 642 + Math.floor(i / 6) * (H + 28) + 7 * Math.sin(t * 2.2 - i * 0.55), pop(p), clamp(p * 2), () => cx.drawImage(picture, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360, -W / 2, -H / 2, W, H));
         }
         cx.restore();
       }

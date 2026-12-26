@@ -103,13 +103,13 @@ describe("mesh harness: the demo's story", () => {
     }
   });
 
-  it("shows the four runs with models as they were recorded", () => {
+  it("shows the five runs with models as they were recorded", () => {
     const table = readFileSync(path.join(HERE, "..", "ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md"), "utf8");
     const scores = [...table.matchAll(/^\| deck-ai\d \| (\d+) of 20 \|/gm)].map((m) => Number(m[1]));
     expect(ui("story-ending.js")).toContain(`const runs = [${scores.join(", ")}];`);
     const best = scores.filter((n) => n === Math.max(...scores)).length;
-    expect({ best, max: Math.max(...scores) }).toEqual({ best: 2, max: 18 });
-    expect(lines.find((l) => l.id === "ran3c")!.say).toMatch(/four times.*None of them has passed every check.*best two got eighteen out of twenty/);
+    expect({ runs: scores.length, best, max: Math.max(...scores) }).toEqual({ runs: 5, best: 1, max: 19 });
+    expect(lines.find((l) => l.id === "ran3d")!.say).toMatch(/five times.*None of them has passed every check.*best one got nineteen out of twenty/);
   });
 
   it("puts almost no words on the screen beside the deck's own", () => {

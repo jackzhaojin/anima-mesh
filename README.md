@@ -74,8 +74,8 @@ matters. Here is the case for that, written the way a brain writes one.
   simulated people, each with their own brain and agent, build a proposal
   and a 14-page deck this way. A figure that no claim holds is refused by
   code, and when one record changes, lineage names the claim and the two
-  pages that rest on it. A scripted run passes all 20 checks. Of four runs
-  with real models and the deck, none has: the best two passed 18
+  pages that rest on it. A scripted run passes all 20 checks. Of five runs
+  with real models and the deck, none has: the best one passed 19
   ([results](ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md)).
 
 **Argument:** The person who has to accept the work did not do it, cannot do

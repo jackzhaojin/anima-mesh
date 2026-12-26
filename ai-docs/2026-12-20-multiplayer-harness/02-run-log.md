@@ -198,6 +198,30 @@ Times are UTC.
     same draft, put through the corrected gate in a copy of the run,
     enters with no other change.
 
+### 2026-12-26: a fifth run with the deck
+
+deck-ai5, run folder `2026-12-26-030850-live-ai`, started
+2026-12-26T03:08Z, the first run since fix 28: 19 of 20 checks, judge 6,
+$5.39, 1,561 s. Nothing was changed because of it.
+
+- **The deck went in.** The gate refused it once: the cover gave a date
+  and named no claim. The editor rested it on Priya's Q1, whose records
+  include the request, and 12 pages entered.
+- **The one miss: `change_carried_through`.** Nora's record went from 23 to
+  27. Her claims, her signature, the proposal and page 4, the only page
+  that gives the count, all followed. Pages 2, 9 and 11 were flagged
+  because they rest on Priya's claim Q3. Q3 cites Nora's claims file as it
+  was on 2026-10-22, for the spring freeze and what the web team must do,
+  and names no claim in it, so any change to that file flags Q3 and every
+  page on it. None of the three pages shows the number that changed.
+- **Open, for the operator:** is the check too broad when a source names a
+  whole claims file, or should Priya have named the claims she used, or
+  brought her source up to date? The check stays as it is, and the run
+  stands as scored.
+- **Judge, 6:** "a ledger of limits rather than a persuasive bid"; no named
+  lead (4.8); the text says the work done in sequence takes more than 30
+  weeks and offers no phasing.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).

@@ -63,13 +63,13 @@ Agents bury the team in pages; one number, and no way back to who said it.
 
 ### idea
 
-Three trades where being wrong costs lives; a claim, its evidence and its argument for a pump; somebody checks it; a whole case, and then the same shape for a proposal.
+A reactor nobody switches on over a "trust me, bro"; a claim, its evidence and its argument for the pumps that cool it: the power goes out, a year of monthly tests goes by, and either of two generators keeps the pumps turning; somebody checks it; a whole case, and then the same shape for a proposal.
 
-> People in nuclear power, aviation and medical devices ran into this a long time ago. You can't switch on a reactor and say, trust me, bro.
+> Nuclear power plants ran into this a long time ago. You can't switch on a reactor and say, trust me, bro.
 >
-> So they write it down, in three parts. Say it's a pump that gives a patient medicine. The claim is, this pump gives the right dose.
+> So they write it down, in three parts. A reactor stays hot after you shut it down, so the pumps that cool it can't stop. The claim is, if the power goes out, the pumps keep running.
 >
-> The evidence is all the tests they ran. And the argument is why those tests are enough to say it.
+> The evidence is the tests. Every month they start the backup generators and run them under load. And the argument is why that's enough. There are two, and either one can run the pumps by itself.
 >
 > Then somebody else goes through it and checks. It's a formal thing, it's called a safety case, and they've done it that way for decades.
 >
@@ -237,13 +237,13 @@ The brains around the deck; lights run back to each.
 
 ### ran
 
-Outlines for what is made up, ticks for what ran; four runs of twenty dots.
+Outlines for what is made up, ticks for what ran; five runs of twenty dots, then the deck the best one wrote.
 
 > So what ran here, and what's mocked up? The people, the client and the numbers are made up. The agents in this run follow a script, so it comes out the same every time. And I planted that forty percent.
 >
 > The checks are actual code, and the tracing is the same code my own brain runs on.
 >
-> I also ran it four times with actual models playing everybody. None of them has passed every check yet. The best two got eighteen out of twenty, and this one wrote its own deck.
+> I also ran it five times with actual models playing everybody. None of them has passed every check yet. The best one got nineteen out of twenty, and it wrote its own deck.
 
 ### close
 
@@ -256,8 +256,25 @@ The name and the address.
 - **Who really uses claims, arguments and evidence?** The UK nuclear
   regulator expects that trail in a safety case, the UK CAA describes an
   air traffic safety case that way, and the US FDA recommends it for
-  infusion pumps, which is why the example is a pump. Sources and limits:
-  the [README](../../README.md#why-claims-arguments-and-evidence).
+  infusion pumps. Sources and limits: the
+  [README](../../README.md#why-claims-arguments-and-evidence).
+- **Is the reactor example how it is really done?** In outline. A reactor
+  that is shut down
+  [keeps making heat](https://www.nrc.gov/reading-rm/basic-ref/glossary/decay-heat.html).
+  US design rules ask for backup power on the site that does its job even
+  if one part of it fails
+  ([10 CFR 50, Appendix A, Criterion 17](https://www.law.cornell.edu/cfr/text/10/appendix-A_to_part_50)),
+  and US plants run each generator under load about every 31 days
+  ([Watts Bar Unit 2, draft technical specification bases, B 3.8.1](https://www.nrc.gov/docs/ML1005/ML100550597.pdf)).
+  Here it is cut down to one claim and two generators; plants differ, and
+  "safety case" is the UK's and the IAEA's word more than the US
+  regulator's.
+- **What about Fukushima?** The generators started as they should, and
+  then the tsunami flooded the rooms they were in
+  ([NRC, 2015](https://www.nrc.gov/docs/ML1533/ML15334A330.pdf)).
+  The tests were fine. The argument, that they would not all fail
+  together, was not. That is why the argument is written down, where
+  somebody can question it.
 - **Is this a safety case, then?** No. It borrows the shape for ordinary
   work, and claims no standard.
 - **What was scripted?** The people and agents in this run, so it plays
@@ -265,10 +282,10 @@ The name and the address.
 - **What is code?** The gate on what comes in, the figure check on every
   page, the signatures and the tracing. The tracing is the engine's
   (`okf lineage`); the gate and the figure check are the harness's.
-- **How did the models do?** Four runs with the deck: 16, 18, 14 and 18 of
-  20 checks ([results](04-real-model-results.md)). The deck shown is the
-  fourth run's. The gate refused it that day over a fault of the gate's
-  own; the corrected gate accepts it as it stands. No run has been made
-  since that fix.
+- **How did the models do?** Five runs with the deck: 16, 18, 14, 18 and
+  19 of 20 checks ([results](04-real-model-results.md)). The deck shown is
+  the fifth run's, 12 pages, and the gate let it in. The check it missed:
+  three of its pages still rest on a claims file as it was before the
+  change. None of the three shows the number that changed.
 - **What does the check not do?** It holds figures and dates to claims
   and records. It does not know whether a sentence is wise.
