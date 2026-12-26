@@ -193,3 +193,16 @@ templates/skills/dream-workspace/
 test-harness/runs/
 # the demo's voice clips and music: a person's voice and a licensed track, made on the machine that shows it
 test-harness/voice/
+# and sound or film anywhere else: a recording of a person never goes in this repo
+*.aac
+*.aiff
+*.flac
+*.m4a
+*.m4v
+*.mkv
+*.mov
+*.mp3
+*.mp4
+*.ogg
+*.wav
+*.webm
