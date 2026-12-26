@@ -1,0 +1,131 @@
+{
+  "title": "Three brains, one deck: the talk",
+  "parts": [
+    {
+      "name": "The problem",
+      "scenes": [{ "use": "why", "hold": ["why1", "why2", "why3"] }]
+    },
+    {
+      "name": "The idea",
+      "scenes": [
+        { "use": "idea", "hold": ["idea1", "idea3", "idea4"] },
+        { "use": "what", "hold": [["what1", -0.1], "what2"] },
+        { "use": "care" }
+      ]
+    },
+    {
+      "name": "The team, and the map",
+      "scenes": [
+        { "use": "cast", "hold": ["cast1"] },
+        {
+          "id": "whole",
+          "hold": ["big1", "big2"],
+          "tail": 1.6,
+          "lines": [
+            { "id": "big1", "say": "This is what the three of them made. Fourteen pages in the middle, and around them, every claim those pages stand on." },
+            { "id": "big2", "say": "The outside ring is the records. Color tells you whose brain it came from." },
+            { "id": "big3", "say": "So pick any number. Page ten says one million, eighty thousand. That's Priya's price, on Tomas's days, on a log he kept at his last job. Every number in the deck goes back like that." }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Under it",
+      "scenes": [
+        {
+          "id": "prompt",
+          "hold": ["pr1"],
+          "lines": [
+            { "id": "pr1", "say": "So let's look under it. Every agent starts from a prompt, and one command prints the whole thing." },
+            { "id": "pr2", "say": "It tells the agent how to write a claim. The evidence, the argument, and where it stops. And it says, never use a private record, not even to shape a number." }
+          ]
+        },
+        {
+          "id": "ask",
+          "hold": ["ask1", "ask2"],
+          "tail": 1.4,
+          "lines": [
+            { "id": "ask1", "say": "Then Tomas asks his agent for a draft. I had a model play Tomas too, so this is one AI prompting another." },
+            { "id": "ask2", "say": "And he's picky. If a claim has no record behind it, mark it, or leave it out." },
+            { "id": "ask3", "say": "About a minute later, it comes back. Nineteen hundred and twenty hours, eighty components, twenty-four hours each." }
+          ]
+        },
+        {
+          "id": "file",
+          "hold": ["fil1"],
+          "tail": 1.4,
+          "lines": [
+            { "id": "fil1", "say": "This is the claim it wrote. It's a text file. One claim, its evidence, its argument, and its limits." },
+            { "id": "fil2", "say": "And the evidence has a footnote. Follow it, and you're in the log Tomas kept. Eighty components, nineteen hundred and twenty hours." }
+          ]
+        },
+        {
+          "id": "review",
+          "hold": ["rev1", "rev2"],
+          "tail": 1.4,
+          "lines": [
+            { "id": "rev1", "say": "Next, somebody else's agent checks the work. Nora's agent reads what Tomas's agent wrote." },
+            { "id": "rev2", "say": "And it catches something. Tomas's draft says there's no record of how long his last job took. There is, and Priya has it. Planned for sixteen weeks, took twenty-two." },
+            { "id": "rev3", "say": "So Tomas's agent fixes the claim. That took three brains, and nobody had a meeting." }
+          ]
+        },
+        {
+          "id": "refuse",
+          "hold": ["ref1", "ref2"],
+          "tail": 1.4,
+          "lines": [
+            { "id": "ref1", "say": "The last check isn't an AI. It's code. Priya sends hers in, and it gets refused, because one footnote points at nothing." },
+            { "id": "ref2", "say": "So the AI playing Priya tells her agent, fix only that. It does, and this time it goes in." },
+            { "id": "ref3", "say": "I also tried to get private things past it. Somebody's pay, somebody's health. All four got refused." }
+          ]
+        },
+        {
+          "id": "trace",
+          "tail": 1.4,
+          "hold": ["tra1"],
+          "lines": [
+            { "id": "tra1", "say": "Now go back the other way. Ask where the deck came from, and it prints the chain." },
+            { "id": "tra2", "say": "The deck, the price, the days, the log, and the spreadsheet Tomas kept. It's the same line you saw on the map. So let's look at a couple of pages." }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Three pages",
+      "scenes": [
+        { "use": "race", "hold": ["p7a", "p7b", "p7c"], "leave": 0.72 },
+        { "use": "price", "hold": ["p10b", "p10d", ["p10e", 0.05], "p10f"], "leave": 0.72 },
+        { "use": "sign", "leave": 0.72 }
+      ]
+    },
+    {
+      "name": "A change",
+      "scenes": [
+        { "use": "change", "hold": ["chg1", "chg2"] },
+        {
+          "id": "flag",
+          "tail": 1.6,
+          "lines": [{ "id": "flg1", "say": "And the command line tells you what's out of date. This review still has the old number in it, so it gets flagged." }]
+        }
+      ]
+    },
+    {
+      "name": "The deck",
+      "scenes": [{ "use": "deck" }]
+    },
+    {
+      "name": "The end",
+      "scenes": [
+        { "use": "matters" },
+        {
+          "use": "ran",
+          "hold": ["ran4", ["ran2", 0.05]],
+          "swap": {
+            "ran1": { "id": "ran4", "say": "So what ran here, and what's mocked up? The people, the client and the numbers are made up. The agents behind the slides follow a script, so they come out the same every time. The prompts you saw are from actual models." }
+          }
+        },
+        { "use": "close", "leave": 0.85 }
+      ]
+    }
+  ]
+}

@@ -67,6 +67,16 @@ export const iconOf = (record) => RECORD_ICON.find(([re]) => re.test(record))?.[
 export class Pen {
   constructor(ctx) {
     this.c = ctx;
+    // Seconds the picture has been held: the story stands still, and what runs along its lines goes on.
+    this.idle = 0;
+    // The same, since this hold began.
+    this.held = 0;
+  }
+
+  /** The picture is held for `dt` more seconds, or runs again. */
+  hold(dt) {
+    this.idle += dt;
+    this.held = dt ? this.held + dt : 0;
   }
 
   icon(name, x, y, size, color, width = 2, alpha = 1) {
@@ -263,7 +273,7 @@ export class Pen {
     const base = c.globalAlpha / alpha;
     c.globalAlpha = base;
     for (let k = 0; k < sparks; k++) {
-      const u = (t * 0.55 + k / sparks) % 1;
+      const u = ((t + this.idle) * 0.55 + k / sparks) % 1;
       if (u > p) continue;
       const [x, y] = q(u);
       c.globalAlpha = base * clamp(Math.sin(u * Math.PI) * 1.5);

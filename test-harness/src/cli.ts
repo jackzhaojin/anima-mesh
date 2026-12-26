@@ -17,7 +17,7 @@ import { DECK_PATH } from "./deck.js";
  * pnpm mesh-harness summary <run dir>   print a saved run's report
  * pnpm mesh-harness series [runs dir]   one line per saved run
  * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
- * pnpm mesh-harness record <run>        film the demo screen, or --screen tabs for the two working tabs
+ * pnpm mesh-harness record <run>        film the demo screen (--talk: the talk), or --screen tabs for the two working tabs
  * pnpm mesh-harness check-film <run> <film>.mp4   does a film of the demo hold up?
  * pnpm mesh-harness pdf <run>           the run's deck as a PDF
  *
@@ -37,9 +37,9 @@ const USAGE = `usage:
   pnpm mesh-harness summary <run dir>
   pnpm mesh-harness series [<runs dir>]
   pnpm mesh-harness serve [--port 4600]
-  pnpm mesh-harness record <run folder name> [--from <s> --to <s>] [--out <name>.mp4] [--sound <film>.mp4]
+  pnpm mesh-harness record <run folder name> [--talk] [--from <s> --to <s>] [--out <name>.mp4] [--sound <film>.mp4]
   pnpm mesh-harness record <run folder name> --screen tabs [--minutes 5] [--from review]
-  pnpm mesh-harness check-film <run folder name> <film>.mp4
+  pnpm mesh-harness check-film <run folder name> <film>.mp4 [--talk]
   pnpm mesh-harness pdf <run folder name>
 
 --serve opens the demo screen (http://localhost:4600) and watches the run
@@ -84,7 +84,7 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
     if (v !== undefined) flags.set(k, v);
-    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve"].includes(k)) flags.set(k, argv[++i]!);
+    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve", "talk"].includes(k)) flags.set(k, argv[++i]!);
     else flags.set(k, true);
   }
   return { flags, rest };
@@ -193,7 +193,7 @@ export async function main(argv: string[]): Promise<number> {
         console.error(`${name} has no deck in its team brain; --screen tabs films its two working tabs`);
         return 2;
       }
-      for (const f of await recordStage(name, { ...(flags.has("from") ? { from: Number(flags.get("from")) } : {}), ...(flags.has("to") ? { to: Number(flags.get("to")) } : {}), ...(flags.has("sound") ? { sound: path.basename(String(flags.get("sound"))) } : {}), ...(flags.has("out") ? { out: path.basename(String(flags.get("out"))) } : {}), log: (l) => console.log(l) })) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
+      for (const f of await recordStage(name, { talk: flags.has("talk"), ...(flags.has("from") ? { from: Number(flags.get("from")) } : {}), ...(flags.has("to") ? { to: Number(flags.get("to")) } : {}), ...(flags.has("sound") ? { sound: path.basename(String(flags.get("sound"))) } : {}), ...(flags.has("out") ? { out: path.basename(String(flags.get("out"))) } : {}), log: (l) => console.log(l) })) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
       return 0;
     }
     const files = await record(name, {
@@ -211,7 +211,7 @@ export async function main(argv: string[]): Promise<number> {
       console.error(USAGE);
       return 2;
     }
-    const checks = await checkFilm(path.basename(rest[0]), rest[1]);
+    const checks = await checkFilm(path.basename(rest[0]), rest[1], flags.has("talk"));
     for (const c of checks) console.log(`${c.skipped ? "SKIP" : c.ok ? "PASS" : "FAIL"}  ${c.id}: ${c.detail}`);
     return checks.every((c) => c.ok) ? 0 : 1;
   }
@@ -250,7 +250,8 @@ export async function main(argv: string[]): Promise<number> {
           }).catch(reject);
         }),
     });
-    console.log(`The demo:     http://localhost:${server.port}/stage  (the deck alone: http://localhost:${server.port}/deck)`);
+    console.log(`The talk:     http://localhost:${server.port}/talk   (space for the next clip)`);
+    console.log(`The demo:     http://localhost:${server.port}/stage  (plays by itself; the deck alone: http://localhost:${server.port}/deck)`);
     console.log(`Working tabs: http://localhost:${server.port}/  and http://localhost:${server.port}/proposal. Ctrl+C to stop.`);
     await new Promise(() => {});
   }

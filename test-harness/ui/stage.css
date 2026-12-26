@@ -6,3 +6,10 @@
 .pg { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 110px #000b; }
 #hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font: 600 23px "Inter Deck", sans-serif; color: #0c1117; background: #ffd27a; border-radius: 8px; padding: 9px 20px; }
 #hint:empty { display: none; }
+/* The talk: how far along it is, and a light while it waits for the space bar. */
+#progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; display: flex; gap: 5px; }
+#progress i { flex: 1; background: #ffffff14; }
+#progress b { display: block; height: 100%; width: 0; background: #8fa0b8; }
+#progress.waiting::after { content: ""; position: absolute; right: 22px; bottom: 20px; width: 13px; height: 13px; border-radius: 50%; background: #ffd27a; opacity: .8; }
+#trace:empty { display: none; }
+#trace { position: absolute; inset: 0; }

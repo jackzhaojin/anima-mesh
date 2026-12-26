@@ -30,6 +30,8 @@ to a claim, a record and a person.
 
 ## Before the talk
 
+To speak over it yourself, use the talk in clips: [05-talk-script.md](05-talk-script.md).
+
 - `pnpm mesh-harness serve`, then `http://localhost:4600/stage` and **F**
   for full screen. It tells the newest scripted run that passed.
 - Keys: **space** plays or pauses, **arrows** go a scene at a time, **V**

@@ -113,9 +113,10 @@ const MUSIC_LUFS = -23.5;
  * none is dropped; the voice clips and the music go under it when they have
  * been made (test-harness/voice/, not in git). With `sound`, the name of a
  * film already in the folder, its picture is kept and only its sound is made
- * again.
+ * again. With `talk`, it films the talk (/talk) as it runs with no holds: to
+ * rehearse with, or to fall back on.
  */
-export async function recordStage(runName: string, opts: { from?: number; to?: number; out?: string; sound?: string; log?: (l: string) => void } = {}): Promise<string[]> {
+export async function recordStage(runName: string, opts: { talk?: boolean; from?: number; to?: number; out?: string; sound?: string; log?: (l: string) => void } = {}): Promise<string[]> {
   const log = opts.log ?? (() => {});
   const runDir = path.join(RUNS_DIR, runName);
   if (!existsSync(path.join(runDir, "events.jsonl"))) throw new Error(`no run ${runName} in ${RUNS_DIR}`);
@@ -131,7 +132,7 @@ export async function recordStage(runName: string, opts: { from?: number; to?: n
     const open = async (): Promise<PwPage> => {
       const page = await context.newPage();
       page.on("pageerror", (e) => errors.push(String(e)));
-      await page.goto(`http://127.0.0.1:${server.port}/stage?run=${encodeURIComponent(runName)}&film=1`);
+      await page.goto(stageUrl(server.port, runName, opts.talk));
       await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
       return page;
     };
@@ -152,7 +153,7 @@ export async function recordStage(runName: string, opts: { from?: number; to?: n
       }
     };
     if (!opts.sound) await Promise.all([work(first), ...Array.from({ length: 5 }, async () => work(await open()))]);
-    const mp4 = path.join(outDir, opts.out ?? "stage.mp4");
+    const mp4 = path.join(outDir, opts.out ?? (opts.talk ? "talk.mp4" : "stage.mp4"));
     const voice = path.join(ENGINE_ROOT, "test-harness", "voice");
     const lines = film.scenes.flatMap((s) => s.lines).filter((l) => l.at >= from - 0.01 && l.at < to && existsSync(path.join(voice, `${l.id}.mp3`)));
     const args = ["-y", "-loglevel", "error", ...(opts.sound ? ["-i", path.join(outDir, path.basename(opts.sound))] : ["-framerate", String(FPS), "-i", path.join(frames, "%06d.jpg")])];
@@ -174,14 +175,16 @@ export async function recordStage(runName: string, opts: { from?: number; to?: n
   }
 }
 
-/** The film as the page has it now: its scenes, and when each line is said. */
-export async function filmPlan(runName: string): Promise<Film> {
+const stageUrl = (port: number, runName: string, talk = false): string => `http://127.0.0.1:${port}/${talk ? "talk" : "stage"}?run=${encodeURIComponent(runName)}&film=1`;
+
+/** The film, or the talk, as the page has it now: its scenes, and when each line is said. */
+export async function filmPlan(runName: string, talk = false): Promise<Film> {
   const server = await startServer(0);
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch();
   try {
     const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
-    await page.goto(`http://127.0.0.1:${server.port}/stage?run=${encodeURIComponent(runName)}&film=1`);
+    await page.goto(stageUrl(server.port, runName, talk));
     await page.waitForSelector("body[data-ready]", { state: "attached", timeout: 20_000 });
     return JSON.parse(String(await page.evaluate("JSON.stringify({ duration: film.duration, scenes: film.scenes })"))) as Film;
   } finally {

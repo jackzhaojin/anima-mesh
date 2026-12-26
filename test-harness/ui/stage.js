@@ -7,23 +7,37 @@
 //   1 2          the speed (the voice speaks only at 1)
 //   D            straight to the deck  F             full screen
 //   ?play=1 starts by itself; ?scene=price starts there; ?film=1 waits for seek()
+//
+// /talk is the same stage for someone who talks over it (data/talk.json):
+// it stops after every clip and waits, with the voice and the music off.
+//
+//   Space, Right the next clip (pressed while one runs: to its end)
+//   Left         back one clip          R   the same clip again
+//   1 to 8       straight to a part     V   the rehearsal voice    B   the music
+//   L, or a click on a figure in the deck: where it comes from. Esc closes it.
 
 import { getJson } from "./common.js";
 import { fit } from "./canvas.js";
 import { Pen } from "./story-kit.js";
 import { Page } from "./story-page.js";
 import { SCENES } from "./story-scenes.js";
+import { Clips } from "./talk.js";
+import { mainFigure, renderTrace } from "./trace.js";
+import { underText } from "./under-text.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $("canvas");
+const talk = location.pathname === "/talk";
+const film = !!params.get("film");
 fit(canvas);
 
 let run = params.get("run");
 let model = null;
 const runs = await getJson("/api/runs");
-// With no run named, the newest that passed every check.
-for (const r of run ? [{ name: run }] : [...runs.filter((x) => x.finished && x.passed), ...runs.filter((x) => x.finished)]) {
+// With no run named, the newest scripted one that passed every check: the story is written for its claims.
+const passed = runs.filter((x) => x.finished && x.passed);
+for (const r of run ? [{ name: run }] : [...passed.filter((x) => x.mode === "scripted"), ...passed, ...runs.filter((x) => x.finished)]) {
   model = await getJson(`/api/deck?run=${encodeURIComponent(r.name)}`).catch(() => null);
   if (model) {
     run = r.name;
@@ -34,7 +48,12 @@ if (!model) {
   $("hint").textContent = "No finished run with a deck yet: pnpm mesh-harness run";
   throw new Error("no run with a deck");
 }
-const [story, brains] = await Promise.all([getJson("/api/story"), getJson(`/api/brains?run=${encodeURIComponent(run)}`)]);
+const [story, brains, text] = await Promise.all([
+  getJson(talk ? "/api/story?talk=1" : "/api/story"),
+  getJson(`/api/brains?run=${encodeURIComponent(run)}`),
+  talk ? getJson(`/api/under?run=${encodeURIComponent(run)}`).then(underText) : null,
+]);
+if (talk) document.title = story.title;
 await Promise.all(['400 40px "Inter Deck"', '750 40px "Inter Deck"', '700 40px "Garamond Deck"', '400 40px "Garamond Deck"'].map((f) => document.fonts.load(f, "€1")));
 await document.fonts.ready;
 
@@ -64,7 +83,7 @@ const scenes = story.scenes.map((s) => {
 
 /** The moment a word is said in a scene: `cue(s, "p10b", "eighty")`; without a word, when the line starts. */
 function cue(scene, id, word, nth = 0) {
-  const l = scene.lines.find((x) => x.id === id);
+  const l = scene.lines.find((x) => x.id === id || x.as === id);
   if (!l) throw new Error(`no line ${id} in ${scene.id}`);
   if (!word) return l.from;
   let i = -1;
@@ -78,11 +97,13 @@ function cue(scene, id, word, nth = 0) {
 const pens = ["under", "over"].map((id) => new Pen($(id).getContext("2d")));
 const pages = new Map(model.slides.map((s) => [s.n, new Page(s, model, $("pages"))]));
 const order = scenes.filter((s) => s.page).map((s) => s.page);
-/** The pages finished before a scene: the cover, and every page built so far. */
-const doneBefore = (s) => (s.page ? [1, ...order.slice(0, order.indexOf(s.page))] : [1, ...order]);
+/** The pages finished before a scene: the cover, and every page built so far. The talk has shown them all by then. */
+const doneBefore = (s) => (talk ? [...pages.keys()] : s.page ? [1, ...order.slice(0, order.indexOf(s.page))] : [1, ...order]);
 const { change } = model;
 if (change?.redone.length) pages.get(change.redone[0])?.say(".take .v .fig", change.was);
-const world = { doneBefore, model, brains, pages, story, cue, claim: (id) => model.claims.find((c) => c.id === id), record: (id) => model.records.find((r) => r.id === id) };
+/** Is a word said in a line at all? A line that stands in for another may leave something out. */
+const said = (scene, id, word) => !!scene.lines.find((x) => x.id === id || x.as === id)?.say.toLowerCase().includes(word.toLowerCase());
+const world = { talk, doneBefore, model, brains, pages, story, text, cue, said, claim: (id) => model.claims.find((c) => c.id === id), record: (id) => model.records.find((r) => r.id === id) };
 try {
   for (const s of scenes) s.draw = SCENES[s.id](s, world);
 } catch (e) {
@@ -101,6 +122,8 @@ function seek(time) {
   const [under, over] = pens;
   for (const p of pens) p.c.clearRect(0, 0, 1920, 1080);
   s.draw(now - s.from, under, over);
+  // Between two scenes of the talk that do not hand over a picture, the light goes down and up.
+  if (talk) for (const id of ["under", "pages", "over"]) $(id).style.opacity = s === scenes[0] ? "1" : String(Math.min(1, (now - s.from) / 0.3));
   document.body.dataset.scene = s.id;
 }
 
@@ -109,13 +132,14 @@ function seek(time) {
 let now = 0;
 let playing = false;
 let speed = 1;
-let voice = params.get("voice") !== "0";
+let voice = talk ? params.get("voice") === "1" : params.get("voice") !== "0";
 const clips = new Map();
-for (const l of scenes.flatMap((s) => s.lines)) if (l.voiced && !params.get("film")) clips.set(l.id, Object.assign(new Audio(`/voice/${l.id}.mp3`), { preload: "auto" }));
+for (const l of scenes.flatMap((s) => s.lines)) if (l.voiced && !film) clips.set(l.id, Object.assign(new Audio(`/voice/${l.id}.mp3`), { preload: "auto" }));
 // The film lifts the voice 6.3 dB and lowers the music 9 (record.ts). A clip cannot play louder than it is
 // here, so the music goes down by both and the room hears the same balance; turn the speakers up.
 const MUSIC = 10 ** (-(6.3 + 9) / 20);
-const music = story.music && !params.get("film") ? Object.assign(new Audio("/voice/music.mp3"), { loop: true, volume: MUSIC }) : null;
+const music = story.music && !film ? Object.assign(new Audio("/voice/music.mp3"), { loop: true, volume: MUSIC, muted: talk && params.get("music") !== "1" }) : null;
+const clip = talk ? new Clips(scenes, pages.size) : null;
 
 function sound() {
   const s = shown;
@@ -129,27 +153,37 @@ function sound() {
       a.play().catch(() => {});
     } else if (!on && !a.paused) a.pause();
   }
+  // In the talk the music, when it is on, plays through the holds.
+  const bed = playing || (talk && !music?.muted && clip.n >= 0);
   if (music) {
-    if (playing && music.paused) {
+    if (bed && music.paused) {
       if (music.duration) music.currentTime = now % music.duration;
       music.play().catch(() => {});
     }
-    if (!playing && !music.paused) music.pause();
+    if (!bed && !music.paused) music.pause();
   }
 }
 let last = 0;
 function tick(t) {
-  if (playing) {
-    seek(now + Math.min(0.1, (t - last) / 1000) * speed);
+  // Asked for first: whatever goes wrong in one frame, there is a next one.
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.1, (t - last) / 1000);
+  if (talk) {
+    clip.tick(dt);
+    playing = clip.playing;
+    for (const p of pens) p.hold(playing ? 0 : dt);
+    seek(clip.now);
+    progress();
+  } else if (playing) {
+    seek(now + dt * speed);
     if (now >= T) playing = false;
   }
   last = t;
   sound();
   hint();
-  requestAnimationFrame(tick);
 }
 function hint() {
-  const text = playing || params.get("hint") === "0" || params.get("film") || now > 0 ? "" : "Space plays · arrows step · V voice · D the deck";
+  const text = playing || params.get("hint") === "0" || film || now > 0 ? "" : talk ? "Space for the next clip · ← back · 1 to 8 a part · F full screen" : "Space plays · arrows step · V voice · D the deck";
   if ($("hint").textContent !== text) $("hint").textContent = text;
 }
 const jump = (d) => {
@@ -158,8 +192,47 @@ const jump = (d) => {
   const to = d < 0 && now - shown.from > 1.2 ? i : Math.min(scenes.length - 1, Math.max(0, i + d));
   seek(scenes[to].from + 0.001);
 };
+
+// ── the talk ───────────────────────────────────────────────────────────────
+
+const trace = $("trace");
+/** A line along the bottom, one stretch for each part, and a light at its end while it waits. */
+function progress() {
+  const done = clip.done();
+  const box = $("progress");
+  if (!box.children.length) box.innerHTML = done.map(() => "<i><b></b></i>").join("");
+  done.forEach((p, i) => (box.children[i].firstChild.style.width = `${p * 100}%`));
+  box.classList.toggle("waiting", !clip.playing && clip.n >= 0);
+}
+/** The page of the deck that is up, once it stands still. */
+const facing = () => (talk && shown?.id === "deck" && !clip.playing ? model.slides[clip.holds.slice(0, clip.n + 1).filter((h) => h.scene === "deck").length - 1] : null);
+const open = (slide, fig) => slide && fig && renderTrace(trace, canvas, model, slide, fig);
+if (talk) canvas.addEventListener("click", (ev) => {
+  if (trace.innerHTML) return void (trace.innerHTML = "");
+  const f = ev.target.closest?.(".fig");
+  const slide = facing();
+  if (f && slide) open(slide, slide.figures.find((x) => x.text === f.dataset.fig));
+});
+function talkKey(k) {
+  const closing = !!trace.innerHTML;
+  trace.innerHTML = "";
+  if (k === " " || k === "arrowright" || k === "pagedown" || k === "enter") closing || clip.next();
+  else if (k === "arrowleft" || k === "pageup") closing || clip.back();
+  else if (k === "r") clip.again();
+  else if (k === "home") clip.start(0);
+  else if (/^[1-9]$/.test(k)) clip.part(Number(k) - 1);
+  else if (k === "l") closing || (facing() && open(facing(), mainFigure(facing())));
+  else if (k === "v") voice = !voice;
+  else if (k === "b" && music) music.muted = !music.muted;
+  else if (k === "f") document.documentElement.requestFullscreen?.();
+  else return k === "escape" && closing;
+  return true;
+}
+
 addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase();
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (talk) return void (!ev.repeat && talkKey(k) && ev.preventDefault());
   if (k === " ") playing = !playing;
   else if (k === "arrowright" || k === "pagedown") jump(1);
   else if (k === "arrowleft" || k === "pageup") jump(-1);
@@ -172,8 +245,10 @@ addEventListener("keydown", (ev) => {
   ev.preventDefault();
 });
 
-seek(scenes.find((s) => s.id === params.get("scene"))?.from ?? Number(params.get("t") ?? 0));
-if (!params.get("film")) requestAnimationFrame(tick);
+const start = scenes.find((s) => s.id === params.get("scene"))?.from ?? Number(params.get("t") ?? 0);
+seek(start);
+if (talk && start) clip.start(start);
+if (!film) requestAnimationFrame(tick);
 if (params.get("play")) playing = true;
-globalThis.film = { duration: T, seek, scenes: scenes.map((s) => ({ id: s.id, part: s.part, from: s.from, to: s.to, lines: s.lines.map((l) => ({ id: l.id, say: l.say, at: s.from + l.from, dur: l.dur })) })) };
+globalThis.film = { clips: clip, duration: T, seek, scenes: scenes.map((s) => ({ id: s.id, part: s.part, from: s.from, to: s.to, lines: s.lines.map((l) => ({ id: l.id, say: l.say, at: s.from + l.from, dur: l.dur })) })) };
 document.body.dataset.ready = "1";

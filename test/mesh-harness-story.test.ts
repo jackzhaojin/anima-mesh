@@ -67,7 +67,12 @@ describe("mesh harness: the demo's story", () => {
     const cues = FILES.flatMap((f) => [...ui(f).matchAll(/\b(?:c|say)\("([a-z]+\d*[a-z]?)", "([^"]+)"/g)].map((m) => [m[1]!, m[2]!] as const));
     cues.push(...FILES.flatMap((f) => [...ui(f).matchAll(/w\.cue\(s, "([a-z]+\d*[a-z]?)", "([^"]+)"/g)].map((m) => [m[1]!, m[2]!] as const)));
     expect(cues.length).toBeGreaterThan(80);
+    // A scene the talk also uses may ask whether a word is said at all; the film's own planted figure has to be.
+    const asked = new Set(FILES.flatMap((f) => [...ui(f).matchAll(/w\.said\(s, "(\w+)", "([^"]+)"\)/g)].map((m) => `${m[1]} ${m[2]}`)));
+    expect([...asked].sort()).toEqual(["ran1 The prompts", "ran1 planted"]);
+    expect(lines.find((l) => l.id === "ran1")!.say).toContain("planted");
     for (const [id, word] of cues) {
+      if (asked.has(`${id} ${word}`)) continue;
       const line = lines.find((l) => l.id === id);
       expect(line, `no line ${id}`).toBeTruthy();
       expect(line!.say.toLowerCase(), `${id}: ${word}`).toContain(word.toLowerCase());

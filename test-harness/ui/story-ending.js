@@ -4,6 +4,7 @@
 import { FIRST, GREEN, INK, RED, WHO, along, at, bezier, clamp, during, iconOf, io, lerp, out, pop, rnd } from "./story-kit.js";
 import { HOLDS, bot, brain } from "./story-opening.js";
 import { tick } from "./story-scenes.js";
+import { DECK_END, DECK_LEAD } from "./talk.js";
 
 const PEOPLE = ["nora", "tomas", "priya"];
 const picture = Object.assign(new Image(), { src: "/ui/models-deck.jpg" });
@@ -11,13 +12,13 @@ await picture.decode().catch(() => {});
 
 // ── the map ────────────────────────────────────────────────────────────────
 
-const PK = 0.074;
-const PW = 1920 * PK;
-const PH = 1080 * PK;
+export const PK = 0.074;
+export const PW = 1920 * PK;
+export const PH = 1080 * PK;
 let mapped = null;
 
 /** Every page in the middle, every claim round it, every record outside; each person keeps a side. */
-function layout(w) {
+export function layout(w) {
   if (mapped) return mapped;
   const { model } = w;
   const pages = new Map(model.slides.map((s, i) => [s.n, [960 + ((i % 5) - 2) * (PW + 22) + (i >= 10 ? (PW + 22) / 2 : 0), 540 + (Math.floor(i / 5) - 1) * (PH + 24)]]));
@@ -41,7 +42,7 @@ function layout(w) {
 }
 
 /** How far each record, claim and page is lit: `lit(kind, id)` gives 0 to 1, `hot` colours it. */
-function drawMap(w, pen, t, { grow = 1, dim = () => 1, color = () => null }) {
+export function drawMap(w, pen, t, { grow = 1, dim = () => 1, color = () => null }) {
   const m = layout(w);
   const { model } = w;
   const g = (a, b) => io(clamp((grow - a) / (b - a)));
@@ -341,8 +342,8 @@ export const ending = {
   /** The deck, page by page, as the client sees it. */
   deck(s, w) {
     const order = [...w.pages.keys()].sort((a, b) => a - b);
-    const lead = 0.9;
-    const each = (s.dur - lead - 1.2) / order.length;
+    const lead = DECK_LEAD;
+    const each = (s.dur - lead - DECK_END) / order.length;
     return (t) => {
       const { change } = w.model;
       w.pages.get(change.redone[0]).say(".take .v .fig", change.now);
@@ -417,7 +418,10 @@ export const ending = {
     const tNumbers = c("ran1", "the numbers");
     const tMade = c("ran1", "made up");
     const tScript = c("ran1", "script");
-    const tPlant = c("ran1", "planted");
+    const planted = w.said(s, "ran1", "planted");
+    const tPlant = planted ? c("ran1", "planted") : 1e9;
+    // The talk has shown prompts from the runs with models: they ran.
+    const tPrompts = w.said(s, "ran1", "The prompts") ? c("ran1", "The prompts") : 1e9;
     const tChecks = c("ran2", "checks");
     const tTrace = c("ran2", "tracing");
     const t3 = c("ran3c");
@@ -480,6 +484,23 @@ export const ending = {
           cx.stroke();
         }
         cx.restore();
+        const said = at(t, tPrompts - 0.1, 0.5, clamp) * (1 - at(t, tChecks - 0.5, 0.4));
+        if (said > 0) for (const [i, who] of PEOPLE.entries()) {
+          const q = at(t, tPrompts - 0.1 + i * 0.14, 0.5, clamp) * said;
+          bot(pen, 1190 + i * 230, 420, { who, p: q, size: 1.35 });
+          pen.about(1190 + i * 230, 600, pop(q), 1, () => {
+            cx.beginPath();
+            cx.roundRect(-92, -58, 184, 116, 12);
+            cx.fillStyle = "#070b11";
+            cx.fill();
+            cx.lineWidth = 4;
+            cx.strokeStyle = WHO[who];
+            cx.stroke();
+            pen.text(">", -58, 2, 46, { color: WHO[who] });
+            cx.fillStyle = "#d5deea";
+            cx.fillRect(-32, -4, 96 * at(t, tPrompts + 0.2 + i * 0.14, 0.7), 9);
+          });
+        }
         for (let i = 0; i < 20; i++) pen.about(1184 + (i % 5) * 118, 300 + Math.floor(i / 5) * 112, pop(at(t, tChecks - 0.15 + i * 0.045, 0.35, clamp)), 1, () => tick(pen, 40));
         const tr = at(t, tTrace - 0.1, 0.8);
         const chain = [[1130, 860], [1330, 860], [1530, 860], [1740, 860]];

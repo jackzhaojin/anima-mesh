@@ -59,7 +59,7 @@ export function renderTrace(host, canvas, model, slide, fig) {
     <div class="say">One number on page ${slide.n}. <em>${people.size === 1 ? `One person's evidence` : `${COUNT[people.size][0].toUpperCase()}${COUNT[people.size].slice(1)} people's evidence`}</em> behind it.</div>
     <div class="colhead" style="left:${X.num}px">On the slide</div><div class="colhead" style="left:${X.top}px">The claim that says it</div>
     ${third === 3 ? `<div class="colhead" style="left:${X.mid}px">The claims under it</div>` : ""}<div class="colhead" style="left:${X.rec}px">The records, and whose brain</div>
-    <div class="colm" style="left:${X.num}px;width:310px"><div><div class="number${(money + fig.text).length > 7 ? " long" : ""}" data-num>${money}${esc(fig.text)}</div><div class="page">page ${slide.n}</div></div></div>
+    <div class="colm" style="left:${X.num}px;width:310px"><div><div class="number${(money + fig.text).length > 6 ? " long" : ""}" data-num>${money}${esc(fig.text)}</div><div class="page">page ${slide.n}</div></div></div>
     <div class="colm" style="left:${X.top}px;width:${third === 3 ? 450 : 700}px">${card(top, "top")}</div>
     ${third === 3 ? `<div class="colm" style="left:${X.mid}px;width:380px">${rest.slice(0, 5).map((c) => card(c)).join("")}</div>` : ""}
     <div class="colm" style="left:${X.rec}px;width:${1848 - X.rec}px">${shown

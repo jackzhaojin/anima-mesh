@@ -88,7 +88,11 @@ in a voice when somebody has made one. `/deck` shows the deck alone,
 where a click on a figure opens the claims, records and people behind it.
 `pnpm mesh-harness record <run>` films it frame by frame. `check-film`
 measures the finished file (sound levels, every line heard, nothing
-standing still). Two working
+standing still). `/talk` is the same stage for someone who speaks over it:
+clips that wait for the space bar, the map first, and under it the real
+prompts one model gave another, the claim file that came back, the record
+its footnote names, a review that caught an error, what the gate refused,
+and `okf lineage` printing the same way back. Two working
 tabs, Progress and Proposal, show a run live or replay it on one clock
 (`record --screen tabs`).
 

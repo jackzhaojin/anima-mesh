@@ -141,11 +141,11 @@ async function lineByLine(film: string, lines: FilmLine[], model: string): Promi
   return { id: "every_line_heard", ok: !poor.length, detail: poor.length ? `not heard as written: ${poor.join("; ")}` : `${lines.length} lines, each heard over the music as it is written` };
 }
 
-/** Check a film of a run (in its video folder). */
-export async function checkFilm(runName: string, name: string, env: Record<string, string | undefined> = process.env): Promise<FilmCheck[]> {
+/** Check a film of a run, or of its talk (in its video folder). */
+export async function checkFilm(runName: string, name: string, talk = false, env: Record<string, string | undefined> = process.env): Promise<FilmCheck[]> {
   const film = path.join(RUNS_DIR, path.basename(runName), "video", path.basename(name));
   if (!existsSync(film)) throw new Error(`no film ${name} in the run's video folder`);
-  const plan = await filmPlan(runName);
+  const plan = await filmPlan(runName, talk);
   const lines = plan.scenes.flatMap((s) => s.lines);
   const out: FilmCheck[] = [];
 

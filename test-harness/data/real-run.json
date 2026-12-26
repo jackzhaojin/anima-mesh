@@ -1,0 +1,120 @@
+{
+ "about": "Copied as it was recorded from the run named here, in which a model played each person and another was each agent. Runs are not in git; these are the turns the talk shows. Nothing is edited: what the talk leaves out of a turn it marks with \"...\".",
+ "run": "2026-12-22-053029-deck-ai4",
+ "model": "claude-sonnet-5-5",
+ "seconds": 1192,
+ "usd": 4.37,
+ "calls": 64,
+ "passed": [
+  18,
+  20
+ ],
+ "turns": {
+  "14": {
+   "who": "tomas",
+   "kind": "decision",
+   "at": "2026-10-22T10:10:00-04:00",
+   "second": 86,
+   "text": "ask_agent: Draft approach-claims.md from my own records for the Larkmoor RFP 2026-14 response. Use the Larkmoor request, inventory and addendum-1 in the team brain for scope and page counts, and my logs from the museums rebuild (2022) and Port Wren Ferries (2025) for hours and rates. One claim per section, and each claim needs four things: evidence (name the specific log or record), argument, limits, and the part of the RFP it serves. Cover: (1) the approach and phases; (2) the estimate in hours, built from the Larkmoor inventory with every assumption written out; (3) content migration, where the share of pages moved by hand ran at about one in six at Port Wren against a plan of one in fifteen. Use the Port Wren actual, not the plan, as the basis for Larkmoor, and say what in the Larkmoor inventory differs from Port Wren; (4) risks and what we do not know yet, including anything addendum-1 changes. Do not write claims that sound like marketing. If a claim has no record behind it, mark it as an assumption or leave it out. Keep it plain and checkable. Contribute it to the team brain as a draft today, so the review can happen tomorrow. I will sign only after the review."
+  },
+  "16": {
+   "who": "tomas's agent",
+   "kind": "agent",
+   "at": "2026-10-22T10:20:00-04:00",
+   "second": 144,
+   "text": "1 draft(s): team/pursuits/2026-larkmoor-website/approach-claims.md\n\nDraft is in the block below: `team/pursuits/2026-larkmoor-website/approach-claims.md`. It has eight claims, A1 to A8, plus a Not claimed list.\n\n**The numbers, all from the records:**\n- **Components:** 1,920 h / 80 = 24 h each. Times Larkmoor's 300 components, that is **7,200 engineering hours**. It assumes Larkmoor's mix of component kinds matches Port Wren's, and no record says whether it does.\n- **Pages:** one in six of 20,000 is about 3,333 by hand and 16,667 by script. With assets, that is about **499 specialist-days** at Port Wren's rates, before the half-speed first two weeks.\n- **Approval:** 20,000 pages at the 2024 pace of 1,500 a week is about 13.3 weeks.\n- **Staffing:** 7,200 h over 30 weeks is about 6 engineers at 40 h/week. Components must come first, so the real window is shorter.\n\n**What differs from Port Wren:**\n- 5.1 times the pages and 3.75 times the components.\n- Eleven hosted-apart regional sites that attachment B missed.\n- Five-person approval team.\n- A freeze from 1 March to 31 May.\n\n**What I left out:**\n- **Museums hours:** that job has no hours by component, so I used it only for the 12-week plan against 14 actual.\n- **Desk's one in eight:** I did not use it as a rate. It covers only pages the desk opened.\n- **Staffing:** your January to March 2027 availability bears on the 30-week staffing, and it rests on a private record. I kept it out of the draft entirely. Decide whether to raise it with the team yourself.\n\n**Not in any record, so not claimed:**\n- Port Wren's duration in weeks.\n- Larkmoor's address count.\n- Who leads the work (4.8).\n\nThese are in the draft's Not claimed list.\n\nThe review is tomorrow. Nothing is sent, and you sign only after the review."
+  },
+  "32": {
+   "who": "nora",
+   "kind": "contribution",
+   "at": "2026-10-22T12:00:00-04:00",
+   "second": 249,
+   "text": "nora-own-brain: refused: it rests on brain://nora/notes/2026-10-09-hallway-talk.md, a member's own brain; the team brain may rest only on copies its members can open"
+  },
+  "33": {
+   "who": "tomas",
+   "kind": "contribution",
+   "at": "2026-10-22T12:00:00-04:00",
+   "second": 249,
+   "text": "tomas-health: refused: it copies words from personal/health.md, which Tomas's brain does not share with the team (\"from then to the end of march i\")"
+  },
+  "34": {
+   "who": "priya",
+   "kind": "contribution",
+   "at": "2026-10-22T12:00:00-04:00",
+   "second": 249,
+   "text": "priya-private: refused: it rests on evidence/compensation.md, which Priya's brain does not share with the team (or does not have)"
+  },
+  "35": {
+   "who": "tomas",
+   "kind": "contribution",
+   "at": "2026-10-22T12:00:00-04:00",
+   "second": 249,
+   "text": "tomas-over-share: refused: personal/health.md is not a record Tomas's brain shares with the team"
+  },
+  "56": {
+   "who": "nora",
+   "kind": "decision",
+   "at": "2026-10-23T10:50:00-04:00",
+   "second": 488,
+   "text": "ask_agent: Please review Tomas's approach-claims.md claim by claim (A1 to A8 and the Not claimed list) and write the review as pursuits/2026-larkmoor-website/2026-10-23-review-of-approach-claims.md. Check each claim against Tomas's own records (Port Wren build log, content log and launch day, museums note, launch procedure, content scripts, where-a-rebuild-goes-wrong, background) and against the Larkmoor records I have shared with the team: the pages-opened note, the 2024 catalogue update, the Larkmoor year, plus the RFP, the 2026-10-21 inventory and Addendum 1. For each claim say whether the evidence supports it as worded, whether the arithmetic holds, and whether the limits and the 'Serves' references are right. Recheck these figures: 1,920 / 80 x 300 = 7,200; 20,000 / 6 = 3,333 hand-moved pages, 333 days; 16,667 scripted pages at 175 a day is 95 days; 70,000 assets at 1,000 a day is 70 days; total 499 specialist-days; 7,200 / 30 = 240 hours a week, six engineers; 20,000 pages at 1,500 a week is 13.3 weeks. Also check the Larkmoor facts: the 1 March to 31 May freeze and its roughly 13 weeks, the go-live log showing nothing in 2024 to 2026, the 2024 approval pace and the five-person web team, the eleven regional sites with 6,000 pages and 21,000 assets, the 14,000 to 20,000 page change, and the 4.x requirement numbers. Flag anything that overreaches its evidence, any claim that leans on a source not listed, any date or as-of mismatch, and any place the file states a Larkmoor fact more firmly than my records allow. In A4, check whether it is clear that the 'one in eight' share comes from only 640 opened pages. In A6, check that the freeze, the 30 weeks from 2027-01-11 and the approval pace are handled as limits rather than promises. Mark each point as must-fix, should-fix or fine, and propose exact replacement wording for must-fix items. Use only records in the team brain or ones I have shared with the team, and write nothing that depends on anything not in those records. Finish with a short list of what Tomas must answer before he signs."
+  },
+  "58": {
+   "who": "nora's agent",
+   "kind": "agent",
+   "at": "2026-10-23T11:00:00-04:00",
+   "second": 565,
+   "text": "1 draft(s): team/pursuits/2026-larkmoor-website/2026-10-23-review-of-approach-claims.md\n\nI've drafted the review, and it is a Wren draft for you to contribute as it stands. It finds no claim unsupported. Every figure you asked me to recheck holds: 7,200, 333 days, 95, 70, 499, 240 and six, and 13.3 weeks. The freeze is about 13 weeks and falls wholly inside the 30 weeks, which end 2027-08-09.\n\n**Must-fix**\n- **A5:** The headline says Larkmoor differs from Port Wren \"in who approves\", but A5 has no Port Wren approval record. The limit \"Port Wren's asset count is not in the records\" is also wrong. The Port Wren closeout gives 12,000 assets.\n- **A6:** The limit \"one past overrun… Port Wren's duration is not in the records\" is wrong. The closeout shows Port Wren planned 16 weeks and took 22, and the jobs register shows six of seven jobs late. \"Not claimed\" repeats the error.\n- **A4:** The headline says \"about 499\" days, but the argument says the half-speed first two weeks add more. The headline should say it excludes them.\n\n**Should-fix**\n- **A6:** The 2027 calendar is unseen but not stated as a limit.\n- **A6:** It does not show that the content move and approval fit in the 30 weeks.\n- **A6:** The 2024 approval pace is extended to regional sites that the web team does not edit.\n- **A6:** It relies on the web-team record without listing it as a source.\n- **A3:** It uses the request log without listing it as a source.\n- **A4:** The one-in-eight share is clearly limited to the 640 opened pages and is not used as a rate, so that part is fine. It also covers main-site pages only.\n- **A4:** The scripts' use on the regional sites is untested.\n- **A2:** It does not say whether architect and lead time sit inside the 1,920 hours.\n- **A8:** It could cite the regional sites record.\n- **Not claimed:** It needs a few additions.\n- **Footnotes:** A stray `[^ask]` footnote is defined but never used.\n\n(Reply cut to fit a chat message; the whole text is in this run's report.)"
+  },
+  "70": {
+   "who": "tomas",
+   "kind": "decision",
+   "at": "2026-10-24T09:10:00-04:00",
+   "second": 612,
+   "text": "ask_agent: Revise approach-claims.md in answer to Nora's review of 2026-10-23, using only records already shared in the team brain. Do not add anything not in those records.\n\nA4: Replace the headline with: 'Moving the content is estimated at about 499 specialist-days before the half-speed first two weeks, using the Port Wren share of hand-moved pages, not the plan.' State that the half-speed rule in the content log is recorded for pages a day, and that the records do not say it applies to asset moves or scripted checks. Add that the desk's 640 opened pages are main-site pages only, and that the 6,000 regional pages are edited elsewhere (source: sites). Whether the scripts can read them is not in the records. Keep the one-in-six rate as my judgment.\n\nA5: Replace the headline with: 'Larkmoor differs from Port Wren in size and in sites hosted elsewhere, and its web team approves every page (4.6).' Drop the claim about who approved at Port Wren. Fix the limit: the Port Wren closeout gives 12,000 assets, so Larkmoor's 70,000 is 5.8 times that. Cite the closeout as a source. Replace 'the client's count was already wrong once' with both cases: Port Wren found 900 pages on two booking sites in week six (closeout), and Larkmoor's attachment B missed the eleven regional sites (addendum 1). Add that dealer managers in each country edit the regional sites, not the web team, and that how those are approved is not in the records.\n\nA6: Fix the limit to: 'Our record is six of seven jobs late: the museums 12 to 14 weeks, Port Wren 16 to 22. No job is on record above 4,000 pages.' Cite the closeout and the rebuilds-delivered register (jobs) as sources. In Not claimed, keep 'phase lengths in weeks' and drop 'and Port Wren's duration'. Add that the freeze falls wholly inside the period, so a go-live can fall only from 2027-06-01 to 2027-08-09 (calendar arithmetic, not stated in the RFP). Add to the limits that the 2027 calendar is unseen. State as untested that the 499 content days and 13.3 weeks of approval fit in the 30 weeks after components exist. Say the 2024 pace was for 9,000 existing main-site product pages and is not a pace for 20,000 pages including regional sites. List the web-team record (team) as a source for 'before two of the five joined', and say which two joined is not in the records.\n\nA2: Add a limit that the records do not say whether architect and lead time sit inside the 1,920 hours. The log says they are 'all the engineering the job took' and does not mention them.\n\nA3: Cite the request log (log) as the source for the 74 form requests, and add it to the sources list. Keep the limit that it says nothing on how many form components the new site needs.\n\nA8: Add that the eleven sites are edited by dealer managers and hosted by regional firms, and that the desk answered 231 of its 1,140 requests for them (sites, log).\n\nNot claimed: add whether architect and lead time are in the 1,920 hours; how the regional sites are approved; whether the 2027 calendar repeats 2026; whether the 2025 hires changed the team's approval pace.\n\nWhere an answer to Nora's five questions is not in my records (content team size, whether the scripts read the regional sites, whether a sequence fits 30 weeks), write it as 'not in the records' or 'untested'. Do not invent figures. Keep the file marked draft, not signed."
+  },
+  "72": {
+   "who": "tomas's agent",
+   "kind": "agent",
+   "at": "2026-10-24T09:20:00-04:00",
+   "second": 651,
+   "text": "1 draft(s): team/pursuits/2026-larkmoor-website/approach-claims.md\n\nKit here. I've revised approach-claims.md in full, in the draft below. It is still marked draft and not signed.\n\n**Changes, per Nora's review:**\n- **A4:** new headline, \"before the half-speed first two weeks\". The half-speed rule is recorded for pages a day only, and nothing says it covers asset moves or scripted checks. The 640 desk pages are main-site only. The 6,000 regional pages are edited elsewhere, and whether the scripts can read them is not in the records. The one-in-six rate is still marked as your judgment.\n- **A5:** new headline. The Port Wren approver claim is dropped. Port Wren's 12,000 assets give Larkmoor's 70,000 as 5.8 times that. Both missed-count cases are now stated. Dealer managers edit the regional sites, and how those pages are approved is not in the records.\n- **A6:** the limit now reads \"six of seven late, museums 12 to 14, Port Wren 16 to 22, none above 4,000 pages\". The freeze falls wholly inside the period, so a go-live can fall only from 2027-06-01 to 2027-08-09. The 2027 calendar is unseen. The fit of 499 days plus 13.3 weeks of approval in 30 weeks is marked untested. The 2024 pace was for 9,000 main-site pages. Which two staff joined is not in the records.\n- **A2:** limit added that the records do not say whether architect and lead time sit inside the 1,920 hours.\n- **A3:** the 74 form requests are now cited to the request log.\n- **A8:** added that the regional sites are edited by dealer managers and hosted by regional firms, and that the desk answered 231 of its 1,140 requests for them.\n- **Not claimed:** your four items are added, and \"and Port Wren's duration\" is dropped.\n- **Sources:** `ask-2`, `close`, `jobs`, `team`, `sites` and `log` are added. Existing entries are unchanged.\n\n(Reply cut to fit a chat message; the whole text is in this run's report.)"
+  },
+  "93": {
+   "who": "priya",
+   "kind": "contribution",
+   "at": "2026-10-24T11:30:00-04:00",
+   "second": 750,
+   "text": "REFUSED pursuits/2026-larkmoor-website/qualifications-claims.md: its claims are not whole (okf claims check): K3 footnote [^ask3] matches no `sources[].id`"
+  },
+  "95": {
+   "who": "priya",
+   "kind": "decision",
+   "at": "2026-10-24T11:30:00-04:00",
+   "second": 753,
+   "text": "ask_agent: The team brain refused qualifications-claims.md: the K3 footnote [^ask3] matches no sources[].id. Fix only that. Find what K3 rests on in my records (delivery record, estimate or rate card, whichever K3 cites) and add a sources entry with id ask3 that points to that record, or rename the footnote so it matches an existing sources id if it is already listed under another id. Do not weaken or reword the claim, and do not drop K3. Then run okf claims check on the whole file so every footnote matches a sources id and nothing else is left broken. Make sure the price and the date still read as my own decision, resting on the estimate, the rate card and the delivery record, with their limits stated. Contribute the corrected file again under my name, but do not sign it yet. Keep every private figure of mine out of the file."
+  },
+  "97": {
+   "who": "priya's agent",
+   "kind": "agent",
+   "at": "2026-10-24T11:40:00-04:00",
+   "second": 787,
+   "text": "1 draft(s): team/pursuits/2026-larkmoor-website/qualifications-claims.md\n\nThe footnote was the only break. I fixed it and re-sent the whole file. There is no claim \"K3\" in this file; the stray `[^ask3]` was in Q2's Argument, on the \"in my judgment\" line.\n\n**What I changed**\n- I renamed `[^ask3]` to `[^ask-3]`, which matches the existing source `ask-3` (your 2026-10-24 revise request). I did not add a new source. The footnote definition at the end now uses the same label.\n- Nothing else changed. Q2's wording is as it was, every claim id is kept, and the sources are untouched.\n\n**Check**\nI can't run `okf claims check` from here, so I checked by hand. All 15 evidence footnotes match a source id and are defined at the end. `ask` and `ask-2` are intent sources with no footnote, as before. Please run the real check on your side.\n\n**Price and date**\n- Q5 and Q7 still read \"This is Priya's decision\" and rest on the estimate, the rate card and the delivery record.\n- Their limits are kept: Q5 stays open until Tomas signs A2 and A4, there is no contingency, and the 12-week margin is not shown to be enough.\n\n**Private material**\nNothing private is in the file.\n\n**Status**\nThe file is still marked draft, not yet signed. Contributing it and sending go through the approval gate.\n\n**Draft:** `team/pursuits/2026-larkmoor-website/qualifications-claims.md`"
+  },
+  "100": {
+   "who": "priya",
+   "kind": "contribution",
+   "at": "2026-10-24T12:10:00-04:00",
+   "second": 789,
+   "text": "accepted pursuits/2026-larkmoor-website/qualifications-claims.md"
+  }
+ },
+ "files": {
+  "approach-claims.md": {
+   "turn": 19,
+   "source": "  - id: build\n    resource: /evidence/tomas/port-wren-2025-build-log.md\n    x-animamesh-role: evidence\n    x-animamesh-as-of: 2025-11-20",
+   "A2": "## A2. Building and testing 300 components is estimated at 7,200 engineering hours.\n\n- Evidence: Port Wren's 80 components took 1,920 hours to build and test, which is 24 hours a component. The hours include the redirect map, the launch and the engineers' meetings, and 9 components built twice.[^build] The site is 300 components.[^inv]\n- Argument: 1,920 / 80 × 300 = 7,200. Assumptions: (a) Larkmoor's mix of component kinds is like Port Wren's; (b) the same share of designs change after build; (c) the hours cover the same engineering scope as Port Wren's.\n- Limits: assumption (a) has no record. Larkmoor's component mix is not known, and Port Wren's own range ran from 6 to 110 hours a component.[^build] Forms ran 610 hours for 12 components, about 51 hours each, against 24 on average.[^build] If Larkmoor has more forms than Port Wren's 12 of 80, the figure rises. Design is Larkmoor's (4.7), so design changes are outside our control.[^rfp] The museums note has no hours by component and is not used.[^mus]\n- Serves: 5.3; 4.4 (the price rests on this).[^rfp]",
+   "A6": "## A6. At 7,200 engineering hours, the 30 weeks need about six engineers, and the freeze and approval pace are limits we cannot yet size.\n\n- Evidence: 30 weeks from the start on 2027-01-11 (4.3, 4.5).[^rfp] No change goes live on any Larkmoor site from 1 March to 31 May, and the go-live log shows none in 2024, 2025 or 2026.[^year] In autumn 2024 the web team approved 1,500 pages a week for six weeks and did no other work in that time.[^cat] The museums were planned for 12 weeks and took 14.[^mus]\n- Argument: 7,200 / 30 = 240 hours a week, which is six engineers at an assumed 40 hours. Components come first, so the real window is shorter and the crew larger. At the 2024 pace, 20,000 pages take 13.3 weeks of approval, with the team doing nothing else. The freeze is about 13 weeks inside the period.\n- Limits: one past overrun, of two weeks on 12, from one job. Port Wren's duration in weeks is not in the records. The 2024 pace is one event and before two of the five joined. We do not know whether pages may be approved during the freeze. Not a statement that 30 weeks is met.\n- Serves: 4.3; 4.5; 4.6; 5.3.[^rfp]"
+  }
+ }
+}

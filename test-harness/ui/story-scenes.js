@@ -7,6 +7,7 @@ import { GREEN, INK, RED, WHO, along, at, clamp, during, iconOf, lerp, pop } fro
 import { bot, opening } from "./story-opening.js";
 import { idea } from "./story-idea.js";
 import { ending } from "./story-ending.js";
+import { under } from "./story-under.js";
 
 // ── the pages so far, along the top ────────────────────────────────────────
 
@@ -247,6 +248,7 @@ export const SCENES = {
   ...opening,
   ...idea,
   ...ending,
+  ...under,
 
   site: build([
     { id: "C1", label: "1,140", docs: ["support-contract", "request-log"], on: say("p3a", "eleven hundred", -0.9), to: [0, 1, 2, 3, 4, 5, 6], beat: 0.09 },

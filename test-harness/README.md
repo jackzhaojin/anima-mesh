@@ -65,7 +65,7 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
 pnpm mesh-harness check-key                             # one tiny call: does the key work?
-pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6.5 minutes
+pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6.5 minutes (--talk: the talk)
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
@@ -122,7 +122,46 @@ line is heard over the music as it is written. It cannot say whether the
 film is any good: look at it, and have someone who has not seen the script
 say what happens in it with the sound off.
 
-### How the deck is held to its claims
+## The talk: the same stage, for someone who speaks over it
+
+```bash
+pnpm mesh-harness serve                         # then open http://localhost:4600/talk
+```
+
+`/talk` is cut into clips. A clip runs, stops, and the picture waits, still
+moving a little, until the space bar starts the next one. It opens on the
+problem and what this is, shows the whole map early, goes under it, builds
+three pages instead of thirteen, and ends on the deck, which the speaker
+pages through.
+
+Keys: **space**, **right** or a clicker's next is the next clip (pressed
+while one runs, it goes to that clip's end); **left** goes back one; **R**
+plays the clip again; **1** to **8** go to a part; **V** is a rehearsal
+voice and **B** the music, both off to start with; **F** is full screen. In
+the deck, a click on any figure, or **L**, opens the claims, records and
+people behind it, and **Esc** closes it. The line along the bottom shows how
+far along it is, with a light at the right while it waits.
+
+- **The running order** is `data/talk.json`: eight parts, each a list of
+  scenes. `use` takes a scene from the film's script as it is; the others
+  are its own. `hold` names the lines to stop after.
+- **The terminals** show what was recorded and what the commands print, and
+  nothing else. The prompts and answers are turns of a run in which a model
+  played each person and another each agent, copied word for word into
+  `data/real-run.json`. The commands (`prompt`, `okf lineage`) are run on
+  the run that is on the screen, each in its brain's folder. Passages are
+  cut out of those by `ui/under-text.js`, with "..." where something is
+  left out, and `test/mesh-harness-talk.test.ts` holds every one of them to
+  its source.
+- **Two runs, and it says so.** The pages come from the scripted run, so
+  they are the same every time; the prompts come from the run with models,
+  whose own price differs. What is shown of it is what both agree on: 1,920
+  hours over 80 components, 7,200 for 300.
+
+`record <run> --talk` films it with no holds, to rehearse with or to fall
+back on; `check-film <run> <film>.mp4 --talk` checks that film.
+
+## How the deck is held to its claims
 
 The deck is a file in the team brain, `pursuits/<...>/deck.md`: markdown,
 one section a slide, each with the claims it rests on and one exhibit in

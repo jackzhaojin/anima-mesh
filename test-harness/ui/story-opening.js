@@ -67,7 +67,7 @@ export function brain(pen, x, y, { who, t, p = 1, r = 190, docs, reading = 1, na
   });
   pen.face(x, y, { who, p, size: 0.78 * (r / 190), name: false, lit: 0.8 });
   if (reading > 0) {
-    const a = t * 0.9 - 1.2;
+    const a = (t + pen.idle) * 0.9 - 1.2;
     bot(pen, x + Math.cos(a) * r, y + Math.sin(a) * r, { who, p: reading, size: 0.62 * (r / 190) });
   }
   if (name) pen.text(FIRST[who], x, y + r + 46, 38, { alpha: clamp(p) });
@@ -175,7 +175,7 @@ export const opening = {
         for (const [x, y, a, icon] of ends) {
           const p = at(t, tNobody + 0.1, 0.9);
           if (p <= 0) continue;
-          const fade = 1 - 0.75 * at(t, Math.max(a, tNobody) + 1.1, 0.8);
+          const fade = 1 - (w.talk ? 0.35 : 0.75) * at(t, Math.max(a, tNobody) + 1.1, 0.8);
           pen.flow([960, 640], [x, y - 60], { color: "#8fa0b8", p, sparks: 0, dash: true, bend: "v", alpha: 0.9 * fade, w: 6 });
           if (icon) pen.about(x, y, pop(at(t, a, 0.45, clamp)), 0.9 * fade, () => {
             pen.c.setLineDash([10, 10]);
