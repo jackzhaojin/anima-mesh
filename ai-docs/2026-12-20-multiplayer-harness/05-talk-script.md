@@ -145,7 +145,7 @@ back from a number to its record.
 
 **47 to 60.** And this is what the client gets.
 
-### 8. The end (0:41)
+### 8. The end (0:46)
 
 **61.** That's the part I care about. You get what each person knows, and you never lose track of whose it was.
 
@@ -155,4 +155,4 @@ back from a number to its record.
 
 **64.** I also ran it five times with actual models playing everybody. None of them has passed every check yet. The best one got nineteen out of twenty, and it wrote its own deck.
 
-**65.** It's called AnimaMesh. It's open source, and it's on GitHub. That's the demo.
+**65.** AnimaMesh is open source, and this demo is in the same repo. The QR code takes you there. Thank you.

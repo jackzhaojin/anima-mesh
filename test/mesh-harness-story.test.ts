@@ -43,6 +43,30 @@ const SAID: Array<[RegExp, string]> = [
   [/fifty-six thousand/g, "56,000"],
 ];
 
+/** What a QR code of version 3, level M says (29 modules a side, one block of 44 bytes): the plain bytes, with nothing repaired. */
+function readQr(rows: string[]): string {
+  const N = 29;
+  expect(rows.map((r) => r.length), "29 rows of 29").toEqual(Array(N).fill(N));
+  const dark = (y: number, x: number) => rows[y]![x] === "1";
+  // The format beside the top left corner: two bits of level, three of mask, under a fixed pattern.
+  const format = [0, 1, 2, 3, 4].reduce((v, x) => v * 2 + Number(dark(8, x)), 0) ^ 0b10101;
+  expect(format >> 3, "level M").toBe(0);
+  const MASKS = [(y: number, x: number) => (y + x) % 2, (y: number) => y % 2, (_: number, x: number) => x % 3, (y: number, x: number) => (y + x) % 3, (y: number, x: number) => (Math.floor(y / 2) + Math.floor(x / 3)) % 2, (y: number, x: number) => ((y * x) % 2) + ((y * x) % 3), (y: number, x: number) => (((y * x) % 2) + ((y * x) % 3)) % 2, (y: number, x: number) => (((y + x) % 2) + ((y * x) % 3)) % 2];
+  const mask = MASKS[format & 7]!;
+  const fixed = (y: number, x: number) => (y < 9 && x < 9) || (y < 9 && x > N - 9) || (y > N - 9 && x < 9) || y === 6 || x === 6 || (y > 19 && y < 25 && x > 19 && x < 25);
+  let bits = "";
+  for (let right = N - 1, up = true; right > 0; right -= 2, up = !up) {
+    if (right === 6) right = 5;
+    for (let i = 0; i < N; i++) for (const x of [right, right - 1]) {
+      const y = up ? N - 1 - i : i;
+      if (!fixed(y, x)) bits += dark(y, x) !== (mask(y, x) === 0) ? "1" : "0";
+    }
+  }
+  expect(bits.slice(0, 4), "plain bytes").toBe("0100");
+  const count = Number.parseInt(bits.slice(4, 12), 2);
+  return Array.from({ length: count }, (_, i) => String.fromCharCode(Number.parseInt(bits.slice(12 + i * 8, 20 + i * 8), 2))).join("");
+}
+
 describe("mesh harness: the demo's story", () => {
   let model: DeckModel;
   let held: string;
@@ -110,6 +134,13 @@ describe("mesh harness: the demo's story", () => {
     const best = scores.filter((n) => n === Math.max(...scores)).length;
     expect({ runs: scores.length, best, max: Math.max(...scores) }).toEqual({ runs: 5, best: 1, max: 19 });
     expect(lines.find((l) => l.id === "ran3d")!.say).toMatch(/five times.*None of them has passed every check.*best one got nineteen out of twenty/);
+  });
+
+  it("ends on a code that opens the address written beside it", async () => {
+    const { url, rows } = JSON.parse(/export const REPO = (\{[\s\S]*?\});/.exec(ui("story-ending.js"))![1]!.replace(/\b(url|rows): /g, '"$1": ').replace(/,(\s*[\]}])/g, "$1")) as { url: string; rows: string[] };
+    expect(url).toMatch(/^https:\/\/github\.com\//);
+    expect(ui("story-ending.js")).toContain(`"${url.replace("https://", "")}"`);
+    expect(readQr(rows)).toBe(url);
   });
 
   it("puts almost no words on the screen beside the deck's own", () => {

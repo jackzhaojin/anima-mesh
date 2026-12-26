@@ -377,11 +377,11 @@
    "part": "The proof",
    "lines": [
     {
-     "id": "end1",
-     "say": "It's called AnimaMesh. It's open source, and it's on GitHub. That's the demo."
+     "id": "end2",
+     "say": "AnimaMesh is open source, and this demo is in the same repo. The QR code takes you there. Thank you."
     }
    ],
-   "min": 7
+   "min": 12
   }
  ]
 }

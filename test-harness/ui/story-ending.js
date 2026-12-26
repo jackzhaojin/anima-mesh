@@ -83,6 +83,51 @@ export function drawMap(w, pen, t, { grow = 1, dim = () => 1, color = () => null
   }
 }
 
+// Where to find it, and the same as a code for a phone (version 3, level M): 1 is dark.
+export const REPO = { url: "https://github.com/jackzhaojin/anima-mesh", rows: [
+  "11111110111010101010001111111",
+  "10000010010000101100101000001",
+  "10111010101101011100101011101",
+  "10111010011001100110001011101",
+  "10111010000110100000001011101",
+  "10000010101000101100101000001",
+  "11111110101010101010101111111",
+  "00000000010110101000000000000",
+  "10100011000110001001100100101",
+  "10111000010110011101111100011",
+  "10011010100111010111101111101",
+  "11110000100010100001010011000",
+  "00111011110100001000101100001",
+  "00000100011010111001101100011",
+  "11111010111010111111011110001",
+  "10100100010100111011101100000",
+  "11000110001100001000111000001",
+  "01111001011001011101001100111",
+  "11110010110101110001000011001",
+  "00010001100110000010101010000",
+  "11011110110011111000111111010",
+  "00000000110110011100100011101",
+  "11111110110001110010101010001",
+  "10000010000010011001100010010",
+  "10111010000001101001111111010",
+  "10111010001100010101110011101",
+  "10111010110010011110010010011",
+  "10000010011011111010100111000",
+  "11111110101111101000100011001"
+] };
+
+/** The code on its white card, once: whole pixels for every module, and the four modules of nothing a reader needs round it. */
+const MODULE = 16;
+const CARD = (REPO.rows.length + 8) * MODULE;
+const code = Object.assign(document.createElement("canvas"), { width: CARD, height: CARD });
+{
+  const c = code.getContext("2d");
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, CARD, CARD);
+  c.fillStyle = "#0a0d12";
+  REPO.rows.forEach((row, y) => [...row].forEach((m, x) => m === "1" && c.fillRect((x + 4) * MODULE, (y + 4) * MODULE, MODULE, MODULE)));
+}
+
 export const ending = {
   /** An invented number has nothing under it; a private record does not leave its brain. */
   gate(s, w) {
@@ -559,34 +604,51 @@ export const ending = {
     };
   },
 
+  /** The whole map once more, and where to find it: this is what stands there while people ask. */
   close(s, w) {
-    const t0 = w.cue(s, "end1", "AnimaMesh");
-    const tGit = w.cue(s, "end1", "GitHub");
+    const tDemo = w.cue(s, "end2", "this demo");
+    const tRepo = w.cue(s, "end2", "same repo");
+    const tCode = w.cue(s, "end2", "QR code");
+    // The middle of the code: whole pixels, so it is as sharp as it was drawn.
+    const X = 1568;
+    const Y = 540;
     return (t, under, over) => {
-      const pen = over;
+      const m = layout(w);
       const fade = 1 - at(t, s.dur - 0.8, 0.8);
-      pen.c.save();
-      pen.c.globalAlpha = fade;
-      PEOPLE.forEach((who, i) => {
-        const a = t * 0.25 + (i / 3) * 6.283 - 1.57;
-        const r = lerp(700, 250, at(t, 0, 1.3));
-        const [x, y] = [960 + Math.cos(a) * r, 400 + Math.sin(a) * r * 0.72];
-        pen.flow([x, y], [960, 400], { color: WHO[who], p: at(t, 0.5, 0.7), t: t + i * 0.3, w: 7, sparks: 3 });
-        pen.face(x, y, { who, p: at(t, 0, 0.7, clamp), name: false, size: 1.15 });
+      // From close up on the pages back to all of it, then over to the left to make room.
+      const side = at(t, tRepo - 0.1, Math.max(0.9, tCode - tRepo + 0.1));
+      const k = lerp(lerp(1.7, 1, at(t, 0, tDemo)), 0.67, side);
+      const cx = lerp(960, 632, side);
+      let i = 0;
+      for (const [n, p] of w.pages) {
+        const q = at(t, i++ * 0.045, 0.45, out);
+        const [x, y] = m.pages.get(n);
+        const size = PK * k * lerp(0.8, 1, q);
+        p.place(cx + (x - 960) * k - 960 * size, 540 + (y - 540) * k - 540 * size, size, q * fade);
+        p.all(1);
+      }
+      const c = under.c;
+      c.save();
+      c.translate(cx, 540);
+      c.scale(k, k);
+      c.translate(-960, -540);
+      drawMap(w, under, t, { grow: at(t, 0.1, tDemo + 0.2, clamp) });
+      c.restore();
+      // The map goes out as one picture, its lights with it.
+      if (fade < 1) {
+        c.save();
+        c.globalCompositeOperation = "destination-out";
+        c.globalAlpha = 1 - fade;
+        c.fillRect(0, 0, 1920, 1080);
+        c.restore();
+      }
+      // The name, the code and the address come in as one, and then nothing here moves.
+      const come = at(t, tCode - 0.15, 0.8, out);
+      over.about(X + 70 * (1 - come), Y, 1, come * fade, () => {
+        over.text("AnimaMesh", 0, -CARD / 2 - 56, 72, { serif: true });
+        over.c.drawImage(code, -CARD / 2, -CARD / 2);
+        over.text("github.com/jackzhaojin/anima-mesh", 0, CARD / 2 + 46, 33.25, { weight: 600 });
       });
-      pen.about(960, 400, pop(at(t, 0.6, 0.6, clamp)), 1, () => {
-        pen.c.beginPath();
-        pen.c.roundRect(-104, -62, 208, 124, 12);
-        pen.c.fillStyle = "#fff";
-        pen.c.shadowColor = "#fff";
-        pen.c.shadowBlur = 50;
-        pen.c.fill();
-        pen.c.shadowBlur = 0;
-        pen.icon("bars", 0, 0, 88, "#0a7a5c", 2.4);
-      });
-      pen.text("AnimaMesh", 960, 770, 150, { serif: true, alpha: at(t, t0 - 0.2, 0.6) });
-      pen.text("github.com/jackzhaojin/anima-mesh", 960, 890, 40, { weight: 500, color: "#b9c3d3", alpha: at(t, tGit - 0.5, 0.6) });
-      pen.c.restore();
     };
   },
 };

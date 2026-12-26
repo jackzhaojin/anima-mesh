@@ -247,9 +247,9 @@ Outlines for what is made up, ticks for what ran; five runs of twenty dots, then
 
 ### close
 
-The name and the address.
+The whole map draws itself once more, then makes room for a QR code to the repository, with the name and the address. It stays up while people ask questions.
 
-> It's called AnimaMesh. It's open source, and it's on GitHub. That's the demo.
+> AnimaMesh is open source, and this demo is in the same repo. The QR code takes you there. Thank you.
 
 ## If someone asks
 
