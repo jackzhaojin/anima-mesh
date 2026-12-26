@@ -72,7 +72,7 @@ export function underText({ real, shell, files }) {
       sheet: cut(files.buildLog, ["shared-drive:", ".xlsx"]),
     },
     review: {
-      draft: cut(claims.A6, ["## A6.", "about six engineers"], ["- Limits:", "is not in the records."]),
+      draft: cut(claims.A6, ["## A6.", "7,200 engineering hours"], ["- Limits:", "is not in the records."]),
       ask: cut(turn(56), ["ask_agent: Please review", "claim by claim"]),
       found: cut(turn(58), ["- **A6:**", "six of seven jobs late."]),
       record: cut(files.closeout, ["generated:", "human:priya"], ["The job was planned", "took 22."]),

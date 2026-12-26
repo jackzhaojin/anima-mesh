@@ -128,6 +128,13 @@ describe("mesh harness: the talk", () => {
     c.tick(0.5);
     c.next();
     expect([c.now, c.playing]).toEqual([holds[0].at, false]);
+    // Pressed when a clip is all but over, it is the next clip that starts: no press is lost.
+    c.start(0);
+    while (holds[0].at - c.now > 0.3) c.tick(0.05);
+    c.next();
+    expect([c.n, c.now, c.playing]).toEqual([1, holds[0].go, true]);
+    c.start(0);
+    c.next();
     // Back is one clip, and a number is a part.
     c.next();
     c.back();
@@ -163,6 +170,8 @@ describe("mesh harness: the talk", () => {
     expect(text.refuse.yes).toMatch(/^accepted/);
     expect(text.refuse.tries).toHaveLength(4);
     for (const t of text.refuse.tries) expect(t).toContain(": refused: ");
+    // The two runs priced it differently: nothing shown of the one with models disagrees with the pages.
+    expect(JSON.stringify([text.ask, text.file, text.review, text.refuse])).not.toMatch(/six engineers|1,479|one in six|499/);
     expect(text.trace.out.split("\n").filter((l: string) => l.trim() !== "...")).toHaveLength(5);
     expect(text.flag.out).toContain("23 requests were open");
   });

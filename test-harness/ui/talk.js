@@ -41,6 +41,9 @@ export function partsOf(scenes) {
   return out;
 }
 
+/** Pressed this close to the end of a clip, the space bar means the next one: the clip was over for whoever pressed it. */
+const NEARLY = 0.6;
+
 /** What is playing: `now`, whether it runs, and which hold it runs to. */
 export class Clips {
   constructor(scenes, pages) {
@@ -52,11 +55,14 @@ export class Clips {
     this.n = -1;
   }
 
-  /** The next clip; pressed while one runs, straight to its end. */
+  /** The next clip; pressed while one runs, straight to its end, or on to the next when it is all but there. */
   next() {
     if (this.playing) {
-      this.now = this.holds[this.n].at;
+      const { at } = this.holds[this.n];
+      const over = at - this.now <= NEARLY;
+      this.now = at;
       this.playing = false;
+      if (over) this.next();
     } else if (this.n < this.holds.length - 1) {
       if (this.n >= 0) this.now = this.holds[this.n].go;
       this.n++;
