@@ -66,6 +66,7 @@ pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
 pnpm mesh-harness check-key                             # one tiny call: does the key work?
 pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6.5 minutes (--talk: the talk)
+pnpm mesh-harness clips <run> <film>.mp4                # the talk as a folder: a page and an MP4 for each press (--slices: for each part)
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
@@ -160,6 +161,14 @@ far along it is, with a light at the right while it waits.
 
 `record <run> --talk` films it with no holds, to rehearse with or to fall
 back on; `check-film <run> <film>.mp4 --talk` checks that film.
+
+`clips <run> <film>.mp4` makes that film into a folder that needs no server:
+an HTML page to double-click, one silent MP4 for each press of the space
+bar, a short MP4 that goes round while the picture waits, and a picture of
+where each number in the deck comes from. The keys are the talk's, without
+the voice and the music. With `--slices` there is one MP4 for each of the
+eight parts instead, and the space bar stops a slice and starts it again.
+These videos stay out of git like the film's.
 
 ## How the deck is held to its claims
 

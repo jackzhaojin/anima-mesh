@@ -21,7 +21,7 @@ import { fit } from "./canvas.js";
 import { Pen } from "./story-kit.js";
 import { Page } from "./story-page.js";
 import { SCENES } from "./story-scenes.js";
-import { Clips } from "./talk.js";
+import { Clips, HELD_LOOP, NEARLY } from "./talk.js";
 import { mainFigure, renderTrace } from "./trace.js";
 import { underText } from "./under-text.js";
 
@@ -114,9 +114,11 @@ try {
 
 let shown = null;
 function seek(time) {
+  const before = now;
   now = Math.min(T, Math.max(0, time));
   const s = scenes.find((x) => now < x.to) ?? scenes.at(-1);
-  if (shown !== s) for (const p of pages.values()) p.hide();
+  // A scene brings in the pages it needs and never puts one away, so going back in it starts from none.
+  if (shown !== s || now < before) for (const p of pages.values()) p.hide();
   if (shown !== s && change?.redone.length) pages.get(change.redone[0])?.say(".take .v .fig", scenes.indexOf(s) > scenes.findIndex((x) => x.id === "change") ? change.now : change.was);
   shown = s;
   const [under, over] = pens;
@@ -206,7 +208,12 @@ function progress() {
 }
 /** The page of the deck that is up, once it stands still. */
 const facing = () => (talk && shown?.id === "deck" && !clip.playing ? model.slides[clip.holds.slice(0, clip.n + 1).filter((h) => h.scene === "deck").length - 1] : null);
-const open = (slide, fig) => slide && fig && renderTrace(trace, canvas, model, slide, fig);
+function open(slide, fig) {
+  if (!slide || !fig) return;
+  renderTrace(trace, canvas, model, slide, fig);
+  // Esc also leaves full screen, so in a room it is the space bar that closes this.
+  trace.querySelector(".hint").textContent = "Space closes";
+}
 if (talk) canvas.addEventListener("click", (ev) => {
   if (trace.innerHTML) return void (trace.innerHTML = "");
   const f = ev.target.closest?.(".fig");
@@ -250,5 +257,27 @@ seek(start);
 if (talk && start) clip.start(start);
 if (!film) requestAnimationFrame(tick);
 if (params.get("play")) playing = true;
-globalThis.film = { clips: clip, duration: T, seek, scenes: scenes.map((s) => ({ id: s.id, part: s.part, from: s.from, to: s.to, lines: s.lines.map((l) => ({ id: l.id, say: l.say, at: s.from + l.from, dur: l.dur })) })) };
+globalThis.film = {
+  clips: clip,
+  duration: T,
+  loop: HELD_LOOP,
+  nearly: NEARLY,
+  /** The picture at a time, and after so many seconds of a hold. */
+  seek(time, idle = 0) {
+    for (const p of pens) p.wait(idle);
+    seek(time);
+  },
+  /** The figures of a page of the deck that stands on the screen: where each is, and which one L opens. */
+  figures(n) {
+    const slide = model.slides[n - 1];
+    const seen = [...pages.get(n).el.querySelectorAll(".fig")].map((e) => [e.dataset.fig, e.getBoundingClientRect()]);
+    return { main: mainFigure(slide)?.text ?? null, figures: seen.filter(([t]) => slide.figures.some((f) => f.text === t)).map(([text, r]) => ({ text, box: [r.left, r.top, r.width, r.height].map(Math.round) })) };
+  },
+  /** Open where a figure comes from; with nothing, close it. */
+  trace(n, text) {
+    trace.innerHTML = "";
+    if (n) open(model.slides[n - 1], model.slides[n - 1].figures.find((f) => f.text === text));
+  },
+  scenes: scenes.map((s) => ({ id: s.id, part: s.part, from: s.from, to: s.to, lines: s.lines.map((l) => ({ id: l.id, say: l.say, at: s.from + l.from, dur: l.dur })) })),
+};
 document.body.dataset.ready = "1";

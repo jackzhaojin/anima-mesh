@@ -7,6 +7,13 @@ export const DECK_LEAD = 0.9;
 export const DECK_END = 1.2;
 
 /**
+ * What still moves in a held picture comes back to where it was: the lights
+ * on a line in a quarter of this, and all of it, an agent's way round its
+ * brain too, in this many seconds. So a hold can be filmed once and go round.
+ */
+export const HELD_LOOP = 4 / 0.55;
+
+/**
  * The holds, in order: { at, go, scene, part }. The picture stops at `at`,
  * and the next clip starts from `go`: the same moment, or further on where
  * nothing would be seen to happen in between.
@@ -42,7 +49,7 @@ export function partsOf(scenes) {
 }
 
 /** Pressed this close to the end of a clip, the space bar means the next one: the clip was over for whoever pressed it. */
-const NEARLY = 0.6;
+export const NEARLY = 0.6;
 
 /** What is playing: `now`, whether it runs, and which hold it runs to. */
 export class Clips {

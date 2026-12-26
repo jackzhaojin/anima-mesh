@@ -3,8 +3,10 @@
 // for: a prompt being typed, output coming line by line, a passage lit.
 
 import { WHO, at, clamp, out as ease } from "./story-kit.js";
+import { HELD_LOOP } from "./talk.js";
 
 const MONO = 'Menlo, "SF Mono", Consolas, "DejaVu Sans Mono", monospace';
+const BLINK = 1.06;
 const BAR = 54;
 const PAD = 30;
 
@@ -152,7 +154,7 @@ export class Term {
     }
     // Nothing in it yet: it waits.
     if (!caret && this.blocks.every((b) => t < b.from)) caret = [x + PAD, top + this.lh / 2, 1];
-    if (caret && (caret[2] < 1 || (t + pen.idle) % 1.06 < 0.6)) {
+    if (caret && (caret[2] < 1 || (t + (pen.idle / HELD_LOOP) * 8 * BLINK) % BLINK < 0.6)) {
       c.globalAlpha = clamp(p * 1.5) * 0.85;
       c.fillStyle = "#fff";
       c.fillRect(caret[0] + 3, caret[1] - this.size * 0.56, this.cw * 0.86, this.size * 1.12);

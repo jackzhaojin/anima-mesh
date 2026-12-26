@@ -73,6 +73,11 @@ export class Pen {
     this.held = 0;
   }
 
+  /** The picture as it is after this many seconds of a hold. */
+  wait(seconds) {
+    this.idle = this.held = seconds;
+  }
+
   /** The picture is held for `dt` more seconds, or runs again. */
   hold(dt) {
     this.idle += dt;

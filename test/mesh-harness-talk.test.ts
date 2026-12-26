@@ -205,3 +205,44 @@ describe("mesh harness: the talk", () => {
     for (const f of Object.values(real.files)) for (const part of [f.A2, f.A6, f.source]) expect(events.find((e) => e.seq === f.turn)!.data!.content).toContain(part);
   });
 });
+
+describe("mesh harness: the talk as clips", () => {
+  it("gives every press its own frames of the film, in order", async () => {
+    const { cutsOf, slicesOf } = await import("../test-harness/src/clips.js");
+    const { holdsOf } = await page("talk.js");
+    const all = timed();
+    const holds = holdsOf(all, 14);
+    const frames = Math.round(all.at(-1)!.to * 30);
+    const cuts = cutsOf(holds, frames);
+    expect(cuts).toHaveLength(holds.length);
+    expect(cuts[0]!.from).toBe(0);
+    for (const [i, c] of cuts.entries()) {
+      expect(c.to, `clip ${i + 1}`).toBeGreaterThan(c.from);
+      expect(c.to).toBeLessThan(frames);
+      if (i) expect(c.from, `clip ${i + 1} starts where the one before it says`).toBe(Math.round(holds[i - 1].go * 30));
+    }
+    expect(cuts.flatMap((c) => (c.page ? [c.page] : []))).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
+    expect([...new Set(cuts.map((c) => c.part))]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // In slices: one for each part, over the same frames, stopping where the part stops.
+    const slices = slicesOf(cuts);
+    expect(slices.map((c) => c.part)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    for (const [i, c] of slices.entries()) {
+      const mine = cuts.filter((x) => x.part === i);
+      expect([c.from, c.to, c.hold]).toEqual([mine[0]!.from, mine.at(-1)!.to, mine.at(-1)!.hold]);
+    }
+    // While the deck turns its own pages, it is known which one stands there and when, and never two at once.
+    const stands = slices[6]!.stands!;
+    expect(stands.map((x) => x.page)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
+    for (const [i, x] of stands.entries()) {
+      expect(x.to).toBeGreaterThan(x.from);
+      if (i) expect(x.from).toBeGreaterThanOrEqual(stands[i - 1]!.to);
+    }
+  });
+
+  it("opens from a disk: one page that asks for nothing outside its folder", () => {
+    const html = read("ui/clips.html");
+    expect(html.split("/*TALK*/ null")).toHaveLength(2);
+    expect(html).not.toMatch(/https?:|\bfetch\(|\bimport\b|XMLHttpRequest|<script[^>]+src|<link/);
+    expect(html).not.toMatch(/\/Users\//);
+  });
+});

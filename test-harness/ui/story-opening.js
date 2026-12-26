@@ -1,6 +1,7 @@
 // Before the build: what is wrong today, what a claim is, and who is here.
 
 import { FIRST, GREEN, INK, RED, WHO, along, at, clamp, during, lerp, out, pop, rnd } from "./story-kit.js";
+import { HELD_LOOP } from "./talk.js";
 
 const PEOPLE = ["nora", "tomas", "priya"];
 
@@ -67,7 +68,7 @@ export function brain(pen, x, y, { who, t, p = 1, r = 190, docs, reading = 1, na
   });
   pen.face(x, y, { who, p, size: 0.78 * (r / 190), name: false, lit: 0.8 });
   if (reading > 0) {
-    const a = (t + pen.idle) * 0.9 - 1.2;
+    const a = t * 0.9 + (pen.idle / HELD_LOOP) * 2 * Math.PI - 1.2;
     bot(pen, x + Math.cos(a) * r, y + Math.sin(a) * r, { who, p: reading, size: 0.62 * (r / 190) });
   }
   if (name) pen.text(FIRST[who], x, y + r + 46, 38, { alpha: clamp(p) });
