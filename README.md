@@ -74,8 +74,9 @@ matters. Here is the case for that, written the way a brain writes one.
   simulated people, each with their own brain and agent, build a proposal
   and a 14-page deck this way. A figure that no claim holds is refused by
   code, and when one record changes, lineage names the claim and the two
-  pages that rest on it. A scripted run passes all 20 checks. Of five runs
-  with real models and the deck, none has: the best one passed 19
+  pages that rest on it. A scripted run passes all 21 checks. Of five runs
+  with real models and the deck, made when there were 20, none did: the
+  best one passed 19
   ([results](ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md)).
 
 **Argument:** The person who has to accept the work did not do it, cannot do
@@ -245,6 +246,12 @@ its evidence, its argument, its limits and what it serves. An agent
 writes, converts and reviews them with the `claims` skill, and
 `okf claims check` says the shape is whole and that a rewrite lost
 nothing ([docs/lineage.md](docs/lineage.md#a-claim-as-its-own-section-v324)).
+Claims are made because somebody asked for something, so the request goes
+into the brain too, where everyone and their agents can read it. From v3.3
+`okf claims answers` holds an output against it, point by point: answered
+from a claim with evidence, left out on purpose by a named person, or
+missed
+([docs/lineage.md](docs/lineage.md#did-we-answer-what-was-asked-v33)).
 The [household sample](docs/sample-brain-household/README.md) shows it
 with two people: a joint tax return, each person's own facts, a second
 agent's review, both sign-offs, and one corrected figure traced to the
@@ -531,7 +538,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.3.0 (prepared 2026-12-20, not yet tagged; latest tag v3.2.5). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 20 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
+v3.3.0 (prepared 2026-12-20, not yet tagged; latest tag v3.2.5). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

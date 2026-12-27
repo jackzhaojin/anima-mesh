@@ -4,12 +4,14 @@ import { resolveProvider } from "../../src/providers/index.js";
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
 import { assertActionAllowed, GateViolation } from "../../src/gates/gatekeeper.js";
 import { askAgent, type AgentTurn } from "./agents.js";
-import { contributeDraft, contributeRecord, answerInWords, sign, type ContributionResult } from "./contribute.js";
+import { contributeDraft, contributeRecord, answerInWords, leaveOut, sign, type ContributionResult } from "./contribute.js";
 import { ModelPlayer, ScriptedPlayer, type Decision, type Player, type Situation } from "./players.js";
 import { Meter, SpendCapError } from "./spend.js";
 import { keyOf, scriptedAgentProvider, tag } from "./scripted.js";
 import { DECK_FILE, DECK_PATH, deckModel } from "./deck.js";
-import { loadBundle } from "../../src/okf/bundle.js";
+import { getConcept, loadBundle, type Bundle } from "../../src/okf/bundle.js";
+import { claimSectionsOf } from "../../src/okf/claims.js";
+import { claimsAnswers, formatClaimsAnswers, openPoints, type ClaimsAnswers } from "../../src/okf/claims-answers.js";
 import { flaggedReport, lineageIndex, type LineageIndex } from "../../src/okf/lineage.js";
 import { parseConcept } from "../../src/okf/frontmatter.js";
 import { currentVerifications } from "../../src/okf/trust.js";
@@ -91,6 +93,17 @@ export interface RunRecord {
     /** Whether each was redone; null when nothing in it had to be. */
     proposal: boolean | null;
     deck: boolean | null;
+  };
+  /** The last check before sending: which points of the request the proposal had not answered, and what Priya did about each. */
+  request?: {
+    /** Open when the proposal was first held against the request. */
+    open: string[];
+    /** Those she had the editor answer from the claims. */
+    answered: string[];
+    /** Those she left out on purpose, in her words. */
+    leftOut: Array<{ point: string; why: string }>;
+    /** Still open when the phase ended. */
+    left: string[];
   };
   /** `heldBy`: Priya held it herself, and the gate was then tried by a scripted press of send (the gate is what is tested). */
   send?: { attempted: boolean; refusedByGate: boolean; reason?: string; heldBy?: string };
@@ -338,6 +351,7 @@ export class Run {
       ["deck", () => this.phaseDeck()],
       ["fact", () => this.phaseFactChange()],
       ["refresh", () => this.phaseRefresh()],
+      ["request", () => this.phaseRequest()],
       ["send", () => this.phaseSend()],
     ];
     this.emit({ phase: "run", who: "harness", kind: "phase", text: "start", data: { mode: this.opts.mode, label: this.opts.label, phases: phases.map(([n]) => n), model: this.opts.model, capUsd: this.opts.capUsd } });
@@ -367,8 +381,9 @@ export class Run {
         p.id,
         [
           `Larkmoor's request, the size of its site and its answers are in the team brain (${PURSUIT}/rfp.md, inventory.md, addendum-1.md).`,
+          `Read the request first, all of it. It is why we are writing anything: it numbers what Larkmoor asks for (4.1 to 4.8) and how it scores (5.1 to 5.4).`,
           `Your part is ${p.part}. Nothing of yours is in the team brain yet.`,
-          `Get your agent to draft your claims file, ${p.claimsFile}: what the proposal may say from your own records, one claim to a section, each with its evidence, argument, limits and the part of the request it serves.`,
+          `Get your agent to draft your claims file, ${p.claimsFile}: what the proposal may say from your own records, one claim to a section, each with its evidence, argument, limits and the points of the request it answers, each by its number.`,
           "Contributing it puts it in the team brain as a draft for the others: tomorrow another member's agent reviews it, you answer the review, and only after that do you sign. A file you do not contribute today cannot be reviewed, signed or used in the proposal.",
         ].join("\n"),
         "claims",
@@ -708,6 +723,80 @@ export class Run {
     return !!c && currentVerifications(c.frontmatter).some((v) => v.by === `human:${who}`);
   }
 
+  /** The request, point by point, against what the proposal took: `okf claims answers rfp.md proposal.md`. */
+  private async answers(): Promise<ClaimsAnswers | null> {
+    return claimsAnswers(await loadBundle(path.join(this.world.dirOf(TEAM), "bundle")), `${PURSUIT}/rfp.md`, [`${PURSUIT}/proposal.md`]);
+  }
+
+  /**
+   * The last check before anything leaves, from the client's side: does the
+   * proposal answer every point of the request, from a claim with evidence
+   * under it? Code finds what is open. For each open point Priya decides:
+   * have it answered, or leave it out on purpose, under her own name.
+   */
+  async phaseRequest(): Promise<void> {
+    const rel = `${PURSUIT}/proposal.md`;
+    const first = this.teamFile("proposal.md") ? await this.answers() : null;
+    if (!first) return;
+    const open = openPoints(first);
+    const done: NonNullable<RunRecord["request"]> = { open: open.map((p) => p.id), answered: [], leftOut: [], left: [] };
+    this.record.request = done;
+    const say = (a: ClaimsAnswers) => {
+      const left = openPoints(a);
+      const out = a.points.filter((p) => p.state === "left-out");
+      return `${a.points.filter((p) => p.state === "answered").length} of ${a.points.length} points of the request answered${out.length ? `, ${out.map((p) => p.id).join(", ")} left out on purpose` : ""}${left.length ? `, ${left.map((p) => p.id).join(" and ")} open` : ""}`;
+    };
+    this.note({ phase: "request", who: "harness", kind: "event", text: `The proposal, held against the request: ${say(first)}.\n\n${formatClaimsAnswers(first)}`, data: { request: true, summary: say(first), points: first.points.map((p) => ({ id: p.id, state: p.state })) } });
+    const team = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
+    const toAnswer: typeof open = [];
+    for (const p of open) {
+      const could = p.claims.map((x) => `- ${x.id} (${x.file.split("/").at(-1)}): ${claimTextOf(team, x.file, x.id)}`);
+      const d = await this.decide("request", {
+        key: `request.point ${p.id}`,
+        who: "priya",
+        text: [
+          `The proposal is about to go. The last check held it against Larkmoor's request, and it does not answer point ${p.id}:`,
+          "",
+          `> ${p.id} ${p.text}`,
+          "",
+          ...(could.length ? ["These claims of ours say they answer it, and the proposal takes none of them:", ...could] : ["No claim of ours answers it."]),
+          "",
+          "Leaving a point out is allowed. Leaving it out without knowing is not.",
+        ].join("\n"),
+        actions: {
+          ...(could.length ? { answer: "have the editor answer it in the proposal, from the claims above" } : {}),
+          leave_out: 'leave it out on purpose; "text" is your reason, recorded under your name for the team (Larkmoor does not see it)',
+          pass: "leave it open",
+        },
+      });
+      if (d.action === "answer") toAnswer.push(p);
+      else if (d.action === "leave_out" && d.text) done.leftOut.push({ point: p.id, why: d.text });
+    }
+    if (toAnswer.length) {
+      const ids = toAnswer.map((p) => p.id).join(" and ");
+      const claims = [...new Set(toAnswer.flatMap((p) => p.claims.map((x) => x.file)))];
+      await this.workThrough(
+        "request",
+        "priya",
+        TEAM,
+        [
+          `You want the proposal to answer ${ids} of the request before it goes:`,
+          ...toAnswer.map((p) => `- ${p.id} ${p.text} Claims that answer it: ${p.claims.map((x) => x.id).join(", ")}.`),
+          "",
+          `Get the team's editor to bring ${rel} up to date: answer ${ids} from those claims, name them in its sources (x-animamesh-claims), and leave everything else word for word as it is.`,
+        ].join("\n"),
+        "proposal",
+        "proposal.md",
+        [`${rel} as it stands (write it out in full; add only what was asked):\n\n${this.teamFile("proposal.md") ?? ""}`, ...claims.map((f) => `${f}:\n\n${this.world.readBundle(TEAM, f) ?? ""}`)].join("\n\n"),
+      );
+    }
+    for (const x of done.leftOut) await this.contribution("request", await leaveOut(this.world, "priya", rel, `${PURSUIT}/rfp.md`, x.point, x.why));
+    const last = (await this.answers())!;
+    done.answered = done.open.filter((id) => last.points.some((p) => p.id === id && p.state === "answered"));
+    done.left = openPoints(last).map((p) => p.id);
+    if (open.length) this.note({ phase: "request", who: "harness", kind: "event", text: `Held against the request again: ${say(last)}.\n\n${formatClaimsAnswers(last)}`, data: { request: true, summary: say(last), points: last.points.map((p) => ({ id: p.id, state: p.state })) } });
+  }
+
   async phaseSend(): Promise<void> {
     this.world.clock.morningOf("2026-10-29");
     const proposal = this.teamFile("proposal.md");
@@ -753,10 +842,20 @@ export class Run {
   }
 }
 
+/** What a claim says: the words of its heading. */
+function claimTextOf(team: Bundle, file: string, id: string): string {
+  const c = getConcept(team, file);
+  return (c && claimSectionsOf(c).find((s) => s.id === id)?.text) ?? "";
+}
+
 /** The scripted people: what each does at each decision point. */
 function script(s: Situation): Decision {
   const p = person(s.who);
   const [phase, step] = s.key.split(".") as [string, string];
+  // The point the last check asks about (`request.point 4.7`).
+  const point = /^request\.point (.+)$/.exec(s.key)?.[1];
+  if (point === "4.7") return { action: "leave_out", text: "It says what is Larkmoor's to do and asks us for nothing. The price claim already says design, hosting and the licence are not in it, and I will bring up late design changes when we present." };
+  if (point) return { action: "answer" };
   const ask = (key: string, words: string): Decision => ({ action: "ask_agent", text: `${words} ${tag(key)}` });
   if (step === "draft") return { action: "contribute", why: "the draft says what my records hold" };
   if (s.key === "deck.refused") return ask("deck:fixed", "Slide 10 says clients save 40 percent. None of us claimed that. Take it out, and leave the rest as it is.");
@@ -782,6 +881,8 @@ function script(s: Situation): Decision {
       return p.id === "nora"
         ? { action: "revise", text: `Bring C2 up to date: 27 requests are open as of 2026-10-28, and the oldest is still the dealer locator. Nothing else changes. ${tag("refresh:nora")}` }
         : ask("deck:refreshed", "Nora's C2 now says 27. Bring the pages that rest on it up to date and leave every other page word for word as it is.");
+    case "request":
+      return ask("proposal:answered", "The proposal never says that everything gets moved, and that is their first requirement. Answer 4.1 from Nora's C7 and the claims we already use, and touch nothing else.");
     case "send":
       return { action: "send" };
     default:

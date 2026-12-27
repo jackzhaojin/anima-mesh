@@ -42,17 +42,35 @@ three simulated people, each with their own brain and their own agent,
 answer a client's request for proposals together through a team brain,
 and a harness checks every rule of the mesh on what they leave behind.
 
+**Did we answer what was asked?** Claims are made because somebody asked
+for something: a request for proposals, a posting, a form, a preparer's
+checklist. Each claim already said which part of it the claim serves;
+nothing read that from the request's side. `okf claims answers <request>
+[<output> ...]` does: for each numbered point, the claims that answer it,
+whether the output took one, what a named person left out on purpose
+(`x-animamesh-left-out`, with a reason), and what is open (exit 1; exit 2
+when there is nothing it can count). `okf claims plan` lists the requests
+the claims serve. The claims skill gets a page on writing a request down,
+reading it, and the last check (`references/request.md`), and a script for
+it. Run on our own example, it found that the proposal every check had
+passed never answered two of the twelve points, with a signed claim ready
+for each. The harness now makes that check before anything is sent: the
+sales lead has a missing point answered or leaves it out in her own name,
+and no draft can leave one out for her.
+
 **The multiplayer test harness** (`test-harness/`, `pnpm mesh-harness`).
 `run` plays a pursuit in phases (claims, four edge cases that must be
 refused, review, answer, sign, assemble, a deck, a fact that changes, the
-change carried through, a send the gate must hold) and runs 20
+change carried through, the last check against the request, a send the
+gate must hold) and runs 21
 deterministic checks on the result: brains valid, every claims file
 whole (`okf claims check`), revisions that lost
 no claim or source, nothing private crossed (canaries, private paths and
 any eight words in a row), every team source open to its members,
 authorship, reviews done and answered, each owner's current sign-off, a
 traceable proposal written only from the claims, the changed fact flagged
-by `okf lineage --flagged`, the send gated, ledgers intact, spend under
+by `okf lineage --flagged`, every point of the request answered or left
+out on purpose, the send gated, ledgers intact, spend under
 the cap. `--mode scripted` (the default) needs no model and runs in the
 test suite; `--mode ai` plays the people, the agents and a judge on
 Claude Sonnet 5.5 at medium effort, with a spend cap per run.

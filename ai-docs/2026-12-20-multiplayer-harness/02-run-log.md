@@ -222,6 +222,33 @@ $5.39, 1,561 s. Nothing was changed because of it.
   lead (4.8); the text says the work done in sequence takes more than 30
   weeks and offers no phasing.
 
+### 2026-12-26: the request, read from its own side
+
+29. **Nobody asked whether the request was answered.** Every claim said
+    which part of it the claim serves, and nothing read that the other way
+    round. Held against `rfp.md`, the scripted proposal that passed all 20
+    checks answered 10 of 12 points: 4.1 and 4.7 were missing, each with a
+    signed claim ready and not taken. Of the recorded runs with models,
+    deck-ai3 had missed 4.2, and deck-ai4 had missed 4.7 and 4.8. New:
+    `okf claims answers`, phase `request` before `send`, check
+    `request_answered` (21 now), and the sample agents are told to read the
+    request first and name its points by number.
+
+request-ai1, run folder `2026-12-27-020628-request-ai1`, the first run with
+the last check: 19 of 21 checks, $4.56, 1,249 s.
+
+- **The last check found a real gap.** 11 of 12 points answered; 4.8, the
+  people who will lead the work, had no claim. Offered to leave it out,
+  Priya passed, and then held the send herself. `request_answered` fails
+  the run, as it should: the proposal was not ready.
+- **The other miss: `reviews_answered`.** Nora never answered the review of
+  her claims. Nothing new, and not looked into.
+- An independent review of the new command then found twelve ways it could
+  be wrong, most of them a pass with a point still open (an output it could
+  not read, a numbering style it did not know, a retired claim, a range
+  written another way). All are fixed, and each input is a test. The same
+  runs give the same answers after it.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).

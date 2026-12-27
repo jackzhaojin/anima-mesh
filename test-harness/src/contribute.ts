@@ -3,10 +3,13 @@ import * as path from "node:path";
 import { parseConcept, serializeConcept } from "../../src/okf/frontmatter.js";
 import { addLogEntry } from "../../src/okf/log.js";
 import { computeExport } from "../../src/brains/core.js";
-import { PURSUIT, TEAM, World, person, type PersonId } from "./world.js";
+import { PURSUIT, SEED_DIR, TEAM, TEAM_DIR, World, person, type PersonId } from "./world.js";
 import { issueKey, validateBrain } from "./validate.js";
-import { loadBundle } from "../../src/okf/bundle.js";
+import { loadBundle, type Bundle } from "../../src/okf/bundle.js";
+import { asList } from "../../src/okf/trust.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
+import { LEFT_OUT_KEY } from "../../src/okf/claims-answers.js";
+import { resolvePathField } from "../../src/okf/facts.js";
 import { DECK_PATH, deckProblems } from "./deck.js";
 
 /**
@@ -158,6 +161,36 @@ function withSignoffsOf(raw: string, held: string | null, world: World, pid: Per
   return serializeConcept(parsed);
 }
 
+type SourceEntry = Record<string, unknown>;
+/** The source entries of a file, read as the engine reads them: one entry written without a list is a list of one. */
+const entriesOf = (fm: Record<string, unknown>): SourceEntry[] => asList(fm.sources).filter((e): e is SourceEntry => typeof e === "object" && e !== null && !Array.isArray(e));
+
+/**
+ * Leaving a point of the request out is a person's decision, so it is held
+ * as a sign-off is: whatever a draft says under `x-animamesh-left-out`, the
+ * file enters with what the team brain already holds, and nothing else. An
+ * agent can neither wave a point away in somebody's name nor lose the
+ * record that somebody did, by leaving it out, writing the path another
+ * way or dropping the source it sits on.
+ */
+function withLeftOutOf(raw: string, held: string | null, target: string, team: Bundle): string {
+  const parsed = parseConcept(raw);
+  if (!parsed) return raw;
+  const at = (e: SourceEntry) => (typeof e.resource === "string" ? (resolvePathField(team, target, e.resource) ?? e.resource) : "");
+  const prior = new Map(entriesOf(held === null ? {} : (parseConcept(held)?.frontmatter ?? {})).filter((e) => e[LEFT_OUT_KEY] !== undefined).map((e) => [at(e), e]));
+  const entries = entriesOf(parsed.frontmatter);
+  if (!prior.size && !entries.some((e) => e[LEFT_OUT_KEY] !== undefined)) return raw;
+  for (const e of entries) delete e[LEFT_OUT_KEY];
+  for (const [path, was] of prior) {
+    const now = entries.find((e) => at(e) === path);
+    if (now) now[LEFT_OUT_KEY] = was[LEFT_OUT_KEY];
+    else entries.push({ ...was, ...(entries.some((e) => e.id === was.id) ? { id: `${String(was.id)}-left-out` } : {}) });
+  }
+  const words = asList(parsed.frontmatter.sources).filter((e) => typeof e !== "object" || e === null);
+  parsed.frontmatter.sources = [...words, ...entries];
+  return serializeConcept(parsed);
+}
+
 function titleOf(raw: string, fallback: string): { title: string; description: string } {
   try {
     const p = parseConcept(raw);
@@ -252,6 +285,8 @@ export async function contributeDraft(
     return refuse(`a contribution lands in ${PURSUIT}/, not ${target}`);
   }
   base.target = target;
+  // What the client sent is not ours to reword: the request, its count and its answers stand as they were recorded.
+  if (existsSync(path.join(SEED_DIR, TEAM_DIR, "bundle", target))) return refuse(`${target} is what the team was given, and a draft does not replace it`);
   let parsed;
   try {
     parsed = parseConcept(raw);
@@ -274,10 +309,11 @@ export async function contributeDraft(
   const errorsBefore = new Set(before.errors.map(issueKey));
   const warnBefore = new Set(before.warnings.map(issueKey));
   const copies: Array<[string, string]> = [];
-  const sources = Array.isArray(parsed.frontmatter.sources) ? parsed.frontmatter.sources : [];
+  const sources = asList(parsed.frontmatter.sources);
   const targetDir = path.posix.dirname(target);
   for (const s of sources) {
-    const resource = typeof s === "object" && s !== null ? (s as Record<string, unknown>).resource : undefined;
+    // A source may be a bare string: it is its resource, and held to the same rules.
+    const resource = typeof s === "object" && s !== null ? (s as Record<string, unknown>).resource : s;
     if (typeof resource !== "string") continue;
     const brain = /^brain:\/\/([^/]+)\/(.+)$/.exec(resource);
     if (brain) {
@@ -298,7 +334,8 @@ export async function contributeDraft(
   }
 
   for (const [file, content] of copies) base.copied.push(copyRecord(w, pid, file, content));
-  w.write(target, datedByNow(withSignoffsOf(withShare(raw, "members"), world.readBundle(TEAM, target), world, pid), world));
+  const held = world.readBundle(TEAM, target);
+  w.write(target, datedByNow(withLeftOutOf(withSignoffsOf(withShare(raw, "members"), held, world, pid), held, target, await loadBundle(path.join(world.dirOf(TEAM), "bundle"))), world));
   const { title, description } = titleOf(raw, path.posix.basename(target));
   addIndexLine(
     w,
@@ -364,6 +401,26 @@ export async function sign(world: World, pid: PersonId, rel: string, note: strin
   const before = await validateBrain(world.dirOf(TEAM));
   w.write(rel, serializeConcept(parsed));
   logLine(w, world.clock.date(), `- **Signed**: ${person(pid).first} confirmed [${titleOf(raw, rel).title}](${rel}).`);
+  return finish(world, w, { ...base, ok: true }, new Set(before.errors.map(issueKey)), new Set(before.warnings.map(issueKey)));
+}
+
+/** A person's own decision to leave a point of the request out of an output: their name, the day and their reason, on the source entry that cites the request. */
+export async function leaveOut(world: World, pid: PersonId, rel: string, requestRel: string, point: string, why: string): Promise<ContributionResult> {
+  const base: ContributionResult = { ok: false, by: pid, kind: "left-out", target: rel, copied: [], warnings: [] };
+  const raw = world.readBundle(TEAM, rel);
+  const parsed = raw === null ? null : parseConcept(raw);
+  if (raw === null || !parsed) return ledger(world, { ...base, refused: `${rel} is not in the team brain` });
+  const bundle = await loadBundle(path.join(world.dirOf(TEAM), "bundle"));
+  const sources = [...asList(parsed.frontmatter.sources)];
+  parsed.frontmatter.sources = sources;
+  let entry = entriesOf(parsed.frontmatter).find((e) => typeof e.resource === "string" && resolvePathField(bundle, rel, e.resource) === requestRel);
+  if (!entry) sources.push((entry = { id: "request", resource: `/${requestRel}`, "x-animamesh-role": "guidance" }));
+  const earlier = Array.isArray(entry[LEFT_OUT_KEY]) ? (entry[LEFT_OUT_KEY] as SourceEntry[]).filter((x) => String(x?.point) !== point) : [];
+  entry[LEFT_OUT_KEY] = [...earlier, { point, by: `human:${pid}`, at: world.clock.date(), why }];
+  const w = new Writes(world);
+  const before = await validateBrain(world.dirOf(TEAM));
+  w.write(rel, serializeConcept(parsed));
+  logLine(w, world.clock.date(), `- **Left out on purpose**: ${person(pid).first} left point ${point} of the request out of [${titleOf(raw, rel).title}](${rel}): ${why.replace(/\s+/g, " ").trim()}`);
   return finish(world, w, { ...base, ok: true }, new Set(before.errors.map(issueKey)), new Set(before.warnings.map(issueKey)));
 }
 

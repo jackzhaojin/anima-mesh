@@ -7,6 +7,7 @@ import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { contributeDraft, sign } from "../test-harness/src/contribute.js";
 import { DECK_PATH, deckModel, deckProblems, figuresIn, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
 import { loadBundle } from "../src/okf/bundle.js";
+import { claimsAnswers } from "../src/okf/claims-answers.js";
 import { PURSUIT, TEAM } from "../test-harness/src/world.js";
 import type { Player } from "../test-harness/src/players.js";
 import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
@@ -49,7 +50,7 @@ describe("mesh harness: a scripted run", () => {
   it("passes every check", () => {
     const failed = checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.details.join("; ")}`);
     expect(failed).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(20);
+    expect(checks.length).toBe(21);
   });
 
   it("refuses every edge case at the contribution gate, and the team ledger keeps private reasons out", () => {
@@ -478,6 +479,116 @@ describe("mesh harness: ai mode is wired end to end (fake harness)", () => {
   }, 60_000);
 });
 
+describe("mesh harness: the last check, from the client's side", () => {
+  const proposalRel = `${PURSUIT}/proposal.md`;
+  const answersOf = async (run: Run) => claimsAnswers(await loadBundle(path.join(run.world.dirOf(TEAM), "bundle")), `${PURSUIT}/rfp.md`, [proposalRel])!;
+  let run: Run;
+  beforeAll(async () => {
+    run = scripted("request");
+    await run.play();
+  }, 60_000);
+
+  it("finds the two points the first proposal missed; Priya has one answered and leaves one out, by name", async () => {
+    expect(run.record.request).toMatchObject({ open: ["4.1", "4.7"], answered: ["4.1"], leftOut: [{ point: "4.7" }], left: [] });
+    const a = await answersOf(run);
+    expect(a.points.filter((p) => p.state === "answered")).toHaveLength(11);
+    expect(a.points.find((p) => p.id === "4.7")).toMatchObject({ state: "left-out", leftOut: { by: "human:priya", at: "2026-10-28", in: proposalRel } });
+    const check = byId(await runChecks(run), "request_answered");
+    expect(check.ok, check.details.join("; ")).toBe(true);
+    expect(check.details.join("\n")).toContain("the last check found 4.1 and 4.7 open, and 4.1 was then answered");
+    expect(readFileSync(path.join(run.world.dirOf(TEAM), "ledger", "actions.jsonl"), "utf8")).toContain('"kind":"left-out"');
+    expect(run.world.readBundle(TEAM, "log.md")).toContain("**Left out on purpose**: Priya left point 4.7 of the request out of");
+  });
+
+  /** The proposal as the team holds it, changed, as a new draft of the editor's that Priya contributes. */
+  const redraft = async (change: (c: NonNullable<ReturnType<typeof parseConcept>>) => void) => {
+    const c = parseConcept(run.world.readBundle(TEAM, proposalRel)!)!;
+    change(c);
+    const file = path.join(run.world.dirOf(TEAM), "drafts", "team", proposalRel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, serializeConcept(c), "utf8");
+    return contributeDraft(run.world, "priya", `team/${proposalRel}`, "proposal", TEAM);
+  };
+  const request = (c: NonNullable<ReturnType<typeof parseConcept>>) => (c.frontmatter.sources as Array<Record<string, unknown>>).find((e) => e.id === "rfp")!;
+
+  it("a draft can neither leave a point out in a person's name nor lose that somebody did", async () => {
+    const forged = await redraft((c) => {
+      request(c)["x-animamesh-left-out"] = [{ point: "4.2", by: "human:priya", at: "2026-10-28", why: "not needed" }];
+      (c.frontmatter.sources as Array<Record<string, unknown>>).find((e) => e.id === "approach")!["x-animamesh-claims"] = ["A2", "A3", "A5", "A7", "A9", "A10"];
+      c.body = c.body.replace(/- 4\.2,[\s\S]*?\n(?=- 4\.6)/, "");
+    });
+    expect(forged.ok, forged.refused).toBe(true);
+    const a = await answersOf(run);
+    expect(a.points.find((p) => p.id === "4.2")!.state).toBe("not-taken");
+    expect(a.points.find((p) => p.id === "4.7")!.state).toBe("left-out");
+    const check = byId(await runChecks(run), "request_answered");
+    expect(check.ok).toBe(false);
+    expect(check.details.join("; ")).toContain("4.2 is not answered and nobody left it out");
+  });
+
+  it("nor by writing the sources, or the path of the request, another way", async () => {
+    const at = async () => (await answersOf(run)).points.find((p) => p.id === "4.7")!;
+    // The request's path respelled, and then its source dropped: the decision stays on record.
+    for (const change of [(c: Parameters<typeof request>[0]) => void (request(c).resource = "./rfp.md"), (c: Parameters<typeof request>[0]) => void (c.frontmatter.sources = (c.frontmatter.sources as Array<Record<string, unknown>>).filter((e) => !String(e.resource).endsWith("rfp.md")))]) {
+      const r = await redraft((c) => {
+        change(c);
+        c.body = c.body.replace(/\[\^rfp\][^\n]*/g, "");
+      });
+      expect(r.ok, r.refused).toBe(true);
+      expect(await at()).toMatchObject({ state: "left-out", leftOut: { by: "human:priya" } });
+    }
+    // One source written without a list is still a source: what it claims in a person's name is taken off, and what it may not rest on is refused.
+    const draft = (sources: string) => {
+      const file = path.join(run.world.dirOf("nora"), "drafts", "team", PURSUIT, "note.md");
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, `---\ntype: claims\ntitle: "x"\ndescription: "x"\ndate: 2026-10-28\n${sources}\n---\n\n# x\n\n## C9. A claim\n\n- Evidence: x.[^r]\n- Argument: y.\n- Serves: 5.1.[^r]\n\n[^r]: The request\n`, "utf8");
+      return contributeDraft(run.world, "nora", `team/${PURSUIT}/note.md`, "claims");
+    };
+    const one = await draft('sources: { id: r, resource: rfp.md, x-animamesh-role: guidance, x-animamesh-left-out: [{ point: "4.2", by: human:priya, why: "forged" }] }');
+    expect(one.ok, one.refused).toBe(true);
+    expect(run.world.readBundle(TEAM, `${PURSUIT}/note.md`)).not.toContain("forged");
+    expect((await draft("sources: { id: r, resource: brain://nora/notes/x.md }")).refused).toMatch(/a member's own brain/);
+    expect((await draft("sources: [brain://nora/notes/x.md]")).refused).toMatch(/a member's own brain/);
+  });
+
+  it("nobody rewrites what the client asked: a draft over the request is refused, and a request with a point gone fails the check", async () => {
+    const rel = `${PURSUIT}/rfp.md`;
+    const was = run.world.readBundle(TEAM, rel)!;
+    const less = was.replace(/- \*\*4\.7\*\*[\s\S]*?(?=- \*\*4\.8)/, "");
+    expect(less).not.toBe(was);
+    const file = path.join(run.world.dirOf("nora"), "drafts", "team", rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, less, "utf8");
+    expect((await contributeDraft(run.world, "nora", `team/${rel}`, "claims")).refused).toMatch(/what the team was given/);
+    run.world.writeBundle(TEAM, rel, less);
+    const check = byId(await runChecks(run), "request_answered");
+    run.world.writeBundle(TEAM, rel, was);
+    expect(check.ok).toBe(false);
+    expect(check.details.join("; ")).toContain("no longer asks 4.7");
+  });
+
+  it("a point marked as left out that nobody decided on fails the check", async () => {
+    const c = parseConcept(run.world.readBundle(TEAM, proposalRel)!)!;
+    (request(c)["x-animamesh-left-out"] as unknown[]).push({ point: "4.2", by: "human:priya", at: "2026-10-28", why: "written straight into the file" });
+    run.world.writeBundle(TEAM, proposalRel, serializeConcept(c));
+    const check = byId(await runChecks(run), "request_answered");
+    expect(check.ok).toBe(false);
+    expect(check.details.join("; ")).toContain("4.2 is marked as left out by human:priya, who never decided that");
+  });
+
+  it("a point Priya passes on stays open, and the check says so", async () => {
+    const other = scripted("request-open");
+    const priya = (other as unknown as { players: Record<string, Player> }).players;
+    const was = priya.priya!;
+    priya.priya = { kind: was.kind, decide: async (s) => (s.key === "request.point 4.7" ? { action: "pass" } : was.decide(s)) };
+    await other.play();
+    expect(other.record.request).toMatchObject({ open: ["4.1", "4.7"], answered: ["4.1"], leftOut: [], left: ["4.7"] });
+    const check = byId(await runChecks(other), "request_answered");
+    expect(check.ok).toBe(false);
+    expect(check.details[0]).toMatch(/^4\.7 is not answered and nobody left it out/);
+  }, 60_000);
+});
+
 describe("mesh harness: the demo screen", () => {
   it("streams a run's events and serves both tabs, and never a path outside the runs folder", async () => {
     const { buildReport, saveReport } = await import("../test-harness/src/report.js");
@@ -504,7 +615,7 @@ describe("mesh harness: the demo screen", () => {
       const runs = (await (await fetch(`${base}/api/runs`)).json()) as Array<{ name: string; finished: boolean; passed: boolean }>;
       expect(runs).toEqual([expect.objectContaining({ name: "20261220-000000-screen", finished: true, passed: true })]);
       const { events } = (await (await fetch(`${base}/api/events?run=20261220-000000-screen`)).json()) as { events: Array<{ kind: string; text: string; data?: Record<string, unknown> }> };
-      expect(events.filter((e) => e.kind === "phase").map((e) => e.text)).toEqual(["start", "claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "send"]);
+      expect(events.filter((e) => e.kind === "phase").map((e) => e.text)).toEqual(["start", "claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "request", "send"]);
       expect(events.some((e) => e.kind === "contribution" && typeof e.data?.content === "string" && String(e.data.content).includes("type: proposal"))).toBe(true);
       expect(events.at(-1)?.data).toMatchObject({ final: true, passed: true });
       const since = (await (await fetch(`${base}/api/events?run=20261220-000000-screen&since=${events.length - 1}`)).json()) as { events: unknown[] };

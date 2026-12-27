@@ -52,6 +52,12 @@ const REVISIONS: Partial<Record<PersonId, Array<[string, string]>>> = {
 /** What the editor's first deck says and no claim holds: the gate must refuse it. */
 const INVENTED: [string, string] = ["the cost is ours. What it does", "the cost is ours. Clients like you save 40 percent in the first year. What it does"];
 
+/** What the last check finds missing and Priya has answered: requirement 4.1, from a claim nobody had used. */
+const ANSWERED: Array<[string, string]> = [
+  ["x-animamesh-claims: [C1, C2, C3, C4, C5, C6]", "x-animamesh-claims: [C1, C2, C3, C4, C5, C6, C7]"],
+  ["## The requirements\n\n", "## The requirements\n\n- 4.1, all of the content is moved: the price covers all 20,000 pages, the\n  regional sites included (Q8).[^experience] Of the pages our desk has\n  opened, one in eight was built by hand, outside any template\n  (C7),[^client] and those are moved by hand (A5).[^approach]\n"],
+];
+
 export function scriptedDraft(key: string, clock: SimClock): { path: string; content: string } | null {
   const [kind, who] = key.split(":") as [string, PersonId | undefined];
   const pursuit = (file: string) => `team/${PURSUIT}/${file}`;
@@ -67,8 +73,12 @@ export function scriptedDraft(key: string, clock: SimClock): { path: string; con
       const target = person(person(who!).reviews).claimsFile;
       return { path: pursuit(`${clock.date()}-review-of-${target}`), content: fixture(`review-${who}.md`, clock) };
     }
-    case "proposal":
-      return { path: pursuit("proposal.md"), content: fixture("proposal.md", clock) };
+    case "proposal": {
+      if ((who as string | undefined) !== "answered") return { path: pursuit("proposal.md"), content: fixture("proposal.md", clock) };
+      let content = fixture("proposal.md", clock, DECK_DAY);
+      for (const [a, b] of ANSWERED) content = content.replace(a, b);
+      return { path: pursuit("proposal.md"), content };
+    }
     case "refresh": {
       // One fact, in its claim, its source entry and its footnote.
       const content = fixture("claims-nora.md", clock, CLAIMS_DAY)

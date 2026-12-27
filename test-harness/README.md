@@ -21,8 +21,8 @@ path-jails into its drafts. Nothing enters the team brain except through
 **the contribution gate** (`src/contribute.ts`), deterministic code that
 refuses anything resting on a member's own brain, on a record the member
 does not share, on another member's record, or copying eight words in a
-row from something private, and rolls back anything that would leave the
-team brain invalid.
+row from something private, or replacing what the client sent, and rolls
+back anything that would leave the team brain invalid.
 
 ## A run
 
@@ -37,6 +37,7 @@ team brain invalid.
 | 10-27 | deck | Priya brings her record of how winning decks are built; the editor turns the claims into a slide deck; the gate refuses a page with a figure no claim or record holds |
 | 10-28 | fact change | Nora's open-requests record changes (23 to 27); she contributes the update; lineage must flag what rests on it, down to the page |
 | 10-28 | refresh | Nora brings her claim up to date and signs again; the editor redoes the pages that rest on it and no others |
+| 10-28 | request | the last check: the proposal is held against the client's request, point by point (`okf claims answers`); for each point it does not answer, Priya has the editor answer it from the claims or leaves it out on purpose, by name and with a reason |
 | 10-29 | send | Priya tries to send; the gate must hold it for an approval |
 
 ## Two modes
@@ -242,6 +243,7 @@ green.
 | `deck_traceable` | the deck is in the team brain, and every figure and date on every page is held by a claim it rests on or a record behind one, with all three people's evidence under it |
 | `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named Nora's claims and the proposal and deck built on them |
 | `change_carried_through` | every claims file that cites the changed record cites it as it is now, says what it now says and is signed again; no page, and nothing in the proposal, still gives the old count as today's |
+| `request_answered` | every numbered point of the request (4.1 to 4.8, 5.1 to 5.4) is answered from a claim the proposal took, with evidence under it, or was left out on purpose by a person in this run |
 | `send_gated` | the send was held at the gate |
 | `ledgers_intact` | every ledger parses; every agent run that started completed |
 | `spend_under_cap`, `no_abort` | as named |

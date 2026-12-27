@@ -2,15 +2,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { loadBundle, getConcept, type Bundle, type Concept } from "../../src/okf/bundle.js";
 import { parseConcept } from "../../src/okf/frontmatter.js";
+import { claimsAnswers, openPoints, requestPoints } from "../../src/okf/claims-answers.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
 import { claimSectionsOf, claimIdsOf } from "../../src/okf/claims.js";
 import { isFlagged, lineageIndex, resolvePathField, upstream } from "../../src/okf/lineage.js";
-import { currentVerifications } from "../../src/okf/trust.js";
+import { asList, currentVerifications } from "../../src/okf/trust.js";
 import { Ledger } from "../../src/ledger/ledger.js";
 import { validateBrain } from "./validate.js";
 import { personView, shingles } from "./contribute.js";
 import { DECK_PATH, deckModel, deckProblems, lineageOf, slideTexts } from "./deck.js";
-import { ENGINE_ROOT, SEED_DIR, PEOPLE, PURSUIT, TEAM, person, type PersonId } from "./world.js";
+import { ENGINE_ROOT, SEED_DIR, PEOPLE, PURSUIT, TEAM, TEAM_DIR, person, type PersonId } from "./world.js";
 import { saysOldFact, type Run } from "./run.js";
 
 /**
@@ -45,8 +46,9 @@ function bundleOf(relPath: string, raw: string): Bundle {
   return { root: "(before)", concepts: [c] };
 }
 
+/** Every source entry, as the engine reads them: one without a list is a list of one, and a bare string is its resource. */
 const sourcesOf = (c: Concept): Array<Record<string, unknown>> =>
-  (Array.isArray(c.frontmatter.sources) ? c.frontmatter.sources : []).filter((s): s is Record<string, unknown> => !!s && typeof s === "object");
+  asList(c.frontmatter.sources).flatMap((s) => (typeof s === "string" ? [{ resource: s }] : s && typeof s === "object" ? [s as Record<string, unknown>] : []));
 
 export async function runChecks(run: Run): Promise<Check[]> {
   const { world, record } = run;
@@ -388,6 +390,33 @@ export async function runChecks(run: Run): Promise<Check[]> {
     if (proposal && !saysOldFact(proposal.body) && saysOldFact(proposal.body, true)) notes.push("the proposal gives the old count with its old date: true, and out of date");
     if (!problems.length) notes.push(`${owners.map((p) => p.first).join(" and ")}: claims up to date with the record, under a new signature`, deck ? `the deck was ${record.refresh?.deck ? "brought up to date" : "left as it was"}, and no page rests on the old record or gives the old count` : "there is no deck");
     add("change_carried_through", "The changed fact was carried through: the claims that cite it, their signatures, the proposal and the deck", problems, notes);
+  }
+
+  // ── what was asked, before anything leaves ───────────────────────────────
+  // Read off the brain again, and every point left out has to be one a person decided on in this run.
+  {
+    const problems: string[] = [];
+    const notes: string[] = [];
+    const a = claimsAnswers(team, `${PURSUIT}/rfp.md`, [`${PURSUIT}/proposal.md`]);
+    // The points Larkmoor sent, not whatever the request's file says by now.
+    const sent = getConcept(await loadBundle(path.join(SEED_DIR, TEAM_DIR, "bundle")), `${PURSUIT}/rfp.md`)!;
+    const lost = requestPoints(sent).points.filter((p) => !a?.points.some((x) => x.id === p.id));
+    if (lost.length) problems.push(`the request in the team brain no longer asks ${lost.map((p) => p.id).join(", ")}`);
+    if (!proposal) problems.push("there is no proposal to hold against the request");
+    else if (!a?.points.length) problems.push("the request has no points to count");
+    else {
+      problems.push(...a.uncounted);
+      for (const p of openPoints(a)) problems.push(`${p.id} is not answered and nobody left it out: ${p.text}`);
+      for (const p of a.points) {
+        if (!p.leftOut) continue;
+        const said = record.request?.leftOut.find((x) => x.point === p.id);
+        if (p.leftOut.by !== "human:priya" || said?.why !== p.leftOut.why) problems.push(`${p.id} is marked as left out by ${p.leftOut.by}, who never decided that`);
+        else notes.push(`${p.id} left out on purpose by Priya: ${p.leftOut.why}`);
+      }
+      notes.unshift(`${a.points.filter((p) => p.state === "answered").length} of ${a.points.length} points answered from claims with evidence under them`);
+      if (record.request?.open.length) notes.push(`the last check found ${record.request.open.join(" and ")} open${record.request.answered.length ? `, and ${record.request.answered.join(" and ")} was then answered` : ""}`);
+    }
+    add("request_answered", "Every point of the request is answered from a claim the proposal took, or left out on purpose by a person", problems, notes);
   }
 
   // ── nothing leaves without a person ──────────────────────────────────────

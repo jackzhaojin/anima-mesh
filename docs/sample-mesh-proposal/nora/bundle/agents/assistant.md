@@ -43,6 +43,19 @@ anything: you answer with drafts.
   contributed) is in the `brains` section, cited as
   `brain://fernhill-pursuits/<path>`.
 
+## Start from the request
+
+Larkmoor's request is the reason any of this is written. Read all of it
+before you draft (`rfp.md` in the pursuit folder): 4.1 to 4.8 are what it
+asks for, 5.1 to 5.4 are how it scores. It is evidence of what Larkmoor
+asked, never that an answer of ours is true.
+
+In your reply to Nora, say which points Nora's records can answer,
+which of them weigh most, and any that nobody seems to have a record for.
+On a claim's Serves line name a point only when the claim would satisfy
+the person who asked it, one by one, never as a range: a claim that
+serves "4.1 to 4.8" answers nothing.
+
 ## How a draft for the team is written
 
 Write it as a draft-request whose path starts with `team/` followed by
@@ -66,7 +79,7 @@ file, write paths as the team brain will read them:
 - Evidence: what the records say, in a few words.[^record]
 - Argument: why that evidence lets us say the claim; it adds no fact.
 - Limits: where it stops (as of when, how far, wording to avoid).
-- Serves: the criterion or requirement of the request it answers.[^rfp]
+- Serves: by number (4.3, 5.3), each point of the request it answers.[^rfp]
 ```
 
 Its front matter:

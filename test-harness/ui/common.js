@@ -35,7 +35,7 @@ export function initialState(meta) {
   }
   return {
     meta,
-    phases: ["claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "send"],
+    phases: ["claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "request", "send"],
     phase: null,
     units: {},
     people,
@@ -60,7 +60,7 @@ const unit = (s, phase, key) => {
   (s.units[phase] ??= new Set()).add(key);
 };
 
-const EXPECTED = { claims: 3, edges: 4, review: 3, answer: 3, sign: 3, assemble: 2, deck: 2, fact: 1, refresh: 2, send: 1 };
+const EXPECTED = { claims: 3, edges: 4, review: 3, answer: 3, sign: 3, assemble: 2, deck: 2, fact: 1, refresh: 2, request: 2, send: 1 };
 
 /** How far along the run is, 0 to 1: finished phases plus the share of the current one. */
 export function progress(s) {
@@ -211,10 +211,14 @@ export function apply(s, e) {
       unit(s, "review", e.who);
       return { kind: "review", who: e.who, text: `${first}'s agent reviewed ${of ? `${of.first}'s claims` : file}` };
     }
+    if (e.phase === "request" && d.kind === "left-out") {
+      unit(s, "request", "left-out");
+      return { kind: "sign", who: e.who, text: `${first} left a point of the request out on purpose, under her own name` };
+    }
     if (file === "proposal.md") {
       s.editor.activity = "proposal in the team brain";
-      unit(s, "assemble", "in");
-      return { kind: "proposal", who: e.who, text: `${first} put the proposal in the team brain` };
+      unit(s, e.phase, "in");
+      return { kind: "proposal", who: e.who, text: e.phase === "request" ? `${first} put the proposal back in, with what the request still asked for` : `${first} put the proposal in the team brain` };
     }
     if (file === "deck.md") {
       s.editor.activity = "deck in the team brain";
@@ -229,6 +233,11 @@ export function apply(s, e) {
   }
 
   if (e.kind === "event" && d.lineage) return { kind: "fact", who: "harness", text: d.pages?.length ? `Lineage names page(s) ${d.pages.join(" and ")} of the deck, and Nora's claims` : "Lineage names Nora's claims" };
+
+  if (e.kind === "event" && d.request) {
+    unit(s, "request", "held");
+    return { kind: d.points.some((p) => p.state !== "answered" && p.state !== "left-out") ? "refused" : "final", who: "harness", text: `Held against the request: ${d.summary}` };
+  }
 
   if (e.kind === "event" && e.phase === "fact") {
     s.fact = { changed: true };

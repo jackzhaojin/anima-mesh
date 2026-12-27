@@ -32,7 +32,7 @@ export const RUNS_DIR = path.join(ENGINE_ROOT, "test-harness/runs");
 const UI_DIR = path.join(ENGINE_ROOT, "test-harness/ui");
 
 /** How much of a run each phase usually takes (a guess, refined by nothing yet): the progress bar's weights. */
-export const PHASE_WEIGHTS: Record<string, number> = { claims: 30, edges: 6, review: 18, answer: 14, sign: 6, assemble: 14, deck: 16, fact: 4, refresh: 10, send: 4 };
+export const PHASE_WEIGHTS: Record<string, number> = { claims: 30, edges: 6, review: 18, answer: 14, sign: 6, assemble: 14, deck: 16, fact: 4, refresh: 10, request: 6, send: 4 };
 
 export const PHASE_LABELS: Record<string, string> = {
   claims: "Claims: each person drafts what they may say",
@@ -44,6 +44,7 @@ export const PHASE_LABELS: Record<string, string> = {
   deck: "Deck: the same claims as slides, in Priya's winning format",
   fact: "A fact changes: Nora's open requests, 23 to 27",
   refresh: "Carried through: the claim, its signature, the pages",
+  request: "The last check: every point of the request, answered or left out on purpose",
   send: "Send: the gate holds it for an approval",
 };
 

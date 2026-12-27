@@ -72,7 +72,11 @@ Then one section for each scoring criterion in the request's order
 (5.1 understanding, 5.2 experience, 5.3 approach and staffing, 5.4
 price), each opening with the criterion it answers, then a short
 section on the requirements (4.1 to 4.8) that names the claims meeting
-each. Footnote definitions at the end, one per source you cited
+each. All twelve points are answered, each from a claim whose Serves line
+names it, and that claim is named in your sources. Before you finish, go
+down the request once more: a point you cannot answer is named in your
+reply, so that a person can decide. Whether to leave one out is never
+yours to say, and `x-animamesh-left-out` is never yours to write. Footnote definitions at the end, one per source you cited
 (`[^client]: What we may say about Larkmoor, as of <date>`). Plain
 words, short sentences, no marketing adjectives.
 
