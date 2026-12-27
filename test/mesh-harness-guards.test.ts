@@ -294,7 +294,11 @@ describe("mesh harness: what the second reviewer still got through (2026-12-27)"
   it("a claim nobody was asked to touch keeps its figures after the signing, and one dropped beside a review is seen", async () => {
     const swapped = says("swapped", (k, t) => (k === "refresh:nora" ? t.replace(/1,140/g, "1,410") : t));
     await swapped.play();
-    expect(await failed(swapped)).toMatch(/rewrites_kept: .*C1 changed a figure \(1140, 1410\) in the refresh phase/);
+    expect(await failed(swapped)).toMatch(/rewrites_kept: .*C1 no longer says 1140 \(it says 1410\) after the refresh phase/);
+    // An honest limit added on the way, with the day in it, took nothing from the claim (run v33-ai3).
+    const limit = says("limit", (k, t) => (k === "refresh:nora" ? t.replace(/(## C1\.[\s\S]*?- Limits: )/, "$1the 2026-10-28 export is not used here, it bears only on C2; ") : t));
+    await limit.play();
+    expect(await failed(limit)).toBe("");
     // A price that changed under a proposal already written: no claim holds what the proposal says.
     const priced = scripted("priced");
     await priced.play();

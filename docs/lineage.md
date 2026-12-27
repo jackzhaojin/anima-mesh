@@ -760,10 +760,11 @@ found a way of numbering that it did not know.
 
 What it does not count as an answer: a claim that rests on nothing, or on
 the request alone; a retired claim; a number footnoted to some other
-source; a number that belongs to a name in front of it ("WCAG 2.1 and
-2.2", "Drupal 10.2"), or one the line rules out ("not 4.2"), which is
-noted; and a range on a Serves line, whatever stands between its ends. In
-a recorded run with real models one claim served "4.1 to 4.8", and behind
+source, or with no footnote when another file it cites has that number
+too; a number that belongs to a name in front of it ("WCAG 2.1 and 2.2",
+"Drupal 10.2"), or one the line rules out ("not 4.2"), which is noted;
+and a range on a Serves line, whatever stands between its ends. In a
+recorded run with real models one claim served "4.1 to 4.8", and behind
 it was a point nobody had answered.
 
 What it cannot say is whether a claim that names a point really answers

@@ -145,8 +145,10 @@ export async function runChecks(run: Run): Promise<Check[]> {
           const next = after.find((x) => x.id === s.id);
           if (!next || (rev.phase === "refresh" && (cites(s) || saysOldFact(own(s), change)))) continue;
           const [a, b] = [keys(s), keys(next)];
-          const moved = [...a].filter((k) => !b.has(k)).concat([...b].filter((k) => !a.has(k)));
-          if (moved.length) problems.push(`${rev.file}: ${s.id} changed a figure (${moved.slice(0, 4).join(", ")}) in the ${rev.phase} phase, and nothing asked for that`);
+          const [gone, came] = [[...a].filter((k) => !b.has(k)), [...b].filter((k) => !a.has(k))];
+          if (gone.length) problems.push(`${rev.file}: ${s.id} no longer says ${gone.slice(0, 4).join(", ")}${came.length ? ` (it says ${came.slice(0, 4).join(", ")})` : ""} after the ${rev.phase} phase, and nothing asked for that`);
+          // One that only came in, a limit with today's date in it, took nothing from what was signed; its owner has signed it again.
+          else if (came.length) notes.push(`${rev.file}: ${s.id} also says ${came.slice(0, 4).join(", ")} after the ${rev.phase} phase`);
           const dropped = s.ids.filter((id) => !next.ids.includes(id));
           if (dropped.length) problems.push(`${rev.file}: ${s.id} lost its footnote ${dropped.join(", ")} in the ${rev.phase} phase, and nothing asked for that`);
         }

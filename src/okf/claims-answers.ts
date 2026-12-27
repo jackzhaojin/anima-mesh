@@ -175,15 +175,16 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
   }
 
   const memo = new Map<string, ClaimTier>();
-  const numbered = new Map<string, boolean>();
-  /** Whether another file a claims file cites has numbered points of its own, so a bare number could be one of those. */
-  const alsoNumbered = (path: string): boolean => {
-    let is = numbered.get(path);
-    if (is === undefined) {
+  const numbered = new Map<string, Set<string>>();
+  /** The numbers another file a claims file cites gives its own points: one of those, with no footnote, could be either file's. */
+  const numbersOf = (path: string): Set<string> => {
+    let ids = numbered.get(path);
+    if (!ids) {
       const c = getConcept(bundle, path);
-      numbered.set(path, (is = !!c && isConcept(c) && c.frontmatter.type !== "claims" && readRequest(c).points.length > 0));
+      const r = c && isConcept(c) && c.frontmatter.type !== "claims" ? readRequest(c) : null;
+      numbered.set(path, (ids = new Set(r ? [...r.points.map((p) => p.id), ...r.groups].map((id) => id.toLowerCase()) : [])));
     }
-    return is;
+    return ids;
   };
   const serving = new Map<string, PointClaim[]>(points.map((p) => [p.id, []]));
   const claimsFiles = bundle.concepts.filter((c) => isConcept(c) && c.frontmatter.type === "claims" && c.frontmatter.status !== "deprecated" && c.relPath !== requestPath);
@@ -198,19 +199,16 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
       if (!s.servesRaw) continue;
       const ids = new Set<string>();
       const parts = stretches(s.servesRaw);
-      const cited = parts.some((x) => x.ids.length);
       const through = pointsNamed(readThrough(s.servesRaw), points, groups);
       for (const v of pointsNamed(s.servesRaw.replace(/\[\^[^\]\s[]+\]/g, ""), points, groups).named) notes.push(`${s.id} in ${c.relPath} serves "${v}": read as that name's own number, and not as a point (write "requirement ..." if it is one)`);
       for (const part of parts) {
-        // A number belongs to the source footnoted after it. With no footnote on the line it is this request's
-        // only when the file cites nothing else with numbered points; after the last footnote it is nobody's.
-        const mine = part.ids.length ? part.ids.some((id) => requestIds.has(id)) : !cited && !others.some(alsoNumbered);
-        const named = pointsNamed(part.text, points, groups);
-        if (!mine) {
-          if (!part.ids.length && named.ids.length) notes.push(`${s.id} in ${c.relPath} serves ${named.ids.join(", ")} and does not say of which source (a footnote after the number): not counted`);
-          continue;
-        }
-        for (const id of named.ids) if (!through.ranged.includes(id.toLowerCase())) ids.add(id);
+        // A number belongs to the source footnoted after it. With no footnote after it, it is this request's unless
+        // another file cited here has a point of that same number: then nobody can say whose it is.
+        if (part.ids.length && !part.ids.some((id) => requestIds.has(id))) continue;
+        const named = pointsNamed(part.text, points, groups).ids;
+        const either = part.ids.length ? [] : named.filter((id) => others.some((o) => numbersOf(o).has(id.toLowerCase())));
+        if (either.length) notes.push(`${s.id} in ${c.relPath} serves ${either.join(", ")} and does not say of which source (another one it cites has that number too; a footnote after it says which): not counted`);
+        for (const id of named.filter((x) => !either.includes(x))) if (!through.ranged.includes(id.toLowerCase())) ids.add(id);
       }
       if (parts.some((x) => (x.ids.length ? x.ids.some((id) => requestIds.has(id)) : true))) for (const r of through.ranges) notes.push(`${s.id} in ${c.relPath} serves "${r}": a range answers nothing until it names each point`);
       if (!ids.size) continue;

@@ -842,6 +842,8 @@ export class Run {
           `> ${p.id} ${p.text}`,
           "",
           ...(p.state === "unsupported" ? ["These claims of ours name it, and there is no evidence under them, so they answer nothing yet:", ...could] : could.length ? ["These claims of ours say they answer it, and the proposal takes none of them:", ...could] : ["No claim of ours answers it."]),
+          // Why a claim that names it was not counted, when that is so: it may only lack a footnote.
+          ...first.notes.filter((n) => new RegExp(`(?<![\\d.])${p.id.replace(".", "\\.")}(?![\\d.]*\\d)`).test(n)).map((n) => `(The check says: ${n})`),
           "",
           "Leaving a point out is allowed. Leaving it out without knowing is not.",
         ].join("\n"),

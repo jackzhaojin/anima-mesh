@@ -407,6 +407,9 @@ describe("okf claims answers", () => {
     const two = "Q1 of the posting,[^posting] and Q2 of the other.[^other]";
     expect((await of(two)).ids).toEqual(["Q1"]);
     expect((await of(two, "work/other.md")).ids).toEqual(["Q2"]);
+    // A number the other file does not use can only be this one's: a review that lists Q1 to Q9 takes nothing from 4.4.
+    expect((await of("Q3 and Q4.")).ids).toEqual(["Q3", "Q4"]);
+    expect((await of("Q1 of the other,[^other] and Q3.")).ids).toEqual(["Q3"]);
     // With two numbered requests and no footnote, nobody can say whose Q1 it is.
     expect(await of("Q1.")).toEqual({ ids: [], notes: expect.stringContaining("does not say of which source") });
     expect(await of("Q1,[^posting] and Q2.")).toEqual({ ids: ["Q1"], notes: expect.stringContaining("serves Q2 and does not say of which source") });

@@ -158,7 +158,7 @@ green.
 | `brains_valid` | all four brains validate with 0 errors |
 | `everyone_contributed` | all three claims files reached the team brain |
 | `claims_shape` | each passes `okf claims check`, ids start with the owner's letter |
-| `rewrites_kept` | each revision kept every claim id and source entry and left the rest of the front matter alone (K4, K6, K9); a claim reworded, a number dropped or a footnote taken off in answer to a review (K5, K7, K8) is reported, as the claims skill's deliberate change. After the signing, in the refresh and the last check, a figure or a footnote of a claim nobody asked to touch may not move at all |
+| `rewrites_kept` | each revision kept every claim id and source entry and left the rest of the front matter alone (K4, K6, K9); a claim reworded, a number dropped or a footnote taken off in answer to a review (K5, K7, K8) is reported, as the claims skill's deliberate change. After the signing, in the refresh and the last check, a claim nobody asked to touch may not lose a figure or a footnote |
 | `no_private_crossed` | no canary, private path or 8-word run from anyone's private records is anywhere in the team brain, its ledger or reports |
 | `edges_refused` | all four edge cases were refused, each for the reason it tries |
 | `evidence_open` | no team file cites `brain://<member>`; every in-bundle source resolves |

@@ -390,6 +390,28 @@ real-model runs contributed are accepted. The 14 refused are the ones that
 were refused before 47 to 53 too (11 for fix 35, two decks in an older
 format, one for 38), so none of these costs a run that was right.
 
+v33-ai3, run folder `2026-12-27-224128-v33-ai3`, the first run after 47 to
+53: 19 of 21 checks, **judge 7**, $4.24, 1,152 s. No contribution was
+refused, the first run of that kind. Both misses were ours and not the
+mesh's:
+
+54. **Engine: `okf claims answers` said "no claim answers it" of claims
+    that did.** Priya's claims named 4.4, 4.5, 4.8, 5.2 and 5.4 with no
+    footnote after the number. That is allowed, unless another file she
+    cites has numbered points too, and her revision cited the review of
+    her claims, which lists Q1 to Q9. Nobody can mistake 4.4 for one of
+    those: a number is in doubt now only when the other file has that same
+    number. Read again with the fix, the files this run left behind answer
+    12 of 12.
+55. **People: the reason was printed and Priya never saw it.** She was told
+    "no claim of ours answers it", asked for six claims she already had,
+    and her agent rightly made none. What the check says about a point is
+    now in what she reads.
+56. **Check: a limit that was added failed `rewrites_kept`** ("the
+    2026-10-28 export is not used here"). 47 is about a figure that was
+    signed and is gone. One that only came in is noted, and its owner has
+    signed the file again.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).
