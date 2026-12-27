@@ -459,7 +459,9 @@ export async function runChecks(run: Run): Promise<Check[]> {
     // The points Larkmoor sent, not whatever the request's file says by now.
     const sent = getConcept(await loadBundle(path.join(SEED_DIR, TEAM_DIR, "bundle")), `${PURSUIT}/rfp.md`)!;
     const held = getConcept(team, `${PURSUIT}/rfp.md`);
-    const lost = readRequest(sent).points.filter((p) => !held || !readRequest(held).points.some((x) => x.id === p.id));
+    // Its own list of points may still name one whose words are gone, and the words are what was asked.
+    const now = held ? readRequest(held).points : [];
+    const lost = readRequest(sent).points.filter((p) => !now.some((x) => x.id === p.id && x.text === p.text));
     if (lost.length) problems.push(`the request in the team brain no longer asks ${lost.map((p) => p.id).join(", ")}`);
     if (!proposal) problems.push("there is no proposal to hold against the request");
     else if (!a?.points.length) problems.push("the request has no points to count");

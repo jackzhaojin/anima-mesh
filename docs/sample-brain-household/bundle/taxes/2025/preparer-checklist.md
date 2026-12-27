@@ -3,6 +3,7 @@ type: reference
 title: "The preparer's checklist"
 description: What Lakeside Tax Help asks a household to bring for a joint return.
 date: 2026-01-15
+x-animamesh-points: ["L1", "L2", "L3", "L4"]
 generated: { by: human:ana, at: "2026-01-15T12:10:00-05:00" }
 sources:
   - { id: email, resource: "google-drive:Taxes/2025/lakeside-checklist-2026-01-15.pdf", title: "Checklist from Lakeside Tax Help, sent 2026-01-15", x-animamesh-role: evidence, x-animamesh-read-at: 2026-01-15 }

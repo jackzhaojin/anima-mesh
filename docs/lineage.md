@@ -729,8 +729,8 @@ with one, or the rows of a table that has a column of them. A number needs
 a dot or a letter in it.
 
 **What it does with the rest.** Requests are numbered in more ways than
-any list of shapes holds, so it does not trust itself to know them all.
-Everything else that opens with a number is reported, and nothing passes
+any list of shapes holds, and it does not know them all. What it sees that
+opens with a number and gave no point is reported, and nothing passes
 while there is any (exit 2, "cannot tell"): a bare `7`, a list numbered 1,
 2, 3 that does not spell out a point above it, a letter alone, `Task 1:`,
 a sub-clause in lower case, one number on two different asks, a heading
@@ -762,10 +762,12 @@ What it does not count as an answer: a claim that rests on nothing, or on
 the request alone; a retired claim; a number footnoted to some other
 source, or with no footnote when another file it cites has that number
 too; a number that belongs to a name in front of it ("WCAG 2.1 and 2.2",
-"Drupal 10.2"), or one the line rules out ("not 4.2"), which is noted;
-and a range on a Serves line, whatever stands between its ends. In a
+"TLS 1.3"), or one the line rules out ("not 4.2"), which is noted;
+and a range on a Serves line ("4.1 to 4.3", "between 4.1 and 4.3"). In a
 recorded run with real models one claim served "4.1 to 4.8", and behind
-it was a point nobody had answered.
+it was a point nobody had answered. It reads numbers and not sentences: a
+Serves line that names each point, with a footnote after it, is read
+right, and one that talks around them ("from 4.1 on") may not be.
 
 What it cannot say is whether a claim that names a point really answers
 it, or whether the request was written down whole. Both are the

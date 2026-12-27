@@ -3,6 +3,7 @@ type: reference
 title: "The request for proposals"
 description: "What Larkmoor asked for in RFP 2026-14, as issued on 2026-10-05: the work, the requirements, how proposals are scored and the dates."
 date: 2026-10-05
+x-animamesh-points: ["4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "5.1", "5.2", "5.3", "5.4"]
 share: [members]
 generated: { by: claude-code/claude-opus-5-5, at: "2026-10-05T15:30:00-04:00" }
 sources:

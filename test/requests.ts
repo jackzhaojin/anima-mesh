@@ -22,7 +22,7 @@ export const LOSING: Record<string, Sample> = {
       "",
       "## 1. About the council",
       "",
-      "Eastmoor District Council serves 118,000 people from four offices.",
+      "Tarnwick District Council serves 118,000 people from four offices.",
       "",
       "## 2. Timetable",
       "",
@@ -65,9 +65,9 @@ export const LOSING: Record<string, Sample> = {
   "posting": {
     serve: ["R1","R2","R3"],
     body: lines(
-      "# Head of operations, Marlow Bakeries",
+      "# Head of operations, Pellow Bakeries",
       "",
-      "Marlow Bakeries runs 14 shops and one bakery in Leeds.",
+      "Pellow Bakeries runs 14 shops and one bakery in Leeds.",
       "",
       "## What you bring",
       "",
@@ -88,7 +88,7 @@ export const LOSING: Record<string, Sample> = {
   "grant-form": {
     serve: ["A1","A2","B1"],
     body: lines(
-      "# Community Energy Fund: application form",
+      "# Tarnwick Village Fund: application form",
       "",
       "## Section A: your organisation",
       "",
@@ -174,7 +174,7 @@ export const LOSING: Record<string, Sample> = {
     serve: ["2.1","2.2","2.3","2.5"],
     body: lines(
       "REQUEST FOR QUOTATION RFQ-88",
-      "Harbour Trust, Facilities",
+      "Tarnwick Halls, Facilities",
       "",
       "2.1 The contractor cleans all four",
       "buildings on every working day.",
@@ -197,7 +197,7 @@ export const LOSING: Record<string, Sample> = {
     serve: ["2.1","2.2"],
     body: lines(
       "REQUEST FOR QUOTATION RFQ-88",
-      "Harbour Trust, Facilities",
+      "Tarnwick Halls, Facilities",
       "",
       "REQUIREMENT 1.1 The contractor cleans all four",
       "buildings on every working day.",

@@ -369,7 +369,7 @@ describe("okf claims answers", () => {
       expect(r.notes.join(), serves).toContain("read as that name's own number, and not as a point");
     }
     // The second number is the name's too, and a name nobody listed is still a name.
-    for (const serves of ["4.3, to WCAG 2.0 and 2.1.[^posting]", "4.3, off Drupal 2.1.[^posting]"]) expect((await of(serves)).points.map((p) => p.state), serves).toEqual(["open", "open", "answered", "open"]);
+    for (const serves of ["4.3, to WCAG 2.0 and 2.1.[^posting]", "4.3, off Python 2.1.[^posting]"]) expect((await of(serves)).points.map((p) => p.state), serves).toEqual(["open", "open", "answered", "open"]);
     for (const serves of ["4.3, on .NET 4.8", "4.3, on PCI-DSS 4.1", "4.3, on iOS 4.8", "4.3, with jQuery 2.1", "4.3, to WCAG 2.1 AA and 4.1 AA", "4.3, rated 4.8 out of 5", "4.3 (not 4.1, which is the client's to do)", "4.3, except 4.1", "4.3, over HTTP/2.1", "4.3, to WCAG 2.0 (and 2.1)", "4.3, as in annex 4.1"]) expect((await of(`${serves}.[^posting]`)).points.filter((p) => p.state === "answered").map((p) => p.id), serves).toEqual(["4.3"]);
     for (const serves of ["everything between 4.1 and 4.3", "4.1 Content to 4.3 Access", "4.1 -> 4.8", "4.1, ..., 4.8", "4.1, to 4.8", "4.1 ~ 4.8", "4.1 onwards"]) expect((await of(`${serves}.[^posting]`)).points.filter((p) => p.state === "answered"), serves).toEqual([]);
     // What a request is called, or numbers itself by, is no such name.
