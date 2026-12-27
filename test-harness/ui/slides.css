@@ -19,7 +19,6 @@
   text-align: left; letter-spacing: -0.005em;
 }
 .slide * { box-sizing: border-box; }
-.slide .abs { position: absolute; }
 .slide .tracker { position: absolute; left: 96px; top: 58px; font-size: 24px; font-weight: 600; color: var(--mark); }
 .slide h1 { position: absolute; left: 96px; top: 96px; width: 1700px; margin: 0; font: 700 61px/1.08 "Garamond Deck", Georgia, serif; letter-spacing: -0.012em; color: var(--ink); text-wrap: balance; }
 .slide .body { position: absolute; left: 96px; top: 282px; width: 1728px; height: 676px; }

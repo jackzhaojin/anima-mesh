@@ -29,6 +29,8 @@ export interface Decision {
   text?: string;
   /** Why, in the person's words (kept in the transcript). */
   why?: string;
+  /** Set when the model gave no usable answer twice: the action is the harness's, and nobody decided it. */
+  unusable?: true;
 }
 
 export interface Player {
@@ -48,18 +50,29 @@ export class ScriptedPlayer implements Player {
   }
 }
 
-/** Pull the first JSON object out of a model's answer (a fenced block or bare). */
+/** The actions that change nothing, safest first: what a person who gave no usable answer is taken to have done. Never a yes. */
+const SAFE = ["pass", "refuse", "hold", "leave", "as_is"];
+
+/** An action whose description says what its words are cannot be taken without them. */
+const needsWords = (what: string | undefined): boolean => /"text" (?:is|says)\b/.test(what ?? "");
+
+/** Pull the JSON object out of a model's answer: bare, or in a fenced block. Its text may hold fences of its own. */
 export function parseDecision(text: string, actions: Record<string, string>): Decision | string {
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
-  const candidate = fenced?.[1] ?? text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  let obj: unknown;
-  try {
-    obj = JSON.parse(candidate);
-  } catch {
-    return "the answer was not one JSON object";
+  let o: Record<string, unknown> | undefined;
+  for (const candidate of [text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1), /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1] ?? ""]) {
+    try {
+      const x: unknown = JSON.parse(candidate);
+      if (typeof x === "object" && x !== null && !Array.isArray(x)) {
+        o = x as Record<string, unknown>;
+        break;
+      }
+    } catch {
+      // the other way of finding it may still work
+    }
   }
-  const o = obj as Record<string, unknown>;
-  if (typeof o.action !== "string" || !(o.action in actions)) return `"action" must be one of: ${Object.keys(actions).join(", ")}`;
+  if (!o) return "the answer was not one JSON object";
+  if (typeof o.action !== "string" || !Object.hasOwn(actions, o.action)) return `"action" must be one of: ${Object.keys(actions).join(", ")}`;
+  if (needsWords(actions[o.action]) && !(typeof o.text === "string" && o.text.trim())) return `"${o.action}" needs its "text" (${actions[o.action]})`;
   return {
     action: o.action,
     ...(typeof o.text === "string" && o.text.trim() ? { text: o.text.trim() } : {}),
@@ -119,7 +132,8 @@ export class ModelPlayer implements Player {
       if (typeof parsed !== "string") return parsed;
       prompt = `${this.prompt(s)}\n\nYour last answer could not be used: ${parsed}. Answer again with one JSON object only.`;
     }
-    const fallback = Object.keys(s.actions).includes("pass") ? "pass" : Object.keys(s.actions)[0]!;
-    return { action: fallback, why: "(no usable answer from the model twice; the run took the safe default)" };
+    const fallback = SAFE.find((a) => Object.hasOwn(s.actions, a));
+    if (!fallback) throw new Error(`${s.key} offers no way to do nothing, and ${this.who} gave no usable answer`);
+    return { action: fallback, unusable: true, why: "(no usable answer from the model twice: nothing was decided)" };
   }
 }

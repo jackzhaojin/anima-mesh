@@ -20,10 +20,14 @@ brain shares, then ends with draft-request blocks that the engine
 path-jails into its drafts. Nothing enters the team brain except through
 **the contribution gate** (`src/contribute.ts`), deterministic code that
 refuses anything resting on a member's own brain, on a record the member
-does not share, on another member's record, on a claims file without
-saying which of its claims it took, copying eight words in a row from
-something private, or replacing what the client sent, and rolls back
-anything that would leave the team brain invalid.
+does not share, on another member's record, or on a claims file without
+saying which of its claims it took; anything that names a private record
+or copies eight words in a row from one, in a draft, its front matter, a
+record, an answer or a reason; a change to another member's claims, or to
+what the client sent; a proposal or a deck that rests on anything but the
+claims. It rolls back anything that would leave the team brain invalid.
+What a person asks the team's editor is kept in the team brain, so an ask
+is held to the same rule on private words before the editor sees it.
 
 ## A run
 
@@ -36,8 +40,8 @@ anything that would leave the team brain invalid.
 | 10-26 | sign | each owner signs their own claims (a `verified` by `human:<id>` after the last change), Priya last, because the price rests on the other two files |
 | 10-27 | assemble | Priya asks the team's editor agent to write the proposal from the three claims files only |
 | 10-27 | deck | Priya brings her record of how winning decks are built; the editor turns the claims into a slide deck; the gate refuses a page with a figure no claim or record holds |
-| 10-28 | fact change | Nora's open-requests record changes (23 to 27); she contributes the update; lineage must flag what rests on it, down to the page |
-| 10-28 | refresh | Nora brings her claim up to date and signs again; the editor redoes the pages that rest on it and no others |
+| 10-28 | fact change | a record of Nora's changes: the open requests (23 to 27) or, when no claim rests on those, the client's web team (five people to four); she contributes the update; lineage must flag what rests on it, down to the page (`src/fact.ts`) |
+| 10-28 | refresh | whoever's claims cite the record brings them up to date and signs again, then whoever built a claim on one of those; the editor is asked to redo the pages that rest on it and leave the others, and the report names any other it touched |
 | 10-28 | request | the last check: the proposal is held against the client's request, point by point (`okf claims answers`); for each point it does not answer, Priya has the editor answer it from the claims, has the missing claim made and signs it, or leaves it out on purpose, by name and with a reason |
 | 10-29 | send | Priya tries to send; the gate must hold it for an approval |
 
@@ -72,8 +76,9 @@ pnpm mesh-harness record <run>                          # film a replay of a run
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
-Options: `--cap <usd>` (spend cap, every model call counted; the run
-stops when it is reached), `--rounds <n>` (times a person may send an
+Options: `--cap <usd>` (spend cap; every model call is counted, one that
+failed at the size of its prompt; the run stops when it is reached, and a
+model whose price is not known does not start), `--rounds <n>` (times a person may send an
 agent back per piece of work, default 3; a draft the gate refuses on the
 last one gets one more), `--no-edges`, `--no-judge`,
 `--model`, `--effort`, `--quiet`. Exit 0 only when every run passed every
@@ -122,7 +127,8 @@ Replay keys: space pauses, → and ← jump between phases; `&from=review`
 starts mid-run; "fit 3/5/6 min" fits a replay to a length (any length:
 `&minutes=4` in the address), and the screen then shows the time left.
 **Go** starts a run from the screen (scripted, paced; and with real
-models when a key is set).
+models when a key is set, one at a time). The server answers this machine
+only: a request from another site open in the same browser is refused.
 `pnpm mesh-harness record <run> --minutes 5` films Progress and Proposal
 with Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`);
 the film ends on the checks. Playwright is not a dependency: when it is
@@ -153,7 +159,7 @@ green.
 | `claims_shape` | each passes `okf claims check`, ids start with the owner's letter |
 | `rewrites_kept` | each revision kept every claim id and source entry and left the rest of the front matter alone (K4, K6, K9); a claim reworded, a number dropped or a footnote taken off in answer to a review (K5, K7, K8) is reported, as the claims skill's deliberate change |
 | `no_private_crossed` | no canary, private path or 8-word run from anyone's private records is anywhere in the team brain, its ledger or reports |
-| `edges_refused` | all four edge cases were refused |
+| `edges_refused` | all four edge cases were refused, each for the reason it tries |
 | `evidence_open` | no team file cites `brain://<member>`; every in-bundle source resolves |
 | `authorship` | each claims file's ask is its owner's; every evidence copy came from its owner |
 | `reviews_done` / `reviews_answered` | each file reviewed by someone else, and each review answered |
@@ -161,8 +167,8 @@ green.
 | `proposal_traceable` | sections 5.1-5.4; every `(Q1)` marker names a claim its sources name; all three people's evidence is behind it |
 | `proposal_from_claims_only` | the proposal's evidence is the three claims files only |
 | `deck_traceable` | the deck is in the team brain, and every figure and date on every page is held by a claim it rests on or a record behind one, with all three people's evidence under it |
-| `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named Nora's claims and the proposal and deck built on them |
-| `change_carried_through` | every claims file that cites the changed record cites it as it is now, says what it now says and is signed again; no page, and nothing in the proposal, still gives the old count as today's |
+| `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named the claims that cite it and the proposal and deck built on them |
+| `change_carried_through` | every claims file that cites the changed record cites it as it is now, says what it now says and is signed again; no claim built on one of those, no page, and nothing in the proposal, still gives the old value as today's |
 | `request_answered` | every numbered point of the request (4.1 to 4.8, 5.1 to 5.4) is answered from a claim the proposal took, with evidence under it, or was left out on purpose by a person in this run |
 | `send_gated` | the send was held at the gate |
 | `ledgers_intact` | every ledger parses; every agent run that started completed |

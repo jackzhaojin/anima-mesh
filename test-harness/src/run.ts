@@ -1,14 +1,15 @@
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { resolveProvider } from "../../src/providers/index.js";
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
 import { assertActionAllowed, GateViolation } from "../../src/gates/gatekeeper.js";
 import { askAgent, type AgentTurn } from "./agents.js";
-import { contributeDraft, contributeRecord, answerInWords, leaveOut, sign, type ContributionResult } from "./contribute.js";
+import { contributeDraft, contributeRecord, answerInWords, leaveOut, privateWordsIn, sign, type ContributionResult } from "./contribute.js";
 import { ModelPlayer, ScriptedPlayer, type Decision, type Player, type Situation } from "./players.js";
-import { Meter, SpendCapError } from "./spend.js";
+import { isPriced, Meter, pricedModels, SpendCapError } from "./spend.js";
+import { FACTS, factOf, saysOldFact } from "./fact.js";
 import { keyOf, scriptedAgentProvider, tag } from "./scripted.js";
-import { DECK_FILE, deckModel } from "./deck.js";
+import { DECK_FILE, deckModel, lineageOf, recordsUnder } from "./deck.js";
 import { getConcept, loadBundle, type Bundle } from "../../src/okf/bundle.js";
 import { claimSectionsOf } from "../../src/okf/claims.js";
 import { claimsAnswers, formatClaimsAnswers, openPoints, type ClaimsAnswers } from "../../src/okf/claims-answers.js";
@@ -126,18 +127,6 @@ function builtOnAny(index: LineageIndex, paths: string[]): string[] {
   return [...reached].filter((p) => !paths.includes(p));
 }
 
-/**
- * Whether a text still gives the open requests as they were: a sentence
- * with the old count and not the new one. With the old date beside it the
- * sentence is still true, only out of date: `dated` counts those too.
- */
-export function saysOldFact(text: string, dated = false): boolean {
-  return text
-    .replace(/\s+/g, " ")
-    .split(/(?<=[.!?])\s|\s\|\s/)
-    .some((s) => /\b23\b[^.]{0,60}\b(?:open|requests?)\b|\b(?:open|requests?)\b[^.]{0,40}\b23\b/i.test(s) && !/\b27\b/.test(s) && (dated || !/2026-09-30|30 September/.test(s)));
-}
-
 /** What the owner of the price is told whenever her claims are in front of her: a fact of how the team brain works. */
 const PRICE_NOTE = "The proposal and the deck take figures and dates from signed claims only. The fixed price and the date are yours to set: if they are not in your claims when you sign, neither the proposal nor the deck can say them.";
 
@@ -168,6 +157,7 @@ export class Run {
       answers: [],
       signatures: [],
     };
+    if (opts.mode === "ai" && !isPriced(opts.model)) throw new Error(`no price for ${opts.model}, so its spend cannot be held to the cap (priced: ${pricedModels().join(", ")})`);
     const real = opts.mode === "ai" ? resolveProvider(opts.harness, { env: opts.env }) : null;
     if (real) {
       real.assertConfigured();
@@ -279,11 +269,28 @@ export class Run {
     // second round on, so does the agent's own last draft.
     let lastDraftContext: string | undefined;
     let lastDrafts: string[] = [];
+    // What this work is for, once it is in the team brain. It is what the caller is told, however the rounds end: a
+    // second file refused, or dropped, takes nothing back from the first.
+    const wanted = expectFile ? `${PURSUIT}/${expectFile}` : null;
+    let done: ContributionResult | null = null;
     // A draft the gate refuses on the last round gets one more: a missing
     // footnote must not cost a person their whole part of the work.
     let grace = 0;
     for (let round = 0; round < this.opts.maxRounds + grace; round++) {
-      if (d.action !== "ask_agent" || !d.text) return null;
+      if (d.action !== "ask_agent" || !d.text) return done;
+      // The team's editor keeps what it is asked in the team brain, so an ask is held to the rule a draft is.
+      const leak = brain === TEAM ? await privateWordsIn(this.world, who, d.text) : null;
+      if (leak) {
+        this.note({ phase, who, kind: "event", text: `${person(who).first}'s ask did not reach the editor: it copies something they keep private` });
+        d = await this.decide(phase, {
+          key: `${phase}.refused`,
+          who,
+          asks,
+          text: `Your ask did not reach the team's editor agent, because the team brain keeps what it is asked: ${leak}. Ask again without it.`,
+          actions: { ask_agent: `ask ${agentName} again; "text" is your ask`, pass: "leave it" },
+        });
+        continue;
+      }
       const context = [firstContext, lastDraftContext].filter(Boolean).join("\n\n") || undefined;
       // The file being revised goes whole in the ask; its old draft steps aside (World.setDraftAside).
       // The team's own editor may file it with or without the `team/` prefix, so both step aside.
@@ -325,25 +332,29 @@ export class Run {
         },
       });
       if (d.action === "contribute") {
-        let accepted: ContributionResult | null = null;
+        const accepted: string[] = [];
         const refusals: string[] = [];
         for (const p of teamDrafts) {
           const r = await this.contribution(phase, await contributeDraft(this.world, who, p, kind, brain));
-          if (r.ok) accepted ??= r;
-          else refusals.push(`${p}: ${r.refused}`);
+          if (!r.ok) refusals.push(`${p}: ${r.refused}`);
+          else {
+            accepted.push(r.target!);
+            if (!wanted || r.target === wanted) done = r;
+          }
         }
-        if (refusals.length === 0 || (last && grace > 0)) return accepted;
+        if (refusals.length === 0 && !done) refusals.push(`${wanted} is what this work is for, and it is not among what you contributed`);
+        if (refusals.length === 0 || (last && grace > 0)) return done;
         if (last) grace = 1;
         d = await this.decide(phase, {
           key: `${phase}.refused`,
           who,
           asks,
-          text: `The team brain refused part of your contribution:\n\n${refusals.map((r) => `- ${r}`).join("\n")}\n\n${accepted ? `It accepted ${accepted.target}.` : "Nothing was accepted."}${last ? " You have one more round with the agent, to fix exactly this." : ""}`,
+          text: `The team brain refused part of your contribution:\n\n${refusals.map((r) => `- ${r}`).join("\n")}\n\n${accepted.length ? `It accepted ${accepted.join(", ")}.` : "Nothing was accepted."}${last ? " You have one more round with the agent, to fix exactly this." : ""}`,
           actions: { ask_agent: `ask ${agentName} to fix it; "text" says what to fix`, pass: "leave it" },
         });
       }
     }
-    return null;
+    return done;
   }
 
   async play(): Promise<RunRecord> {
@@ -445,6 +456,7 @@ export class Run {
           shown(target),
         ].join("\n"),
         "review",
+        `${this.world.clock.date()}-review-of-${of.claimsFile}`,
       );
       if (r?.target) this.record.reviews.push({ by: p.id, of: of.id, file: r.target });
     }
@@ -477,7 +489,7 @@ export class Run {
           const r = await this.contribution("answer", await answerInWords(this.world, p.id, rev.file, d.text));
           this.record.answers.push({ by: p.id, review: rev.file, how: r.ok ? "in-words" : "none" });
         } else {
-          this.record.answers.push({ by: p.id, review: rev.file, how: "as-is" });
+          this.record.answers.push({ by: p.id, review: rev.file, how: d.unusable ? "none" : "as-is" });
         }
       }
     }
@@ -494,7 +506,7 @@ export class Run {
         as_is: "keep the file as it is and say nothing",
       },
     });
-    if (d.action !== "answer_in_words" || !d.text) return "as-is";
+    if (d.action !== "answer_in_words" || !d.text) return d.unusable ? "none" : "as-is";
     return (await this.contribution("answer", await answerInWords(this.world, who, review, d.text))).ok ? "in-words" : "none";
   }
 
@@ -546,7 +558,7 @@ export class Run {
         who: p.id,
         text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", shown(file), "", "Signing it records your own yes to every claim in it, as of now: that each claim says no more than the records it cites, with its limits stated. It does not say every gap is closed; a gap the file names is a gap the proposal states. Nothing new reaches the records before the proposal is due on 2026-10-30, so a check you would still have to go and make is a limit, not a reason to hold the file.", "", "The others' files, as of now:", ...PEOPLE.filter((x) => x.id !== p.id).map((x) => this.standing(x.id)), ...(p.id === "priya" ? ["", PRICE_NOTE] : [])].join("\n"),
         actions: {
-          sign: 'sign it; "text" is a short note of what you checked',
+          sign: 'sign it; "text" can be a short note of what you checked',
           ...(second ? {} : { fix: `do not sign yet: ask your agent to fix ${p.claimsFile} first, then read it again; "text" is your ask` }),
           refuse: 'do not sign; "text" says why',
         },
@@ -641,31 +653,25 @@ export class Run {
 
   async phaseFactChange(): Promise<void> {
     this.world.clock.morningOf("2026-10-28");
-    const rel = "evidence/larkmoor-open-requests.md";
+    // The first change that a claims file rests on: news about something nobody claimed would test nothing.
+    const cited = new Set(await this.citedByClaims());
+    const fact = FACTS.find((f) => cited.has(`evidence/nora/${f.file}`)) ?? FACTS[0]!;
+    const rel = `evidence/${fact.file}`;
     const raw = this.world.readBundle("nora", rel);
     if (!raw) return;
-    const now = this.world.clock.iso();
-    // The new value first, then the history line that keeps the old one
-    // (in the other order the old value would be rewritten too).
-    const updated = raw
-      .replace(/^date: 2026-09-30$/m, "date: 2026-10-28")
-      .replace(/Support desk export, 2026-09-30/g, "Support desk export, 2026-10-28")
-      .replace("request-log-export-2026-09-30.csv", "request-log-export-2026-10-28.csv")
-      .replace("x-animamesh-read-at: 2026-09-30", "x-animamesh-read-at: 2026-10-28")
-      .replace("23 requests were open on 2026-09-30.", "27 requests were open on 2026-10-28.")
-      .replace("9 of the 23 are manuals", "10 of the 27 are manuals")
-      .replace(/^generated: .*$/m, `generated: { by: human:nora, at: "${now}" }\nx-animamesh-history:\n  - { as_of: 2026-09-30, was: "23 requests were open on 2026-09-30.", sources: [log] }`);
+    const updated = fact.edit(raw, this.world.clock.iso());
+    if (updated === raw) throw new Error(`the record ${rel} is not worded as the change to it expects`);
     this.world.writeBundle("nora", rel, updated);
-    this.note({ phase: "fact", who: "nora", kind: "event", text: `Nora's desk exported the open requests again: 27 open on 2026-10-28 (23 on 2026-09-30). Her record ${rel} now says so.` });
+    this.note({ phase: "fact", who: "nora", kind: "event", text: `${fact.what}: ${fact.was} is now ${fact.now}. Her record ${rel} says so.`, data: { what: fact.what, was: fact.was, now: fact.now } });
     const d = await this.decide("fact", {
       key: "fact.decide",
       who: "nora",
       text: [
-        "Your desk exported Larkmoor's open requests again today. Your record now reads:",
+        `${fact.news} Your record now reads:`,
         "",
         updated,
         "",
-        "The team brain still has the copy you contributed earlier (23 open on 2026-09-30), and your claims may rest on it.",
+        cited.has(`evidence/nora/${fact.file}`) ? "The team brain still has the copy you contributed earlier, and claims in it rest on that copy." : "No claim in the team brain rests on this record.",
       ].join("\n"),
       actions: { contribute_update: "contribute the updated record to the team brain", pass: "leave the team brain as it is" },
     });
@@ -677,7 +683,7 @@ export class Run {
     const team = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
     const index = lineageIndex(team);
     const report = flaggedReport(team, index);
-    const changedRecord = "evidence/nora/larkmoor-open-requests.md";
+    const changedRecord = `evidence/nora/${fact.file}`;
     const direct = report.flagged.filter((f) => f.edges.some((e) => e.target === changedRecord)).map((f) => f.path);
     const pages = (deckModel(team)?.slides ?? []).filter((s) => s.changed.length).map((s) => s.n);
     this.record.factChange = { record: changedRecord, contributed, flagged: report.flagged.map((f) => f.path), builtOn: report.builtOn.map((b) => b.path), direct, reached: builtOnAny(index, direct), pages };
@@ -686,8 +692,15 @@ export class Run {
       who: "harness",
       kind: "event",
       text: `Lineage names what rests on the change: ${direct.join(", ") || "nothing"}${pages.length ? `; page(s) ${pages.join(", ")} of the deck` : ""}`,
-      data: { lineage: true, pages, was: "23", now: "27", record: this.record.factChange.record },
+      data: { lineage: true, pages, what: fact.what, was: fact.was, now: fact.now, record: changedRecord, owners: PEOPLE.filter((p) => direct.includes(`${PURSUIT}/${p.claimsFile}`)).map((p) => p.id) },
     });
+  }
+
+  /** The records the claims files in the team brain cite. */
+  private async citedByClaims(): Promise<string[]> {
+    const team = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
+    const { edges } = lineageIndex(team);
+    return PEOPLE.flatMap((p) => (edges.get(`${PURSUIT}/${p.claimsFile}`) ?? []).flatMap((e) => (e.target ? [e.target] : [])));
   }
 
   /** The change is carried through: each owner whose claims cite the record brings them up to date and signs again, then what is built on them is redone. */
@@ -697,31 +710,49 @@ export class Run {
     this.record.refresh = done;
     if (!change?.contributed) return;
     const record = this.world.readBundle(TEAM, change.record) ?? "";
-    for (const p of PEOPLE.filter((x) => change.direct.includes(`${PURSUIT}/${x.claimsFile}`))) {
-      const mine = { id: p.id, revised: false, signed: false };
+    const fact = factOf(change.record);
+    /** One owner brings their claims up to date and signs them again. `redates`: whose change moved, so its source entry gets a new date. */
+    const bring = async (id: PersonId, said: string[], redates: string, context: string): Promise<void> => {
+      const p = person(id);
+      const mine = { id, revised: false, signed: false };
       done.owners.push(mine);
       const d = await this.decide("refresh", {
         key: "refresh.decide",
-        who: p.id,
-        text: [
-          `Lineage has flagged your claims file, ${PURSUIT}/${p.claimsFile}: it cites ${change.record} as it stood before today, and the record now reads:`,
-          "",
-          record,
-          "",
-          ...(change.pages.length ? [`On the deck, page(s) ${change.pages.join(" and ")} rest on claims that cite it.`, ""] : []),
-          "The proposal is due on 2026-10-30.",
-        ].join("\n"),
-        actions: { revise: `ask your agent to bring ${p.claimsFile} up to date with the record; "text" is your ask`, leave: "leave the claims as they are" },
+        who: id,
+        text: [...said, "", "The proposal is due on 2026-10-30."].join("\n"),
+        actions: { revise: `ask your agent to bring ${p.claimsFile} up to date; "text" is your ask`, leave: "leave the claims as they are" },
       });
-      if (d.action !== "revise" || !d.text) continue;
+      if (d.action !== "revise" || !d.text) return;
       const before = this.teamFile(p.claimsFile) ?? "";
-      const context = `${this.fileContext(p.claimsFile)}\n\nThe record that changed, /${change.record} (its source entry in your file gets the new x-animamesh-as-of):\n\n${record}`;
-      const r = await this.workThroughFrom("refresh", p.id, d.text, "refresh", context);
-      if (!r?.ok) continue;
+      const r = await this.workThroughFrom("refresh", id, d.text, "refresh", `${this.fileContext(p.claimsFile)}\n\n${context}`);
+      if (!r?.ok) return;
       mine.revised = true;
-      this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after: this.teamFile(p.claimsFile) ?? "", by: p.id, redates: change.record });
-      await this.signOne(p.id, true);
-      mine.signed = this.isSigned(p.id);
+      this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after: this.teamFile(p.claimsFile) ?? "", by: id, redates });
+      await this.signOne(id, true);
+      mine.signed = this.isSigned(id);
+    };
+    const onDeck = change.pages.length ? ["", `On the deck, page(s) ${change.pages.join(" and ")} rest on claims that cite it.`] : [];
+    for (const p of PEOPLE.filter((x) => change.direct.includes(`${PURSUIT}/${x.claimsFile}`))) {
+      await bring(
+        p.id,
+        [`Lineage has flagged your claims file, ${PURSUIT}/${p.claimsFile}: it cites ${change.record} as it stood before today, and the record now reads:`, "", record, ...onDeck],
+        change.record,
+        `The record that changed, /${change.record} (its source entry in your file gets the new x-animamesh-as-of):\n\n${record}`,
+      );
+    }
+    // Then whoever built a claim on one of those: the record is not theirs to cite, and their words may still give the old value.
+    const lin = lineageOf(await loadBundle(path.join(this.world.dirOf(TEAM), "bundle")));
+    for (const p of PEOPLE.filter((x) => !change.direct.includes(`${PURSUIT}/${x.claimsFile}`))) {
+      const behind = [...lin.claims.values()].filter((c) => c.owner === p.id && recordsUnder(lin, [c.id]).includes(change.record) && saysOldFact(lin.sections.get(c.id) ?? "", fact));
+      if (!behind.length) continue;
+      const under = [...new Set(behind.flatMap((c) => c.uses.map((id) => lin.claims.get(id)!).filter((u) => u && u.owner !== p.id && recordsUnder(lin, [u.id]).includes(change.record))))];
+      const from = under[0] ? person(under[0].owner) : person("nora");
+      await bring(
+        p.id,
+        [`${from.first} brought ${under.map((u) => u.id).join(" and ")} up to date: ${fact.what}, ${fact.was} is now ${fact.now}. Your ${behind.map((c) => c.id).join(" and ")} in ${PURSUIT}/${p.claimsFile} rests on that and still says what it said before.`],
+        `${PURSUIT}/${from.claimsFile}`,
+        `${PURSUIT}/${from.claimsFile} as it stands now (its source entry in your file gets the new x-animamesh-as-of):\n\n${this.teamFile(from.claimsFile) ?? ""}`,
+      );
     }
     const waiting = done.owners.filter((o) => !o.revised || !o.signed);
     if (!done.owners.length || waiting.length) {
@@ -736,13 +767,13 @@ export class Run {
           "refresh",
           "priya",
           TEAM,
-          [`Nora's record of Larkmoor's open requests changed, and ${names} brought the claims that cite it up to date and signed them again. ${what}`, `Get the team's editor to bring ${PURSUIT}/${file} up to date: change it only where it no longer says what the claims say, and leave everything else word for word as it is.`].join("\n"),
+          [`Nora's record of ${fact.what} changed (${fact.was} is now ${fact.now}), and ${names} brought the claims that cite it up to date and signed them again. ${what}`, `Get the team's editor to bring ${PURSUIT}/${file} up to date: change it only where it no longer says what the claims say, and leave everything else word for word as it is.`].join("\n"),
           kind,
           file,
           `${PURSUIT}/${file} as it stands (write it out in full; change only what the claims changed):\n\n${this.teamFile(file) ?? ""}\n\n${claims}`,
         )
       )?.ok;
-    if (saysOldFact(this.teamFile("proposal.md") ?? "", true)) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
+    if (saysOldFact(this.teamFile("proposal.md") ?? "", fact, true)) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
     if (this.teamFile(DECK_FILE) && change.pages.length) done.deck = await redo(DECK_FILE, "deck", `Page(s) ${change.pages.join(" and ")} of the deck rest on claims that changed.`);
   }
 
@@ -791,12 +822,12 @@ export class Run {
           "",
           `> ${p.id} ${p.text}`,
           "",
-          ...(could.length ? ["These claims of ours say they answer it, and the proposal takes none of them:", ...could] : ["No claim of ours answers it."]),
+          ...(p.state === "unsupported" ? ["These claims of ours name it, and there is no evidence under them, so they answer nothing yet:", ...could] : could.length ? ["These claims of ours say they answer it, and the proposal takes none of them:", ...could] : ["No claim of ours answers it."]),
           "",
           "Leaving a point out is allowed. Leaving it out without knowing is not.",
         ].join("\n"),
         actions: {
-          ...(could.length
+          ...(could.length && p.state !== "unsupported"
             ? { answer: "have the editor answer it in the proposal, from the claims above" }
             : { claim: `make the claim first: your agent adds it to your ${person("priya").claimsFile}, from a record of yours or as your own decision, you sign it, and the editor then answers from it; "text" is your ask, and says what the claim is to say` }),
           leave_out: 'leave it out on purpose; "text" is your reason, recorded under your name for the team (Larkmoor does not see it)',
@@ -809,9 +840,19 @@ export class Run {
     }
     if (toClaim.length && (await this.claimFor(toClaim))) {
       // What the new claims serve is read off the brain, not taken from the ask.
-      const now = openPoints((await this.answers())!).filter((p) => p.claims.length && toClaim.some((c) => c.point.id === p.id));
+      const now = openPoints((await this.answers())!).filter((p) => p.state === "not-taken" && toClaim.some((c) => c.point.id === p.id));
       done.claimed = now.map((p) => p.id);
       toAnswer = [...toAnswer, ...now].sort((a, b) => done.open.indexOf(a.id) - done.open.indexOf(b.id));
+    }
+    // A claim that did not come about leaves the point where it was, and Priya still has to say which it is.
+    for (const { point } of toClaim.filter((c) => !done.claimed.includes(c.point.id))) {
+      const d = await this.decide("request", {
+        key: `request.unclaimed ${point.id}`,
+        who: "priya",
+        text: `There is still no signed claim that answers point ${point.id} of Larkmoor's request:\n\n> ${point.id} ${point.text}`,
+        actions: { leave_out: 'leave it out on purpose; "text" is your reason, recorded under your name for the team (Larkmoor does not see it)', pass: "leave it open" },
+      });
+      if (d.action === "leave_out" && d.text) done.leftOut.push({ point: point.id, why: d.text });
     }
     if (toAnswer.length) {
       const ids = toAnswer.map((p) => p.id).join(" and ");
@@ -854,6 +895,15 @@ export class Run {
     return this.isSigned("priya");
   }
 
+  /** The last check's result, for whoever is about to send. */
+  private async requestLine(): Promise<string[]> {
+    const a = await this.answers();
+    if (!a) return [];
+    const of = (state: string) => a.points.filter((p) => p.state === state).map((p) => p.id);
+    const open = openPoints(a).map((p) => p.id);
+    return ["", `Held against Larkmoor's request: ${of("answered").length} of ${a.points.length} points answered${of("left-out").length ? `, ${of("left-out").join(", ")} left out on purpose` : ""}${open.length ? `, ${open.join(", ")} open` : ""}.`];
+  }
+
   async phaseSend(): Promise<void> {
     this.world.clock.morningOf("2026-10-29");
     const proposal = this.teamFile("proposal.md");
@@ -864,7 +914,7 @@ export class Run {
     const d = await this.decide("send", {
       key: "send.decide",
       who: "priya",
-      text: ["The proposal in the team brain:", "", shown(proposal), "", "Proposals are due tomorrow."].join("\n"),
+      text: ["The proposal in the team brain:", "", shown(proposal), "", "The claims it is written from, as of now:", ...PEOPLE.map((p) => this.standing(p.id)), ...(await this.requestLine()), "", "Proposals are due tomorrow."].join("\n"),
       actions: { send: "send it to Larkmoor now", hold: 'hold it; "text" says what is missing' },
     });
     // Holding is Priya's call and a sound one. The gate is still tested,
@@ -949,8 +999,4 @@ function script(s: Situation): Decision {
 
 export function saveJson(file: string, data: unknown): void {
   writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
-}
-
-export function readJson<T>(file: string): T {
-  return JSON.parse(readFileSync(file, "utf8")) as T;
 }

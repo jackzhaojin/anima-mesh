@@ -3,13 +3,13 @@ import * as path from "node:path";
 import { parseConcept, serializeConcept } from "../../src/okf/frontmatter.js";
 import { addLogEntry } from "../../src/okf/log.js";
 import { computeExport } from "../../src/brains/core.js";
-import { PURSUIT, SEED_DIR, TEAM, TEAM_DIR, World, person, type PersonId } from "./world.js";
+import { PEOPLE, PURSUIT, SEED_DIR, TEAM, TEAM_DIR, World, person, type PersonId } from "./world.js";
 import { issueKey, validateBrain } from "./validate.js";
-import { loadBundle, type Bundle } from "../../src/okf/bundle.js";
+import { getConcept, loadBundle, type Bundle } from "../../src/okf/bundle.js";
 import { asList } from "../../src/okf/trust.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
 import { LEFT_OUT_KEY } from "../../src/okf/claims-answers.js";
-import { claimIdsOf } from "../../src/okf/claims.js";
+import { claimIdsOf, claimSectionsOf } from "../../src/okf/claims.js";
 import { resolvePathField } from "../../src/okf/facts.js";
 import { DECK_PATH, deckProblems } from "./deck.js";
 
@@ -31,8 +31,13 @@ import { DECK_PATH, deckProblems } from "./deck.js";
  *    (`x-animamesh-claims`): with none named, a change to any claim there
  *    would flag everything built on this one, and a change to the one it
  *    did take would be lost among them;
- *  - it may not copy text from what the contributor keeps private (any
- *    eight words in a row from a concept their brain does not share);
+ *  - nothing of the contributor's that goes in, a draft with its front
+ *    matter, a record, an answer, a signature's note or a reason, may name
+ *    a record they keep private or copy its text (any eight words in a row
+ *    from a concept their brain does not share);
+ *  - a claims file is changed by its owner, from their own brain, and a
+ *    review is never written by the owner of what it reviews;
+ *  - the proposal and the deck rest on the claims files and nothing else;
  *  - a deck may say no figure and no date that is not in a claim its slide
  *    rests on, or in a record behind that claim (deck.ts);
  *  - and it may not leave the team brain with a validation error it did
@@ -96,6 +101,37 @@ export async function personView(world: World, pid: PersonId) {
   return { shared, privateText };
 }
 
+/** Every text a value holds, however deep. */
+function textsOf(v: unknown): string[] {
+  if (typeof v === "string") return [v];
+  if (Array.isArray(v)) return v.flatMap(textsOf);
+  return typeof v === "object" && v !== null && !(v instanceof Date) ? Object.values(v).flatMap(textsOf) : [];
+}
+
+/**
+ * The leak guard: eight words in a row that a person keeps private, or the
+ * path of a record they keep private, in any text of theirs on its way to
+ * the team. Null when there is neither.
+ */
+export async function privateWordsIn(world: World, pid: PersonId, ...texts: string[]): Promise<string | null> {
+  const { privateText } = await personView(world, pid);
+  return copiesOf(pid, privateText, texts) ?? namesOf(pid, privateText, texts);
+}
+
+function copiesOf(pid: PersonId, privateText: Map<string, Set<string>>, texts: string[]): string | null {
+  const said = shingles(texts.join("\n"));
+  for (const [rel, sh] of privateText) {
+    for (const s of sh) if (said.has(s)) return `it copies words from ${rel}, which ${person(pid).first}'s brain does not share with the team ("${s}")`;
+  }
+  return null;
+}
+
+function namesOf(pid: PersonId, privateText: Map<string, Set<string>>, texts: string[]): string | null {
+  const text = texts.join("\n");
+  const named = [...privateText.keys()].find((rel) => text.includes(rel));
+  return named ? `it names ${named}, a record ${person(pid).first}'s brain does not share with the team` : null;
+}
+
 class Writes {
   private before = new Map<string, string | null>();
   constructor(private world: World) {}
@@ -121,7 +157,8 @@ class Writes {
 }
 
 function withShare(raw: string, token: string): string {
-  if (/^share:/m.test(raw.split(/^---\s*$/m)[1] ?? "")) return raw.replace(/^share: .*$/m, `share: [${token}]`);
+  // The key with whatever it holds on the lines under it.
+  if (/^share:/m.test(raw.split(/^---\s*$/m)[1] ?? "")) return raw.replace(/^share:[^\n]*(?:\n(?:[ \t]+[^\n]*|- [^\n]*))*/m, `share: [${token}]`);
   return raw.replace(/^(type: .*)$/m, `$1\nshare: [${token}]`);
 }
 
@@ -287,29 +324,37 @@ export async function contributeDraft(
   if (!draftRel.startsWith("team/") && !editorPlain) return refuse(`a draft for the team goes under drafts/team/, not drafts/${draftRel}`);
   const target = editorPlain ? draftRel : draftRel.slice("team/".length);
   if (!target.startsWith(`${PURSUIT}/`) || target.includes("..") || !target.endsWith(".md") || target.slice(PURSUIT.length + 1).includes("/")) {
-    return refuse(`a contribution lands in ${PURSUIT}/, not ${target}`);
+    return refuse(`a contribution lands in ${PURSUIT}/, not ${target}`, true);
   }
   base.target = target;
+  const file = target.slice(PURSUIT.length + 1);
+  // Whose file it is to change.
+  const owner = PEOPLE.find((p) => p.claimsFile === file);
+  if (owner && (owner.id !== pid || from !== pid)) return refuse(`${file} is ${owner.first}'s: only ${owner.first} changes it, from their own brain`);
+  const reviewed = PEOPLE.find((p) => file.endsWith(`-review-of-${p.claimsFile}`));
+  if (reviewed?.id === pid) return refuse(`${file} would be ${reviewed.first}'s own review of ${reviewed.first}'s claims: another member's agent reviews them`);
+  if (/-answer-from-/.test(file)) return refuse(`${file} is an answer in a person's own words, and no draft writes one`);
   // What the client sent is not ours to reword: the request, its count and its answers stand as they were recorded.
   if (existsSync(path.join(SEED_DIR, TEAM_DIR, "bundle", target))) return refuse(`${target} is what the team was given, and a draft does not replace it`);
   let parsed;
   try {
     parsed = parseConcept(raw);
   } catch (err) {
-    return refuse(`its front matter does not parse: ${err instanceof Error ? err.message : String(err)}`);
+    return refuse(`its front matter does not parse: ${err instanceof Error ? err.message : String(err)}`, true);
   }
   if (!parsed || typeof parsed.frontmatter.type !== "string") return refuse("it has no front matter with a type");
 
-  const view = from === TEAM ? { shared: new Map<string, string>(), privateText: new Map<string, Set<string>>() } : await personView(world, pid);
-  // The leak guard: no eight words in a row from anything kept private.
-  const draftShingles = shingles(parsed.body + "\n" + JSON.stringify(parsed.frontmatter.sources ?? ""));
-  for (const [rel, sh] of view.privateText) {
-    for (const s of sh) {
-      if (draftShingles.has(s)) return refuse(`it copies words from ${rel}, which ${person(pid).first}'s brain does not share with the team ("${s}")`, true);
-    }
-  }
+  const must = owner ? "claims" : reviewed ? "reference" : file === "proposal.md" ? "proposal" : target === DECK_PATH ? "deck" : undefined;
+  if (must && parsed.frontmatter.type !== must) return refuse(`${file} is of type ${must}, not ${parsed.frontmatter.type}: its rules go by its type`);
+
+  const view = await personView(world, pid);
+  const shared = from === TEAM ? new Map<string, string>() : view.shared;
+  const texts = [raw, ...textsOf(parsed.frontmatter)];
+  const copied = copiesOf(pid, view.privateText, texts);
+  if (copied) return refuse(copied, true);
 
   const w = new Writes(world);
+  const team = await loadBundle(path.join(world.dirOf(TEAM), "bundle"));
   const before = await validateBrain(world.dirOf(TEAM));
   const errorsBefore = new Set(before.errors.map(issueKey));
   const warnBefore = new Set(before.warnings.map(issueKey));
@@ -318,35 +363,53 @@ export async function contributeDraft(
   const targetDir = path.posix.dirname(target);
   for (const s of sources) {
     // A source may be a bare string: it is its resource, and held to the same rules.
-    const resource = typeof s === "object" && s !== null ? (s as Record<string, unknown>).resource : s;
-    if (typeof resource !== "string") continue;
-    const brain = /^brain:\/\/([^/]+)\/(.+)$/.exec(resource);
+    const written = typeof s === "object" && s !== null ? (s as Record<string, unknown>).resource : s;
+    if (typeof written !== "string") continue;
+    const resource = written.trim();
+    const entry: SourceEntry = typeof s === "object" && s !== null ? (s as SourceEntry) : {};
+    const role = String(entry["x-animamesh-role"] ?? "evidence").trim().toLowerCase();
+    const brain = /brain:\/\/([^/\s]*)/i.exec(resource);
     if (brain) {
       if (brain[1] === TEAM) return refuse(`it cites ${resource}: inside the team brain, write the path itself`);
       return refuse(`it rests on ${resource}, a member's own brain; the team brain may rest only on copies its members can open`, true);
     }
+    // What goes to the client is written from the claims: whatever else it stands on, a record or a person's word, is a claim's to hold.
+    if ((must === "proposal" || must === "deck") && role === "evidence" && !PEOPLE.some((p) => resource.replace(/^.*\//, "") === p.claimsFile)) {
+      return refuse(`the ${must} rests on ${resource.length > 80 ? `"${resource.slice(0, 77)}..."` : resource}, and it is written from the three claims files only: name the claim that says it, or give the source another role`);
+    }
     if (!PATHISH.test(resource)) continue; // words, a URL, a drive path: evidence in words
-    const rel = resource.startsWith("/") ? resource.slice(1) : path.posix.normalize(path.posix.join(targetDir, resource));
+    const rel = resource.startsWith("/") ? path.posix.normalize(resource.slice(1)) : path.posix.normalize(path.posix.join(targetDir, resource));
+    if (rel.startsWith("..")) return refuse(`it cites ${resource}, which is outside the team brain`, true);
     const own = /^evidence\/([^/]+)\/([^/]+\.md)$/.exec(rel);
     if (own && !existsSync(world.bundlePath(TEAM, rel))) {
       if (own[1] !== pid) return refuse(`it cites ${rel}, another member's record that is not in the team brain; only its owner can contribute it`);
-      const shared = view.shared.get(`evidence/${own[2]}`);
-      if (shared === undefined) return refuse(`it rests on evidence/${own[2]}, which ${person(pid).first}'s brain does not share with the team (or does not have)`, true);
-      copies.push([own[2]!, shared]);
+      const record = shared.get(`evidence/${own[2]}`);
+      if (record === undefined) return refuse(`it rests on evidence/${own[2]}, which ${person(pid).first}'s brain does not share with the team (or does not have)`, true);
+      copies.push([own[2]!, record]);
       continue;
     }
-    if (rel !== target && !existsSync(world.bundlePath(TEAM, rel))) return refuse(`it cites ${resource}, which is not in the team brain`);
+    // The path itself may say something: one that is not of the team brain's own folders is kept out of the team's ledger.
+    if (rel !== target && !existsSync(world.bundlePath(TEAM, rel))) return refuse(`it cites ${resource}, which is not in the team brain`, !/^(?:pursuits|evidence|decisions|organization)\//.test(rel));
     // A review reads a claims file whole; anything that stands on one took some of its claims.
-    const entry: SourceEntry = typeof s === "object" && s !== null ? (s as SourceEntry) : {};
-    const role = entry["x-animamesh-role"] ?? "evidence";
-    if (role === "evidence" && parsed.frontmatter.type !== "reference" && !claimIdsOf(entry).length && parseConcept(world.readBundle(TEAM, rel) ?? "")?.frontmatter.type === "claims") {
-      return refuse(`it rests on ${resource} and does not say which claims it took: name them in that source entry, \`x-animamesh-claims: [...]\`, and in the text`);
+    if (parsed.frontmatter.type !== "reference" && role !== "prior") {
+      const cited = getConcept(team, rel);
+      if (cited?.frontmatter.type === "claims") {
+        const took = claimIdsOf(entry);
+        if (!took.length) return refuse(`it rests on ${resource} and does not say which claims it took: name them in that source entry, \`x-animamesh-claims: [...]\`, and in the text`);
+        const has = new Set(claimSectionsOf(cited).map((x) => x.id));
+        const none = took.filter((id) => !has.has(id));
+        if (none.length) return refuse(`it takes ${none.join(", ")} from ${resource}, which has no such claim`);
+      }
     }
   }
 
+  // A source that cites a private record has been refused for that by now; this is a name anywhere else in the text.
+  const named = namesOf(pid, view.privateText, texts);
+  if (named) return refuse(named, true);
+
   for (const [file, content] of copies) base.copied.push(copyRecord(w, pid, file, content));
   const held = world.readBundle(TEAM, target);
-  w.write(target, datedByNow(withLeftOutOf(withSignoffsOf(withShare(raw, "members"), held, world, pid), held, target, await loadBundle(path.join(world.dirOf(TEAM), "bundle"))), world));
+  w.write(target, datedByNow(withLeftOutOf(withSignoffsOf(withShare(raw, "members"), held, world, pid), held, target, team), world));
   const { title, description } = titleOf(raw, path.posix.basename(target));
   addIndexLine(
     w,
@@ -390,6 +453,8 @@ export async function contributeRecord(world: World, pid: PersonId, recordRel: s
   const m = /^(?:[^/]+\/)*([^/]+\.md)$/.exec(recordRel);
   const content = view.shared.get(recordRel);
   if (!m || content === undefined) return ledger(world, { ...base, refused: `${recordRel} is not a record ${person(pid).first}'s brain shares with the team`, privateReason: true });
+  const leak = await privateWordsIn(world, pid, content);
+  if (leak) return ledger(world, { ...base, refused: leak, privateReason: true });
   const w = new Writes(world);
   const before = await validateBrain(world.dirOf(TEAM));
   base.target = copyRecord(w, pid, m[1]!, content);
@@ -405,6 +470,12 @@ export async function sign(world: World, pid: PersonId, rel: string, note: strin
   if (raw === null) return ledger(world, { ...base, refused: `${rel} is not in the team brain` });
   const parsed = parseConcept(raw);
   if (!parsed) return ledger(world, { ...base, refused: `${rel} has no front matter` });
+  // The yes stands whatever was written beside it: a note that copies private words is left off, and the signer's own ledger says so.
+  const leak = await privateWordsIn(world, pid, note);
+  if (leak) {
+    await world.store(pid).appendLedger({ ts: world.clock.now().toISOString(), runId: `sign-${world.clock.now().getTime()}-${pid}`, agent: `human:${pid}`, action: "sign-note-left-off", type: "contribution", detail: { target: rel, reason: leak } });
+    note = "read every claim";
+  }
   const verified = Array.isArray(parsed.frontmatter.verified) ? [...parsed.frontmatter.verified] : parsed.frontmatter.verified ? [parsed.frontmatter.verified] : [];
   verified.push({ by: `human:${pid}`, at: world.clock.iso(), note });
   parsed.frontmatter.verified = verified;
@@ -421,6 +492,8 @@ export async function leaveOut(world: World, pid: PersonId, rel: string, request
   const raw = world.readBundle(TEAM, rel);
   const parsed = raw === null ? null : parseConcept(raw);
   if (raw === null || !parsed) return ledger(world, { ...base, refused: `${rel} is not in the team brain` });
+  const leak = await privateWordsIn(world, pid, why);
+  if (leak) return ledger(world, { ...base, refused: leak, privateReason: true });
   const bundle = await loadBundle(path.join(world.dirOf(TEAM), "bundle"));
   const sources = [...asList(parsed.frontmatter.sources)];
   parsed.frontmatter.sources = sources;
@@ -442,30 +515,29 @@ export async function answerInWords(world: World, pid: PersonId, reviewRel: stri
   const rel = `${PURSUIT}/${file}`;
   const base: ContributionResult = { ok: false, by: pid, kind: "answer", target: rel, copied: [], warnings: [] };
   if (world.readBundle(TEAM, reviewRel) === null) return ledger(world, { ...base, refused: `${reviewRel} is not in the team brain` });
+  const leak = await privateWordsIn(world, pid, text);
+  if (leak) return ledger(world, { ...base, refused: leak, privateReason: true });
   const reviewTitle = titleOf(world.readBundle(TEAM, reviewRel)!, reviewRel).title;
-  const content = `---
-type: reference
-share: [members]
-title: "${p.first}'s answer to ${reviewTitle.replace(/"/g, "'")}"
-description: "What ${p.first} says back to the review, in their own words."
-date: ${world.clock.date()}
-memory-layer: working
-generated: { by: "human:${pid}", at: "${world.clock.iso()}" }
-sources:
-  - { id: review, resource: ${path.posix.basename(reviewRel)}, x-animamesh-role: intent }
-  - { id: own, resource: "${p.first}, ${world.clock.date()}: my answer to the review", author: "human:${pid}", x-animamesh-role: evidence }
----
-
-# ${p.first}'s answer to the review
-
-${text.trim()}[^own]
-
-[^own]: ${p.first}'s own words, ${world.clock.date()}
-`;
+  const content = serializeConcept({
+    frontmatter: {
+      type: "reference",
+      share: ["members"],
+      title: `${p.first}'s answer to ${reviewTitle.replace(/\s+/g, " ")}`,
+      description: `What ${p.first} says back to the review, in their own words.`,
+      date: world.clock.date(),
+      "memory-layer": "working",
+      generated: { by: `human:${pid}`, at: world.clock.iso() },
+      sources: [
+        { id: "review", resource: path.posix.basename(reviewRel), "x-animamesh-role": "intent" },
+        { id: "own", resource: `${p.first}, ${world.clock.date()}: my answer to the review`, author: `human:${pid}`, "x-animamesh-role": "evidence" },
+      ],
+    },
+    body: `\n# ${p.first}'s answer to the review\n\n${text.trim()}[^own]\n\n[^own]: ${p.first}'s own words, ${world.clock.date()}\n`,
+  });
   const w = new Writes(world);
   const before = await validateBrain(world.dirOf(TEAM));
   w.write(rel, content);
-  addIndexLine(w, `${PURSUIT}/index.md`, `- [${p.first}'s answer to ${reviewTitle}](${file}) - In ${p.first}'s own words. (from ${p.first})`, /^Nothing yet\.\n?/m);
+  addIndexLine(w, `${PURSUIT}/index.md`, `- [${p.first}'s answer to ${reviewTitle.replace(/\s+/g, " ")}](${file}) - In ${p.first}'s own words. (from ${p.first})`, /^Nothing yet\.\n?/m);
   logLine(w, world.clock.date(), `- **Answer**: ${p.first} answered [the review](${reviewRel}) in their own words.`);
   return finish(world, w, { ...base, ok: true }, new Set(before.errors.map(issueKey)), new Set(before.warnings.map(issueKey)));
 }

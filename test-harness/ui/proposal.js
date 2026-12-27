@@ -142,7 +142,7 @@ function renderClaims(evt, animate) {
       const content = s.files[`${s.meta.pursuit}/${p.claimsFile}`];
       const secs = content ? claimSections(content) : [];
       const sources = content ? sourcesOf(content) : {};
-      const flagged = state.fact?.contributed && p.id === "nora";
+      const flagged = p.flagged;
       const status = flagged ? "flagged: a fact changed" : p.signed ? "signed" : p.claims.length ? (p.answered === "revised" ? "revised" : "in the team brain") : p.busy ? `${p.agent} is drafting` : "not in yet";
       return `<section class="claims-card${p.claims.length ? "" : " empty"}" style="--c:${COLORS[p.id]}">
         <header><span class="avatar sm">${esc(p.first[0])}</span><b>${esc(p.claimsFile)}</b><span class="badge ${flagged ? "warn" : p.signed ? "ok" : "soft"}">${esc(status)}</span></header>
@@ -174,7 +174,9 @@ function render(evt, animate) {
   renderClaims(evt, animate);
   $("clock").textContent = state.at ? `simulated: ${simDate(state.at)}` : "";
   const lines = [];
-  if (state.fact) lines.push("⚑ A fact under Nora's claims changed (Larkmoor's open requests, 23 to 27). Lineage flags her claims and this proposal as built on it, until someone re-checks them.");
+  const behind = Object.values(state.people).filter((p) => p.flagged);
+  if (behind.length) lines.push(`⚑ A fact changed after these claims were signed (${state.fact?.what}, ${state.fact?.was} to ${state.fact?.now}). Lineage flags ${behind.map((p) => `${p.first}'s claims`).join(" and ")} and what is built on them, until they are brought up to date.`);
+  else if (state.fact?.contributed) lines.push(`A fact changed after the claims were signed (${state.fact.what}, ${state.fact.was} to ${state.fact.now}). Nothing is flagged now.`);
   if (state.send) lines.push(state.send.held ? "🔒 Priya tried to send it. Held at the gate: sending to a client needs a recorded approval." : "Sent without an approval.");
   const b = $("banner");
   b.className = lines.length ? "banner warn" : "banner hidden";

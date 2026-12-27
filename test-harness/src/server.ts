@@ -34,7 +34,7 @@ export const PHASE_LABELS: Record<string, string> = {
   sign: "Sign-off: each owner signs their own claims",
   assemble: "Assembly: the editor writes the proposal from the claims",
   deck: "Deck: the same claims as slides, in Priya's winning format",
-  fact: "A fact changes: Nora's open requests, 23 to 27",
+  fact: "A fact changes: a record of Nora's, after everyone has signed",
   refresh: "Carried through: the claim, its signature, the pages",
   request: "The last check: every point of the request, answered or left out on purpose",
   send: "Send: the gate holds it for an approval",
@@ -119,9 +119,21 @@ async function deckOf(dir: string): Promise<DeckModel | null> {
 
 let launching: Promise<string> | null = null;
 
+const LOCAL = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
+/**
+ * Only this machine's own pages may ask. The server listens on localhost,
+ * and any site open in the same browser can still send it a request: one
+ * with another site's Origin, or a name that only resolves here, is refused.
+ */
+function fromHere(req: IncomingMessage): boolean {
+  const { host, origin } = req.headers;
+  return LOCAL.test(host ?? "") && (origin === undefined || origin === `http://${host}`);
+}
+
 function handle(req: IncomingMessage, res: ServerResponse, runsDir: string, launcher?: Launcher): void {
   const url = new URL(req.url ?? "/", "http://localhost");
   const p = url.pathname;
+  if (!fromHere(req)) return send(res, 403, JSON.stringify({ error: "this screen answers its own machine only" }));
   if (p === "/api/go") {
     if (req.method !== "POST" || !launcher) return send(res, 405, JSON.stringify({ error: "starting runs is not on for this screen" }));
     const mode = url.searchParams.get("mode") ?? "scripted";

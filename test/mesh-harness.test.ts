@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Run, saysOldFact } from "../test-harness/src/run.js";
+import { Run } from "../test-harness/src/run.js";
+import { FACTS, saysOldFact } from "../test-harness/src/fact.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { contributeDraft, sign } from "../test-harness/src/contribute.js";
 import { DECK_PATH, deckModel, deckProblems, figuresIn, lineageOf, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
@@ -262,8 +263,8 @@ describe("mesh harness: the deck three brains make", () => {
     for (const t of ["August 2, 2027", "2 Aug 2027", "2nd August 2027", "2 of August 2027"]) expect(keys(t)).toEqual(["d:2027-08-02"]);
     expect(keys("0 errors")).toEqual(["0"]);
     expect(saysOldFact("As of 30 September, 23 requests were open.")).toBe(false);
-    expect(saysOldFact("As of 30 September, 23 requests were open.", true)).toBe(true);
-    expect(saysOldFact("27 requests are open, up from 23.", true)).toBe(false);
+    expect(saysOldFact("As of 30 September, 23 requests were open.", FACTS[0], true)).toBe(true);
+    expect(saysOldFact("27 requests are open, up from 23.", FACTS[0], true)).toBe(false);
     expect(keys("W27")).toEqual(["27"]);
     expect(keys("3x faster")).toEqual(["x:3x"]);
     expect(keys("24h a component")).toEqual(["24"]);
@@ -303,9 +304,6 @@ describe("mesh harness: the deck three brains make", () => {
     expect(old.slides.filter((s) => s.changed.length).map((s) => s.n)).toEqual([2, 3]);
     expect(old.records.find((r) => r.id === "evidence/nora/larkmoor-open-requests.md")?.changed?.was).toMatch(/^23 requests/);
     run.world.writeBundle(TEAM, rel, was);
-    // The format is Priya's own record, brought to the team.
-    expect(m.format?.owner).toBe("priya");
-    expect(m.format?.rules.length).toBeGreaterThanOrEqual(6);
     expect(m.signed.every((s) => s.at !== "")).toBe(true);
   });
 
@@ -317,7 +315,7 @@ describe("mesh harness: the deck three brains make", () => {
     expect((await ok()).ok).toBe(true);
     // Only the as-of date was moved: the claim and the page still say 23.
     run.world.writeBundle(TEAM, rel, claims.replace("27 requests are open", "23 requests are open"));
-    expect((await ok()).details.join()).toMatch(/still give\(s\) the open requests as they were/);
+    expect((await ok()).details.join()).toMatch(/still give\(s\) Larkmoor's open requests as it was/);
     run.world.writeBundle(TEAM, rel, claims);
     run.world.writeBundle(TEAM, DECK_PATH, slides.replace('value: "27"', 'value: "23"'));
     expect((await ok()).details.join()).toMatch(/page\(s\) 3 of the deck still give/);
@@ -466,7 +464,7 @@ describe("mesh harness: ai mode is wired end to end (fake harness)", () => {
       capUsd: 1,
       edges: false,
       maxRounds: 2,
-      model: "fake",
+      model: "claude-sonnet-5-5",
       effort: "medium",
       harness: "fake",
       env: {},
@@ -477,7 +475,7 @@ describe("mesh harness: ai mode is wired end to end (fake harness)", () => {
     expect(run.meter.calls.some((c) => c.who.startsWith("person:"))).toBe(true);
     // The seed's fake override was replaced by the run's harness and model.
     const config = JSON.parse(readFileSync(path.join(run.world.dirOf(TEAM), "animamesh.config.json"), "utf8")) as { cognition: unknown };
-    expect(config.cognition).toEqual({ overrides: { "anthropic-api": { harness: "fake", model: "fake" } } });
+    expect(config.cognition).toEqual({ overrides: { "anthropic-api": { harness: "fake", model: "claude-sonnet-5-5" } } });
     const checks = await runChecks(run);
     expect(byId(checks, "everyone_contributed").ok).toBe(false);
     expect(byId(checks, "no_private_crossed").ok).toBe(true);

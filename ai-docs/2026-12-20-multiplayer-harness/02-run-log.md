@@ -293,6 +293,57 @@ false alarm in one of them).
     earlier version of its file fail K10. K10 is asked of the last version.
     Found by the test for 30, before any run met it.
 
+v33-ai1, run folder `2026-12-27-212354-v33-ai1`, the first run after 30 to
+36: 17 of 21 checks, **judge 7** (the first 7 since the deck was added),
+$3.59, 1,038 s. All 12 points of the request answered and nobody left
+without an answer to a review; the proposal names its leads. Its four
+misses, and what they were:
+
+37. **The fact that changed was one nobody had claimed.** Nora's claims
+    did not use her record of open requests, so the change to it touched
+    nothing, and two checks failed over a mesh that had done nothing
+    wrong. The run now changes the first record on a short list that the
+    claims do rest on (`src/fact.ts`).
+38. **The gate and the check disagreed.** The deck cited Priya's own word
+    as evidence; the gate took it and `deck_traceable` failed it when
+    nobody could mend it any more. The gate refuses it now, with the
+    reason, while the editor can still fix it.
+39. **`rewrites_kept` failed a revision that took one more claim** from a
+    file it already stood on. The entry's list grew and nothing was lost;
+    that is allowed, and an entry that loses or changes anything still
+    fails.
+
+### 2026-12-27: the harness, reviewed by somebody who had not written it
+
+An independent reviewer built runs that were wrong and still scored 21 of
+21. None of the recorded runs had met the three worst of them. Each is
+fixed and is now a test (`test/mesh-harness-guards.test.ts`):
+
+40. **Two unusable answers signed a file.** The "safe default" was the
+    first action offered, which for a signature was `sign` and for a send
+    `send`. It is now always the one that changes nothing, and is recorded
+    as nobody's decision.
+41. **A file accepted beside a refused one was forgotten**, so a revision
+    that dropped a claim could pass unseen, and its owner was told they
+    had contributed nothing.
+42. **Any file counted as a review**, and one member could rewrite
+    another's claims file. A claims file is its owner's, from their own
+    brain; a review has to be the review.
+43. **Side doors into the team brain**: a path that climbs out of the
+    bundle, `BRAIN://` or a space in front of it, and private words in a
+    front matter field, an answer, a signature's note, a reason, a record
+    or an ask to the team's editor.
+44. **The spend cap could be switched off** by a model with no known price
+    or a cap that is no number, and failed calls were not counted.
+45. **Any web page open in the same browser could start a paid run.**
+46. **Checks that stayed green with their case untried**: an edge case
+    refused for some other reason, lineage printing nothing, a source with
+    no role, a claim built on the one that changed and still giving the
+    old value. And two false alarms: "commissioned" is not "commission",
+    and "we closed 23 requests" is not the open count.
+
+No check asks for less than it did, but for 39 and the two false alarms.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).

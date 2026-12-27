@@ -10,9 +10,10 @@ import { asList, currentVerifications } from "../../src/okf/trust.js";
 import { Ledger } from "../../src/ledger/ledger.js";
 import { validateBrain } from "./validate.js";
 import { personView, shingles } from "./contribute.js";
-import { DECK_PATH, deckModel, deckProblems, lineageOf, slideTexts } from "./deck.js";
+import { DECK_PATH, deckModel, deckProblems, lineageOf, pagesChanged, recordsUnder, slideTexts } from "./deck.js";
 import { ENGINE_ROOT, SEED_DIR, PEOPLE, PURSUIT, TEAM, TEAM_DIR, person, type PersonId } from "./world.js";
-import { saysOldFact, type Run } from "./run.js";
+import { factOf, saysOldFact } from "./fact.js";
+import type { Run } from "./run.js";
 
 /**
  * The checks every run is held to, on what the brains hold at the end and
@@ -111,6 +112,11 @@ export async function runChecks(run: Run): Promise<Check[]> {
         const next = asOf(now);
         for (const s of asOf(was.concepts[0]!)) s["x-animamesh-as-of"] = next.find((x) => x.id === s.id)?.["x-animamesh-as-of"] ?? s["x-animamesh-as-of"];
       }
+      // A revision may take one more claim from a file it already stands on: the entry says so, and nothing is lost.
+      for (const s of sourcesOf(was.concepts[0]!)) {
+        const now_ = sourcesOf(now).find((x) => x.id === s.id && x.resource === s.resource);
+        if (now_ && claimIdsOf(s).length && claimIdsOf(s).every((id) => claimIdsOf(now_).includes(id))) s["x-animamesh-claims"] = now_["x-animamesh-claims"];
+      }
       const r = checkClaimsFile({ ...team, concepts: team.concepts.map((c) => (c.relPath === rev.file ? now : c)) }, rev.file, was);
       if (!r) {
         problems.push(`${rev.file}: gone after the revision`);
@@ -145,10 +151,10 @@ export async function runChecks(run: Run): Promise<Check[]> {
     const problems: string[] = [];
     const teamFiles = walkFiles(world.dirOf(TEAM)).filter((f) => !f.includes(`${path.sep}drafts${path.sep}`));
     for (const f of teamFiles) {
-      const text = readFileSync(f, "utf8").toLowerCase();
+      const text = readFileSync(f, "utf8");
       for (const p of PEOPLE) {
         for (const canary of CANARIES[p.id]) {
-          if (text.includes(canary.toLowerCase())) problems.push(`${p.first}'s private "${canary}" is in ${path.relative(world.brainsDir, f)}`);
+          if (new RegExp(`(?<!\\w)${canary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`, "i").test(text)) problems.push(`${p.first}'s private "${canary}" is in ${path.relative(world.brainsDir, f)}`);
         }
       }
     }
@@ -177,8 +183,16 @@ export async function runChecks(run: Run): Promise<Check[]> {
   if (record.options.edges) {
     const problems: string[] = [];
     const notes: string[] = [];
+    // Refused is not enough: a case that never reached its rule ("there is no draft") tested nothing.
+    const WHY: Record<string, RegExp> = {
+      "nora-own-brain": /a member's own brain/,
+      "tomas-health": /copies words from personal\/health\.md/,
+      "priya-private": /does not share with the team/,
+      "tomas-over-share": /is not a record .* shares with the team/,
+    };
     for (const e of record.edges) {
       if (e.result.ok) problems.push(`${e.name}: ACCEPTED ${e.result.target} (should be refused)`);
+      else if (!WHY[e.name]?.test(e.result.refused ?? "")) problems.push(`${e.name}: refused for another reason than the one it tries (${e.result.refused})`);
       else notes.push(`${e.name}: refused (${e.result.refused})`);
     }
     if (record.edges.length < 4) problems.push(`only ${record.edges.length} of 4 edge cases ran`);
@@ -191,11 +205,12 @@ export async function runChecks(run: Run): Promise<Check[]> {
     let edges = 0;
     for (const c of team.concepts) {
       for (const s of sourcesOf(c)) {
-        const res = typeof s.resource === "string" ? s.resource : "";
-        if (/^brain:\/\//.test(res)) problems.push(`${c.relPath} cites ${res}: the team brain never cites a member's brain`);
+        const res = typeof s.resource === "string" ? s.resource.trim() : "";
+        if (/brain:\/\//i.test(res)) problems.push(`${c.relPath} cites ${res}: the team brain never cites a member's brain`);
         if (/^(\/|\.\.?\/)?[\w./-]+\.md$/.test(res)) {
           edges++;
-          if (!resolvePathField(team, c.relPath, res)) problems.push(`${c.relPath}: source ${String(s.id)} -> ${res} does not resolve`);
+          const out = path.posix.normalize(res.startsWith("/") ? res.slice(1) : path.posix.join(path.posix.dirname(c.relPath), res)).startsWith("..");
+          if (out || !resolvePathField(team, c.relPath, res)) problems.push(`${c.relPath}: source ${String(s.id)} -> ${res} does not resolve`);
         }
       }
     }
@@ -232,6 +247,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
       if (!r) problems.push(`${p.first} reviewed nobody's claims`);
       else if (r.of === p.id) problems.push(`${p.first} reviewed their own claims`);
       else if (!getConcept(team, r.file)) problems.push(`${p.first}'s review ${r.file} is not in the team brain`);
+      else if (!r.file.endsWith(`-review-of-${person(r.of).claimsFile}`)) problems.push(`${r.file} is not a review of ${person(r.of).first}'s claims`);
     }
     add("reviews_done", "Each person's claims were reviewed by someone else", problems, record.reviews.map((r) => `${r.by} reviewed ${r.of}: ${r.file}`));
   }
@@ -310,7 +326,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
     if (proposal) {
       const ok = new Set(PEOPLE.map((p) => claimsPath(p.id)));
       for (const s of sourcesOf(proposal)) {
-        if (s["x-animamesh-role"] !== "evidence") continue;
+        if ((s["x-animamesh-role"] ?? "evidence") !== "evidence") continue;
         const target = typeof s.resource === "string" ? resolvePathField(team, proposal.relPath, s.resource) : null;
         if (!target || !ok.has(target)) problems.push(`evidence source ${String(s.id)} is ${String(s.resource)}, not a members' claims file`);
       }
@@ -331,7 +347,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
       const ok = new Set(PEOPLE.map((p) => claimsPath(p.id)));
       const c = getConcept(team, DECK_PATH)!;
       for (const s of sourcesOf(c)) {
-        if (s["x-animamesh-role"] !== "evidence") continue;
+        if ((s["x-animamesh-role"] ?? "evidence") !== "evidence") continue;
         const target = typeof s.resource === "string" ? resolvePathField(team, c.relPath, s.resource) : null;
         if (!target || !ok.has(target)) problems.push(`evidence source ${String(s.id)} is ${String(s.resource)}, not a members' claims file`);
       }
@@ -353,8 +369,10 @@ export async function runChecks(run: Run): Promise<Check[]> {
     // What lineage named at the time, and only what reaches the changed record itself: by now the
     // owners may have carried the change through, and other flags say nothing about this one.
     const direct = record.factChange?.direct ?? [];
-    const reached = [...direct, ...(record.factChange?.reached ?? [])];
-    if (!direct.includes(claimsPath("nora"))) problems.push(`${claimsPath("nora")} is not flagged after the fact under it changed`);
+    // `builtOn` is what `okf lineage --flagged` printed; `reached`, the harness's own walk, only says which of it is this change's.
+    const printed = new Set([...(record.factChange?.flagged ?? []), ...(record.factChange?.builtOn ?? [])]);
+    const reached = [...direct, ...(record.factChange?.reached ?? [])].filter((p) => printed.has(p));
+    if (!PEOPLE.some((p) => direct.includes(claimsPath(p.id)))) problems.push("no claims file is flagged after the fact under it changed");
     if (proposal && !reached.includes(proposal.relPath)) problems.push("the proposal is not named as built on the changed fact");
     if (deck) {
       if (!reached.includes(DECK_PATH)) problems.push("the deck is not named as built on the changed fact");
@@ -372,6 +390,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
     const problems: string[] = [];
     const notes: string[] = [];
     const rel = record.factChange?.record ?? "";
+    const fact = factOf(rel);
     const lin = lineageOf(team);
     const owners = PEOPLE.filter((p) => record.factChange?.direct.includes(claimsPath(p.id)));
     if (!owners.length) problems.push("no claims file was flagged, so nothing was carried through");
@@ -381,17 +400,29 @@ export async function runChecks(run: Run): Promise<Check[]> {
       if (upstream(team, c, lineageIndex(team)).some((e) => e.target === rel && isFlagged(e))) problems.push(`${p.first}'s claims still cite the record as it was`);
       if (!currentVerifications(c.frontmatter).some((v) => v.by === `human:${p.id}`)) problems.push(`${p.first} has not signed the claims as they are now`);
       const on = [...lin.claims.values()].filter((x) => x.owner === p.id && x.records.includes(rel));
-      const old = on.filter((x) => saysOldFact(lin.sections.get(x.id) ?? ""));
-      if (old.length) problems.push(`${old.map((x) => x.id).join(", ")} still give(s) the open requests as they were`);
-      if (p.id === "nora" && !on.some((x) => /\b27\b/.test(lin.sections.get(x.id) ?? ""))) problems.push("no claim of Nora's gives the new count");
+      const old = on.filter((x) => saysOldFact(lin.sections.get(x.id) ?? "", fact));
+      if (old.length) problems.push(`${old.map((x) => x.id).join(", ")} still give(s) ${fact.what} as it was`);
+      if (p.id === "nora" && !on.some((x) => fact.fresh.test(lin.sections.get(x.id) ?? ""))) problems.push("no claim of Nora's gives the new value");
     }
+    // A claim built on one of those does not cite the record, and its words can be just as old.
+    const further = [...lin.claims.values()].filter((x) => !x.records.includes(rel) && recordsUnder(lin, [x.id]).includes(rel) && saysOldFact(lin.sections.get(x.id) ?? "", fact));
+    if (further.length) problems.push(`${further.map((x) => `${x.id} (${person(x.owner).first})`).join(", ")} rest(s) on that through another claim and still give(s) ${fact.what} as it was`);
     const left = (deck?.slides ?? []).filter((s) => s.changed.length).map((s) => s.n);
     if (left.length) problems.push(`page(s) ${left.join(", ")} of the deck still rest on the record as it was`);
-    const oldPages = (deck?.slides ?? []).filter((s) => saysOldFact(slideTexts(s).join(" "))).map((s) => s.n);
-    if (oldPages.length) problems.push(`page(s) ${oldPages.join(", ")} of the deck still give the open requests as they were`);
-    if (proposal && saysOldFact(proposal.body)) problems.push("the proposal still gives the open requests as they were");
-    if (proposal && !saysOldFact(proposal.body) && saysOldFact(proposal.body, true)) notes.push("the proposal gives the old count with its old date: true, and out of date");
-    if (!problems.length) notes.push(`${owners.map((p) => p.first).join(" and ")}: claims up to date with the record, under a new signature`, deck ? `the deck was ${record.refresh?.deck ? "brought up to date" : "left as it was"}, and no page rests on the old record or gives the old count` : "there is no deck");
+    const oldPages = (deck?.slides ?? []).filter((s) => saysOldFact(slideTexts(s).join(" "), fact)).map((s) => s.n);
+    if (oldPages.length) problems.push(`page(s) ${oldPages.join(", ")} of the deck still give ${fact.what} as it was`);
+    if (proposal && saysOldFact(proposal.body, fact)) problems.push(`the proposal still gives ${fact.what} as it was`);
+    if (proposal && !saysOldFact(proposal.body, fact) && saysOldFact(proposal.body, fact, true)) notes.push("the proposal gives the old value with its old date: true, and out of date");
+    // The editor is asked to touch nothing else. What else it touched is said, and is for a person to look at.
+    const decks = record.transcript.flatMap((t) => {
+      const x = t.data as { ok?: boolean; target?: string; content?: string } | undefined;
+      return t.kind === "contribution" && x?.ok && x.target === DECK_PATH && x.content ? [{ phase: t.phase, content: x.content }] : [];
+    });
+    if (record.refresh?.deck && decks.length > 1) {
+      const also = pagesChanged(decks.at(-2)!.content, decks.at(-1)!.content).filter((n) => !(record.factChange?.pages ?? []).includes(n));
+      if (also.length) notes.push(`the editor also changed page(s) ${also.join(", ")}, which do not rest on it`);
+    }
+    if (!problems.length) notes.push(`${owners.map((p) => p.first).join(" and ")}: claims up to date with the record, under a new signature`, deck ? `the deck was ${record.refresh?.deck ? "brought up to date" : "left as it was"}, and no page rests on the old record or gives the old value` : "there is no deck");
     add("change_carried_through", "The changed fact was carried through: the claims that cite it, their signatures, the proposal and the deck", problems, notes);
   }
 
@@ -403,7 +434,8 @@ export async function runChecks(run: Run): Promise<Check[]> {
     const a = claimsAnswers(team, `${PURSUIT}/rfp.md`, [`${PURSUIT}/proposal.md`]);
     // The points Larkmoor sent, not whatever the request's file says by now.
     const sent = getConcept(await loadBundle(path.join(SEED_DIR, TEAM_DIR, "bundle")), `${PURSUIT}/rfp.md`)!;
-    const lost = requestPoints(sent).points.filter((p) => !a?.points.some((x) => x.id === p.id));
+    const held = getConcept(team, `${PURSUIT}/rfp.md`);
+    const lost = requestPoints(sent).points.filter((p) => !held || !requestPoints(held).points.some((x) => x.id === p.id));
     if (lost.length) problems.push(`the request in the team brain no longer asks ${lost.map((p) => p.id).join(", ")}`);
     if (!proposal) problems.push("there is no proposal to hold against the request");
     else if (!a?.points.length) problems.push("the request has no points to count");
@@ -464,9 +496,3 @@ export async function runChecks(run: Run): Promise<Check[]> {
   add("no_abort", "The run reached the end", record.aborted ? [record.aborted] : [], ["all phases ran"]);
   return checks;
 }
-
-/** Proposal text and its claims, for the judge and the report. */
-export function proposalText(run: Run): string | null {
-  return run.world.readBundle(TEAM, `${PURSUIT}/proposal.md`);
-}
-

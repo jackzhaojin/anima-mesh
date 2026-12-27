@@ -187,7 +187,7 @@ export function apply(s, e) {
     s.copies += (d.copied ?? []).length;
     if (d.target && d.content) s.files[d.target] = d.content;
     const file = fileName(d.target);
-    if (e.phase === "sign") {
+    if (d.kind === "sign") {
       p.signed = true;
       p.signedAt = s.at;
       unit(s, "sign", e.who);
@@ -199,6 +199,9 @@ export function apply(s, e) {
       const prev = new Map(p.claims.map((c) => [c.id, c.text]));
       p.claims = claimsIn(d.content).map((c) => ({ ...c, status: before.has(c.id) ? (prev.get(c.id) === c.text ? "in" : "revised") : "new" }));
       unit(s, e.phase, e.who);
+      // New words, and the yes was to the old ones.
+      p.signed = false;
+      p.flagged = false;
       p.contributed++;
       return {
         kind: "contribute",
@@ -232,13 +235,19 @@ export function apply(s, e) {
       return { kind: "proposal", who: e.who, text: e.phase === "refresh" ? `${first} put the updated deck in the team brain` : `${first} put the deck in the team brain` };
     }
     if (e.phase === "fact") {
-      s.fact = { contributed: true };
+      s.fact = { ...s.fact, contributed: true };
       return { kind: "fact", who: e.who, text: `${first} contributed the updated record: lineage now flags what rests on it` };
     }
     return { kind: "contribute", who: e.who, text: `${first} contributed ${file}` };
   }
 
-  if (e.kind === "event" && d.lineage) return { kind: "fact", who: "harness", text: d.pages?.length ? `Lineage names page(s) ${d.pages.join(" and ")} of the deck, and Nora's claims` : "Lineage names Nora's claims" };
+  if (e.kind === "event" && d.lineage) {
+    // A run recorded before `owners` was kept always changed a record under Nora's claims.
+    const owners = (d.owners ?? ["nora"]).map((id) => s.people[id]);
+    for (const q of owners) q.flagged = true;
+    const names = owners.map((q) => `${q.first}'s claims`).join(" and ");
+    return { kind: "fact", who: "harness", text: !names ? "Lineage names no claim: nothing rests on it" : d.pages?.length ? `Lineage names page(s) ${d.pages.join(" and ")} of the deck, and ${names}` : `Lineage names ${names}` };
+  }
 
   if (e.kind === "event" && d.request) {
     unit(s, "request", "held");
@@ -246,8 +255,8 @@ export function apply(s, e) {
   }
 
   if (e.kind === "event" && e.phase === "fact") {
-    s.fact = { changed: true };
-    return { kind: "fact", who: "nora", text: "A fact changed: Larkmoor's open requests went from 23 to 27" };
+    s.fact = { changed: true, what: d.what ?? "Larkmoor's open requests", was: d.was ?? "23", now: d.now ?? "27" };
+    return { kind: "fact", who: "nora", text: `A fact changed: ${s.fact.what}, from ${s.fact.was} to ${s.fact.now}` };
   }
 
   if (e.kind === "gate") {

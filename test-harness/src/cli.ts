@@ -85,6 +85,13 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
   return { flags, rest };
 }
 
+/** A number of dollars, or a reason to stop before anything is spent. */
+function dollars(flags: Map<string, string | true>, otherwise: number): number {
+  const cap = Number(flags.get("cap") ?? otherwise);
+  if (!Number.isFinite(cap) || cap <= 0 || flags.get("cap") === true) throw new Error(`--cap is a number of dollars above 0, not ${String(flags.get("cap"))}`);
+  return cap;
+}
+
 /** A run folder's start: `2026-12-20-213045`, the ISO date with its dashes, then the time (UTC). */
 function stamp(): string {
   return new Date().toISOString().replace(/\..*$/, "").replace("T", "-").replace(/:/g, "");
@@ -203,15 +210,20 @@ export async function main(argv: string[]): Promise<number> {
   if (cmd === "serve") {
     const env = loadEnv();
     const aiReady = !!(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY);
+    const capAi = dollars(flags, 6);
+    // Each real-model run has a cap of its own, so only one goes at a time.
+    let aiRunning = false;
     const server = await startServer(Number(flags.get("port") ?? 4600), RUNS_DIR, {
       modes: aiReady ? ["scripted", "ai"] : ["scripted"],
       go: (mode) =>
         new Promise<string>((resolve, reject) => {
           const ai = mode === "ai";
+          if (ai && aiRunning) return reject(new Error("a run with real models is still going: one at a time"));
+          aiRunning ||= ai;
           playOne({
             mode: ai ? "ai" : "scripted",
             label: ai ? "live-ai" : "live",
-            capUsd: Number(flags.get("cap") ?? (ai ? 6 : 1)),
+            capUsd: ai ? capAi : 1,
             rounds: 3,
             edges: true,
             judge: true,
@@ -223,7 +235,11 @@ export async function main(argv: string[]): Promise<number> {
             paceMs: ai ? 0 : Number(flags.get("pace") ?? 700),
             env: ai ? env : {},
             onStart: resolve,
-          }).catch(reject);
+          })
+            .catch(reject)
+            .finally(() => {
+              if (ai) aiRunning = false;
+            });
         }),
     });
     console.log(`Progress: http://localhost:${server.port}/`);
@@ -255,7 +271,12 @@ export async function main(argv: string[]): Promise<number> {
       return 2;
     }
   }
-  const repeat = Math.max(1, Number(flags.get("repeat") ?? 1));
+  const repeat = Number(flags.get("repeat") ?? 1);
+  if (!Number.isInteger(repeat) || repeat < 1) {
+    console.error(`--repeat is a whole number from 1, not ${String(flags.get("repeat"))}`);
+    return 2;
+  }
+  const capUsd = dollars(flags, mode === "ai" ? 6 : 1);
   const base = String(flags.get("label") ?? mode);
   const reports: RunReport[] = [];
   const env = mode === "ai" ? loadEnv() : {};
@@ -266,7 +287,7 @@ export async function main(argv: string[]): Promise<number> {
       await playOne({
         mode,
         label: repeat > 1 ? `${base}-${i + 1}` : base,
-        capUsd: Number(flags.get("cap") ?? (mode === "ai" ? 6 : 1)),
+        capUsd,
         rounds: Number(flags.get("rounds") ?? 3),
         edges: !flags.has("no-edges"),
         judge: !flags.has("no-judge"),

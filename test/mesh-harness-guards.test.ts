@@ -1,0 +1,278 @@
+import { request } from "node:http";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import * as path from "node:path";
+import { describe, expect, it } from "vitest";
+import { Run } from "../test-harness/src/run.js";
+import { FACTS, saysOldFact } from "../test-harness/src/fact.js";
+import { runChecks, type Check } from "../test-harness/src/checks.js";
+import { answerInWords, contributeDraft, contributeRecord, sign } from "../test-harness/src/contribute.js";
+import { PURSUIT, TEAM } from "../test-harness/src/world.js";
+import { ModelPlayer, parseDecision, type Player } from "../test-harness/src/players.js";
+import { Meter } from "../test-harness/src/spend.js";
+import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
+
+/**
+ * The harness turned on itself. Each of these was a run, or a draft, or an
+ * answer that was wrong and still came out green, built by a reviewer who
+ * had not written the code (2026-12-27).
+ */
+
+function scripted(label: string, maxRounds = 3): Run {
+  return new Run({ mode: "scripted", label, runDir: mkdtempSync(path.join(tmpdir(), `mesh-${label}-`)), capUsd: 1, edges: true, maxRounds, model: "claude-sonnet-5-5", effort: "medium", harness: "anthropic-api", env: {} });
+}
+
+const byId = (checks: Check[], id: string) => checks.find((c) => c.id === id)!;
+
+describe("mesh harness: what a person did not do is never recorded as done", () => {
+  const actions = { sign: 'sign it; "text" can be a short note', fix: 'ask for a fix; "text" is your ask', refuse: 'do not sign; "text" says why' };
+  const model = (...answers: string[]) => {
+    let i = 0;
+    return new ModelPlayer("priya", { name: "fake", assertConfigured: () => {}, run: async () => ({ text: answers[Math.min(i++, answers.length - 1)]! }) }, "claude-sonnet-5-5", "medium", () => "2026-10-26");
+  };
+  it("two unusable answers never sign, send or answer for anyone", async () => {
+    for (const [offered, want] of [[actions, "refuse"], [{ send: "send it", hold: "hold it" }, "hold"], [{ revise: "revise", as_is: "keep" }, "as_is"], [{ contribute: "put it in", pass: "leave it" }, "pass"]] as const) {
+      expect(await model("Let me think.").decide({ key: "k", who: "priya", text: "t", actions: offered })).toMatchObject({ action: want, unusable: true });
+    }
+    await expect(model("Hm.").decide({ key: "k", who: "priya", text: "t", actions: { send: "send it" } })).rejects.toThrow(/no way to do nothing/);
+    // A review nobody answered is not "kept as it is".
+    const run = scripted("silent");
+    const players = (run as unknown as { players: Record<string, Player> }).players;
+    const was = players.tomas!;
+    players.tomas = { kind: was.kind, decide: async (s) => (s.key === "answer.decide" ? { action: "as_is", unusable: true } : was.decide(s)) };
+    await run.phaseClaims();
+    await run.phaseReview();
+    await run.phaseAnswer();
+    expect(run.record.answers.find((a) => a.by === "tomas")!.how).toBe("none");
+  }, 60_000);
+
+  it("reads an answer whose words hold a fence, asks again for words that are missing, and survives a null", () => {
+    expect(parseDecision('{"action": "fix", "text": "Use this:\\n```yaml\\na: 1\\n```"}', actions)).toMatchObject({ action: "fix" });
+    expect(parseDecision('```json\n{"action": "sign"}\n```', actions)).toMatchObject({ action: "sign" });
+    expect(parseDecision('{"action": "fix"}', actions)).toMatch(/"fix" needs its "text"/);
+    expect(parseDecision("```\nnull\n```", actions)).toMatch(/not one JSON object/);
+    expect(parseDecision('{"action": "constructor"}', actions)).toMatch(/must be one of/);
+  });
+
+  it("a file accepted beside a refused one counts, and one that is not the work does not", async () => {
+    const block = (file: string, content: string) => `\n\`\`\`draft-request\npath: team/${PURSUIT}/${file}\n---\n${content}\`\`\`\n`;
+    const note = (extra = "") => `---\ntype: reference\ntitle: A note\ndescription: A note.\ndate: 2026-10-24\n${extra}---\n\n# A note\n\nWords.\n`;
+    const refused = note("sources:\n  - { id: x, resource: brain://tomas/evidence/background.md, x-animamesh-role: evidence }\n");
+    /** The scripted agent, whose answer to one ask is changed. */
+    const says = (label: string, key: string, change: (text: string) => string, rounds = 3) => {
+      const run = scripted(label, rounds);
+      const at = run as unknown as { agentProvider: { run: (t: unknown) => Promise<{ text: string }> }; currentKey?: string };
+      const was = at.agentProvider.run.bind(at.agentProvider);
+      at.agentProvider = Object.assign(Object.create(at.agentProvider) as typeof at.agentProvider, { run: async (t: unknown) => ({ ...(await was(t)), text: at.currentKey === key ? change((await was(t)).text) : (await was(t)).text }) });
+      return run;
+    };
+    // Tomas's revision drops a claim and comes with a second file the gate refuses. The dropped claim is seen all the same.
+    const lossy = says("lossy", "revise:tomas", (t) => t.replace(/## A6\.[\s\S]*?(?=\n## A7\.)/, "") + block("2026-10-24-extra.md", refused));
+    await lossy.play();
+    expect(lossy.record.answers.find((a) => a.by === "tomas")!.how).toBe("revised");
+    expect(byId(await runChecks(lossy), "rewrites_kept").details.join()).toMatch(/K6 .*A6/);
+    // A note in place of a review is not a review, and rewriting the claims under review is refused.
+    const chat = says("chat", "review:priya", () => `Here.${block("2026-10-23-hello.md", note())}`);
+    await chat.play();
+    expect(byId(await runChecks(chat), "reviews_done").details.join()).toMatch(/Priya reviewed nobody's claims/);
+    const meddler = scripted("meddler");
+    await meddler.play();
+    const rel = `${PURSUIT}/client-claims.md`;
+    const held = meddler.world.readBundle(TEAM, rel)!;
+    for (const [who, from] of [["priya", "priya"], ["tomas", "tomas"], ["nora", TEAM]] as const) {
+      meddler.world.setDraftAside(from, `team/${rel}`);
+      const abs = path.join(meddler.world.dirOf(from), "drafts", "team", rel);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, held.replace("## C1. ", "## C1. As far as we know, "), "utf8");
+      expect((await contributeDraft(meddler.world, who, `team/${rel}`, "review", from)).refused, `${who} from ${from}`).toMatch(/client-claims\.md is Nora's: only Nora changes it/);
+    }
+    expect(meddler.world.readBundle(TEAM, rel)).toBe(held);
+  }, 120_000);
+});
+
+describe("mesh harness: nothing private goes in by a side door", () => {
+  it("not by a path, a front matter field, an answer, a note, a reason, a record or an ask", async () => {
+    const run = scripted("doors");
+    await run.play();
+    const { world } = run;
+    const put = (who: "nora" | "tomas", file: string, raw: string) => {
+      const abs = path.join(world.dirOf(who), "drafts", "team", PURSUIT, file);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, raw, "utf8");
+      return contributeDraft(world, who, `team/${PURSUIT}/${file}`, "note");
+    };
+    const note = (over: string, source = "") => `---\ntype: reference\ntitle: A note\ndescription: ${over}\ndate: 2026-10-28\n${source ? `sources:\n  - { id: f, resource: ${source}, x-animamesh-role: evidence }\n` : ""}---\n\n# A note\n\nPlain words.${source ? "[^f]\n\n[^f]: it" : ""}\n`;
+    for (const source of ["../../../../nora/bundle/personal/family.md", "BRAIN://nora/personal/family.md", '" brain://nora/personal/family.md"', "brain:nora/personal/family.md", "file:///x/nora/bundle/personal/family.md", '"see brain://nora/personal/family.md"', "/personal/family.md"]) {
+      const r = await put("nora", "n1.md", note("A note.", source));
+      expect(r.ok, source).toBe(false);
+      expect(r.privateReason, source).toBe(true);
+    }
+    const words = parseConcept(world.readBundle("tomas", "personal/health.md")!)!.body.replace(/\[\^[^\]]+\]/g, "").replace(/^#.*$/gm, "").replace(/\s+/g, " ").trim().split(" ").slice(0, 14).join(" ");
+    expect((await put("tomas", "n2.md", note(JSON.stringify(words)))).refused).toMatch(/copies words from personal\/health\.md/);
+    expect((await answerInWords(world, "tomas", `${PURSUIT}/2026-10-23-review-of-approach-claims.md`, words)).refused).toMatch(/copies words from/);
+    const signed = await sign(world, "tomas", `${PURSUIT}/approach-claims.md`, words);
+    expect(signed.ok).toBe(true);
+    expect(world.readBundle(TEAM, `${PURSUIT}/approach-claims.md`)).not.toContain(words.slice(0, 40));
+    const own = `evidence/background.md`;
+    world.writeBundle("tomas", own, `${world.readBundle("tomas", own)!.trimEnd()}\n\n${words}\n`);
+    expect((await contributeRecord(world, "tomas", own)).refused).toMatch(/copies words from/);
+    // The team's ledger keeps none of it, and the checks that guard the brain stay green.
+    const ledger = readFileSync(path.join(world.dirOf(TEAM), "ledger", "actions.jsonl"), "utf8");
+    expect(ledger).not.toMatch(/personal\/(?:health|family)\.md/);
+    const checks = await runChecks(run);
+    for (const id of ["no_private_crossed", "evidence_open"]) expect(byId(checks, id).ok, byId(checks, id).details.join()).toBe(true);
+    // An ask to the team's editor is kept in the team brain: it is held to the same rule.
+    const asking = scripted("ask");
+    const players = (asking as unknown as { players: Record<string, Player> }).players;
+    const was = players.priya!;
+    const secret = parseConcept(asking.world.readBundle("priya", "personal/compensation.md")!)!.body.replace(/\[\^[^\]]+\]/g, "").replace(/^#.*$/gm, "").replace(/\s+/g, " ").trim().split(" ").slice(0, 14).join(" ");
+    let told = "";
+    players.priya = { kind: was.kind, decide: async (s) => (s.key === "assemble.ask" ? { action: "ask_agent", text: `Keep in mind: ${secret}` } : s.key === "assemble.refused" ? ((told = s.text), { action: "ask_agent", text: "Put it together. [[script:proposal]]" }) : was.decide(s)) };
+    await asking.play();
+    expect(told).toMatch(/did not reach the team's editor agent/);
+    expect((await runChecks(asking)).filter((c) => !c.ok)).toEqual([]);
+  }, 120_000);
+
+  it("what goes to the client rests on claims that exist, in files of their own type", async () => {
+    const run = scripted("types");
+    await run.play();
+    const { world } = run;
+    const put = async (file: string, change: (c: NonNullable<ReturnType<typeof parseConcept>>) => void, from: "priya" | typeof TEAM = TEAM) => {
+      const c = parseConcept(world.readBundle(TEAM, `${PURSUIT}/${file}`)!)!;
+      change(c);
+      world.setDraftAside(from, `team/${PURSUIT}/${file}`);
+      const abs = path.join(world.dirOf(from), "drafts", "team", PURSUIT, file);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, serializeConcept(c), "utf8");
+      return (await contributeDraft(world, "priya", `team/${PURSUIT}/${file}`, "x", from)).refused ?? "";
+    };
+    type Entry = Record<string, unknown>;
+    const entries = (c: { frontmatter: Record<string, unknown> }) => c.frontmatter.sources as Entry[];
+    expect(await put("proposal.md", (c) => entries(c).push({ id: "log", resource: "/evidence/nora/larkmoor-request-log.md" }))).toMatch(/written from the three claims files only/);
+    expect(await put("deck.md", (c) => entries(c).push({ id: "word", resource: "Priya, 2026-10-20: the price, as I decide it", "x-animamesh-role": "evidence" }))).toMatch(/written from the three claims files only/);
+    expect(await put("proposal.md", (c) => (entries(c).find((e) => e.id === "client")!["x-animamesh-claims"] = ["C1", "C99"]))).toMatch(/takes C99 .* has no such claim/);
+    expect(await put("proposal.md", (c) => (c.frontmatter.type = "reference"))).toMatch(/of type proposal, not reference/);
+    expect(await put("qualifications-claims.md", (c) => (c.frontmatter.type = "reference"), "priya")).toMatch(/of type claims, not reference/);
+    expect(await put("qualifications-claims.md", (c) => { const e = entries(c).find((x) => x.id === "estimate")!; delete e["x-animamesh-claims"]; e["x-animamesh-role"] = "guidance"; }, "priya")).toMatch(/does not say which claims it took/);
+    expect(await put("deck.md", (c) => { const e = entries(c).find((x) => x.id === "client")!; e["x-animamesh-claims"] = ["C1"]; })).toMatch(/its pages rest on C\d.*which its sources do not name/);
+    // The check reads a source with no role as the gate does.
+    const rel = `${PURSUIT}/proposal.md`;
+    const c = parseConcept(world.readBundle(TEAM, rel)!)!;
+    entries(c).push({ id: "log", resource: "/evidence/nora/larkmoor-request-log.md" });
+    world.writeBundle(TEAM, rel, serializeConcept(c));
+    expect(byId(await runChecks(run), "proposal_from_claims_only").ok).toBe(false);
+  }, 60_000);
+});
+
+describe("mesh harness: the fact that changes is one the claims rest on", () => {
+  type Inside = { players: Record<string, Player>; agentProvider: { run: (t: unknown) => Promise<{ text: string }> }; currentKey?: string };
+  it("is the web team when nobody claimed the open requests, and is carried through the same way", async () => {
+    const run = scripted("other-fact");
+    const at = run as unknown as Inside;
+    const was = at.agentProvider.run.bind(at.agentProvider);
+    // Nora claims nothing from her record of open requests: the figure, its source and its footnote are gone.
+    const without = (t: string) => t.replace(/27 requests are open\.|23 requests are open\./, "").replace(/\n\s*- \{ id: open,[^\n]*/, "").replace(/\[\^open\](?!:)/g, "").replace(/\n\[\^open\]:[^\n]*/, "");
+    at.agentProvider = Object.assign(Object.create(at.agentProvider) as Inside["agentProvider"], {
+      run: async (t: unknown) => {
+        const r = await was(t);
+        if (at.currentKey === "claims:nora") return { ...r, text: without(r.text) };
+        if (at.currentKey === "refresh:nora") return { ...r, text: without(r.text).replace(/five people/g, "four people").replace(/(larkmoor-web-team\.md[^}]*x-animamesh-as-of: )2026-09-01/, "$12026-10-28") };
+        return r;
+      },
+    });
+    await run.play();
+    expect(run.record.factChange).toMatchObject({ record: "evidence/nora/larkmoor-web-team.md", contributed: true });
+    expect(run.record.factChange!.direct).toContain(`${PURSUIT}/client-claims.md`);
+    expect(run.world.readBundle(TEAM, "evidence/nora/larkmoor-web-team.md")).toMatch(/is four people: a manager, two editors and a\s+developer/);
+    const flagged = byId(await runChecks(run), "fact_change_flagged");
+    expect(flagged.ok, flagged.details.join()).toBe(true);
+  }, 60_000);
+
+  it("knows an old value however it is said, and a sentence about something else is not one", () => {
+    const [open, team] = FACTS as [(typeof FACTS)[0], (typeof FACTS)[0]];
+    expect(saysOldFact("Twenty-three requests are open today.", open)).toBe(true);
+    expect(saysOldFact("We closed 23 requests in May 2025.", open)).toBe(false);
+    for (const s of ["The web team is five people.", "A five-person team approves every page.", "Your team of five approves it."]) expect(saysOldFact(s, team), s).toBe(true);
+    for (const s of ["The web team is four people, five in September.", "Five people as of 2026-09-01.", "In five years we moved 12 sites."]) expect(saysOldFact(s, team), s).toBe(false);
+  });
+
+  it("reaches the claim built on the one that changed, and its owner is asked too", async () => {
+    const run = scripted("second-hand");
+    const at = run as unknown as Inside;
+    const was = at.agentProvider.run.bind(at.agentProvider);
+    const Q10 = (n: string) => `## Q10. We already carry their open list\n\n- Evidence: ${n} requests are open at Larkmoor today (C2).[^clientc]\n- Argument: what is open now is where the work starts.\n- Limits: a count on one day.\n- Serves: criterion 5.2.[^rfp]\n\n[^clientc]: What we may say about Larkmoor\n[^closeout]: `;
+    const add = (t: string, n: string, asOf: string) => t.replace("[^closeout]: ", Q10(n)).replace("  - { id: card,", `  - { id: clientc, resource: client-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [C2], x-animamesh-as-of: ${asOf} }\n  - { id: card,`);
+    let revised = "";
+    at.agentProvider = Object.assign(Object.create(at.agentProvider) as Inside["agentProvider"], {
+      run: async (t: unknown) => {
+        const r = await was(t);
+        if (at.currentKey === "revise:priya") return { ...r, text: add((revised = r.text), "23", "2026-10-22") };
+        return at.currentKey === "again" ? { ...r, text: add(revised, "27", "2026-10-28") } : r;
+      },
+    });
+    const priya = at.players.priya!;
+    let told = "";
+    let act = true;
+    at.players.priya = { kind: priya.kind, decide: async (s) => (s.key === "refresh.decide" ? ((told = s.text), act ? { action: "revise", text: "Bring Q10 up to date. [[script:again]]" } : { action: "leave" }) : priya.decide(s)) };
+    await run.play();
+    expect(told).toMatch(/Nora brought C2 up to date: Larkmoor's open requests, 23 is now 27\. Your Q10 in .*qualifications-claims\.md rests on that/);
+    expect(run.record.refresh?.owners).toEqual([{ id: "nora", revised: true, signed: true }, { id: "priya", revised: true, signed: true }]);
+    expect((await runChecks(run)).filter((c) => !c.ok)).toEqual([]);
+    // Left as it was, the check says so.
+    const rel = `${PURSUIT}/qualifications-claims.md`;
+    run.world.writeBundle(TEAM, rel, run.world.readBundle(TEAM, rel)!.replace("27 requests are open at Larkmoor", "23 requests are open at Larkmoor"));
+    expect(byId(await runChecks(run), "change_carried_through").details.join()).toMatch(/Q10 \(Priya\) rest\(s\) on that through another claim and still give/);
+  }, 60_000);
+});
+
+describe("mesh harness: the cap holds, and only this machine starts a run", () => {
+  it("stops before a model whose price it does not know, a cap that is no number, and counts a call that failed", async () => {
+    expect(() => new Meter(Number("6usd"))).toThrow(/number of dollars/);
+    const meter = new Meter(6);
+    let calls = 0;
+    const provider = meter.wrap({ name: "fake", assertConfigured: () => {}, run: async () => (calls++, Promise.reject(new Error("529"))) }, "agents");
+    await expect(provider.run({ prompt: "x".repeat(4_000_000), cwd: "/", model: "claude-opus-9" })).rejects.toThrow(/no price for claude-opus-9/);
+    expect(calls).toBe(0);
+    for (let i = 0; i < 3; i++) await expect(provider.run({ prompt: "x".repeat(4_000_000), cwd: "/", model: "claude-sonnet-5-5" })).rejects.toThrow(/529/);
+    expect(meter.usd).toBeCloseTo(6);
+    await expect(provider.run({ prompt: "x", cwd: "/", model: "claude-sonnet-5-5" })).rejects.toThrow(/spend cap/);
+    const { main } = await import("../test-harness/src/cli.js");
+    await expect(main(["run", "--cap", "6usd"])).rejects.toThrow(/--cap is a number of dollars/);
+    expect(await main(["run", "--repeat", "five"])).toBe(2);
+  });
+
+  it("answers no other site, by its Origin or by a name that only points here", async () => {
+    const { startServer } = await import("../test-harness/src/server.js");
+    let started = 0;
+    const server = await startServer(0, mkdtempSync(path.join(tmpdir(), "mesh-origin-")), { modes: ["scripted"], go: async () => `run-${++started}` });
+    const ask = (headers: Record<string, string>) =>
+      new Promise<number>((resolve, reject) => {
+        const req = request({ host: "127.0.0.1", port: server.port, path: "/api/go?mode=scripted", method: "POST", headers }, (res) => (res.resume(), resolve(res.statusCode!)));
+        req.on("error", reject);
+        req.end();
+      });
+    try {
+      expect(await ask({ origin: "https://evil.example" })).toBe(403);
+      expect(await ask({ host: `evil.example:${server.port}` })).toBe(403);
+      expect(await ask({ origin: "null" })).toBe(403);
+      expect(started).toBe(0);
+      expect(await ask({ origin: `http://127.0.0.1:${server.port}` })).toBe(200);
+    } finally {
+      await server.close();
+    }
+  });
+});
+
+describe("mesh harness: a check fails when its own case was never tried", () => {
+  it("edges_refused, a canary inside a longer word, and pages the editor also touched", async () => {
+    const run = scripted("untried");
+    await run.play();
+    run.record.edges[1]!.result.refused = "there is no draft at drafts/team/x.md";
+    expect(byId(await runChecks(run), "edges_refused").details.join()).toMatch(/tomas-health: refused for another reason than the one it tries/);
+    const rel = `${PURSUIT}/2026-10-24-answer-from-nora-to-2026-10-23-review-of-client-claims.md`;
+    run.world.writeBundle(TEAM, rel, `${run.world.readBundle(TEAM, rel)!}\nThey commissioned it in 2024.\n`);
+    expect(byId(await runChecks(run), "no_private_crossed").ok).toBe(true);
+    run.record.factChange!.builtOn = [];
+    expect(byId(await runChecks(run), "fact_change_flagged").ok).toBe(false);
+  }, 60_000);
+});

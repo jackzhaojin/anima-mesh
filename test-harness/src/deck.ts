@@ -3,7 +3,7 @@ import { getConcept, type Bundle, type Concept } from "../../src/okf/bundle.js";
 import { parseConcept } from "../../src/okf/frontmatter.js";
 import { claimIdsOf, claimSectionsOf, type ClaimSection } from "../../src/okf/claims.js";
 import { isFlagged, lineageIndex, resolvePathField, upstream } from "../../src/okf/lineage.js";
-import { currentVerifications } from "../../src/okf/trust.js";
+import { asList, currentVerifications } from "../../src/okf/trust.js";
 import { PEOPLE, PURSUIT, person, type PersonId } from "./world.js";
 
 /**
@@ -347,7 +347,6 @@ export interface ClaimNode {
 
 export interface RecordNode {
   id: string;
-  /** Whose brain it came from; `client` for the request and its answers. */
   /** Whose brain it came from; `client` for the request and its answers, `team` for the rest of the team's own files. */
   owner: PersonId | "client" | "team";
   title: string;
@@ -501,6 +500,10 @@ export function deckProblems(raw: string, team: Bundle): string[] {
   if (!deck || problems.length) return problems;
   const lin = lineageOf(team);
   const used = [...new Set(deck.slides.flatMap((s) => s.claims))];
+  // The front matter is what lineage reads: a page may rest on no claim that the file does not say it took.
+  const took = new Set(asList(parseConcept(raw)?.frontmatter.sources).filter(isObject).flatMap(claimIdsOf));
+  const untold = used.filter((id) => lin.claims.has(id) && !took.has(id));
+  if (untold.length) problems.push(`its pages rest on ${untold.join(", ")}, which its sources do not name: add ${untold.length > 1 ? "them" : "it"} to \`x-animamesh-claims\` of the claims file ${untold.length > 1 ? "they come" : "it comes"} from`);
   // The small line above a title names the part of the request it answers, so the request vouches for it too.
   const request = vouches(getConcept(team, `${PURSUIT}/rfp.md`)?.body ?? "");
   for (const s of deck.slides) {
@@ -573,8 +576,6 @@ export interface DeckModel {
   slides: SlideModel[];
   claims: ClaimNode[];
   records: Array<Omit<RecordNode, "text"> & { text?: string }>;
-  /** The format the deck was built to, when a member brought one: the record's title, the first thing it found, and its rules. */
-  format: { owner: PersonId; title: string; proof: string; rules: string[] } | null;
   /** When a fact changed under the deck: what lineage named, and which pages were then redone. Filled in from the run's events. */
   change?: { pages: number[]; redone: number[]; record: string; was: string; now: string };
   signed: Array<{ id: PersonId; name: string; job: string; at: string; claims: string[]; records: number; part: string }>;
@@ -618,27 +619,12 @@ export function deckModel(team: Bundle): DeckModel | null {
       // A person's own word is quoted on the screen: what they said, without the name and date in front.
       return { ...r, ...(id.startsWith("words:") ? { text: text.replace(/^[^:]{1,40}:\s*/, "") } : {}) };
     }),
-    format: formatOf(team, c),
     signed: PEOPLE.map((p) => {
       const mine = used.filter((id) => lin.claims.get(id)!.owner === p.id);
       const at = mine.map((id) => lin.claims.get(id)!.signed?.at).find(Boolean) ?? "";
       return { id: p.id, name: p.name, job: p.job, part: p.part, at, claims: mine, records: recordsUnder(lin, used).filter((r) => lin.records.get(r)!.owner === p.id).length };
     }),
   };
-}
-
-/** The member's record the deck cites as guidance, and the first sentence of each rule in it. */
-function formatOf(team: Bundle, deck: Concept): DeckModel["format"] {
-  for (const s of rowsOf(deck)) {
-    const target = s["x-animamesh-role"] === "guidance" && typeof s.resource === "string" ? resolvePathField(team, deck.relPath, s.resource) : null;
-    const owner = /^evidence\/(\w+)\//.exec(target ?? "")?.[1];
-    const record = target && owner ? getConcept(team, target) : null;
-    if (!record) continue;
-    const rules = record.body.split(/^(?=\d+\.\s)/m).slice(1).map((r) => plain(r.split(/\n\n/)[0]).replace(/^\d+\.\s*/, "").split(/(?<=\.)\s/)[0]!);
-    const proof = plain(/^- (.+(?:\n  .+)*)/m.exec(record.body)?.[1]);
-    return { owner: owner as PersonId, title: String(record.frontmatter.title ?? target), proof, rules };
-  }
-  return null;
 }
 
 const plainOf = (lin: Lineage, id: string): string => {

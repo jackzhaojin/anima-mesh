@@ -191,9 +191,7 @@ templates/skills/dream-workspace/
 
 # multiplayer test harness: saved runs (each holds four brains)
 test-harness/runs/
-# the demo's voice clips and music: a person's voice and a licensed track, made on the machine that shows it
-test-harness/voice/
-# and sound or film anywhere else: a recording of a person never goes in this repo
+# sound or film: a recording of a person never goes in this repo
 *.aac
 *.aiff
 *.flac
