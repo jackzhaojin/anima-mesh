@@ -97,22 +97,10 @@ arguments and evidence is now written as one: the claim, what nuclear,
 aviation and medical device regulators say about the same three parts, the
 argument, and the limits.
 
-**A demo on one screen.** `pnpm mesh-harness serve`, then `/stage`: a
-finished run drawn as a map that builds itself. Records flow through an
-argument into claims, claims land on the page they hold up, and when a
-fact changes the change runs down the same lines. Almost no words on the
-screen; a script (`test-harness/data/story.json`) says what is happening,
-in a voice when somebody has made one. `/deck` shows the deck alone,
-where a click on a figure opens the claims, records and people behind it.
-`pnpm mesh-harness record <run>` films it frame by frame. `check-film`
-measures the finished file (sound levels, every line heard, nothing
-standing still). `/talk` is the same stage for someone who speaks over it:
-clips that wait for the space bar, the map first, and under it the real
-prompts one model gave another, the claim file that came back, the record
-its footnote names, a review that caught an error, what the gate refused,
-and `okf lineage` printing the same way back. Two working
-tabs, Progress and Proposal, show a run live or replay it on one clock
-(`record --screen tabs`).
+**Watching a run.** `pnpm mesh-harness serve` shows a saved run, or one that
+is still going, on three pages: Progress and Proposal, which replay it on
+one clock, and `/deck`, where a click on a figure opens the claims, records
+and people behind it. `pnpm mesh-harness record <run>` films the first two.
 
 **Engine.**
 

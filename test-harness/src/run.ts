@@ -8,7 +8,7 @@ import { contributeDraft, contributeRecord, answerInWords, leaveOut, sign, type 
 import { ModelPlayer, ScriptedPlayer, type Decision, type Player, type Situation } from "./players.js";
 import { Meter, SpendCapError } from "./spend.js";
 import { keyOf, scriptedAgentProvider, tag } from "./scripted.js";
-import { DECK_FILE, DECK_PATH, deckModel } from "./deck.js";
+import { DECK_FILE, deckModel } from "./deck.js";
 import { getConcept, loadBundle, type Bundle } from "../../src/okf/bundle.js";
 import { claimSectionsOf } from "../../src/okf/claims.js";
 import { claimsAnswers, formatClaimsAnswers, openPoints, type ClaimsAnswers } from "../../src/okf/claims-answers.js";
@@ -187,7 +187,7 @@ export class Run {
 
   /**
    * Every transcript entry also goes to events.jsonl in the run folder, as
-   * it happens, with the wall clock and the spend so far: the demo screen
+   * it happens, with the wall clock and the spend so far: the page
    * (pnpm mesh-harness serve) reads that file live or replays it.
    */
   emit(e: Omit<TranscriptEntry, "at"> & { at?: string }): void {
@@ -221,7 +221,7 @@ export class Run {
       who: r.by,
       kind: "contribution",
       text: r.ok ? `accepted ${r.target}${r.copied.length ? ` (+${r.copied.length} record(s))` : ""}` : `REFUSED ${r.target ?? ""}: ${r.refused}`,
-      // The file as it now stands in the team brain, so the demo screen can show it at this moment.
+      // The file as it now stands in the team brain, so a page can show it at this moment.
       data: { ...r, ...(r.ok && r.target ? { content: this.world.readBundle(TEAM, r.target) } : {}) },
     });
     return r;

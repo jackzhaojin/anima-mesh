@@ -66,7 +66,8 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
 pnpm mesh-harness check-key                             # one tiny call: does the key work?
-pnpm mesh-harness record <run>                          # film the demo screen, 1920 x 1080, about 6.5 minutes (--talk: the talk)
+pnpm mesh-harness serve                                 # watch or replay the saved runs in a browser
+pnpm mesh-harness record <run>                          # film a replay of a run
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
@@ -76,91 +77,6 @@ agent back per piece of work, default 3; a draft the gate refuses on the
 last one gets one more), `--no-edges`, `--no-judge`,
 `--model`, `--effort`, `--quiet`. Exit 0 only when every run passed every
 check (and in ai mode the judge scored at least 7 of 10).
-
-## The demo: one screen, then the deck
-
-```bash
-pnpm mesh-harness serve                         # then open http://localhost:4600/stage
-```
-
-`/stage` draws a finished scripted run as a map on one 1920 x 1080 screen,
-scaled to the window: records (sheets) flow through an argument (a
-diamond) into claims (pills), each claim lands on the part of the page it
-holds up, and the page builds from it. Colour says whose. Then the whole
-map, a change running through it, and the deck full screen. There are
-almost no words on it beside the deck's own; the script says what is
-happening. About six and a half minutes.
-
-- **The script** is `data/story.json`: scenes, and the lines said in each.
-  The moves hang on the words (`ui/story-*.js`), so a line said longer or
-  shorter moves the picture with it.
-- **The claims, records, pages and figures** are read from the run. Which
-  of them stand where, and the labels on them, are written for this
-  pursuit; `test/mesh-harness-story.test.ts` holds every figure said or
-  shown to the run.
-- **The voice and the music** are optional files in `voice/` (git-ignored):
-  `<line id>.mp3` with `<line id>.json` beside it, which holds
-  `character_start_times_seconds` and `character_end_times_seconds`, and
-  `music.mp3`. Without them the demo plays silent at 2.9 words a second.
-
-Keys: **space** plays or pauses, **arrows** go a scene at a time, **V**
-voice, **B** music, **1 2** speed (the voice speaks at 1), **D** goes
-straight to the deck, **F** is full screen. `?play=1` starts by itself,
-`?scene=price` starts there, `?hint=0` hides the keys. `/deck` is the deck
-alone.
-
-`record <run>` draws every frame at its own moment, so none is dropped,
-and puts the voice and the music under it at one level each: neither
-moves for the other. `--from` and `--to` (seconds) film a part;
-`--sound <film>.mp4 --out <new>.mp4` keeps a film's picture and makes only
-its sound again.
-
-`check-film <run> <film>.mp4` measures the finished file: every frame is
-there, no picture stands still for over 4 seconds, the voice and the music
-each hold their level while the other plays, the music can be heard,
-nothing clips, and (with `WHISPER_MODEL` set to a whisper.cpp model) every
-line is heard over the music as it is written. It cannot say whether the
-film is any good: look at it, and have someone who has not seen the script
-say what happens in it with the sound off.
-
-## The talk: the same stage, for someone who speaks over it
-
-```bash
-pnpm mesh-harness serve                         # then open http://localhost:4600/talk
-```
-
-`/talk` is cut into clips. A clip runs, stops, and the picture waits, still
-moving a little, until the space bar starts the next one. It opens on the
-problem and what this is, shows the whole map early, goes under it, builds
-three pages instead of thirteen, and ends on the deck, which the speaker
-pages through.
-
-Keys: **space**, **right** or a clicker's next is the next clip (pressed
-while one runs, it goes to that clip's end); **left** goes back one; **R**
-plays the clip again; **1** to **8** go to a part; **V** is a rehearsal
-voice and **B** the music, both off to start with; **F** is full screen. In
-the deck, a click on any figure, or **L**, opens the claims, records and
-people behind it, and **Esc** closes it. The line along the bottom shows how
-far along it is, with a light at the right while it waits.
-
-- **The running order** is `data/talk.json`: eight parts, each a list of
-  scenes. `use` takes a scene from the film's script as it is; the others
-  are its own. `hold` names the lines to stop after.
-- **The terminals** show what was recorded and what the commands print, and
-  nothing else. The prompts and answers are turns of a run in which a model
-  played each person and another each agent, copied word for word into
-  `data/real-run.json`. The commands (`prompt`, `okf lineage`) are run on
-  the run that is on the screen, each in its brain's folder. Passages are
-  cut out of those by `ui/under-text.js`, with "..." where something is
-  left out, and `test/mesh-harness-talk.test.ts` holds every one of them to
-  its source.
-- **Two runs, and it says so.** The pages come from the scripted run, so
-  they are the same every time; the prompts come from the run with models,
-  whose own price differs. What is shown of it is what both agree on: 1,920
-  hours over 80 components, 7,200 for 300.
-
-`record <run> --talk` films it with no holds, to rehearse with or to fall
-back on; `check-film <run> <film>.mp4 --talk` checks that film.
 
 ## How the deck is held to its claims
 
@@ -174,17 +90,18 @@ waterfall does not add up, or when a page names a claim nobody made. It
 checks figures and dates, not the sentences around them: those are the
 claims' and their owners' to defend.
 
-## The working tabs
+## Watching a run
 
 ```bash
-pnpm mesh-harness run --serve --pace 400        # watch a scripted run live at http://localhost:4600
-pnpm mesh-harness run --mode ai --serve         # watch a real-model run live
+pnpm mesh-harness run --serve --pace 400        # follow a scripted run live at http://localhost:4600
+pnpm mesh-harness run --mode ai --serve         # follow a real-model run live
 pnpm mesh-harness serve                         # browse and replay saved runs
 ```
 
-Two tabs, both reading the run's `events.jsonl`, live while it is written
-or as a replay (the Replay button, 0.5x to 4x; the "Proposal tab" link
-opens the other tab on the same replay clock, so the two stay in step):
+Three pages, all drawn from what the run wrote down. The first two read its
+`events.jsonl`, live while it is written or as a replay (the Replay button,
+0.5x to 4x; the "Proposal tab" link opens the other one on the same clock,
+so the two stay in step):
 
 - **Progress** (`/`): the phase, a progress bar with an estimate of the
   time left, one lane per person (their agent at work, each claim landing
@@ -196,24 +113,26 @@ opens the other tab on the same replay clock, so the two stay in step):
   holds it (an outline of what each section will rest on until the editor
   writes it), and the three claims files beside it; each `(C1)` marker
   jumps to its claim.
+- **The deck** (`/deck`): the pages the run made, full screen. The arrows
+  turn them; a click on any figure, or **L**, opens the claims, records and
+  people behind it, and **Esc** closes that.
 
 Replay keys: space pauses, → and ← jump between phases; `&from=review`
-starts mid-run; "fit 3/5/6 min" fits a replay to a talk (any length:
+starts mid-run; "fit 3/5/6 min" fits a replay to a length (any length:
 `&minutes=4` in the address), and the screen then shows the time left.
 **Go** starts a run from the screen (scripted, paced; and with real
 models when a key is set).
-`pnpm mesh-harness record <run> --screen tabs --minutes 5` films both tabs
+`pnpm mesh-harness record <run> --minutes 5` films Progress and Proposal
 with Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`);
 the film ends on the checks. Playwright is not a dependency: when it is
 not in this project, point `NODE_PATH` at a folder that has it.
-The talk's script: `ai-docs/2026-12-20-multiplayer-harness/03-demo-script.md`.
 
 A refusal for privacy is shown without its reason, as in the team's
 ledger. The estimate is a guess from phase weights and the time so far.
 
 ## What a run leaves
 
-`test-harness/runs/<stamp>-<label>/` (git-ignored): `events.jsonl` (what the demo screen plays), `report.md` (verdict,
+`test-harness/runs/<stamp>-<label>/` (git-ignored): `events.jsonl` (what the pages play), `report.md` (verdict,
 checks, judge, spend by who), `report.json`, `record.json` (everything the
 run recorded), `transcript.md` (every situation, decision, agent reply and
 contribution), `proposal.md`, `deck.pdf` and `video/` when asked for, and

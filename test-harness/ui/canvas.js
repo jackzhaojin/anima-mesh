@@ -22,17 +22,6 @@ export function boxOf(canvas, el) {
   return { x: (r.left - c.left) / k, y: (r.top - c.top) / k, w: r.width / k, h: r.height / k };
 }
 
-/** Where an element rests on the canvas, whatever animation it is in the middle of. */
-export function restOf(canvas, el) {
-  let x = 0;
-  let y = 0;
-  for (let e = el; e && e !== canvas; e = e.offsetParent) {
-    x += e.offsetLeft;
-    y += e.offsetTop;
-  }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-}
-
 /** A soft S from one point to another. */
 export function curve(x1, y1, x2, y2) {
   const m = (x2 - x1) * 0.5;

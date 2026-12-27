@@ -6,19 +6,16 @@ import { runChecks } from "./checks.js";
 import { judge } from "./judge.js";
 import { buildReport, reportMarkdown, saveReport, seriesLine, SERIES_HEAD, type RunReport } from "./report.js";
 import { Run, type Mode } from "./run.js";
-import { ENGINE_ROOT, PEOPLE, TEAM_DIR, type PersonId } from "./world.js";
+import { ENGINE_ROOT, PEOPLE, type PersonId } from "./world.js";
 import { startServer } from "./server.js";
-import { checkFilm } from "./film-check.js";
-import { deckPdf, record, recordStage } from "./record.js";
-import { DECK_PATH } from "./deck.js";
+import { deckPdf, record } from "./record.js";
 
 /**
  * pnpm mesh-harness run [options]       play one run (or --repeat N) and check it
  * pnpm mesh-harness summary <run dir>   print a saved run's report
  * pnpm mesh-harness series [runs dir]   one line per saved run
- * pnpm mesh-harness serve [--port 4600]  the demo screen over the saved runs
- * pnpm mesh-harness record <run>        film the demo screen (--talk: the talk), or --screen tabs for the two working tabs
- * pnpm mesh-harness check-film <run> <film>.mp4   does a film of the demo hold up?
+ * pnpm mesh-harness serve [--port 4600]  watch or replay the saved runs in a browser
+ * pnpm mesh-harness record <run>        film a run's two tabs as it replays
  * pnpm mesh-harness pdf <run>           the run's deck as a PDF
  *
  * Exit 0 only when every run passed every check (and, in ai mode, the
@@ -37,12 +34,10 @@ const USAGE = `usage:
   pnpm mesh-harness summary <run dir>
   pnpm mesh-harness series [<runs dir>]
   pnpm mesh-harness serve [--port 4600]
-  pnpm mesh-harness record <run folder name> [--talk] [--from <s> --to <s>] [--out <name>.mp4] [--sound <film>.mp4]
-  pnpm mesh-harness record <run folder name> --screen tabs [--minutes 5] [--from review]
-  pnpm mesh-harness check-film <run folder name> <film>.mp4 [--talk]
+  pnpm mesh-harness record <run folder name> [--minutes 5] [--from review]
   pnpm mesh-harness pdf <run folder name>
 
---serve opens the demo screen (http://localhost:4600) and watches the run
+--serve opens the run in a browser (http://localhost:4600) and follows it
 live; --pace slows each step of a scripted run so it can be watched.
 
 ai mode reads CLAUDE_CODE_OAUTH_TOKEN (harness anthropic-api) or
@@ -84,7 +79,7 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
     if (v !== undefined) flags.set(k, v);
-    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve", "talk"].includes(k)) flags.set(k, argv[++i]!);
+    else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve"].includes(k)) flags.set(k, argv[++i]!);
     else flags.set(k, true);
   }
   return { flags, rest };
@@ -186,16 +181,6 @@ export async function main(argv: string[]): Promise<number> {
       console.error(USAGE);
       return 2;
     }
-    const hasDeck = existsSync(path.join(RUNS_DIR, name, "brains", TEAM_DIR, "bundle", DECK_PATH));
-    const screen = String(flags.get("screen") ?? (hasDeck ? "stage" : "tabs"));
-    if (screen === "stage") {
-      if (!hasDeck) {
-        console.error(`${name} has no deck in its team brain; --screen tabs films its two working tabs`);
-        return 2;
-      }
-      for (const f of await recordStage(name, { talk: flags.has("talk"), ...(flags.has("from") ? { from: Number(flags.get("from")) } : {}), ...(flags.has("to") ? { to: Number(flags.get("to")) } : {}), ...(flags.has("sound") ? { sound: path.basename(String(flags.get("sound"))) } : {}), ...(flags.has("out") ? { out: path.basename(String(flags.get("out"))) } : {}), log: (l) => console.log(l) })) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
-      return 0;
-    }
     const files = await record(name, {
       minutes: Number(flags.get("minutes") ?? 5),
       width: Number(flags.get("width") ?? 1600),
@@ -205,15 +190,6 @@ export async function main(argv: string[]): Promise<number> {
     });
     for (const f of files) console.log(`Saved: ${path.relative(process.cwd(), f)}`);
     return 0;
-  }
-  if (cmd === "check-film") {
-    if (!rest[0] || !rest[1]) {
-      console.error(USAGE);
-      return 2;
-    }
-    const checks = await checkFilm(path.basename(rest[0]), rest[1], flags.has("talk"));
-    for (const c of checks) console.log(`${c.skipped ? "SKIP" : c.ok ? "PASS" : "FAIL"}  ${c.id}: ${c.detail}`);
-    return checks.every((c) => c.ok) ? 0 : 1;
   }
   if (cmd === "pdf") {
     const name = rest[0] ? path.basename(rest[0]) : undefined;
@@ -250,9 +226,9 @@ export async function main(argv: string[]): Promise<number> {
           }).catch(reject);
         }),
     });
-    console.log(`The talk:     http://localhost:${server.port}/talk   (space for the next clip)`);
-    console.log(`The demo:     http://localhost:${server.port}/stage  (plays by itself; the deck alone: http://localhost:${server.port}/deck)`);
-    console.log(`Working tabs: http://localhost:${server.port}/  and http://localhost:${server.port}/proposal. Ctrl+C to stop.`);
+    console.log(`Progress: http://localhost:${server.port}/`);
+    console.log(`Proposal: http://localhost:${server.port}/proposal`);
+    console.log(`The deck: http://localhost:${server.port}/deck   (Ctrl+C to stop)`);
     await new Promise(() => {});
   }
   if (cmd !== "run") {
@@ -284,7 +260,7 @@ export async function main(argv: string[]): Promise<number> {
   const reports: RunReport[] = [];
   const env = mode === "ai" ? loadEnv() : {};
   const server = flags.has("serve") ? await startServer(Number(flags.get("port") ?? 4600)) : null;
-  if (server) console.log(`Demo screen: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal)`);
+  if (server) console.log(`Watch it: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal)`);
   for (let i = 0; i < repeat; i++) {
     reports.push(
       await playOne({
@@ -314,7 +290,7 @@ export async function main(argv: string[]): Promise<number> {
   }
   const code = reports.every((r) => r.passed && r.goodProposal !== false) ? 0 : 1;
   if (server) {
-    console.log(`\nThe demo screen stays up at http://localhost:${server.port}/ for replays. Ctrl+C to stop.`);
+    console.log(`\nThe page stays up at http://localhost:${server.port}/ for replays. Ctrl+C to stop.`);
     await new Promise(() => {});
   }
   return code;

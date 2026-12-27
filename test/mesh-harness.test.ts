@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -595,7 +595,29 @@ describe("mesh harness: the last check, from the client's side", () => {
   }, 60_000);
 });
 
-describe("mesh harness: the demo screen", () => {
+/** Everything a page can ask for: the browser's half is plain JavaScript, so nothing else checks it before a browser does. */
+const UI = path.join(import.meta.dirname, "../test-harness/ui");
+const PAGE_FILES = readdirSync(UI, { recursive: true, encoding: "utf8" }).filter((f) => /\.(js|css|woff2)$/.test(f)).map((f) => `/ui/${f}`);
+
+describe("mesh harness: the pages", () => {
+  it("import only what is there, by the names it is exported under", () => {
+    let seen = 0;
+    for (const f of PAGE_FILES.filter((x) => x.endsWith(".js"))) {
+      const src = readFileSync(path.join(UI, f.slice(4)), "utf8");
+      for (const m of src.matchAll(/^import \{([^}]+)\} from "\.\/([\w-]+\.js)";$/gm)) {
+        const from = readFileSync(path.join(UI, m[2]!), "utf8");
+        for (const name of m[1]!.split(",").map((n) => n.trim())) {
+          seen++;
+          expect(from, `${f} takes ${name} from ${m[2]}`).toMatch(new RegExp(`^export (?:async )?(?:const|let|function|class) ${name}\\b`, "m"));
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+    for (const f of readdirSync(UI).filter((x) => x.endsWith(".html"))) {
+      for (const m of readFileSync(path.join(UI, f), "utf8").matchAll(/(?:src|href)="(\/ui\/[^"]+)"/g)) expect(PAGE_FILES, `${f} asks for ${m[1]}`).toContain(m[1]);
+    }
+  });
+
   it("streams a run's events and serves both tabs, and never a path outside the runs folder", async () => {
     const { buildReport, saveReport } = await import("../test-harness/src/report.js");
     const { startServer } = await import("../test-harness/src/server.js");
@@ -638,31 +660,16 @@ describe("mesh harness: the demo screen", () => {
         expect(p.lastAsk?.to, `${e.who} asks`).toBe(e.data.brain === TEAM ? "editor" : p.agent);
       }
       expect(asked).toBeGreaterThan(8);
-      for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js", "/ui/story-kit.js", "/ui/story-page.js", "/ui/story-opening.js", "/ui/story-idea.js", "/ui/story-scenes.js", "/ui/story-ending.js", "/ui/models-deck.jpg"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
+      for (const page of ["/", "/proposal", "/deck", ...PAGE_FILES]) expect((await fetch(`${base}${page}`)).status).toBe(200);
       expect((await fetch(`${base}/api/events?run=..`)).status).toBe(404);
       expect((await fetch(`${base}/api/events?run=..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/ui/..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/ui/fonts/..%2F..%2F..%2Fpackage.json`)).status).toBe(404);
       expect((await fetch(`${base}/api/deck?run=..`)).status).toBe(404);
-      expect((await fetch(`${base}/api/brains?run=..`)).status).toBe(404);
-      // The demo's script is served with or without the clips somebody voiced, and nothing beside them.
-      const told = (await (await fetch(`${base}/api/story`)).json()) as { scenes: unknown[]; voice: Record<string, unknown> };
-      expect(told.scenes.length).toBeGreaterThan(20);
-      for (const bad of ["nobody.mp3", "..%2F..%2Fpackage.json", "..%2Fdata%2Fstory.json", "p10a.json"]) expect((await fetch(`${base}/voice/${bad}`)).status).toBe(404);
-      // The demo names what a person shares and only counts what they keep: no private title, path or word of it.
       const deck = (await (await fetch(`${base}/api/deck?run=20261220-000000-screen`)).json()) as { slides: unknown[]; change?: { pages: number[]; redone: number[] } };
       expect(deck.slides).toHaveLength(14);
       expect(deck.change).toMatchObject({ pages: [2, 3], redone: [3], was: "23", now: "27" });
-      const brains = (await (await fetch(`${base}/api/brains?run=20261220-000000-screen`)).json()) as Array<{ id: string; kept: number; records: Array<{ title: string }> }>;
-      expect(brains.map((b) => b.id).sort()).toEqual(["nora", "priya", "tomas"]);
-      expect(brains.every((b) => b.kept > 0 && b.records.length > 0)).toBe(true);
-      // A record filed among the shared ones but marked private is counted, and never named.
-      const kept = brains.find((b) => b.id === "tomas")!.kept;
-      writeFileSync(path.join(runsDir, "20261220-000000-screen", "brains", "tomas", "bundle", "evidence", "scan-results.md"), '---\ntype: reference\ntitle: "Scan results from the clinic"\ndescription: "x"\ndate: 2026-10-01\nshare: [groups]\nmarkings: [health]\n---\n\n# Scan results\n\nNothing.\n', "utf8");
-      const again = await (await fetch(`${base}/api/brains?run=20261220-000000-screen`)).text();
-      expect(again).not.toMatch(/clinic|scan-results/i);
-      expect((JSON.parse(again) as typeof brains).find((b) => b.id === "tomas")!.kept).toBe(kept + 1);
-      expect(JSON.stringify([deck, brains])).not.toMatch(/commission|part time|reduced hours|hallway|private\//i);
+      expect(JSON.stringify(deck)).not.toMatch(/commission|part time|reduced hours|hallway|private\//i);
     } finally {
       await server.close();
     }
