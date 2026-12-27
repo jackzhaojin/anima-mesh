@@ -674,7 +674,9 @@ file says so near the top.
 #### Did we answer what was asked? (v3.3)
 
 Claims are written because somebody asked for something: a request for
-proposals, a job posting, a form, what a tax preparer wants to see. That
+proposals, a job posting, a form, what a tax preparer wants to see. The
+request is the ask; the proposal, the application or the return is the
+output. What was asked is how everyone knows which evidence to pick, so the
 request goes into the brain like any other record, one line for each
 point with the number the request gives it, where every person and every
 agent on the work can read it. It is evidence of what was asked. It is

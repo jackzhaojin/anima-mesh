@@ -246,8 +246,10 @@ its evidence, its argument, its limits and what it serves. An agent
 writes, converts and reviews them with the `claims` skill, and
 `okf claims check` says the shape is whole and that a rewrite lost
 nothing ([docs/lineage.md](docs/lineage.md#a-claim-as-its-own-section-v324)).
-Claims are made because somebody asked for something, so the request goes
-into the brain too, where everyone and their agents can read it. From v3.3
+Claims are made because somebody asked for something: a request for
+proposals is the ask, and the proposal is the output. The request goes into
+the brain too, where everyone and their agents read it to know which
+evidence to pick. From v3.3
 `okf claims answers` holds an output against it, point by point: answered
 from a claim with evidence, left out on purpose by a named person, or
 missed

@@ -1,9 +1,19 @@
 # The request: where claims start, and the last thing you check
 
-Nobody writes claims for their own sake. Somebody asked for something: a
-request for proposals, a job posting, a grant form, what a tax preparer
-wants to see. The request decides which claims are worth making, and it
-decides whether the work is finished.
+Nobody writes claims for their own sake. Somebody asked for something,
+and what you send back is the output:
+
+| The request (the ask) | The output |
+|---|---|
+| A request for proposals | The proposal, or the deck that presents it |
+| A job posting | The application |
+| A grant form | The answers on it |
+| What a tax preparer wants to see | The note and the papers you send them |
+
+The request comes first because it does three things. It says which
+evidence to pick: out of everything your records hold, what answers a
+point of it. So it decides which claims are worth making. And at the end
+it decides whether the output is finished.
 
 It is evidence, of one thing: what was asked. Everything the other side
 wants, on their date, in their words. It is never evidence that an answer
@@ -63,8 +73,10 @@ somebody's summary of it. Then, before drafting:
   is said twice, what would rule you out. Write it down as your reading,
   with your name on it: it is a judgment, and another reader may see it
   differently.
-- **Which points can you answer from what you hold?** You know which
-  records are yours. The others do not.
+- **Which points can you answer from what you hold?** Go point by point
+  and pick the records that answer it. You know which records are yours.
+  The others do not. A record that answers no point can stay where it is,
+  however good it is.
 - **Which can nobody answer?** Say it now, while there is still time to go
   and find the evidence, or to decide not to bid.
 
