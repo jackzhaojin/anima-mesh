@@ -379,6 +379,12 @@ refused or fails a check. There were new holes:
 53. **Two dead ends**: Priya was told of an update Nora had not made, and
     a reason refused for its private words was not asked for again.
 
+The request reader behind `okf claims answers` was rewritten after this
+review and read once more by a third reviewer who had not seen it. The worst
+of what that found was new that day: `4.1.10`, a tenth sub-point, was
+taken for a date. All 39 recorded runs that have a proposal give the same
+answers with the reader as it was before any of this and as it is now.
+
 Replayed through the new gate, 82 of the 96 drafts that the recorded
 real-model runs contributed are accepted. The 14 refused are the ones that
 were refused before 47 to 53 too (11 for fix 35, two decks in an older

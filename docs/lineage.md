@@ -732,9 +732,10 @@ a dot or a letter in it.
 any list of shapes holds, so it does not trust itself to know them all.
 Everything else that opens with a number is reported, and nothing passes
 while there is any (exit 2, "cannot tell"): a bare `7`, a list numbered 1,
-2, 3 that does not spell out a point above it, a letter alone, one number
-on two different asks, a heading over other points that has words of its
-own, a table it cannot read, a code block that never closes. A heading
+2, 3 that does not spell out a point above it, a letter alone, `Task 1:`,
+a sub-clause in lower case, one number on two different asks, a heading
+over other points that has words of its own, a table it cannot read, a
+code block that never closes. A heading
 that only groups others (`### 4.1 Content` over `4.1.1`) and a chapter
 number (`## 7. Annexes`) are named in a note.
 
@@ -748,17 +749,22 @@ x-animamesh-points: ["4.1", "4.2", "5.1", "5.2"]
 
 The command prints that line, filled in with what it read, whenever it
 cannot tell. With it, those are the points, and other numbers become a
-note. It is held to the text: a point the command reads and the list does
-not name keeps it from passing, and one the list names stays open until a
-claim answers it. Whoever writes the list has held it against the document
-itself; the command cannot do that.
+note. It is held to the text: a point the command reads, or a part of a
+listed one, that the list does not name keeps it from passing, and one the
+list names stays open until a claim answers it.
+
+**For anything that matters, write the list**, and hold it against the
+document itself: the command cannot do that. Without one it says how many
+points it could read, and passes those. Three reviewers in a row each
+found a way of numbering that it did not know.
 
 What it does not count as an answer: a claim that rests on nothing, or on
 the request alone; a retired claim; a number footnoted to some other
 source; a number that belongs to a name in front of it ("WCAG 2.1 and
-2.2", "Drupal 10.2"), which is noted; and a range on a Serves line, whatever stands between its ends. In a recorded run with real models
-one claim served "4.1 to 4.8", and behind it was a point nobody had
-answered.
+2.2", "Drupal 10.2"), or one the line rules out ("not 4.2"), which is
+noted; and a range on a Serves line, whatever stands between its ends. In
+a recorded run with real models one claim served "4.1 to 4.8", and behind
+it was a point nobody had answered.
 
 What it cannot say is whether a claim that names a point really answers
 it, or whether the request was written down whole. Both are the

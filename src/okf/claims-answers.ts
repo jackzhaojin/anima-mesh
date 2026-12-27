@@ -69,10 +69,12 @@ const entriesOf = (c: Concept): Entry[] => asList(c.frontmatter.sources).filter(
 const BEFORE = String.raw`(?<![A-Za-z0-9.$\u20ac\u00a3\-_])`;
 const JOINED_RE = new RegExp(String.raw`(?<![A-Za-z0-9.\-])(${ID})(-{1,3})(?=${ID}${END})`, "g");
 /** What joins the two ends of a range, with a word or a sign before the second number: "4.1 to 4.8", "4.1 up to and including requirement 4.8". */
-const RANGE_RE = new RegExp(String.raw`^\s*(?:-{1,3}|[\u2010-\u2015\u2212]|\.{2,3}|\u2026|(?:all the way )?(?:up )?(?:to|through|thru|until|till)(?: to)?(?: and including)?)\s*(?:the )?(?:${KIND_WORD})?\s*$`, "i");
+const RANGE_RE = new RegExp(String.raw`^(?:\s+[A-Z][\w' ]{0,60}?(?=\s(?:to|through|until)\s))?\s*,?\s*(?:[-=]{1,3}>?|~|[\u2010-\u2015\u2212\u2192]|,?\s*(?:\.{2,3}|\u2026)\s*,?|(?:all the way )?(?:up )?(?:to|through|thru|until|till)(?: to)?(?: and including)?)\s*(?:the )?(?:${KIND_WORD})?\s*$`, "i");
 const RANGE_NUMBER_RE = new RegExp(String.raw`^\s*(?:-{1,3}|[\u2010-\u2015\u2212]|\.{2,3}|\u2026|(?:up )?(?:to|through|thru|until|till))\s*\d[\d.,]*(?![\d.,]|\s*${UNIT_AFTER})`, "i");
-/** A name in front of a number: "WCAG 2.1", "Drupal 10.2", "version 2.1". The number is the name's, unless the name is what a request is called or numbers itself by. */
-const NAME_RE = /(?:^|[\s("'\u201c])([A-Z][A-Za-z0-9+]*(?:'s)?|version|release|revision|edition|level|v)\s+$/;
+/** One end of a range and no other: "4.1 onwards", "4.1 and following". */
+const ONWARDS_RE = /^\s*(?:onwards?\b|and (?:up|above|following|onwards?|after|later|beyond|below)\b|ff\b|\+)/i;
+/** A name in front of a number: "WCAG 2.1", ".NET 4.8", "jQuery 3.1", "version 2.1". The number is the name's, unless the name is what a request is called or numbers itself by. "rated 4.8" and "not 4.2" name no point either. */
+const NAME_RE = /(?:^|[\s("'\u201c])((?=[^\s]*[A-Z])[A-Za-z.][A-Za-z0-9+./-]*(?:'s)?|version|release|revision|edition|level|v|rated|scored|not|except|excluding|without|but|page|figure|table|annex|appendix)\s+$|([A-Za-z]+\/)$/;
 const CALLED_RE = new RegExp(String.raw`^(?:RF[A-Z]|IT[A-Z]|P?SQ|PQQ|TOR|EOI|SOW|SOR|DPS|N?FR|ID|SEC|ART|AND|OR|TO|And|The|Request|Requirements?|Criteri(?:on|a)|Questions?|Points?|Items?|Sections?|Clauses?|Parts?|Lines?|Paragraphs?|Req|Ref|No|Nr|REQUIREMENTS?|CRITERI(?:ON|A)|QUESTIONS?|POINTS?|ITEMS?|SECTIONS?|CLAUSES?|PARTS?|LINES?|REQ|REF|NO|NR)$`);
 
 /**
@@ -96,15 +98,21 @@ function pointsNamed(stretch: string, points: readonly RequestPoint[], groups: r
     } else if (ours(t.id) && RANGE_NUMBER_RE.test(text.slice(t.end))) {
       inRange.add(i);
       ranges.push(`${text.slice(t.at, t.end + 12).replace(/\s+/g, " ").trim()}`);
+    } else if (next && /\bbetween\s+$/i.test(text.slice(Math.max(0, t.at - 20), t.at)) && /^\s*(?:and|&)\s*$/.test(text.slice(t.end, next.at)) && (ours(t.id) || ours(next.id))) {
+      inRange.add(i).add(i + 1);
+      ranges.push(`between ${text.slice(t.at, next.end).replace(/\s+/g, " ")}`);
+    } else if (ours(t.id) && ONWARDS_RE.test(text.slice(t.end, t.end + 40))) {
+      inRange.add(i);
+      ranges.push(text.slice(t.at, t.end + 12).replace(/\s+/g, " ").trim());
     }
   });
   // "WCAG 2.1 and 2.2": the second number is the name's too.
   const names = new Map<number, string>();
   tokens.forEach((t, i) => {
-    const word = NAME_RE.exec(text.slice(Math.max(0, t.at - 40), t.at))?.[1];
+    const word = NAME_RE.exec(text.slice(Math.max(0, t.at - 40), t.at))?.slice(1).find(Boolean);
     const last = names.get(i - 1);
     if (word && !CALLED_RE.test(word.replace(/'s$/, ""))) names.set(i, word);
-    else if (last && /^\s*(?:,|\/|and|or|,\s*and)\s*$/.test(text.slice(tokens[i - 1]!.end, t.at))) names.set(i, last);
+    else if (last && /^(?:\s+[A-Z]{1,3})?\s*(?:,|\/|&|and|or|,\s*and|\(and|\(or)\s*$/.test(text.slice(tokens[i - 1]!.end, t.at))) names.set(i, last);
   });
   const ids = tokens.filter((t, i) => !inRange.has(i) && !names.has(i) && !isQuantity(t.id, text.slice(t.end))).map((t) => known.get(t.id.toLowerCase()));
   return {
@@ -240,8 +248,10 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
         }
         const by = parseActor(item.by);
         const why = scalarText(item.why);
-        if (by?.kind !== "human" || !why) {
-          notes.push(`${where}, and ${by?.kind !== "human" ? "names no person who decided it (by: human:<id>)" : "gives no reason (why)"}: it still counts as open`);
+        // `human:<id>` and "..." are what the hint prints, not what somebody decided.
+        const nobody = by?.kind !== "human" || /[<>]/.test(by.raw);
+        if (nobody || !why || !/\p{L}/u.test(why)) {
+          notes.push(`${where}, and ${nobody ? "names no person who decided it (by: human:<id>)" : "gives no reason (why)"}: it still counts as open`);
           continue;
         }
         const at = scalarText(item.at);
@@ -284,7 +294,7 @@ export function formatClaimsAnswers(a: ClaimsAnswers): string {
     );
     return lines.join("\n");
   }
-  const wide = Math.max(...a.points.map((p) => p.id.length));
+  const wide = a.points.reduce((n, p) => Math.max(n, p.id.length), 0);
   const clip = (s: string) => (s.length > 88 ? `${s.slice(0, 85).trimEnd()}...` : s);
   const ids = (xs: PointClaim[]) => xs.map((x) => x.id).join(", ");
   for (const p of a.points) {
@@ -316,7 +326,7 @@ export function formatClaimsAnswers(a: ClaimsAnswers): string {
       : a.uncounted.length
         ? "CANNOT TELL - what it could count is answered, and what it could not is above."
         : a.outputs.length
-          ? "PASS - no point was missed. This reads which claim names which point; whether each one really answers it is the review step's call."
+          ? `PASS - no point was missed${a.listed ? "" : ` of the ${a.points.length} this could read (the request does not name its points itself: \`${POINTS_KEY}\`)`}. This reads which claim names which point; whether each one really answers it is the review step's call.`
           : "EVERY POINT HAS A CLAIM, or was left out on purpose. Name the output to see whether it took them: `okf claims answers <request> <output>`.",
   );
   return lines.join("\n");
