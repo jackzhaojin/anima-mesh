@@ -4,5 +4,8 @@
 #
 # pnpm 11 and newer stop an install over any package that wants to run a
 # script and is not named here. Nothing at the root needs its script.
+# pnpm before 10.5 refuses this file without `packages`.
+packages:
+  - "."
 allowBuilds:
   esbuild: false

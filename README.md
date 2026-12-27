@@ -535,9 +535,11 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 `pnpm verify` = `tsc --noEmit` (a standing verifier) + the vitest regression
 suite + both Workers' typechecks and suites. It needs no key and calls no
 model. [GitHub runs it](.github/workflows/verify.yml) on every push, on a
-clean machine, with the oldest and the newest Node and pnpm we say work. Safety properties are tested as *behavior*: gated actions without
-approvals throw, ladder violations throw, ungated commercial agents refuse to
-run, corrupt ledgers fail verification, and every scaffolded brain must pass
+clean machine, on Node 20 with pnpm 10 and on Node 22 with pnpm 12.
+
+Safety properties are tested as *behavior*: gated actions without approvals
+throw, ladder violations throw, ungated commercial agents refuse to run,
+corrupt ledgers fail verification, and every scaffolded brain must pass
 conformance and complete a full agent run against the fake provider.
 
 ## Status

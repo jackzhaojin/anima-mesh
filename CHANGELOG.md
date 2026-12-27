@@ -55,8 +55,9 @@ reading it, and the last check (`references/request.md`), and a script for
 it. Run on our own example, it found that the proposal every check had
 passed never answered two of the twelve points, with a signed claim ready
 for each. The harness now makes that check before anything is sent: the
-sales lead has a missing point answered or leaves it out in her own name,
-and no draft can leave one out for her.
+sales lead has a missing point answered, has the claim it lacks made and
+signs it, or leaves it out in her own name, and no draft can leave one out
+for her.
 
 **The multiplayer test harness** (`test-harness/`, `pnpm mesh-harness`).
 `run` plays a pursuit in phases (claims, four edge cases that must be
@@ -77,7 +78,8 @@ Claude Sonnet 5.5 at medium effort, with a spend cap per run.
 `summary`, `series` read saved runs. Everything a person does goes
 through **the contribution gate**: deterministic code that refuses a draft
 resting on a member's own brain, an unshared or another member's record,
-copied private words, a claims file that fails its shape rules, or
+copied private words, a claims file that fails its shape rules, a source
+that stands on a claims file and does not say which claims it took, or
 anything that would leave the team brain invalid.
 
 **A four-brain sample** (`docs/sample-mesh-proposal/`): the proposal
@@ -102,8 +104,28 @@ is still going, on three pages: Progress and Proposal, which replay it on
 one clock, and `/deck`, where a click on a figure opens the claims, records
 and people behind it. `pnpm mesh-harness record <run>` films the first two.
 
+**The first two commands work on a fresh clone, and GitHub shows it.**
+`pnpm install` failed on pnpm 11 and newer, which stop over install scripts
+nobody has allowed, and `pnpm verify` failed everywhere until the two
+Workers' own packages were installed by hand, which no page said. Both are
+fixed, and a workflow types the same two commands on a clean machine on
+every push (Node 20 with pnpm 10, Node 22 with pnpm 12), plays the scripted
+harness, validates every sample brain and builds.
+
 **Engine.**
 
+- `okf claims answers` accounts for every number that opens a line, a cell
+  or a heading of the request. One it cannot read as a point is reported
+  and the answer is "cannot tell" (exit 2). Before, some layouts lost a
+  point under a PASS. `okf claims plan` says when a request has any.
+- A claim retired on a line under it (`Retired: 2026-05-03, <why>`, as the
+  claims skill writes it) is retired; it used to count as part of the
+  claim's Serves line and went on answering its point.
+- A draft-request block nobody could read is reported and recorded in a
+  scheduled beat too, and one only named in a sentence is not counted.
+- `effort:` with a value the model has no word for is a warning from
+  `validate` (`animamesh/agent-effort`), and the retry with thinking off
+  stays at `high`, which is as far as the API allows there.
 - `effort:` in an agent's frontmatter is passed to its provider; the
   anthropic-api harnesses send it as `output_config.effort`.
 - A brain link may set `readChars` (1,000 to 200,000), its own reading
@@ -137,7 +159,8 @@ review as the claims skill's deliberate change (reported, not failed);
 losing a claim id or a source entry still fails.
 
 **Upgrade notes.** No bundle or ledger changes. Instances may add
-`effort:` to agents and `readChars` to links. Nothing else is required.
+`effort:` to agents and `readChars` to links. Run `export-local` to get the
+claims skill's new page on the request. Nothing else is required.
 
 ## [v3.2.x] - traceable memory
 

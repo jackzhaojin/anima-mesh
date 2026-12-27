@@ -194,4 +194,11 @@ describe("conformance — animamesh profile", () => {
     expect(badIssues.some((i) => i.rule === "animamesh/agent-level")).toBe(true);
     expect(report.issues.filter((i) => i.path === "agents/good.md")).toHaveLength(0);
   });
+
+  it("warns about an effort the model has no word for, instead of dropping it in silence", async () => {
+    const agent = (effort: string) => concept("agent", { level: "L1", model: "m", harness: "fake", effort }, "job");
+    const report = checkConformance(await loadBundle(await tree({ ...minimalAnimaMeshFiles(), "agents/a.md": agent("high"), "agents/b.md": agent("hgih") })), "animamesh");
+    expect(report.ok).toBe(true);
+    expect(report.issues.filter((i) => i.rule === "animamesh/agent-effort").map((i) => [i.path, i.level])).toEqual([["agents/b.md", "warning"]]);
+  });
 });

@@ -36,7 +36,7 @@ export interface ClaimsPlan {
   /** Concepts that cite a sectioned claims file and name no claims on that entry. */
   unnamed: Array<{ path: string; claimsFile: string }>;
   /** v3.3: requests with numbered points that some claim says it serves, and how many points no claim answers. */
-  requests: Array<{ path: string; points: number; open: number }>;
+  requests: Array<{ path: string; points: number; open: number; uncounted?: number }>;
 }
 
 type RawEntry = Record<string, unknown>;
@@ -83,7 +83,7 @@ export function claimsPlan(bundle: Bundle): ClaimsPlan {
     const c = getConcept(bundle, path);
     if (!c || !isConcept(c) || c.frontmatter.type === "claims" || !requestPoints(c).points.length) continue;
     const a = claimsAnswers(bundle, path);
-    if (a?.points.some((x) => x.claims.length)) requests.push({ path, points: a.points.length, open: openPoints(a).length });
+    if (a?.points.some((x) => x.claims.length)) requests.push({ path, points: a.points.length, open: openPoints(a).length, ...(a.uncounted.length ? { uncounted: a.uncounted.length } : {}) });
   }
   return { files, unnamed, requests };
 }
@@ -103,7 +103,7 @@ export function formatClaimsPlan(plan: ClaimsPlan): string {
   }
   if (plan.requests.length) {
     lines.push("", "requests these claims answer, point by point (okf claims answers <request> <output>):");
-    for (const r of plan.requests) lines.push(`  ${r.path}: ${r.points} point(s), ${r.open ? `${r.open} that nothing answers yet` : "each with a claim, or left out on purpose"}`);
+    for (const r of plan.requests) lines.push(`  ${r.path}: ${r.points} point(s), ${r.open ? `${r.open} that nothing answers yet` : "each with a claim, or left out on purpose"}${r.uncounted ? `; and ${r.uncounted} thing(s) in the request it could not count, so this is not the whole of it` : ""}`);
   }
   lines.push(
     "",

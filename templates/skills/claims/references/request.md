@@ -54,7 +54,10 @@ sources:
   request numbers its points 1, 2, 3, or not at all, give them letters
   (`Q1`, `Q2`) and say in the file that the letters are yours. A bare
   number cannot be named by a claim, and the check says so rather than
-  pass over it.
+  pass over it. It does the same with anything else that opens with a
+  number and that it cannot read, and does not pass until the line is
+  written so that it can. A list that asks for nothing is a plain list
+  (`-`), not a numbered one.
 - Each number once. A request that uses 4.1 in its text and again in an
   attachment needs two ids here (`4.1`, `B-4.1`).
 - **Write down all of it.** A point you leave off the list is a point no
@@ -118,7 +121,11 @@ node <this skill>/scripts/answers.mjs <request> <output> [<output> ...]
 | `OPEN`, "no evidence of ours under it" | A claim names the point and rests on nothing, or on the request itself. | Find the evidence, or say you do not have it. |
 | `OPEN`, "no claim answers it" | Nobody noticed, or nobody said. | Answer it, or have a person leave it out. |
 | `left out` | A named person decided, and said why. | Nothing. |
-| `not counted` | The request has a point whose number it cannot use. | Give it an id in the request's file. |
+| `not counted` | The request has something numbered that it cannot read as a point. | Write the line the way it says, in the request's file. |
+
+An output kept in several files (a section each, a page that assembles
+them) is all of them: name every one, or the points only a section
+answers read as open.
 
 It exits 0 when nothing was missed and 1 when a point is open. It exits 2
 when it could not tell, which is not a pass: the request has no numbers

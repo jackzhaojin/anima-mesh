@@ -89,7 +89,74 @@ describe("the points of a request", () => {
   it("hands back a line whose number no claim could name, and leaves layout and quantities alone", async () => {
     expect((await points("- **7** Why you?\n- **8.** Why now?\n- **Question 9** Why us?")).unread).toEqual(["7 Why you?", "8. Why now?", "Question 9 Why us?"]);
     expect((await points("| No | Ask |\n|---|---|\n| 1 | A named lead |")).unread).toEqual(["1 A named lead"]);
-    expect((await points("## 7. Annexes\n\n1. first\n2. second\n\n- **30 weeks** from the start.\n- **2026-10-05** is the day it came.")).unread).toEqual([]);
+    expect((await points("## 7. Annexes\n\n- **30 weeks** from the start.\n- **2026-10-05** is the day it came.")).unread).toEqual([]);
+  });
+
+  it("a number that opens anything is a point, or it is reported: never dropped in silence", async () => {
+    // Requests are numbered in more ways than any list of shapes holds. This does not ask that each be read, only that
+    // none be lost: two rounds of review each found shapes that vanished under a PASS (2026-12-26 and 2026-12-27).
+    const shapes = [
+      "**4.8** Named leads.", "4.8 Named leads.", "4.8 named leads.", "4.8. Named leads", "4.8) named leads", "4.8: named leads", "[4.8] Named leads.", "(4.8) Named leads.", "**(4.8)** Named leads.", "**[4.8]** Named",
+      "`4.8` Named leads.", "*4.8* Named leads.", "_4.8_ named", "~~**4.8** Named~~", "[4.8](#x) Named", "[**4.8**](#x) Named", "4.8 \u2013 named leads", "4.8 - named leads", "\"4.8\" Named", "\u00a7 4.8 named", "Requirement 4.8 named", "**Requirement 4.8** named",
+      "**4.7 and 4.8** Both.", "**4.7, 4.8** Both.", "4.7/4.8 Both.", "4.8/4.9 Both.", "<b>4.8</b> Named", "**4.8 Leads:** named", "4.8\tNamed leads", "**4.8**", "4.8(a) Named leads",
+    ];
+    const places: Array<[string, (x: string) => string]> = [
+      ["an item", (x) => `- **4.1** One.\n- ${x}\n- **4.2** Two.`],
+      ["a checked item", (x) => `- [ ] ${x}`],
+      ["an item of a numbered list", (x) => `1. ${x}`],
+      ["an inner item", (x) => `- **4.1** One.\n  - ${x}`],
+      ["a paragraph", (x) => `Words.\n\n${x}\n\nMore words.`],
+      ["the line under a heading", (x) => `### Content\n${x}`],
+      ["a heading", (x) => `### ${x}`],
+      ["a quote", (x) => `> - ${x}`],
+      ["after a fence that shows a fence", (x) => `\`\`\`\`md\n\`\`\`\n\`\`\`\`\n\n- ${x}`],
+      ["after inline code that looks like a fence", (x) => `\`\`\`x\`\`\` is code.\n\n- ${x}`],
+    ];
+    const lost: string[] = [];
+    for (const shape of shapes) {
+      for (const [place, put] of places) {
+        const r = await points(put(shape));
+        const said = [...r.points.map((p) => p.id), ...r.groups, ...r.unread, ...r.missed].join("\n");
+        if (!said.includes("4.8")) lost.push(`${place}: ${shape}`);
+      }
+    }
+    expect(lost).toEqual([]);
+    // The line after an intro, where a number only counts in bold or before a capital.
+    for (const x of ["**4.8** named leads.", "4.8 Named leads."]) {
+      const r = await points(`The site must do this:\n${x}`);
+      expect([...r.points.map((p) => p.id), ...r.missed].join(), x).toContain("4.8");
+    }
+    // Tables, whatever heads them and wherever the number stands.
+    for (const [head, row] of [["RFP ref | Ask", "4.8 | Leads"], ["S/N | Ask", "4.8 | Leads"], ["Code | Ask", "4.8 | Leads"], ["Requirement / Ref | Ask", "4.8 | Leads"], ["Requirement | Points", "4.8 Leads are named | 10"], ["Ask | Points", "4.8 Leads are named | 10"], ["Weight | Id | Ask", "10 | 4.8 | Leads"], ["Ask | Whose", "[4.8] | ours"], ["Ref | Ask", "4.7, 4.8 | Both"], ["Ref | Ask", "4.7-4.8 | Both"]]) {
+      const cells = head!.split("|").length;
+      for (const outer of [true, false]) {
+        const line = (x: string) => (outer ? `| ${x} |` : x);
+        const r = await points([line(head!), line(Array(cells).fill("---").join(" | ")), line(row!)].join("\n"));
+        expect([...r.points.map((p) => p.id), ...r.missed].join(), `${head} / ${row}`).toContain("4.8");
+      }
+    }
+    for (const [name, body] of [["a fence", "- **4.1** One.\n\n```\n- **4.8** Leads"], ["a comment", "- **4.1** One.\n\n<!-- note\n- **4.8** Leads"]] as const) expect((await points(body)).missed.join(), name).toContain("never closed");
+  });
+
+  it("numbers no claim can name are handed back too: a list 1, 2, 3, a letter alone, a number in two parts", async () => {
+    expect((await points("- **4.1** One.\n\n1. Why you?\n2. Two references.")).missed).toEqual([expect.stringContaining('a list numbered 1 to 2 ("Why you?")')]);
+    expect((await points("- 7. Why you?\n- (8) Why now?\n- Question 3: Notice?\n\n### Question 4: Why us?")).unread).toEqual(["7. Why you?", "(8) Why now?", "Question 3: Notice?", "Question 4: Why us?"]);
+    expect((await points("- (a) First\n- **b)** Second")).missed).toHaveLength(2);
+    expect((await points("- **Q 1** First")).missed.join()).toContain("**Q1**");
+    // What spells out a point is the point's own, and quantities, dates, sizes and quarters are words.
+    const quiet = await points(
+      ["- **4.1** The site must:", "  1. load fast", "  2. be plain", "  - (a) in French", "", "**4.2** We ask you to:", "1. send a price", "2. name a date", "", "- 4.1 million pages were moved.", "- 30 pages at most.", "- 2.5 hours a week.", "- A4 paper, one side.", "- 2026: the year it starts.", "- **Phase 1** ends in May.", "", "### 2026-10-05 The kickoff", "", "| Quarter | Pages |", "|---|---|", "| Q1 | 400 |", "", "See", "4.1 for more, and 0.5 points each."].join("\n"),
+    );
+    expect([...quiet.missed, ...quiet.unread]).toEqual([]);
+    expect(quiet.points.map((p) => p.id)).toEqual(["4.1", "4.2"]);
+  });
+
+  it("a heading with words of its own is a point, and one that only groups is said to", async () => {
+    const own = await points("### 4.1 Move all 20,000 pages\n\nEvery page is moved.\n\n### 4.2 Assets\n\n- **4.1.1** Pages in French too.");
+    expect(own.points.map((p) => p.id)).toEqual(["4.1", "4.2", "4.1.1"]);
+    const group = await points("## 3 Scope\n\n### 4.1 Content\n\nWe ask for:\n\n- **4.1.1** Pages.\n- **4.1.2** Assets.\n\n## 4 Rules\n\n## 7. Annexes");
+    expect(group.points.map((p) => p.id)).toEqual(["4.1.1", "4.1.2"]);
+    expect(group.layout).toEqual(["4.1 is a heading over 4.1.1 and 4.1.2, and not a point of its own", "headings 3 and 7 have a number and no numbered point below: what one of them asks for needs an id (3.1) to be counted"]);
   });
 
   it("reads headings, list items and numbered tables, whole text and no footnotes", async () => {
@@ -211,6 +278,24 @@ describe("okf claims answers", () => {
     expect((await of("4.1 of our own rules.[^ask]")).ids).toEqual([]);
   });
 
+  it("the number of a standard or a version is not a point, and a range is one across its footnotes", async () => {
+    const posting = fm(["type: reference", "date: 2026-05-01"], "- **2.1** Two references.\n- **4.1** Content.\n- **4.3** Access.\n- **4.8** Leads.");
+    const of = async (serves: string) => claimsAnswers(await job({ "work/posting.md": posting, "work/claims.md": claimsFile(claim("C1", serves)) }), "work/posting.md", ["work/letter.md"])!;
+    for (const serves of ["requirement 4.3, accessibility to WCAG 2.1 AA.[^posting]", "4.3, over TLS 2.1.[^posting]", "4.3, version 2.1.[^posting]", "4.3 (ISO 2.1).[^posting]"]) {
+      const r = await of(serves);
+      expect(r.points.filter((p) => p.state === "answered").map((p) => p.id), serves).toEqual(["4.3"]);
+      expect(r.notes.join(), serves).toContain("read as a standard or a version, not as a point");
+    }
+    // A date or a length of time after the number takes nothing from it.
+    for (const serves of ["requirement 4.3 in 2027.[^posting]", "requirement 4.3 - 30 weeks.[^posting]", "4.3, within 30 weeks.[^posting]"]) expect((await of(serves)).points.map((p) => p.state), serves).toEqual(["open", "open", "answered", "open"]);
+    for (const serves of ["RFP 2.1.[^posting]", "REQ 2.1.[^posting]", "RFP 2.1 and RFQ 4.1.[^posting]"]) expect((await of(serves)).points[0]!.state, serves).toBe("answered");
+    for (const serves of ["4.1[^posting] to 4.8.[^posting]", "4.1 (content) to 4.8.[^posting]", "`4.1` to `4.8`.[^posting]"]) {
+      const r = await of(serves);
+      expect(r.points.map((p) => p.state), serves).toEqual(["open", "open", "open", "open"]);
+      expect(r.notes.join(), serves).toContain("a range answers nothing");
+    }
+  });
+
   it("a range is a range however it is written, whichever end the request knows, and a quantity is not a point", async () => {
     const request = fm(["type: reference", "date: 2026-05-01"], "### 4.1 Content\n\n- **4.1.1** One.\n- **4.2** Two.\n- **4.3** Three.\n- **Q3** Quarter.");
     const of = async (serves: string) => {
@@ -244,6 +329,11 @@ describe("okf claims answers", () => {
     const r = claimsAnswers(await job({ "work/claims.md": claimsFile(retired) }), "work/posting.md", ["work/letter.md"])!;
     expect(r.points[0]!.state).toBe("open");
     expect(r.notes.join("\n")).toContain("C1 in work/claims.md is retired");
+    // Written under the claim, as the skill's page on upkeep says to, and in the other ways people write it.
+    for (const line of ["Retired: 2026-05-03, no longer true.", "**Retired 2026-05-03:** no longer true.", "- **Retired** 2026-05-03: no longer true.", "- Retired: 2026-05-03, no longer true."]) {
+      const after = claimsAnswers(await job({ "work/claims.md": claimsFile(`${claim("C1", "Q1.[^posting]")}\n${line}\n`) }), "work/posting.md", ["work/letter.md"])!;
+      expect(after.points[0]!.state, line).toBe("open");
+    }
     expect(states(await job({ "work/claims.md": claimsFile(claim("C1", "Q1.[^posting]", "they ask for it.[^posting]")) }), "work/letter.md")).toMatchObject({ Q1: "unsupported" });
   });
 
@@ -321,6 +411,10 @@ describe("okf claims answers", () => {
     const b = await job();
     expect(claimsPlan(b).requests).toEqual([{ path: "work/posting.md", points: 4, open: 2 }]);
     expect((await cli("okf", "claims", "plan", "--instance", b.root)).out).toContain("  work/posting.md: 4 point(s), 2 that nothing answers yet");
+    // What it could not count is said in the plan too.
+    const more = await job({ "work/posting.md": `${POSTING.trimEnd()}\n- **5** Are you free in May?\n` });
+    expect(claimsPlan(more).requests).toEqual([{ path: "work/posting.md", points: 4, open: 2, uncounted: 1 }]);
+    expect((await cli("okf", "claims", "plan", "--instance", more.root)).out).toContain("and 1 thing(s) in the request it could not count, so this is not the whole of it");
     // A cited file with numbers in it that no claim serves is not a request.
     expect(claimsPlan(await job({ "work/claims.md": claimsFile(claim("C1", "the ask.[^ask]")) })).requests).toEqual([]);
   });

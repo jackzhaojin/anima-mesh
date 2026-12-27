@@ -153,7 +153,7 @@ const PLAIN_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(Evidence|Argument
 const EMPH_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(\*\*|__|\*|_)(Evidence|Argument|Limits|Serves)(?:[:.]\1|\1[:.])(?=[ \t]|$)`);
 type KnownLabel = "evidence" | "argument" | "limits" | "serves";
 /** `Retired: 2026-05-03, <why>`, as the claims skill has it written under a claim that no longer holds. */
-const RETIRED_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(?:\*\*|__|\*|_)?Retired(?:\*\*|__|\*|_)?[:.]`);
+const RETIRED_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(?:\*\*|__|\*|_)?Retired(?:\*\*|__|\*|_)?(?:,? (?:on )?\d{4}-\d\d-\d\d(?:\*\*|__|\*|_)?)?[:.]`);
 /** A labelled line's label and the text after it. Anchored prefixes and a slice, so a long line costs its length. */
 function knownLabel(line: string): { label: KnownLabel; length: number } | null {
   const plainForm = PLAIN_LABEL_RE.exec(line);
@@ -236,7 +236,7 @@ function readSection(id: string, headingRest: string, lines: readonly string[]):
     // text is kept as written, code included.
     const known = knownLabel(raw);
     if (known) parts.push({ label: known.label, text: [raw.slice(known.length).trim()] });
-    else if (SECTION_LIST_RE.test(raw) || OTHER_LABEL_RE.test(raw) || !parts.length) parts.push({ label: "other", text: [raw] });
+    else if (SECTION_LIST_RE.test(raw) || OTHER_LABEL_RE.test(raw) || RETIRED_RE.test(raw) || !parts.length) parts.push({ label: "other", text: [raw] });
     // a wrapped line, a nested bullet, a further paragraph: it belongs to the label above
     else parts[parts.length - 1]!.text.push(raw.replace(/^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+/, ""));
   }

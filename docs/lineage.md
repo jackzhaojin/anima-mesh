@@ -726,13 +726,21 @@ the point stays open. The number goes in quotes: unquoted, YAML reads
 What it reads as a point: a list item or a paragraph that opens with its
 number (`- **4.1** The site ...`, `- Q3: ...`), a heading that opens with
 one, or a row of a table whose first column is the number. A number needs
-a dot or a letter in it; a bare `7` and a number used twice are reported,
-and nothing passes while there are any. A heading that only groups others
-(`### 4.1 Content` over `4.1.1`) is not itself a point.
+a dot or a letter in it. Requests are numbered in more ways than that, so
+the command does not trust itself to know them all: **whatever else opens
+with a number is reported, and nothing passes while there is any** (exit
+2, "cannot tell"). That holds for a bare `7`, a list numbered 1, 2, 3 that
+does not spell out a point above it, a letter alone, a number used twice,
+two numbers on one line, a table it cannot read, and a code block or a
+comment that never closes. Each comes with what to write instead. A
+heading that only groups others (`### 4.1 Content` over `4.1.1`) is not a
+point of its own unless it has words of its own, and a chapter number
+(`## 7. Annexes`) is not one either; both are named in a note.
 
 What it does not count as an answer: a claim that rests on nothing, or on
 the request alone; a retired claim; a number footnoted to some other
-source; and a range on a Serves line. In a recorded run with real models
+source; the number of a standard or a version ("WCAG 2.1"), which is
+noted; and a range on a Serves line, whatever stands between its ends. In a recorded run with real models
 one claim served "4.1 to 4.8", and behind it was a point nobody had
 answered.
 

@@ -91,9 +91,11 @@ export function restoreFrontmatterFence(content: string): string {
  * How many `draft-request` fences the text opens that the parser could not
  * read (no `path:` line right after the fence, no `---` under it, or no
  * content). The agent believes it wrote a file; the reader is told it did not.
+ * A fence opens a block only where a line begins: one named in a sentence is
+ * words.
  */
 export function unreadableDraftBlocks(text: string): number {
-  const opened = (text.match(/```draft-request\b/g) ?? []).length;
+  const opened = (text.match(/^[ \t]*```draft-request\b/gm) ?? []).length;
   return Math.max(0, opened - parseDraftRequests(text).length);
 }
 
@@ -136,6 +138,15 @@ export interface ApplyDraftsOptions {
 export async function applyDraftRequests(options: ApplyDraftsOptions): Promise<string[]> {
   const { store, config, agent, runId, clock, progress } = options;
   const requests = parseDraftRequests(options.text);
+  // A block nobody could read wrote nothing, and its agent does not know: said and recorded like any other refusal.
+  const unreadable = unreadableDraftBlocks(options.text);
+  if (unreadable > 0) {
+    const path = `${unreadable} draft-request block(s)`;
+    const reason = "could not be read: a block is the fence, `path: <subpath>.md` on the next line, a line `---`, then the content";
+    await store.appendLedger({ ts: clock(), runId, agent: agent.name, action: "draft-request-denied", type: "draft-write", detail: { paths: [], unreadable, reason } });
+    progress(`run ${runId.slice(0, 8)}: ${path} ${reason}`);
+    options.refused?.push({ path, reason });
+  }
   if (requests.length === 0) return [];
 
   // One gate decision for the batch — the same call shape as every other

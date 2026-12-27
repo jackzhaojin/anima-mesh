@@ -1,5 +1,8 @@
 # Settings only (see the one at the root). pnpm 11 and newer read this;
 # pnpm 10 before 10.26 reads `pnpm.onlyBuiltDependencies` in package.json.
+# pnpm before 10.5 refuses this file without `packages`.
+packages:
+  - "."
 allowBuilds:
   esbuild: true
   workerd: true

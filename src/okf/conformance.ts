@@ -24,6 +24,7 @@ import { checkLog } from "./log.js";
 import { isoDatePath } from "./iso-dates.js";
 import { conflictCopies, portabilityIssues } from "../instance/storage-core.js";
 import { checkClaims } from "./claims.js";
+import { EFFORTS } from "../providers/types.js";
 
 /**
  * Conformance profiles:
@@ -456,6 +457,10 @@ export function checkConformance(bundle: Bundle, profile: ConformanceProfile = "
       const level = c.frontmatter.level;
       if (level !== "L1" && level !== "L2" && level !== "L3" && level !== "L4") {
         err("animamesh/agent-level", "agent concept must declare level L1|L2|L3|L4", c.relPath);
+      }
+      // v3.3: a value the model has no word for is dropped, so the agent runs at its default and nobody hears of it.
+      if (c.frontmatter.effort !== undefined && !(EFFORTS as readonly unknown[]).includes(c.frontmatter.effort)) {
+        warn("animamesh/agent-effort", `\`effort\` is one of ${EFFORTS.join(", ")}; this one is ignored and the model's default is used`, c.relPath);
       }
       // v2.2.0: OKF v0.2 reserves `sources:` for provenance; the read-source
       // opt-in is `context-sources:`. Legacy string entries still work.

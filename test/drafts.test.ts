@@ -30,6 +30,15 @@ afterEach(async () => {
   while (roots.length) await rm(roots.pop()!, { recursive: true, force: true });
 });
 
+const NOW = new Date("2026-07-23T16:00:00Z");
+const MESSAGE: DirectionMessage = {
+  channel: "discord",
+  sender: "principal-42",
+  text: "More prep on nag 7 please — outline only.",
+  receivedAt: NOW.toISOString(),
+  messageId: "interaction-9",
+};
+
 function draftBlock(p: string, content: string): string {
   return ["```draft-request", `path: ${p}`, "---", content, "```"].join("\n");
 }
@@ -291,15 +300,6 @@ describe("a full replacement only lands over a draft a run could read whole (iss
 });
 
 describe("draft-write through a direction run — the DM-to-artifact loop", () => {
-  const NOW = new Date("2026-07-23T16:00:00Z");
-  const MESSAGE: DirectionMessage = {
-    channel: "discord",
-    sender: "principal-42",
-    text: "More prep on nag 7 please — outline only.",
-    receivedAt: NOW.toISOString(),
-    messageId: "interaction-9",
-  };
-
   it("applies the draft, strips the block from the reply, and lists the file in the report", async () => {
     const root = await makeInstance({
       "bundle/agents/chief-of-staff.md": agentFile("chief-of-staff", {
@@ -404,5 +404,40 @@ describe("unreadableDraftBlocks", () => {
     expect(unreadableDraftBlocks(good)).toBe(0);
     expect(unreadableDraftBlocks(`${good}\n\n\`\`\`draft-request\nfile: b.md\n---\n# B\n\`\`\``)).toBe(1);
     expect(unreadableDraftBlocks("no blocks at all")).toBe(0);
+    // A fence named in a sentence opened nothing.
+    expect(unreadableDraftBlocks("Send it back in a ```draft-request block and I will file it.")).toBe(0);
+  });
+
+  it("is said and recorded in a beat and in a direction alike, and what the agent asks of its model reaches it", async () => {
+    const bad = "```draft-request\nfile: b.md\n---\n# B\n```";
+    const asked: unknown[] = [];
+    const fake = () => new FakeProvider((o) => (asked.push((o as { effort?: string }).effort), { text: `Wrote the outline.\n\n${bad}\n` }));
+    const root = await makeInstance({
+      "bundle/agents/chief-of-staff.md": agentFile("chief-of-staff", { level: "L3", whitelist: ["draft-write"], heartbeat: "daily", effort: "low" }),
+      "ledger/actions.jsonl": "",
+    });
+    const beat = await runAgent({ instanceRoot: root, agentName: "chief-of-staff", provider: fake(), runId: "beat-unreadable" });
+    expect(await readFile(path.join(root, beat.reportPath.startsWith("/") ? path.relative(root, beat.reportPath) : beat.reportPath), "utf8")).toMatch(/## Drafts refused this run[\s\S]*1 draft-request block\(s\): could not be read/);
+    const { FsInstanceStore } = await import("../src/instance/store-fs.js");
+    const direction = await runDirectionCore({ store: new FsInstanceStore(root), message: MESSAGE, provider: fake(), now: NOW, timeZone: "America/New_York", runId: "dir-unreadable" });
+    expect(direction.reply).toContain("Not written: 1 draft-request block(s) (could not be read");
+    const ledger = new Ledger(path.join(root, "ledger/actions.jsonl"));
+    for (const run of ["beat-unreadable", "dir-unreadable"]) {
+      const denied = ledger.entriesForRun(run).filter((e) => e.action === "draft-request-denied");
+      expect(denied.map((e) => (e.detail as { unreadable?: number }).unreadable), run).toEqual([1]);
+    }
+    expect(asked).toEqual(["low", "low"]);
+  });
+
+  it("a reply too long for a message is cut and says so, and the report keeps all of it", async () => {
+    const root = await makeInstance({ "bundle/agents/chief-of-staff.md": agentFile("chief-of-staff", { level: "L3", heartbeat: "daily" }), "ledger/actions.jsonl": "" });
+    const { FsInstanceStore } = await import("../src/instance/store-fs.js");
+    const text = `${"One plain sentence about the plan. ".repeat(200)}\n\nThe last word.`;
+    const r = await runDirectionCore({ store: new FsInstanceStore(root), message: MESSAGE, provider: new FakeProvider(() => ({ text })), now: NOW, timeZone: "America/New_York", runId: "dir-cut" });
+    expect(r.reply).toMatch(/Reply cut to fit a chat message; the whole text is in this run's report/);
+    expect(r.reply).not.toContain("The last word.");
+    const reports = await readdir(path.join(root, "reports"), { recursive: true });
+    const all = await Promise.all(reports.filter((f) => f.endsWith(".md")).map((f) => readFile(path.join(root, "reports", f), "utf8")));
+    expect(all.join("\n")).toContain("The last word.");
   });
 });

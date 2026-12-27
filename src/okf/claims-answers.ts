@@ -88,9 +88,30 @@ const HEADING_RE = new RegExp(String.raw`^ {0,3}#{1,6}[ \t]+${LEAD}${AFTER}`);
 const ITEM_RE = new RegExp(String.raw`^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?${LEAD}${AFTER}`);
 const PLAIN_RE = new RegExp(String.raw`^\s*${LEAD}${AFTER}`);
 /** A first column that numbers its rows, by its header. An empty header counts: a wrong guess leaves a point open, never answered. */
-const TABLE_HEAD_RE = /^(?:#|(?:ids?|refs?|references?|nos?|nr|num|numbers?|items?|points?|questions?|reqs?|requirements?|criteri(?:on|a)|sections?|clauses?|parts?|lines?|paragraphs?|paras?)\.?(?: ?(?:ids?|refs?|nos?|nr|numbers?|#)\.?)?)?$/i;
+const TABLE_HEAD_RE = /^(?:#|s\/?n|(?:(?:rf[a-z]|tender|spec)\.?[ /])?(?:ids?|codes?|refs?|references?|nos?|nr|num|numbers?|items?|points?|questions?|reqs?|requirements?|criteri(?:on|a)|sections?|clauses?|parts?|lines?|paragraphs?|paras?)\.?(?: ?\/? ?(?:ids?|codes?|refs?|nos?|nr|numbers?|#)\.?)?)?$/i;
+/** A column whose ids are something else: quarters, versions, sizes. */
+const OTHER_COLUMN_RE = /\b(?:quarters?|periods?|years?|dates?|when|versions?|sizes?|scores?|weights?|prices?|amounts?|hours?|days?|weeks?)\b/i;
 
 const CELL_RE = new RegExp(`^${KIND}(?:(${ID})|(\\d{1,4}))[.:)]?$`);
+/** A cell that opens with an id and goes on: "4.1 Content is moved". 1 the id, 2 the words. */
+const CELL_LEAD_RE = new RegExp(`^${KIND}(${ID})${END}[.:)]?\\s+(?=["'(\u201c\u2018]?[A-Z])(.+)$`);
+
+/**
+ * The same opening read as loosely as a person skimming would: any mark in
+ * front of the number, any after it. 1 marks, 2 the kind word, 3 marks, 4 an
+ * id, 5 a bare number, 6 closing marks, 7 a stop.
+ */
+const MARKS = "[*_~\\[(\"'\u201c\u2018\`\\\\]*";
+const LOOSE_RE = new RegExp(`^(${MARKS})(?:(${KIND.slice(0, -1)})(${MARKS}))?(?:(${ID})${END}|(\\d{1,4})(?![A-Za-z0-9]|[.,:]\\d))([\\])*_~\`"'\u201d\u2019]*)([.:)]?)`);
+/** More ids joined to the one a line opens with: "4.5 and 4.6", "4.5, 4.6". */
+const AND_RE = new RegExp(`^(?:[*_]*)\\s*(?:,|/|&|\\+|and\\b|or\\b)\\s*(?:and\\s+)?${KIND}(${ID})${END}`);
+/** An id nobody can write on a Serves line: "Q 3", "REQ. 2", "Q#3". 1 marks, 2 the letters, 3 the number. */
+const PARTED_RE = new RegExp(`^(${MARKS})([A-Z]{1,4})[.#]? ?#?(\\d{1,4})(?![A-Za-z0-9.])`);
+/** "(a) First", "b) Second": 1 the letter. */
+const LETTERED_RE = new RegExp(`^${MARKS}(?:\\(([a-z]|[ivx]{1,4})\\)|([a-z]|[ivx]{1,4})\\))${MARKS}[ \\t]`, "i");
+/** As much of a line as says how it opens. */
+const OPENING = 400;
+const SEPARATOR_RE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$/;
 
 const plain = (s: string): string =>
   s
@@ -99,19 +120,29 @@ const plain = (s: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The body's lines with code fences, HTML comments and quote marks taken off. A comment mark inside inline code is text. */
-function linesOf(body: string): string[] {
+/**
+ * The body's lines with code fences, HTML comments and quote marks taken off.
+ * A comment mark inside inline code is text. A fence closes with its own
+ * character, at least as long as it opened. `cut`: a fence or a comment that
+ * never closes, which hides everything after it.
+ */
+function linesOf(body: string): { lines: string[]; cut: string | null } {
   const out: string[] = [];
-  let fence = false;
+  let fence: { mark: string; long: number } | null = null;
   let comment = false;
   for (const raw of body.split("\n")) {
     const line = raw.replace(/^\s*(?:>[ \t]?)+/, "");
-    if (!comment && /^\s*(```|~~~)/.test(line)) {
-      fence = !fence;
+    const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (mark && mark[1]![0] === fence.mark && mark[1]!.length >= fence.long && !mark[2]!.trim()) fence = null;
+      continue;
+    }
+    // Backticks with more backticks after them on the line are inline code.
+    if (!comment && mark && (mark[1]![0] === "~" || !mark[2]!.includes("`"))) {
+      fence = { mark: mark[1]![0]!, long: mark[1]!.length };
       out.push("");
       continue;
     }
-    if (fence) continue;
     const seen = line.replace(/`[^`]*`/g, (m) => "x".repeat(m.length));
     let kept = "";
     for (let i = 0; i <= line.length; ) {
@@ -126,7 +157,12 @@ function linesOf(body: string): string[] {
     }
     out.push(kept);
   }
-  return out;
+  // A table may be written without its outer pipes: give it the first one, so a row is known by it.
+  for (let i = 0; i + 1 < out.length; i++) {
+    if (!out[i]!.includes("|") || /^\s*\|/.test(out[i]!) || !SEPARATOR_RE.test(out[i + 1]!)) continue;
+    for (let k = i; k < out.length && out[k]!.includes("|"); k++) if (!/^\s*\|/.test(out[k]!)) out[k] = `| ${out[k]}`;
+  }
+  return { lines: out, cut: fence ? "a code block" : comment ? "an HTML comment" : null };
 }
 
 export interface RequestReading {
@@ -137,7 +173,14 @@ export interface RequestReading {
   repeated: string[];
   /** Lines numbered in a way this cannot use (a bare `7`), as they stand. */
   unread: string[];
+  /** Whatever else opens like a numbered point and is not among `points`: what it is, and what to do about it. */
+  missed: string[];
+  /** Numbers taken for layout, said so that nobody has to guess: a heading that only groups, a chapter number. */
+  layout: string[];
 }
+
+const clipTo = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 3).trimEnd()}...` : s);
+const listed = (xs: string[]): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
  * The numbered points of a request: a heading that opens with an id, a list
@@ -146,37 +189,116 @@ export interface RequestReading {
  * point read that is not one stays open and somebody looks; a point not
  * read is gone. So where a line could be either, it is read, and a line
  * whose number cannot be used is handed back.
+ *
+ * Requests are numbered in more ways than any list of shapes holds, so the
+ * shapes are not trusted to be complete. Every place where a block, a table
+ * cell or a marked line begins is read a second time, loosely, and a number
+ * there that no point came from is reported (`missed`). The answer is then
+ * "cannot tell", never "nothing was missed".
  */
 export function requestPoints(c: Concept): RequestReading {
-  const found: Array<RequestPoint & { heading: boolean }> = [];
+  const found: Array<RequestPoint & { heading: boolean; own: boolean }> = [];
   const repeated: string[] = [];
   const unread: string[] = [];
+  /** Ids seen where a point would open, with what to say when no point came of them. */
+  const loose: Array<{ ids: string[]; say: (ids: string[]) => string }> = [];
+  const missed: string[] = [];
+  // The point whose block this is still inside, for a list that spells out what it asks ("The site must:").
+  let inside: (typeof found)[number] | null = null;
+  const isFound = (id: string) => found.some((p) => p.id.toLowerCase() === id.toLowerCase());
   const add = (id: string, text: string, heading = false) => {
-    if (found.some((p) => p.id.toLowerCase() === id.toLowerCase())) repeated.push(id);
-    else found.push({ id, text: text.trim(), heading });
+    if (isFound(id)) repeated.push(id);
+    else found.push({ id, text: text.trim(), heading, own: false });
   };
-  let table: "none" | "points" | "other" = "none";
+  const bare = (line: string) => unread.push(plain(line).replace(/^(?:[-*+]|\d{1,3}[.)]|#{1,6}) /, ""));
+
+  /**
+   * A place where a block begins and no point was read: does it open with a number all the same? `within`: a line
+   * inside a paragraph, where only a number in bold or before a capital counts. `nested`: an item of an inner list,
+   * whose letters are the point's own.
+   */
+  const look = (line: string, { within = false, nested = false } = {}) => {
+    const text = line.trimStart().slice(0, OPENING).replace(/^(?:<[^<>]*>\s*)+/, "");
+    const m = LOOSE_RE.exec(text);
+    const write = (id: string) => `write it \`- **${id}** ...\`, or start the line with a word if it is not one`;
+    if (!m) {
+      const parted = within ? null : PARTED_RE.exec(text);
+      if (parted?.[1]) missed.push(`"${clipTo(plain(text), 70)}" opens with a number in two parts, which no claim can name: ${write(`${parted[2]}${parted[3]}`)}`);
+      const letter = within || (inside && nested) ? null : LETTERED_RE.exec(text);
+      if (letter) missed.push(`"${clipTo(plain(text), 70)}" opens with a letter alone, which no claim can name: give it the number it belongs to (4.1(${letter[1] ?? letter[2]})) or a letter and a number (Q1)`);
+      return;
+    }
+    const rest = text.slice(m[0].length);
+    const marks = `${m[1]}${m[3] ?? ""}`;
+    const kind = !!m[2]?.trim();
+    const marked = marks !== "" || kind || m[6] !== "" || m[7] !== "";
+    const id = m[4];
+    if (id) {
+      // "A4 paper" and "Q3 of 2027" are words until something marks them as numbers; "0.5" numbers nothing.
+      if ((/^[A-Za-z]/.test(id) && !marked) || /^0\./.test(id) || (isQuantity(id, rest) && !kind)) return;
+      if (within && !(/^\d+\./.test(id) && (/\*\*|__/.test(m[1]!) || /^\s+["'(\u201c\u2018]?[A-Z]/.test(rest)))) return;
+      loose.push({ ids: [id], say: () => `"${clipTo(plain(text), 70)}" opens with ${id} and could not be read as a point: ${write(id)}` });
+    } else if (!within && !/^(?:19|20)\d\d$/.test(m[5]!) && (kind || /[[(`]/.test(marks) || m[7] !== "")) unread.push(plain(text));
+  };
+
+  // A table: its header, and for one that is not known to number its points, its rows until it ends.
+  let table: { points: boolean; head: string[]; rows: string[][] } | null = null;
+  const endTable = () => {
+    if (table && !table.points) {
+      for (const col of [0, 1, 2]) {
+        if (OTHER_COLUMN_RE.test(table.head[col] ?? "")) continue;
+        const ids = table.rows.map((r) => (CELL_RE.exec((r[col] ?? "").replace(/^[[(]+|[\])]+$/g, "")) ?? CELL_LEAD_RE.exec(r[col] ?? ""))?.[1]).filter((x): x is string => x !== undefined && !/^0\./.test(x));
+        if (ids.length * 2 < table.rows.length || !ids.length || new Set(ids).size < ids.length) continue;
+        const head = table.head.filter(Boolean).join(" | ");
+        loose.push({ ids, say: (left) => `the table headed "${clipTo(head, 50)}" has ${listed(left.slice(0, 4))}${left.length > 4 ? ` and ${left.length - 4} more` : ""} in it, and is not read as points: head that column "Ref" and put it first` });
+      }
+    }
+    table = null;
+  };
+
+  // A list numbered 1, 2, 3 that is not the inside of a point.
+  let ordinals: Array<{ n: number; text: string }> = [];
+  const endOrdinals = () => {
+    if (ordinals.length) {
+      const [first, last] = [ordinals[0]!, ordinals.at(-1)!];
+      missed.push(`a list numbered ${first.n}${last === first ? "" : ` to ${last.n}`} ("${clipTo(first.text, 50)}"), which no claim can name: give each a letter (Q1) if it asks for something, and make it a plain list (-) if it does not`);
+    }
+    ordinals = [];
+  };
+  const chapters: string[] = [];
+
   // Whether a line may still belong to the point above it, whether that point was a plain line (then the next one
   // may be a point too), and whether a paragraph may begin here.
   let open = false;
   let wasPlain = false;
   let fresh = true;
-  for (const line of linesOf(c.body)) {
+  const { lines, cut } = linesOf(c.body);
+  for (const line of lines) {
     if (/^\s*\|/.test(line)) {
       open = false;
+      endOrdinals();
       const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(plain);
-      if (table === "none") table = TABLE_HEAD_RE.test(cells[0] ?? "") ? "points" : "other";
-      else if (table === "points" && !/^:?-+:?$/.test(cells[0] ?? "")) {
+      if (!table) table = { points: TABLE_HEAD_RE.test(cells[0] ?? ""), head: cells, rows: [] };
+      else if (!/^:?-+:?$/.test(cells[0] ?? "")) {
+        table.rows.push(cells);
+        if (!table.points) continue;
         const at = CELL_RE.exec(cells[0] ?? "");
         // Rows counted 1, 2, 3 beside a column that holds the request's own ids.
         const next = at && !at[1] ? CELL_RE.exec(cells[1] ?? "") : null;
+        const words = at ? null : CELL_LEAD_RE.exec(cells[0] ?? "");
         if (at?.[1]) add(at[1], cells[1] ?? "");
         else if (next?.[1]) add(next[1], cells[2] ?? "");
         else if (at) unread.push(plain(line.replace(/\|/g, " ")));
+        else if (words) add(words[1]!, words[2]!);
+        else {
+          const cell = (cells[0] ?? "").replace(JOINED_RE, "$1 $2 ");
+          const ids = [...cell.matchAll(TOKEN_RE)].map((m) => m[0]);
+          if (ids.length && !isQuantity(ids[0]!, cell.slice(cell.indexOf(ids[0]!) + ids[0]!.length))) loose.push({ ids, say: () => `"${clipTo(cells[0]!, 50)}" in a table is not one number: give each point a row of its own` });
+        }
       }
       continue;
     }
-    table = "none";
+    endTable();
     if (!line.trim()) {
       // A heading with only its number is still waiting for its words.
       open = open && found.at(-1)!.text === "";
@@ -189,8 +311,13 @@ export function requestPoints(c: Concept): RequestReading {
     }
     const heading = HEADING_RE.exec(line);
     const item = heading ? null : ITEM_RE.exec(line);
-    const lead = heading ?? item ?? (fresh || (open && wasPlain) ? PLAIN_RE.exec(line) : null);
+    const isHeading = /^ {0,3}#{1,6}\s/.test(line);
     const isItem = /^\s*(?:[-*+]|\d{1,3}[.)])[ \t]/.test(line);
+    const plainLead = heading || item ? null : PLAIN_RE.exec(line);
+    // A number in bold opens a point wherever the line stands, unless it only names one there is already.
+    const lead = heading ?? item ?? (plainLead && (fresh || (open && wasPlain) || (plainLead[1] && !(plainLead[2] && isFound(plainLead[2])))) ? plainLead : null);
+    const ordinal = /^ {0,1}(\d{1,3})[.)][ \t]+(.*)$/.exec(line);
+    if (!ordinal && !/^\s{2,}/.test(line)) endOrdinals();
     if (lead) {
       const rest = line.slice(lead[0].length).replace(/^(?:\*\*|__|[.:)]|[ \t]|[-\u2013\u2014](?=\s))+/, "");
       const marked = !!lead[1] || !!lead[5];
@@ -199,29 +326,69 @@ export function requestPoints(c: Concept): RequestReading {
       if (heading || marked || capital) {
         if (lead[2]) {
           add(lead[2], plain(rest.replace(/[ \t]#+[ \t]*$/, "")), !!heading);
+          // "4.5 and 4.6": one line, two numbers, and only the first is a point.
+          for (let tail = line.slice(lead[0].length, lead[0].length + OPENING), m = AND_RE.exec(tail); m; tail = tail.slice(m[0].length), m = AND_RE.exec(tail)) {
+            const also = m[1]!;
+            loose.push({ ids: [also], say: () => `"${clipTo(plain(line).replace(/^[-*+] /, ""), 60)}" opens with more than one number, and ${also} is not counted: give it a line of its own` });
+          }
           open = true;
+          inside = found.at(-1)!;
           wasPlain = !heading && !item;
           fresh = false;
           continue;
         }
-        // `- **7** Why you?` is a point this cannot use. A heading `## 7. Annexes` numbers a chapter, a list ordinal is
-        // layout, and `- **30 weeks** from the start` is a quantity.
-        if (!heading && lead[1] && (lead[4] || lead[5] || capital)) unread.push(plain(line).replace(/^(?:[-*+]|\d{1,3}[.)]) /, ""));
+        // `- **7** Why you?` is a point this cannot use, and so is `### Question 7: Why you?`. A heading
+        // `## 7. Annexes` numbers a chapter, and `- **30 weeks** from the start` is a quantity.
+        const kind = /^[^\d]*[A-Za-z\u00a7]/.test(lead[0]);
+        if (heading ? kind : lead[1] && (lead[4] || lead[5] || capital)) {
+          bare(line);
+          open = false;
+          fresh = isHeading;
+          inside = null;
+          continue;
+        }
       }
     }
-    if (open && !heading && !isItem && !/^ {0,3}#{1,6}\s/.test(line)) {
+    const isBelow = open && !isHeading && !isItem;
+    if (isHeading) {
+      const text = line.replace(/^ {0,3}#{1,6}\s+/, "");
+      const chapter = /^(\d{1,4})(?:[.:)](?!\d)|\s|$)/.exec(text.replace(/^(?:\*\*|__)/, ""));
+      if (chapter && !/^(?:19|20)\d\d$/.test(chapter[1]!)) chapters.push(chapter[1]!);
+      else if (!/^\d{4}-\d\d/.test(text)) look(text);
+    } else if (ordinal && !(inside && /:\s*$/.test(inside.text))) ordinals.push({ n: Number(ordinal[1]), text: plain(ordinal[2]!) });
+    else if (isItem) look(line.replace(/^\s*(?:[-*+]|\d{1,3}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/, ""), { nested: /^\s{2,}/.test(line) });
+    else if (!/^\s*\d{4}-\d\d/.test(line)) look(line, { within: !fresh });
+    if (isBelow) {
       const last = found.at(-1)!;
       last.text = `${last.text} ${plain(line)}`.trim();
-    } else open = false;
-    fresh = false;
+    } else {
+      open = false;
+      // Words of its own under a numbered heading: it asks for something itself, whatever is numbered below it.
+      if (inside?.heading && !isHeading && !isItem && !/:\s*$/.test(line)) inside.own = true;
+      if (isHeading || (!isItem && !/^\s{2,}/.test(line) && !inside?.heading)) inside = null;
+    }
+    fresh = isHeading;
   }
-  const under = (p: RequestPoint) => found.some((q) => q !== p && q.id.length > p.id.length && q.id.toLowerCase().startsWith(p.id.toLowerCase()) && /^[.(]/.test(q.id.slice(p.id.length)));
-  const groups = found.filter((p) => p.heading && under(p));
+  endTable();
+  endOrdinals();
+  const under = (p: RequestPoint) => found.filter((q) => q !== p && q.id.length > p.id.length && q.id.toLowerCase().startsWith(p.id.toLowerCase()) && /^[.(]/.test(q.id.slice(p.id.length)));
+  const groups = found.filter((p) => p.heading && !p.own && under(p).length);
+  for (const l of loose) {
+    const left = [...new Set(l.ids)].filter((id) => !isFound(id));
+    if (left.length) missed.push(l.say(left));
+  }
+  if (cut) missed.push(`${cut} is opened and never closed, and nothing after it can be read`);
+  const alone = [...new Set(chapters)].filter((n) => !found.some((p) => p.id.startsWith(`${n}.`) || p.id.startsWith(`${n}(`)));
   return {
     points: found.filter((p) => !groups.includes(p)).map(({ id, text }) => ({ id, text })),
     groups: groups.map((p) => p.id),
     repeated: [...new Set(repeated)],
     unread,
+    missed: [...new Set(missed)],
+    layout: [
+      ...groups.map((p) => `${p.id} is a heading over ${listed(under(p).map((q) => q.id))}, and not a point of its own`),
+      ...(alone.length ? [`heading${alone.length > 1 ? "s" : ""} ${listed(alone)} ${alone.length > 1 ? "have" : "has"} a number and no numbered point below: what one of them asks for needs an id (${alone[0]}.1) to be counted`] : []),
+    ],
   };
 }
 
@@ -231,16 +398,23 @@ const TOKEN_RE = new RegExp(String.raw`(?<![A-Za-z0-9.$\u20ac\u00a3\-])${ID}${EN
 const JOINED_RE = new RegExp(String.raw`(?<![A-Za-z0-9.\-])(${ID})(-{1,3})(?=${ID}${END})`, "g");
 /** What joins the two ends of a range, with a word or a sign before the second number: "4.1 to 4.8", "4.1 up to and including requirement 4.8". */
 const RANGE_RE = new RegExp(String.raw`^\s*(?:-{1,3}|[\u2010-\u2015\u2212]|\.{2,3}|\u2026|(?:all the way )?(?:up )?(?:to|through|thru|until|till)(?: to)?(?: and including)?)\s*(?:the )?${KIND}\s*$`, "i");
-const RANGE_NUMBER_RE = /^\s*(?:-{1,3}|[\u2010-\u2015\u2212]|\.{2,3}|\u2026|(?:up )?(?:to|through|thru|until|till))\s*\d/i;
-/** What makes a number a quantity or a quarter and not a point: "4.2 seconds", "4.5%", "Q3 of 2027". */
-const QUANTITY_RE = /^\s*(?:%|percent\b|(?:million|billion|thousand|hundred|dozen|seconds?|minutes?|hours?|days?|weeks?|months?|years?|euros?|dollars?|pounds?|times|ms|gb|mb|km)\b|(?:of |in )?(?:19|20)\d\d\b)/i;
+const UNIT = "(?:%|percent\\b|(?:million|billion|thousand|hundred|dozen|seconds?|minutes?|hours?|days?|weeks?|months?|years?|euros?|dollars?|pounds?|times|ms|gb|mb|km)\\b)";
+const RANGE_NUMBER_RE = new RegExp(`^\\s*(?:-{1,3}|[\\u2010-\\u2015\\u2212]|\\.{2,3}|\\u2026|(?:up )?(?:to|through|thru|until|till))\\s*\\d[\\d.,]*(?![\\d.,]|\\s*${UNIT})`, "i");
+/** What makes a number a quantity and not a point: "4.2 seconds", "4.5%". */
+const QUANTITY_RE = new RegExp(`^\\s*${UNIT}`, "i");
+/** And what makes one with a letter a quarter, a half or a year's something: "Q3 of 2027", "H1 2027". */
+const YEAR_RE = /^\s*(?:of |in )?(?:19|20)\d\d\b/i;
+const isQuantity = (id: string, rest: string): boolean => QUANTITY_RE.test(rest) || (/^[A-Za-z]/.test(id) && YEAR_RE.test(rest));
+
+/** What stands before the number of a standard or a version, never of a point: "WCAG 2.1", "TLS 1.3", "version 2.1". The request's own initials may. */
+const VERSION_RE = /(?:\b(?!(?:RF[A-Z]|ITT|PQQ|SOW|REQ|REF|ID|NO|NR|AND|OR|TO|SEC|ART)\b)[A-Z][A-Z0-9]+(?:[ -][A-Z]{2,})?|\b(?:version|release|revision|edition|level|v))\s*$/;
 
 /**
  * The points named in a stretch of a Serves line. A range names none of
  * them: a claim that says it serves everything has not said what it
  * answers, and counting its ends would hide the very gap this looks for.
  */
-function pointsNamed(stretch: string, points: readonly RequestPoint[], groups: readonly string[]): { ids: string[]; ranges: string[] } {
+function pointsNamed(stretch: string, points: readonly RequestPoint[], groups: readonly string[]): { ids: string[]; ranges: string[]; ranged: string[]; versions: string[] } {
   const text = stretch.replace(/[*_\u00a7]/g, " ").replace(JOINED_RE, "$1 $2 ");
   const known = new Map(points.map((p) => [p.id.toLowerCase(), p.id]));
   const ours = (id: string) => known.has(id.toLowerCase()) || groups.some((g) => g.toLowerCase() === id.toLowerCase());
@@ -257,9 +431,18 @@ function pointsNamed(stretch: string, points: readonly RequestPoint[], groups: r
       ranges.push(`${text.slice(t.at, t.end + 12).replace(/\s+/g, " ").trim()}`);
     }
   });
-  const ids = tokens.filter((t, i) => !inRange.has(i) && !QUANTITY_RE.test(text.slice(t.end))).map((t) => known.get(t.id.toLowerCase()));
-  return { ids: [...new Set(ids.filter((x): x is string => x !== undefined))], ranges };
+  const version = (t: (typeof tokens)[number]) => ours(t.id) && VERSION_RE.test(text.slice(Math.max(0, t.at - 40), t.at));
+  const ids = tokens.filter((t, i) => !inRange.has(i) && !isQuantity(t.id, text.slice(t.end)) && !version(t)).map((t) => known.get(t.id.toLowerCase()));
+  return {
+    ids: [...new Set(ids.filter((x): x is string => x !== undefined))],
+    ranges,
+    ranged: tokens.filter((_, i) => inRange.has(i)).map((t) => t.id.toLowerCase()),
+    versions: tokens.filter(version).map((t) => text.slice(Math.max(0, t.at - 40), t.end).trim().split(/\s+/).slice(-2).join(" ")),
+  };
 }
+
+/** A Serves line as it reads without its footnotes, code marks and asides: a range is one whatever stands between its ends. */
+const readThrough = (raw: string): string => raw.replace(/\[\^[^\]\s[]+\]/g, "").replace(/`/g, "").replace(/\s\([^()]*\)/g, "");
 
 /** A Serves line cut at its footnotes: each stretch belongs to the footnotes that follow it. The last one may have none. */
 function stretches(raw: string): Array<{ text: string; ids: string[] }> {
@@ -288,8 +471,8 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
   const outs = [...new Set(outputs)].map((o) => getConcept(bundle, o));
   if (outs.some((c) => c === undefined || !isConcept(c))) return null;
   const outputConcepts = outs as Concept[];
-  const { points, groups, repeated, unread } = requestPoints(request);
-  const notes: string[] = [];
+  const { points, groups, repeated, unread, missed, layout } = requestPoints(request);
+  const notes: string[] = [...layout.map((x) => `the request: ${x}`)];
 
   const targetOf = (c: Concept, e: Entry): string | null => (typeof e.resource === "string" ? resolvePathField(bundle, c.relPath, e.resource) : null);
   const citing = (c: Concept): Entry[] => entriesOf(c).filter((e) => targetOf(c, e) === requestPath);
@@ -334,6 +517,8 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
       const ids = new Set<string>();
       const parts = stretches(s.servesRaw);
       const cited = parts.some((x) => x.ids.length);
+      const through = pointsNamed(readThrough(s.servesRaw), points, groups);
+      for (const v of pointsNamed(s.servesRaw.replace(/\[\^[^\]\s[]+\]/g, ""), points, groups).versions) notes.push(`${s.id} in ${c.relPath} serves "${v}": read as a standard or a version, not as a point`);
       for (const part of parts) {
         // A number belongs to the source footnoted after it. With no footnote on the line it is this request's
         // only when the file cites nothing else with numbered points; after the last footnote it is nobody's.
@@ -343,9 +528,9 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
           if (!part.ids.length && named.ids.length) notes.push(`${s.id} in ${c.relPath} serves ${named.ids.join(", ")} and does not say of which source (a footnote after the number): not counted`);
           continue;
         }
-        for (const r of named.ranges) notes.push(`${s.id} in ${c.relPath} serves "${r}": a range answers nothing until it names each point`);
-        for (const id of named.ids) ids.add(id);
+        for (const id of named.ids) if (!through.ranged.includes(id.toLowerCase())) ids.add(id);
       }
+      if (parts.some((x) => (x.ids.length ? x.ids.some((id) => requestIds.has(id)) : true))) for (const r of through.ranges) notes.push(`${s.id} in ${c.relPath} serves "${r}": a range answers nothing until it names each point`);
       if (!ids.size) continue;
       if (s.retired) {
         notes.push(`${s.id} in ${c.relPath} is retired and answers nothing now`);
@@ -407,6 +592,7 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
     uncounted: [
       ...repeated.map((id) => `the request numbers more than one point ${id}, and only the first is counted: give the others an id of their own`),
       ...unread.map((x) => `"${x.length > 70 ? `${x.slice(0, 67).trimEnd()}...` : x}" has a bare number, which no claim can name: give it a letter (Q7) in the request's file`),
+      ...missed,
     ],
     notes: [...new Set(notes)],
   };

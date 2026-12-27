@@ -390,8 +390,12 @@ function createAnthropicProvider(mode: AnthropicAuthMode, ctx: ApiProviderContex
           stream: true,
           // The agent's thinking dial (frontmatter `effort:`). Sent only when
           // asked for, so a concept without it keeps the model's default; the
-          // thinking-off retry below overrides it where the two collide.
-          ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
+          // thinking-off retry below overrides it where the two collide: by
+          // the effort it sets itself, or, where it turns thinking off or
+          // down, by staying at `high`. Above that the API answers 400
+          // (platform docs, effort page, read 2026-12-27: sonnet-5-5 with
+          // `between_tools`, opus-5 and haiku-5-5 with `disabled`).
+          ...(opts.effort ? { output_config: { effort: disableThinking && (opts.effort === "xhigh" || opts.effort === "max") ? "high" : opts.effort } } : {}),
           ...(disableThinking ? thinkingOffFields(model) : {}),
           ...(fallback ? { fallbacks: "default" } : {}),
           system: mode.system,

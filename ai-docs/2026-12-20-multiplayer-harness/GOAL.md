@@ -49,7 +49,7 @@ pnpm mesh-harness run --mode ai --repeat 5 --label s<n> --quiet
 - Spend: the cap per run is $6 by default; keep a series under $30 unless
   the operator raises it. Stop and report if a series costs more than
   expected.
-- Work on the feature branch `claude/project-thread-8h8ohw`; never push
-  to `main`. The engine repository is public: nothing from any real brain
+- The harness was merged into `main` on 2026-12-20, and work on it goes
+  there. The engine repository is public: nothing from any real brain
   goes into it, and runs (`test-harness/runs/`) are git-ignored.
 - Credentials only from the environment, `.env.local` or `.env`; never printed.

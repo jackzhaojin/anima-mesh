@@ -600,6 +600,17 @@ describe("effort", () => {
     expect(JSON.parse(fetchImpl.mock.calls[1]![1].body).output_config).toBeUndefined();
   });
 
+  it("keeps the thinking-off retry within what the API accepts: never above high beside thinking turned off", async () => {
+    for (const [model, effort, want] of [["claude-sonnet-5-5", "xhigh", "high"], ["claude-opus-5", "max", "high"], ["claude-haiku-5-5", "xhigh", "high"], ["claude-sonnet-5-5", "medium", "medium"], ["claude-opus-5-5", "max", "low"]] as const) {
+      const thinkingOnly = new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }], stop_reason: "max_tokens" }), { status: 200 });
+      const fetchImpl = vi.fn().mockResolvedValueOnce(thinkingOnly).mockResolvedValueOnce(okResponse("report"));
+      const provider = createAnthropicApiKeyProvider({ env: { ANTHROPIC_API_KEY: "test-key" }, fetchImpl });
+      await provider.run({ prompt: "p", cwd: "/", model, effort });
+      const sent = fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body).output_config.effort);
+      expect(sent, model).toEqual([effort, want]);
+    }
+  });
+
   it("reads effort from an agent's frontmatter and ignores a value the API has no word for", async () => {
     const { agentFromConcept } = await import("../src/agents/concept.js");
     const base = { relPath: "agents/a.md", body: "job", frontmatter: { type: "agent", name: "a", level: "L1", model: "m", harness: "h" } };
