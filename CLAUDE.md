@@ -63,7 +63,7 @@ Platform lessons learned in production go in [docs/learnings/](docs/learnings/RE
 ## Commands
 
 ```bash
-pnpm verify        # typecheck + test + BOTH Workers' typecheck + suites — green before every commit
+pnpm verify        # typecheck + test + BOTH Workers' install, typecheck + suites — green before every commit; CI runs it on every push
 pnpm test          # vitest run (src suite)
 pnpm typecheck     # tsc --noEmit (covers src/ AND test/)
 pnpm typecheck:worker  # tsc -p workers/heartbeat (Workers types); test:worker runs its workerd suite
@@ -257,8 +257,8 @@ references/poc/     read-only PoC examples — NOT engine code, excluded from ts
 - ESM throughout (`"type": "module"`): imports use `.js` suffixes, no
   `require()`, no `__dirname` (use `fileURLToPath(import.meta.url)`).
 - TypeScript strict + `noUncheckedIndexedAccess`; tests are typechecked too.
-- Runtime deps: only `yaml` and `@anthropic-ai/claude-agent-sdk` (lazily
-  imported by its provider). Adding one needs a strong reason.
+- Runtime deps: only `yaml`, `@anthropic-ai/claude-agent-sdk` (lazily
+  imported by its provider) and `unpdf` (reads the text of a PDF in the cabinet). Adding one needs a strong reason.
 - Tests build fixtures in temp dirs via `test/helpers.ts` (`makeTree`,
   `concept`, `minimalAnimaMeshFiles`) — no static fixture files, no network,
   no real model calls (use `FakeProvider`).

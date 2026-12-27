@@ -1,0 +1,6 @@
+# Settings only (see the one at the root). pnpm 11 and newer read this;
+# pnpm 10 before 10.26 reads `pnpm.onlyBuiltDependencies` in package.json.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: false

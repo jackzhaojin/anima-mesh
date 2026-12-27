@@ -430,9 +430,11 @@ Use the engine checkout to create and validate the private brain. These CLI
 commands are the setup and operator path; scheduled production execution comes
 from the per-instance cloud deployment that follows.
 
+You need Node 20 or newer and pnpm 10 or newer.
+
 ```bash
 pnpm install
-pnpm verify                  # typecheck + full regression suite
+pnpm verify                  # typecheck + every test; installs the two Workers' packages itself
 
 # scaffold a brain (interview, flags, or answers file)
 pnpm cli init ../my-brain --org "Acme Co" --principal "Ada" \
@@ -531,7 +533,9 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 ## Testing
 
 `pnpm verify` = `tsc --noEmit` (a standing verifier) + the vitest regression
-suite. Safety properties are tested as *behavior*: gated actions without
+suite + both Workers' typechecks and suites. It needs no key and calls no
+model. [GitHub runs it](.github/workflows/verify.yml) on every push, on a
+clean machine, with the oldest and the newest Node and pnpm we say work. Safety properties are tested as *behavior*: gated actions without
 approvals throw, ladder violations throw, ungated commercial agents refuse to
 run, corrupt ledgers fail verification, and every scaffolded brain must pass
 conformance and complete a full agent run against the fake provider.

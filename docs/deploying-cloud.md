@@ -180,8 +180,9 @@ deploy is an instance act; account ids and firm-naming vars stay private):
 - **Pin wrangler ≥4 in CI** (`wranglerVersion` on `wrangler-action`): the
   action's default wrangler is 3.x, which cannot read `wrangler.jsonc` and
   fails with a misleading "Missing entry-point". And this repo is **not** a
-  pnpm workspace — `workers/heartbeat` and `workers/web` need their own
-  frozen installs before `pnpm verify`.
+  pnpm workspace: `workers/heartbeat` and `workers/web` have their own
+  lockfiles. From v3.3.0 `pnpm verify` installs them; at an older ref, run
+  a frozen install in each before it.
 - **CI credentials:** a Cloudflare API token scoped to **Workers Scripts:
   Edit + Account Settings: Read** on the one account, stored as an Actions
   secret with the account id. Add **Zone → Workers Routes: Edit** on the

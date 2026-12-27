@@ -1,0 +1,50 @@
+# What the README tells a visitor to type, typed on a clean machine: the
+# oldest and the newest setup we say works. No keys, no model calls.
+name: verify
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: node ${{ matrix.node }}, pnpm ${{ matrix.pnpm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node: 20, pnpm: 10 }
+          - { node: 22, pnpm: 12 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ matrix.pnpm }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: pnpm install
+      - run: pnpm verify
+      - name: The multiplayer harness, scripted (written answers, no model)
+        run: pnpm mesh-harness run --quiet
+      - name: Every sample brain validates
+        run: |
+          for brain in docs/sample-brain* docs/sample-mesh-proposal/*/; do
+            [ -f "$brain/animamesh.config.json" ] || continue
+            echo "== $brain"
+            pnpm --silent cli validate "$brain"
+          done
+      - run: pnpm build

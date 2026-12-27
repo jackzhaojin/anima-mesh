@@ -1,0 +1,8 @@
+# Settings only: this repo is not a pnpm workspace. The two Workers have
+# their own lockfiles and their own copy of this file, and `pnpm verify`
+# installs them.
+#
+# pnpm 11 and newer stop an install over any package that wants to run a
+# script and is not named here. Nothing at the root needs its script.
+allowBuilds:
+  esbuild: false
