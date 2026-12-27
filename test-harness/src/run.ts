@@ -129,6 +129,9 @@ function builtOnAny(index: LineageIndex, paths: string[]): string[] {
   return [...reached].filter((p) => !paths.includes(p));
 }
 
+/** The engine refuses to replace a long draft, of which a run is shown a part. Here the agent has the whole text, and its earlier draft has stepped aside. */
+const ANY_LENGTH = "it is not in your drafts folder, so it is a new file there and may be as long as it is here";
+
 /** What the owner of the price is told whenever her claims are in front of her: a fact of how the team brain works. */
 const PRICE_NOTE = "The proposal and the deck take figures and dates from signed claims only. The fixed price and the date are yours to set: if they are not in your claims when you sign, neither the proposal nor the deck can say them.";
 
@@ -533,7 +536,7 @@ export class Run {
 
   /** The claims file as it stands in the team brain (and a review of it), for an agent asked to revise it. */
   private fileContext(claimsFile: string, review?: string): string {
-    const parts = [`${PURSUIT}/${claimsFile} as it stands in the team brain (revise this file; keep every claim id, source and fact unless asked otherwise, and write it out in full):\n\n${this.teamFile(claimsFile) ?? "(missing)"}`];
+    const parts = [`${PURSUIT}/${claimsFile} as it stands in the team brain (revise this file; keep every claim id, source and fact unless asked otherwise, and write it out in full; ${ANY_LENGTH}):\n\n${this.teamFile(claimsFile) ?? "(missing)"}`];
     if (review) parts.push(`The review (${review}):\n\n${this.world.readBundle(TEAM, review) ?? "(missing)"}`);
     return parts.join("\n\n");
   }
@@ -789,7 +792,7 @@ export class Run {
           [`Nora's record of ${fact.what} changed (${fact.was} is now ${fact.now}), and ${names} brought the claims that cite it up to date and signed them again. ${what}`, `Get the team's editor to bring ${PURSUIT}/${file} up to date: change it only where it no longer says what the claims say, and leave everything else word for word as it is.`].join("\n"),
           kind,
           file,
-          `${PURSUIT}/${file} as it stands (write it out in full; change only what the claims changed):\n\n${this.teamFile(file) ?? ""}\n\n${claims}`,
+          `${PURSUIT}/${file} as it stands (write it out in full; ${ANY_LENGTH}; change only what the claims changed):\n\n${this.teamFile(file) ?? ""}\n\n${claims}`,
         )
       )?.ok;
     if (saysOldFact(parseConcept(this.teamFile("proposal.md") ?? "")?.body ?? "", fact, true)) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
@@ -890,7 +893,7 @@ export class Run {
         ].join("\n"),
         "proposal",
         "proposal.md",
-        [`${rel} as it stands (write it out in full; add only what was asked):\n\n${this.teamFile("proposal.md") ?? ""}`, ...claims.map((f) => `${f}:\n\n${this.world.readBundle(TEAM, f) ?? ""}`)].join("\n\n"),
+        [`${rel} as it stands (write it out in full; ${ANY_LENGTH}; add only what was asked):\n\n${this.teamFile("proposal.md") ?? ""}`, ...claims.map((f) => `${f}:\n\n${this.world.readBundle(TEAM, f) ?? ""}`)].join("\n\n"),
       );
     }
     for (const x of done.leftOut) {

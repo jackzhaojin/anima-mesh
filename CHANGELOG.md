@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.2.5**; **v3.3.0** is prepared on the multiplayer-harness branch and not yet tagged.
+one. The latest tag is **v3.3.0**.
 
 ## Upgrade procedure
 
@@ -34,8 +34,8 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.3.x] - the mesh, played
 
-**v3.3.0 · prepared 2026-12-20, not yet tagged** (operator-chosen minor:
-a new feature line, agreed 2026-12-20).
+**Latest tag: v3.3.0 · 2026-12-27** (operator-chosen minor: a new feature
+line, agreed 2026-12-20).
 
 Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
 three simulated people, each with their own brain and their own agent,
@@ -80,7 +80,10 @@ through **the contribution gate**: deterministic code that refuses a draft
 resting on a member's own brain, an unshared or another member's record,
 copied private words, a claims file that fails its shape rules, a source
 that stands on a claims file and does not say which claims it took, or
-anything that would leave the team brain invalid.
+anything that would leave the team brain invalid. It holds every figure in
+the proposal to the claims it takes, as it does the deck's, and a claims
+file to its owner. A scripted run says that the rules hold; it says nothing
+about agents, because every answer in it was written in advance.
 
 **A four-brain sample** (`docs/sample-mesh-proposal/`): the proposal
 sample split into a team brain and three person brains, linked both ways,
@@ -145,9 +148,14 @@ harness, validates every sample brain and builds.
 sign-offs the team brain already holds for it: no draft can bring a yes
 nobody gave, or lose one somebody did.
 
-**What the real-model runs found** (2026-12-20, 17 runs, about $2 to $4
-each; two runs passed all 18 checks of that day, the best proposal was judged 7 of 10; `ai-docs/2026-12-20-multiplayer-harness/02-run-log.md`). The first
-runs on real models failed for reasons scripted mode could not show:
+**What the real-model runs found** (30 runs from 2026-12-20 to 2026-12-27,
+about $2 to $6 each). Of the last four, with the deck and all 21 checks,
+two passed every check with a proposal judged 6 of 10, and two were judged
+7, which is the bar, and missed a check. No run has done both, so the goal
+set for it (four good runs of five, twice) is not reached
+(`ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md`, and
+`02-run-log.md` for the 57 fixes). Runs on real models
+failed for reasons scripted mode could not show:
 agents that could not see their own earlier drafts, files shown to people
 cut short with no marker, a reply sliced mid-word, a 12,000-character
 replacement guard (v3.2.5) meeting claims files of 13,000, seed records
@@ -157,11 +165,17 @@ person's own ask. Each was fixed where it belonged (engine, seed, agent
 instructions, people, harness) and is logged. `rewrites_kept` now treats
 a claim reworded, a number dropped or a footnote taken off in answer to a
 review as the claims skill's deliberate change (reported, not failed);
-losing a claim id or a source entry still fails.
+losing a claim id or a source entry still fails. The last runs found that
+`okf claims answers` took a number for ambiguous because another file cited
+beside it had numbers of its own, and that an agent would not write out a
+long file the engine would have taken: the prompt now says that a file
+which is not there yet may be longer than one it replaces.
 
 **Upgrade notes.** No bundle or ledger changes. Instances may add
 `effort:` to agents and `readChars` to links. Run `export-local` to get the
-claims skill's new page on the request. Nothing else is required.
+claims skill's new page on the request. A request recorded in a brain may
+name its points (`x-animamesh-points`); without that, `okf claims answers`
+says how many it could read. Nothing else is required.
 
 ## [v3.2.x] - traceable memory
 

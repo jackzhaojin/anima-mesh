@@ -74,10 +74,13 @@ matters. Here is the case for that, written the way a brain writes one.
   simulated people, each with their own brain and agent, build a proposal
   and a 14-page deck this way. A figure that no claim holds is refused by
   code, and when one record changes, lineage names the claim and the two
-  pages that rest on it. A scripted run passes all 21 checks. Of five runs
-  with real models and the deck, made when there were 20, none did: the
-  best one passed 19
-  ([results](ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md)).
+  pages that rest on it. That is tested in two ways. In a scripted run
+  every answer was written in advance and no model is called: it passes all
+  21 checks, which shows that the rules hold and says nothing about agents.
+  With real models, two of the last four runs passed all 21, and the other
+  two were scored 7 of 10 by a model playing the buyer. No run has done
+  both yet. Every run, with what went wrong in it, is in the
+  [results](ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md).
 
 **Argument:** The person who has to accept the work did not do it, cannot do
 it again, and needs to check the part they doubt. That is as true of a
@@ -98,10 +101,11 @@ its evidence, code can say what a changed fact touches.
 - That these fields use it shows the shape has been tested where mistakes
   cost lives. It does not show that it makes an agent's work right. We have
   not measured it against work done without it.
-- A neat diagram can fool the people who made it. ONR's guide repeats that
-  warning from the review of the 2006 Nimrod crash. The code here checks
-  that figures, dates, links and signatures hold. Whether an argument is
-  any good is for the reviewer, and for the person who signs.
+- A good-looking picture of claims can make its makers and its readers
+  overconfident. ONR's guide repeats that warning from the review of the
+  2006 Nimrod crash (Appendix 2, "the illusion of pictures"). The code
+  here checks that figures, dates, links and signatures hold. Whether an
+  argument is any good is for the reviewer, and for the person who signs.
 
 **Serves:** deciding whether this is the right way to run work you have to
 answer for. How it works in a brain is in
@@ -546,7 +550,7 @@ conformance and complete a full agent run against the fake provider.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.3.0 (prepared 2026-12-20, not yet tagged; latest tag v3.2.5). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
+v3.3.0 (2026-12-27). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

@@ -189,8 +189,22 @@ client's request answered, or left out on purpose by a person?
 | v33-ai1 | 17 of 21 | **7** | 12 of 12 | the fact that changed was one nobody had claimed; the deck cited a person's word as evidence; one false alarm | 3.59 |
 | v33-ai2 | **21 of 21** | 6 | 12 of 12 | the text is stronger than its claims in two places, and leaves the freeze and the date unreconciled | 5.08 |
 | v33-ai3 | 19 of 21 | **7** | 6 of 12, and 12 of 12 read with fix 54 | both misses were the harness's and the engine's own: fixes 54 and 56 | 4.24 |
+| v33-ai4 | **21 of 21** | 6 | 12 of 12, one of them claimed and signed at the last check | the proposal kept an old count, with its old date: fix 57 | 5.79 |
 
 v33-ai1 is the first run after fixes 30 to 36, which came from reading why
 people had passed, refused or held in every run before it. v33-ai2 is the
 first after 37 to 46, and **the first run with the deck to pass every
-check**.
+check**; v33-ai4 is the second. v33-ai1 and v33-ai3 are the first with the
+deck to be judged 7, the bar.
+
+**What this says, and what it does not.** All four runs of this day ended
+with a proposal and a deck in the team brain, three signed claims files
+under them, and every point of the request answered. None passed every
+check and was judged at the bar in the same run, and the goal (four good
+runs of five, twice) is not reached. The judge is a model too, and one run is one sample: 6 and 7
+are close. What it marks down is no longer a missing price or a missing
+name. It is a sentence that says a little more than its claim, and risks
+that are stated and not resolved.
+
+No run has been made since fix 57; it was tried on the one step it is
+about. The four runs of this day cost $18.70, and that step $0.12.

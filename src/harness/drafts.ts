@@ -268,7 +268,7 @@ export function draftCapabilityLines(draftsDir: string): string[] {
     `  A block replaces the whole file, and the harness shows at most ${DRAFT_REPLACE_MAX_CHARS} characters of one file. So`,
     "  replacing an existing draft longer than that is refused, whether or not it was shown to you: the part",
     "  past the cut would be lost. Keep a draft you maintain under that size, or continue it in a new file,",
-    "  and never report a refused draft as updated.",
+    `  and never report a refused draft as updated. A file that is not there yet may be longer, up to ${MAX_DRAFT_BYTES / 1024} KB.`,
     "  A draft meant to become a bundle record or a deliverable carries frontmatter `sources:` with",
     "  `x-animamesh-role` on each entry, so it can be promoted with its lineage.",
   ];

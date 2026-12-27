@@ -286,6 +286,8 @@ describe("a full replacement only lands over a draft a run could read whole (iss
     expect(lines).toContain(`the harness shows at most ${DECLARED_READ_MAX_CHARS} characters of one file`);
     expect(lines).toContain("replacing an existing draft longer than that is refused, whether or not it was shown to you");
     expect(lines).toContain("never report a refused draft as updated");
+    // Read as "nothing over 12,000 characters", it stopped an agent from writing a file it had been given whole.
+    expect(lines).toContain("A file that is not there yet may be longer, up to 48 KB.");
   });
 
   it("a file outside the drafts folder keeps the plain cut note", async () => {

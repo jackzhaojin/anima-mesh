@@ -412,6 +412,22 @@ mesh's:
     signed and is gone. One that only came in is noted, and its owner has
     signed the file again.
 
+v33-ai4, run folder `2026-12-27-230244-v33-ai4`, the first run after 54 to
+56: **21 of 21 checks, judge 6**, $5.79, 1,604 s. The last check worked as
+it is meant to: it found point 4.3 open, Priya had the claim made, signed
+it, and the proposal answered 12 of 12. The judge marked it down for one
+thing above all, and it was right:
+
+57. **A rule about drafts stopped the editor from writing.** The proposal
+    still gave the old count, with its old date. The editor had listed the
+    right two changes and would not write the file, because "a full
+    replacement over 12,000 characters would be refused". That rule is
+    about a draft a run was shown a part of; here the whole text was in the
+    ask and there was no such draft. The engine's prompt and the harness's
+    ask now both say so. Played again on this run's own files, with the
+    same model and $0.12, the editor wrote the whole proposal, changed that
+    one paragraph and nothing else, and the gate took it.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).
