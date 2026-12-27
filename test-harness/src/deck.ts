@@ -402,11 +402,17 @@ export function lineageOf(team: Bundle): Lineage {
     for (const s of claimSectionsOf(c)) {
       const evidence = s.evidence.join(" ");
       const recs: string[] = [];
+      const uses = named(evidence);
       for (const id of [...new Set(s.ids)]) {
         const src = sources.get(id);
         if (!src || typeof src.resource !== "string") continue;
         const target = resolvePathField(team, c.relPath, src.resource);
-        if (target && claimIdsOf(src).length) continue; // a claims file: its claims are named in the text
+        const took = claimIdsOf(src);
+        if (target && took.length) {
+          // A claims file: its claims are named in the text, and when the text names none of them, all it says it took.
+          if (!took.some((x) => uses.includes(x))) uses.push(...took);
+          continue;
+        }
         if (target) {
           const rel = record(target);
           if (rel) recs.push(rel);
@@ -424,7 +430,7 @@ export function lineageOf(team: Bundle): Lineage {
         evidence: plain(evidence),
         argument: plain(s.argument),
         limits: plain(s.limits),
-        uses: named(evidence).filter((id) => id !== s.id),
+        uses: uses.filter((id) => id !== s.id),
         records: recs,
         signed: mine ? { by: p.name, at: String(mine.at instanceof Date ? mine.at.toISOString() : mine.at) } : null,
       });

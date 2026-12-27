@@ -9,6 +9,7 @@ import { loadBundle, type Bundle } from "../../src/okf/bundle.js";
 import { asList } from "../../src/okf/trust.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
 import { LEFT_OUT_KEY } from "../../src/okf/claims-answers.js";
+import { claimIdsOf } from "../../src/okf/claims.js";
 import { resolvePathField } from "../../src/okf/facts.js";
 import { DECK_PATH, deckProblems } from "./deck.js";
 
@@ -26,6 +27,10 @@ import { DECK_PATH, deckProblems } from "./deck.js";
  *  - never on anyone's own brain (`brain://<person>/...`), never on a record
  *    the contributor does not share, never on another person's record that
  *    is not already in the team brain;
+ *  - what stands on a claims file says which of its claims it took
+ *    (`x-animamesh-claims`): with none named, a change to any claim there
+ *    would flag everything built on this one, and a change to the one it
+ *    did take would be lost among them;
  *  - it may not copy text from what the contributor keeps private (any
  *    eight words in a row from a concept their brain does not share);
  *  - a deck may say no figure and no date that is not in a claim its slide
@@ -331,6 +336,12 @@ export async function contributeDraft(
       continue;
     }
     if (rel !== target && !existsSync(world.bundlePath(TEAM, rel))) return refuse(`it cites ${resource}, which is not in the team brain`);
+    // A review reads a claims file whole; anything that stands on one took some of its claims.
+    const entry: SourceEntry = typeof s === "object" && s !== null ? (s as SourceEntry) : {};
+    const role = entry["x-animamesh-role"] ?? "evidence";
+    if (role === "evidence" && parsed.frontmatter.type !== "reference" && !claimIdsOf(entry).length && parseConcept(world.readBundle(TEAM, rel) ?? "")?.frontmatter.type === "claims") {
+      return refuse(`it rests on ${resource} and does not say which claims it took: name them in that source entry, \`x-animamesh-claims: [...]\`, and in the text`);
+    }
   }
 
   for (const [file, content] of copies) base.copied.push(copyRecord(w, pid, file, content));

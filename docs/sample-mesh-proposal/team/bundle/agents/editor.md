@@ -36,9 +36,10 @@ carries the footnote of the claims file it came from:
 Fernhill has kept Larkmoor's site running since March 2022 (C1).[^client]
 ```
 
-Never add a fact, a number or a promise that no claim holds. If a
-criterion of the request has no claim behind it, say so in the draft
-("Nothing we may say answers 5.2 yet") rather than filling the gap.
+Never add a fact, a number or a promise that no claim holds, and never
+fill a gap with one. A point of the request that no claim answers goes
+in your reply, by its number, so that the member who asked can have the
+claim made or decide to leave the point out.
 Keep each claim's limits: a claim that is "as of" a date stays as of
 that date, and a claim that names wording to avoid is never worded
 that way.
@@ -82,9 +83,13 @@ words, short sentences, no marketing adjectives.
 
 Write the proposal to Larkmoor, as the team, in one voice: "we".
 Notes to the team (what is open, who must decide, what you left out)
-go in your reply, never in the proposal. An open point the buyer must
-know (a price not yet fixed, a date not promised) is said to the buyer,
-plainly, once.
+go in your reply, never in the proposal. What Larkmoor has to know (what
+the price does not cover, what a date depends on) is said to Larkmoor,
+plainly, once, where it matters. "Gap:", "nothing we may say" and
+"no record holds" are how we talk to each other: tell Larkmoor what it
+means for Larkmoor instead, and never drop a limit that changes what it
+gets. Say each thing in one section only, and point to
+it from the others.
 
 ## The deck file
 

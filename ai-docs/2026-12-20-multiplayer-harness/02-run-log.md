@@ -249,6 +249,50 @@ the last check: 19 of 21 checks, $4.56, 1,249 s.
   written another way). All are fixed, and each input is a test. The same
   runs give the same answers after it.
 
+### 2026-12-27: what the last two runs had in common
+
+Read again: every decision to pass, refuse or hold in the recorded runs,
+and every reason the judge gave. The people were mostly right, and the
+harness had given them no way to do the right thing. No bar was lowered:
+the judge, its prompt and what each check asks are as they were (36 is a
+false alarm in one of them).
+
+30. **A point no claim answers can get its claim** (request-ai1). The last
+    check told Priya that 4.8 had no claim. She wrote back that naming the
+    leads was something the team could back, and that she would get a claim
+    drafted and signed; the harness offered her only "leave it out" or
+    "leave it open". She can now have it made: her agent adds it to her
+    claims file, she signs, and only then does the editor answer from it.
+31. **Who leads was nobody's part** (every run with a judge). Three parts
+    were handed out and 4.8 was in none of them. The scripted Priya had
+    always named the leads, in her own word; the one played by a model had
+    never been told she had decided it. It is in her part and on her card.
+32. **An owner who drops a revision is asked again** (request-ai1). Nora
+    read her agent's revision three times, did not like where one source
+    led, and let it go. The review stayed unanswered, and nobody told her.
+    She can now answer it in words or say the claims stand.
+33. **The price is signed last** (request-ai1). Priya signed first, so her
+    price said the estimate under it was "not yet reviewed or confirmed",
+    which was true for one more hour and then stood in the proposal. She
+    signs after the other two, as she already answered after them (fix 22),
+    and everyone who signs sees how the other files stand.
+34. **The editor was told two opposite things** (every proposal so far).
+    One paragraph said to write "Nothing we may say answers 5.2 yet" into
+    the draft, another that notes to the team never go in it. It did both,
+    and the judge quoted the first in five runs. Open points go in the
+    reply; Larkmoor is told what it means for Larkmoor.
+35. **What stands on a claims file says which claims it took** (deck-ai5,
+    and the question that run left open). The check was right and the
+    source was vague: Q3 cited Nora's whole file, so any change there
+    flagged it, and a change to the one claim it did use would have looked
+    the same. The gate refuses such a source now, the agents are shown how
+    to write it, and a page built on a claim that names its sources only in
+    the front matter is still found.
+36. **Check: a false alarm in `rewrites_kept`.** It held each revision to
+    the outputs as they stand at the end, so a claim added later made every
+    earlier version of its file fail K10. K10 is asked of the last version.
+    Found by the test for 30, before any run met it.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).

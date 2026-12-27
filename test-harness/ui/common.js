@@ -119,7 +119,9 @@ export function apply(s, e) {
     const said = clean(d.text);
     const words = said ? `“${said.length > 160 ? said.slice(0, 157) + "..." : said}”` : "";
     // The proposal and the deck are the team's: Priya asks the team brain's editor for those, and not her own agent.
-    const asked = ["assemble", "deck", "request"].includes(e.phase) || (e.phase === "refresh" && e.who === "priya") ? "the editor" : p.agent;
+    // A run says which (`asks`); one recorded before it did is read by its phase.
+    const toEditor = d.asks ? d.asks === "editor" : ["assemble", "deck", "request"].includes(e.phase) || (e.phase === "refresh" && e.who === "priya");
+    const asked = toEditor ? "the editor" : p.agent;
     if (e.phase === "answer") unit(s, "answer", e.who);
     if (e.phase === "fact") unit(s, "fact", "decided");
     switch (d.action) {
@@ -136,6 +138,8 @@ export function apply(s, e) {
       case "revise":
         p.answered = "revised";
         return { kind: "ask", who: e.who, text: `${first} will revise: ${words}` };
+      case "claim":
+        return { kind: "ask", who: e.who, text: `${first} has no claim for this and will make one: ${words}` };
       case "as_is":
         p.answered = "kept as is";
         return { kind: "answer", who: e.who, text: `${first} keeps the file as it is.` };

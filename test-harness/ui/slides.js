@@ -223,7 +223,7 @@ const EXHIBIT = {
       .join("")}</div>`,
 };
 
-const PART = { priya: "our experience, the price and the date", tomas: "the approach and the estimate", nora: "what this deck says about Larkmoor" };
+const PART = { priya: "our experience, who leads, the price and the date", tomas: "the approach and the estimate", nora: "what this deck says about Larkmoor" };
 const initials = (name) => String(name).split(/\s+/).map((w) => w[0]).join("").slice(0, 2);
 
 /** The cover's drawing: hills, one line for each week of the plan. */

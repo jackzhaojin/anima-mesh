@@ -125,7 +125,10 @@ export async function runChecks(run: Run): Promise<Check[]> {
       // id (K6), drop or change a source entry (K4), move other front
       // matter or carry an old check (K9).
       const ON_PURPOSE = new Set(["K5", "K7", "K8"]);
-      const failed = r.rules.filter((x) => x.status === "fail");
+      // K10 asks whether the claims an output names are in this file. The outputs are as they stand now, so
+      // it is asked of the file as it stands now: an earlier version cannot hold a claim that was added later.
+      const latest = record.revisions.filter((x) => x.file === rev.file).at(-1) === rev;
+      const failed = r.rules.filter((x) => x.status === "fail" && (latest || x.id !== "K10"));
       for (const f of failed) {
         const line = `${rev.file}: ${f.id} ${f.title}: ${f.details.slice(0, 2).join("; ")}`;
         if (ON_PURPOSE.has(f.id)) notes.push(`changed on purpose, ${line}`);

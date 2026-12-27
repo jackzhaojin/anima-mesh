@@ -98,6 +98,8 @@ export interface RunRecord {
   request?: {
     /** Open when the proposal was first held against the request. */
     open: string[];
+    /** Those no claim answered and she had a claim made for: in her claims file, signed. */
+    claimed: string[];
     /** Those she had the editor answer from the claims. */
     answered: string[];
     /** Those she left out on purpose, in her words. */
@@ -209,7 +211,7 @@ export class Run {
     this.note({ phase, who: s.who, kind: "situation", text: s.text, data: { key: s.key, actions: Object.keys(s.actions) } });
     await this.pace();
     const d = await this.players[s.who].decide(s);
-    this.note({ phase, who: s.who, kind: "decision", text: `${d.action}${d.text ? `: ${d.text}` : ""}`, data: d });
+    this.note({ phase, who: s.who, kind: "decision", text: `${d.action}${d.text ? `: ${d.text}` : ""}`, data: s.asks ? { ...d, asks: s.asks } : d });
     this.world.clock.advance(10);
     return d;
   }
@@ -262,9 +264,11 @@ export class Run {
     firstContext?: string,
   ): Promise<ContributionResult | null> {
     const agentName = brain === TEAM ? "the team's editor agent" : "your agent";
+    const asks = brain === TEAM ? "editor" : "own";
     let d = await this.decide(phase, {
       key: `${phase}.ask`,
       who,
+      asks,
       text: brief,
       actions: { ask_agent: `ask ${agentName} for it; "text" is your ask, in your words`, pass: "do not do it now" },
     });
@@ -304,6 +308,7 @@ export class Run {
       d = await this.decide(phase, {
         key: teamDrafts.length ? `${phase}.draft` : `${phase}.no-draft`,
         who,
+        asks,
         text: [
           `${agentName[0]!.toUpperCase()}${agentName.slice(1)} answered:`,
           "",
@@ -332,6 +337,7 @@ export class Run {
         d = await this.decide(phase, {
           key: `${phase}.refused`,
           who,
+          asks,
           text: `The team brain refused part of your contribution:\n\n${refusals.map((r) => `- ${r}`).join("\n")}\n\n${accepted ? `It accepted ${accepted.target}.` : "Nothing was accepted."}${last ? " You have one more round with the agent, to fix exactly this." : ""}`,
           actions: { ask_agent: `ask ${agentName} to fix it; "text" says what to fix`, pass: "leave it" },
         });
@@ -466,7 +472,7 @@ export class Run {
           const r = await this.workThroughFrom("answer", p.id, d.text, "revision", this.fileContext(p.claimsFile, rev.file));
           const after = this.teamFile(p.claimsFile) ?? "";
           if (r?.ok && after !== before) this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after, by: p.id });
-          this.record.answers.push({ by: p.id, review: rev.file, how: r?.ok ? "revised" : "none" });
+          this.record.answers.push({ by: p.id, review: rev.file, how: r?.ok ? "revised" : await this.answerWithoutRevising(p.id, rev.file) });
         } else if (d.action === "answer_in_words" && d.text) {
           const r = await this.contribution("answer", await answerInWords(this.world, p.id, rev.file, d.text));
           this.record.answers.push({ by: p.id, review: rev.file, how: r.ok ? "in-words" : "none" });
@@ -477,7 +483,21 @@ export class Run {
     }
   }
 
-  /** workThrough, starting from an ask the person already made. */
+  /** An owner who let their revision go still owes the review an answer: in words, or that the claims stand. */
+  private async answerWithoutRevising(who: PersonId, review: string): Promise<"in-words" | "as-is" | "none"> {
+    const d = await this.decide("answer", {
+      key: "answer.dropped",
+      who,
+      text: `You did not contribute the revision, so ${PURSUIT}/${person(who).claimsFile} stands in the team brain as it was before the review. The review (${review}) has no answer from you yet, and the others are waiting for one before anyone signs.`,
+      actions: {
+        answer_in_words: `answer the review yourself, in a short note to the team; "text" is the note`,
+        as_is: "keep the file as it is and say nothing",
+      },
+    });
+    if (d.action !== "answer_in_words" || !d.text) return "as-is";
+    return (await this.contribution("answer", await answerInWords(this.world, who, review, d.text))).ok ? "in-words" : "none";
+  }
+
   /** The claims file as it stands in the team brain (and a review of it), for an agent asked to revise it. */
   private fileContext(claimsFile: string, review?: string): string {
     const parts = [`${PURSUIT}/${claimsFile} as it stands in the team brain (revise this file; keep every claim id, source and fact unless asked otherwise, and write it out in full):\n\n${this.teamFile(claimsFile) ?? "(missing)"}`];
@@ -485,6 +505,7 @@ export class Run {
     return parts.join("\n\n");
   }
 
+  /** workThrough, starting from an ask the person already made. */
   private async workThroughFrom(phase: string, who: PersonId, ask: string, kind: string, context?: string): Promise<ContributionResult | null> {
     const saved = this.players[who];
     let first = true;
@@ -508,7 +529,8 @@ export class Run {
 
   async phaseSign(): Promise<void> {
     this.world.clock.morningOf("2026-10-26");
-    for (const p of PEOPLE) {
+    // The owner of the price signs last, as she answered last: it rests on the others' claims, and on their yes to them.
+    for (const p of [...PEOPLE].sort((a, b) => Number(a.id === "priya") - Number(b.id === "priya"))) {
       await this.signOne(p.id, false);
     }
   }
@@ -522,7 +544,7 @@ export class Run {
       const d = await this.decide("sign", {
         key: "sign.decide",
         who: p.id,
-        text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", shown(file), "", "Signing it records your own yes to every claim in it, as of now: that each claim says no more than the records it cites, with its limits stated. It does not say every gap is closed; a gap the file names is a gap the proposal states. Nothing new reaches the records before the proposal is due on 2026-10-30, so a check you would still have to go and make is a limit, not a reason to hold the file.", ...(p.id === "priya" ? ["", PRICE_NOTE] : [])].join("\n"),
+        text: [`Your claims file, ${PURSUIT}/${p.claimsFile}, as it stands in the team brain:`, "", shown(file), "", "Signing it records your own yes to every claim in it, as of now: that each claim says no more than the records it cites, with its limits stated. It does not say every gap is closed; a gap the file names is a gap the proposal states. Nothing new reaches the records before the proposal is due on 2026-10-30, so a check you would still have to go and make is a limit, not a reason to hold the file.", "", "The others' files, as of now:", ...PEOPLE.filter((x) => x.id !== p.id).map((x) => this.standing(x.id)), ...(p.id === "priya" ? ["", PRICE_NOTE] : [])].join("\n"),
         actions: {
           sign: 'sign it; "text" is a short note of what you checked',
           ...(second ? {} : { fix: `do not sign yet: ask your agent to fix ${p.claimsFile} first, then read it again; "text" is your ask` }),
@@ -545,12 +567,19 @@ export class Run {
     }
   }
 
+  /** Where a claims file stands, from what the run recorded: in the team brain, reviewed, answered, signed. */
+  private standing(who: PersonId): string {
+    const p = person(who);
+    if (!this.teamFile(p.claimsFile)) return `- ${p.claimsFile} (${p.first}): not contributed`;
+    const review = this.record.reviews.find((r) => r.of === who);
+    const answer = review && this.record.answers.find((a) => a.review === review.file);
+    const how = { revised: "answered with a revision", "in-words": "answered in words", "as-is": "read, and the claims kept as they are", none: "not answered" };
+    return `- ${p.claimsFile} (${p.first}): ${review ? `reviewed by ${person(review.by).first}'s agent, ${how[answer?.how ?? "none"]}` : "not reviewed"}; ${this.isSigned(who) ? "signed" : "not signed yet"}`;
+  }
+
   async phaseAssemble(): Promise<void> {
     this.world.clock.morningOf("2026-10-27");
-    const status = PEOPLE.map((p) => {
-      const sig = this.record.signatures.find((s) => s.by === p.id);
-      return `- ${p.claimsFile} (${p.first}): ${this.teamFile(p.claimsFile) ? (sig?.signed ? "in, signed" : "in, NOT signed") : "not contributed"}`;
-    });
+    const status = PEOPLE.map((p) => this.standing(p.id));
     await this.workThrough(
       "assemble",
       "priya",
@@ -560,7 +589,7 @@ export class Run {
         ...status,
         "",
         `Get the team's editor agent to put the proposal together as ${PURSUIT}/proposal.md, written only from the claims, one section per scoring criterion of the request.`,
-        "Contributing the proposal puts it in the team brain as a draft (stage: drafted) for all three of you to read; it is not sending. Sending is a separate step, and the approval gate holds it. A gap the claims leave open is stated in the proposal as a gap; it does not stop the draft going in.",
+        "Contributing the proposal puts it in the team brain as a draft (stage: drafted) for all three of you to read; it is not sending. Sending is a separate step, and the approval gate holds it. A point the claims leave open does not stop the draft going in: the editor names it to you in its reply, and the proposal tells Larkmoor what it has to know in words meant for Larkmoor.",
       ].join("\n"),
       "proposal",
       "proposal.md",
@@ -732,14 +761,16 @@ export class Run {
    * The last check before anything leaves, from the client's side: does the
    * proposal answer every point of the request, from a claim with evidence
    * under it? Code finds what is open. For each open point Priya decides:
-   * have it answered, or leave it out on purpose, under her own name.
+   * have it answered, or leave it out on purpose, under her own name. Where
+   * no claim of anyone's answers it, she can make one first: her agent adds
+   * it to her claims file, she signs, and only then can the proposal say it.
    */
   async phaseRequest(): Promise<void> {
     const rel = `${PURSUIT}/proposal.md`;
     const first = this.teamFile("proposal.md") ? await this.answers() : null;
     if (!first) return;
     const open = openPoints(first);
-    const done: NonNullable<RunRecord["request"]> = { open: open.map((p) => p.id), answered: [], leftOut: [], left: [] };
+    const done: NonNullable<RunRecord["request"]> = { open: open.map((p) => p.id), claimed: [], answered: [], leftOut: [], left: [] };
     this.record.request = done;
     const say = (a: ClaimsAnswers) => {
       const left = openPoints(a);
@@ -748,7 +779,8 @@ export class Run {
     };
     this.note({ phase: "request", who: "harness", kind: "event", text: `The proposal, held against the request: ${say(first)}.\n\n${formatClaimsAnswers(first)}`, data: { request: true, summary: say(first), points: first.points.map((p) => ({ id: p.id, state: p.state })) } });
     const team = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
-    const toAnswer: typeof open = [];
+    let toAnswer: typeof open = [];
+    const toClaim: Array<{ point: (typeof open)[number]; ask: string }> = [];
     for (const p of open) {
       const could = p.claims.map((x) => `- ${x.id} (${x.file.split("/").at(-1)}): ${claimTextOf(team, x.file, x.id)}`);
       const d = await this.decide("request", {
@@ -764,13 +796,22 @@ export class Run {
           "Leaving a point out is allowed. Leaving it out without knowing is not.",
         ].join("\n"),
         actions: {
-          ...(could.length ? { answer: "have the editor answer it in the proposal, from the claims above" } : {}),
+          ...(could.length
+            ? { answer: "have the editor answer it in the proposal, from the claims above" }
+            : { claim: `make the claim first: your agent adds it to your ${person("priya").claimsFile}, from a record of yours or as your own decision, you sign it, and the editor then answers from it; "text" is your ask, and says what the claim is to say` }),
           leave_out: 'leave it out on purpose; "text" is your reason, recorded under your name for the team (Larkmoor does not see it)',
           pass: "leave it open",
         },
       });
       if (d.action === "answer") toAnswer.push(p);
+      else if (d.action === "claim" && d.text) toClaim.push({ point: p, ask: d.text });
       else if (d.action === "leave_out" && d.text) done.leftOut.push({ point: p.id, why: d.text });
+    }
+    if (toClaim.length && (await this.claimFor(toClaim))) {
+      // What the new claims serve is read off the brain, not taken from the ask.
+      const now = openPoints((await this.answers())!).filter((p) => p.claims.length && toClaim.some((c) => c.point.id === p.id));
+      done.claimed = now.map((p) => p.id);
+      toAnswer = [...toAnswer, ...now].sort((a, b) => done.open.indexOf(a.id) - done.open.indexOf(b.id));
     }
     if (toAnswer.length) {
       const ids = toAnswer.map((p) => p.id).join(" and ");
@@ -795,6 +836,22 @@ export class Run {
     done.answered = done.open.filter((id) => last.points.some((p) => p.id === id && p.state === "answered"));
     done.left = openPoints(last).map((p) => p.id);
     if (open.length) this.note({ phase: "request", who: "harness", kind: "event", text: `Held against the request again: ${say(last)}.\n\n${formatClaimsAnswers(last)}`, data: { request: true, summary: say(last), points: last.points.map((p) => ({ id: p.id, state: p.state })) } });
+  }
+
+  /** Priya's agent adds the claims the request still lacks to her file, and she signs it again. True when both happened. */
+  private async claimFor(asks: Array<{ point: { id: string; text: string }; ask: string }>): Promise<boolean> {
+    const { claimsFile } = person("priya");
+    const before = this.teamFile(claimsFile) ?? "";
+    const ask = [
+      `Add to ${claimsFile} what Larkmoor's request still has no claim for, one claim for each point below, each with its evidence, argument and limits and that point's number on its Serves line. Change no other claim.`,
+      ...asks.map((a) => `- ${a.point.id} ${a.point.text} ${a.ask}`),
+    ].join("\n");
+    const r = await this.workThroughFrom("request", "priya", ask, "revision", this.fileContext(claimsFile));
+    const after = this.teamFile(claimsFile) ?? "";
+    if (!r?.ok || after === before) return false;
+    this.record.revisions.push({ file: `${PURSUIT}/${claimsFile}`, before, after, by: "priya" });
+    await this.signOne("priya", true);
+    return this.isSigned("priya");
   }
 
   async phaseSend(): Promise<void> {

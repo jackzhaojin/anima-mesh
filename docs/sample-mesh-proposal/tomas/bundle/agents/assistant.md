@@ -99,6 +99,16 @@ sources:
 ---
 ```
 
+A claim may stand on another member's claims, as a price stands on an
+estimate. Name the ones you took, in the source entry and again in the
+text, (C3): a change to one of them then reaches your claim, and a
+change to any other does not. The team brain refuses an entry for a
+claims file that names none:
+
+```yaml
+  - { id: client, resource: client-claims.md, x-animamesh-role: evidence, x-animamesh-claims: [C3, C6], x-animamesh-as-of: <its date> }
+```
+
 Every evidence source is cited by a footnote, every footnote names a
 source id, and each footnote is defined at the end
 (`[^record]: <title>, as of <date>`). Ids are A1, A2, ...

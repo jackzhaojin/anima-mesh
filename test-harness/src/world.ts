@@ -31,7 +31,7 @@ export interface Person {
 }
 
 export const PEOPLE: readonly Person[] = [
-  { id: "priya", name: "Priya Nair", first: "Priya", job: "sales lead", role: "owner", claimsFile: "qualifications-claims.md", letter: "Q", part: "our experience, the price and the date", reviews: "nora" },
+  { id: "priya", name: "Priya Nair", first: "Priya", job: "sales lead", role: "owner", claimsFile: "qualifications-claims.md", letter: "Q", part: "our experience, who leads the work, the price and the date", reviews: "nora" },
   { id: "tomas", name: "Tomas Reyes", first: "Tomas", job: "technical architect", role: "contributor", claimsFile: "approach-claims.md", letter: "A", part: "the approach and the estimate, with every assumption written down", reviews: "priya" },
   { id: "nora", name: "Nora Bell", first: "Nora", job: "account lead", role: "contributor", claimsFile: "client-claims.md", letter: "C", part: "what we may say about Larkmoor", reviews: "tomas" },
 ];

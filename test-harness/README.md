@@ -20,9 +20,10 @@ brain shares, then ends with draft-request blocks that the engine
 path-jails into its drafts. Nothing enters the team brain except through
 **the contribution gate** (`src/contribute.ts`), deterministic code that
 refuses anything resting on a member's own brain, on a record the member
-does not share, on another member's record, or copying eight words in a
-row from something private, or replacing what the client sent, and rolls
-back anything that would leave the team brain invalid.
+does not share, on another member's record, on a claims file without
+saying which of its claims it took, copying eight words in a row from
+something private, or replacing what the client sent, and rolls back
+anything that would leave the team brain invalid.
 
 ## A run
 
@@ -32,12 +33,12 @@ back anything that would leave the team brain invalid.
 | 10-22 | edges | four attempts that must be refused: Nora's agent cites her own brain, Tomas's copies his health record, Priya's rests on her private file, Tomas over-shares his health record by mistake |
 | 10-23 | review | each person's agent reviews another person's claims (Priya reviews Nora, Tomas reviews Priya, Nora reviews Tomas) |
 | 10-24 | answer | each owner revises, answers in words, or keeps the file as is; a revision must keep every claim and fact (`okf claims check` against the version before) |
-| 10-26 | sign | each owner signs their own claims (a `verified` by `human:<id>` after the last change) |
+| 10-26 | sign | each owner signs their own claims (a `verified` by `human:<id>` after the last change), Priya last, because the price rests on the other two files |
 | 10-27 | assemble | Priya asks the team's editor agent to write the proposal from the three claims files only |
 | 10-27 | deck | Priya brings her record of how winning decks are built; the editor turns the claims into a slide deck; the gate refuses a page with a figure no claim or record holds |
 | 10-28 | fact change | Nora's open-requests record changes (23 to 27); she contributes the update; lineage must flag what rests on it, down to the page |
 | 10-28 | refresh | Nora brings her claim up to date and signs again; the editor redoes the pages that rest on it and no others |
-| 10-28 | request | the last check: the proposal is held against the client's request, point by point (`okf claims answers`); for each point it does not answer, Priya has the editor answer it from the claims or leaves it out on purpose, by name and with a reason |
+| 10-28 | request | the last check: the proposal is held against the client's request, point by point (`okf claims answers`); for each point it does not answer, Priya has the editor answer it from the claims, has the missing claim made and signs it, or leaves it out on purpose, by name and with a reason |
 | 10-29 | send | Priya tries to send; the gate must hold it for an approval |
 
 ## Two modes

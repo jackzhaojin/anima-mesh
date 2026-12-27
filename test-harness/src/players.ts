@@ -19,6 +19,8 @@ export interface Situation {
   text: string;
   /** The actions open to them: name -> what it does. */
   actions: Record<string, string>;
+  /** Which agent an ask made here goes to: the person's own, or the team's editor. */
+  asks?: "own" | "editor";
 }
 
 export interface Decision {

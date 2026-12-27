@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Run, saysOldFact } from "../test-harness/src/run.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { contributeDraft, sign } from "../test-harness/src/contribute.js";
-import { DECK_PATH, deckModel, deckProblems, figuresIn, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
+import { DECK_PATH, deckModel, deckProblems, figuresIn, lineageOf, pagesChanged, parseDeck } from "../test-harness/src/deck.js";
 import { loadBundle } from "../src/okf/bundle.js";
 import { claimsAnswers } from "../src/okf/claims-answers.js";
 import { PURSUIT, TEAM } from "../test-harness/src/world.js";
@@ -598,6 +598,134 @@ describe("mesh harness: the last check, from the client's side", () => {
 /** Everything a page can ask for: the browser's half is plain JavaScript, so nothing else checks it before a browser does. */
 const UI = path.join(import.meta.dirname, "../test-harness/ui");
 const PAGE_FILES = readdirSync(UI, { recursive: true, encoding: "utf8" }).filter((f) => /\.(js|css|woff2)$/.test(f)).map((f) => `/ui/${f}`);
+
+describe("mesh harness: nobody is left without a way to do their part", () => {
+  type Inside = { players: Record<string, Player>; agentProvider: { run: (t: unknown) => Promise<{ text: string }> }; currentKey?: string };
+  const inside = (run: Run) => run as unknown as Inside;
+  /** Replace what one person decides at some points; everywhere else they follow the script. */
+  const play = (run: Run, who: string, decide: (s: Parameters<Player["decide"]>[0]) => Awaited<ReturnType<Player["decide"]>> | null) => {
+    const was = inside(run).players[who]!;
+    inside(run).players[who] = { kind: was.kind, decide: async (s) => decide(s) ?? was.decide(s) };
+  };
+
+  it("an owner who drops their revision is asked again, and answers in words or says the claims stand", async () => {
+    const review = `${PURSUIT}/2026-10-23-review-of-approach-claims.md`;
+    for (const [action, how] of [["answer_in_words", "in-words"], ["as_is", "as-is"]] as const) {
+      const run = scripted(`dropped-${how}`);
+      let asked = "";
+      play(run, "tomas", (s) => {
+        if (s.key === "answer.draft") return { action: "pass", why: "not like this" };
+        if (s.key !== "answer.dropped") return null;
+        asked = s.text;
+        return { action, text: "The order stands. I will show the plan around the window." };
+      });
+      await run.phaseClaims();
+      await run.phaseReview();
+      await run.phaseAnswer();
+      expect(asked).toContain(review);
+      expect(run.record.answers.find((a) => a.by === "tomas")).toEqual({ by: "tomas", review, how });
+      expect(run.record.revisions.some((r) => r.by === "tomas")).toBe(false);
+      expect(run.world.readBundle(TEAM, `${PURSUIT}/2026-10-24-answer-from-tomas-to-2026-10-23-review-of-approach-claims.md`) !== null).toBe(how === "in-words");
+    }
+  }, 60_000);
+
+  it("the price is signed last, by someone who can see how the claims under it stand", async () => {
+    const run = scripted("standing");
+    let seen = "";
+    play(run, "priya", (s) => (s.key === "sign.decide" ? ((seen = s.text), null) : null));
+    await run.phaseClaims();
+    await run.phaseReview();
+    await run.phaseAnswer();
+    await run.phaseSign();
+    expect(run.record.signatures.map((s) => s.by)).toEqual(["tomas", "nora", "priya"]);
+    expect(seen).toContain("- approach-claims.md (Tomas): reviewed by Nora's agent, answered with a revision; signed");
+    expect(seen).toContain("- client-claims.md (Nora): reviewed by Priya's agent, answered in words; signed");
+  }, 60_000);
+
+  /** A run in which nobody claims who leads (4.8), and Priya's agent can add it when she asks for it. */
+  const leaderless = (label: string, signs: boolean) => {
+    const run = scripted(label);
+    const added = (raw: string) =>
+      raw.replace("[^closeout]: ", `## Q10. Tomas Reyes leads the build, and Nora Bell stays Larkmoor's account lead\n\n- Evidence: Priya named the two leads for this job.[^leads]\n- Argument: Larkmoor asks for names, and naming them is hers to do.\n- Limits: her decision as of 2026-10-20.\n- Serves: requirement 4.8.[^rfp]\n\n[^closeout]: `);
+    const agent = inside(run).agentProvider;
+    const was = agent.run.bind(agent);
+    let revised = "";
+    inside(run).agentProvider = Object.assign(Object.create(agent) as typeof agent, {
+      run: async (t: unknown) => {
+        const key = inside(run).currentKey;
+        const r = await was(t);
+        const text = r.text.replace("- Serves: requirement 4.8, who will lead the work, and criterion\n  5.3.[^rfp]", "- Serves: criterion 5.3.[^rfp]");
+        if (key === "revise:priya") revised = text;
+        if (key === "lead") return { ...r, text: added(revised) };
+        if (key === "proposal:answered" && signs) return { ...r, text: text.replace(/(id: experience,[^}]*x-animamesh-claims: \[[^\]]*)\]/, "$1, Q10]") };
+        return { ...r, text };
+      },
+    });
+    play(run, "priya", (s) => {
+      if (s.key === "request.point 4.8") return Object.keys(s.actions).includes("claim") ? { action: "claim", text: "Say that Tomas leads the build and Nora stays account lead: my decision. [[script:lead]]" } : { action: "pass" };
+      if (s.key === "sign.decide" && run.world.clock.date() === "2026-10-28" && !signs) return { action: "refuse", text: "not yet" };
+      return null;
+    });
+    return run;
+  };
+
+  it("a point no claim answers can get its claim: made, signed, and only then in the proposal", async () => {
+    const run = leaderless("claimed", true);
+    await run.play();
+    expect(run.record.request).toMatchObject({ open: ["4.1", "4.7", "4.8"], claimed: ["4.8"], answered: ["4.1", "4.8"], leftOut: [{ point: "4.7" }], left: [] });
+    expect(run.record.signatures.filter((s) => s.by === "priya").map((s) => s.signed)).toEqual([true, true]);
+    const checks = await runChecks(run);
+    expect(checks.filter((c) => !c.ok)).toEqual([]);
+    // On the screen her own agent is asked for the claim, and the editor for the proposal.
+    const events = readFileSync(path.join(run.opts.runDir, "events.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { phase: string; kind: string; data?: { action?: string; asks?: string } });
+    expect(events.filter((e) => e.phase === "request" && e.data?.action === "ask_agent").map((e) => e.data!.asks)).toEqual(["own", "editor"]);
+    // An output that names a claim the file does not have still fails, whatever earlier versions held.
+    const rel = `${PURSUIT}/proposal.md`;
+    run.world.writeBundle(TEAM, rel, run.world.readBundle(TEAM, rel)!.replace("Q10", "Q11"));
+    expect(byId(await runChecks(run), "rewrites_kept").details.join()).toMatch(/K10 .*names Q11, which is not a claim here/);
+  }, 60_000);
+
+  it("and a claim she does not sign stays out of the proposal", async () => {
+    const run = leaderless("unsigned-claim", false);
+    await run.play();
+    expect(run.record.request).toMatchObject({ claimed: [], answered: ["4.1"], left: ["4.8"] });
+    expect(byId(await runChecks(run), "request_answered").ok).toBe(false);
+  }, 60_000);
+});
+
+describe("mesh harness: what stands on a claims file says which claims it took", () => {
+  it("the gate refuses a source that names none; a review reads the file whole; lineage follows only what was taken", async () => {
+    const run = scripted("took");
+    await run.play();
+    const { world } = run;
+    const rel = `${PURSUIT}/qualifications-claims.md`;
+    const held = world.readBundle(TEAM, rel)!;
+    const put = (file: string, raw: string) => {
+      const abs = path.join(world.dirOf("priya"), "drafts", "team", PURSUIT, file);
+      world.setDraftAside("priya", `team/${PURSUIT}/${file}`);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, raw, "utf8");
+      return contributeDraft(world, "priya", `team/${PURSUIT}/${file}`, "revision");
+    };
+    type Entry = Record<string, unknown>;
+    const edit = (change: (e: Entry[]) => Entry[], body = (b: string) => b) => {
+      const c = parseConcept(held)!;
+      c.frontmatter.sources = change(c.frontmatter.sources as Entry[]);
+      c.body = body(c.body);
+      return serializeConcept(c);
+    };
+    const unnamed = await put("qualifications-claims.md", edit((es) => es.map((e) => (e.id === "estimate" ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== "x-animamesh-claims")) : e))));
+    expect(unnamed.refused).toMatch(/rests on approach-claims\.md and does not say which claims it took/);
+    expect(world.readBundle(TEAM, rel)).toBe(held);
+    const review = await put("2026-10-29-second-look.md", `---\ntype: reference\ntitle: A second look\ndescription: The estimate, read again.\ndate: 2026-10-29\nsources:\n  - { id: file, resource: approach-claims.md, x-animamesh-role: evidence }\n---\n\n# A second look\n\nIt adds up.[^file]\n\n[^file]: approach-claims.md\n`);
+    expect(review.ok, review.refused).toBe(true);
+    // Q8 is built on A7, says so in its source entry, and here no longer in its text: a page on Q8 still reaches Tomas's log.
+    const quiet = await put("qualifications-claims.md", edit((es) => es.map((e) => (e.id === "estimate" ? { ...e, "x-animamesh-claims": ["A7"] } : e)), (b) => b.replace(/ \(A7\)|\(A7\)/g, "")));
+    expect(quiet.ok, quiet.refused).toBe(true);
+    const price = lineageOf(await loadBundle(path.join(world.dirOf(TEAM), "bundle"))).claims.get("Q8")!;
+    expect(price.uses).toContain("A7");
+  }, 60_000);
+});
 
 describe("mesh harness: the pages", () => {
   it("import only what is there, by the names it is exported under", () => {
