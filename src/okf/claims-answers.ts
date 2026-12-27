@@ -69,13 +69,15 @@ const entriesOf = (c: Concept): Entry[] => asList(c.frontmatter.sources).filter(
 const BEFORE = String.raw`(?<![A-Za-z0-9.$\u20ac\u00a3\-_])`;
 const JOINED_RE = new RegExp(String.raw`(?<![A-Za-z0-9.\-])(${ID})(-{1,3})(?=${ID}${END})`, "g");
 /** What joins the two ends of a range, with a word or a sign before the second number: "4.1 to 4.8", "4.1 up to and including requirement 4.8". */
-const RANGE_RE = new RegExp(String.raw`^(?:\s+[A-Z][\w' ]{0,60}?(?=\s(?:to|through|until)\s))?\s*,?\s*(?:[-=]{1,3}>?|~|[\u2010-\u2015\u2212\u2192]|,?\s*(?:\.{2,3}|\u2026)\s*,?|(?:all the way )?(?:up )?(?:to|through|thru|until|till)(?: to)?(?: and including)?)\s*(?:the )?(?:${KIND_WORD})?\s*$`, "i");
+const RANGE_RE = new RegExp(String.raw`^\s*,?\s*(?:[-=]{1,3}>?|~|[\u2010-\u2015\u2212\u2192]|,?\s*(?:\.{2,3}|\u2026)\s*,?|(?:(?:all the way|right|inclusive|and on) )?(?:up )?(?:to|through|thru|until|till)(?: to)?(?: and including)?)\s*(?:the )?(?:${KIND_WORD})?\s*$`, "i");
+/** And with the first one's title between them: "4.1 Content to 4.3 Leads". */
+const TITLED_RANGE_RE = new RegExp(String.raw`^\s+[A-Z][\w' ]{0,60}?\s(?:to|through|until)\s+(?:the )?(?:${KIND_WORD})?\s*$`);
 const RANGE_NUMBER_RE = new RegExp(String.raw`^\s*(?:-{1,3}|[\u2010-\u2015\u2212]|\.{2,3}|\u2026|(?:up )?(?:to|through|thru|until|till))\s*\d[\d.,]*(?![\d.,]|\s*${UNIT_AFTER})`, "i");
 /** One end of a range and no other: "4.1 onwards", "4.1 and following". */
-const ONWARDS_RE = /^\s*(?:onwards?\b|and (?:up|above|following|onwards?|after|later|beyond|below)\b|ff\b|\+)/i;
+const ONWARDS_RE = /^\s*(?:onwards?\b|and (?:up|above|following|onwards?|after|later|beyond|below)\b|ff\b|\+(?!\s*[A-Za-z]{0,3}\d))/i;
 /** A name in front of a number: "WCAG 2.1", ".NET 4.8", "jQuery 3.1", "version 2.1". The number is the name's, unless the name is what a request is called or numbers itself by. "rated 4.8" and "not 4.2" name no point either. */
-const NAME_RE = /(?:^|[\s("'\u201c])((?=[^\s]*[A-Z])[A-Za-z.][A-Za-z0-9+./-]*(?:'s)?|version|release|revision|edition|level|v|rated|scored|not|except|excluding|without|but|page|figure|table|annex|appendix)\s+$|([A-Za-z]+\/)$/;
-const CALLED_RE = new RegExp(String.raw`^(?:RF[A-Z]|IT[A-Z]|P?SQ|PQQ|TOR|EOI|SOW|SOR|DPS|N?FR|ID|SEC|ART|AND|OR|TO|And|The|Request|Requirements?|Criteri(?:on|a)|Questions?|Points?|Items?|Sections?|Clauses?|Parts?|Lines?|Paragraphs?|Req|Ref|No|Nr|REQUIREMENTS?|CRITERI(?:ON|A)|QUESTIONS?|POINTS?|ITEMS?|SECTIONS?|CLAUSES?|PARTS?|LINES?|REQ|REF|NO|NR)$`);
+const NAME_RE = /(?:^|[\s("'\u201c])((?=[^\s]*[A-Z])[A-Za-z.](?:[A-Za-z0-9+./-]*[A-Za-z0-9+])?(?:'s)?|version|release|revision|edition|level|v|rated|scored|not|except|excluding|without|but|page|figure|table|annex|appendix)\s+$|([A-Za-z]+\/)$/;
+const CALLED_RE = new RegExp(String.raw`^(?:[Ss]ub-?(?:section|clause|paragraph|criterion|requirement|question|point|item)s?|RF[A-Z]|IT[A-Z]|P?SQ|PQQ|TOR|EOI|SOW|SOR|DPS|N?FR|ID|SEC|ART|AND|OR|TO|And|The|Request|Requirements?|Criteri(?:on|a)|Questions?|Points?|Items?|Sections?|Clauses?|Parts?|Lines?|Paragraphs?|Req|Ref|No|Nr|REQUIREMENTS?|CRITERI(?:ON|A)|QUESTIONS?|POINTS?|ITEMS?|SECTIONS?|CLAUSES?|PARTS?|LINES?|REQ|REF|NO|NR)(?:[-/][A-Za-z0-9./-]*)?$`);
 
 /**
  * The points named in a stretch of a Serves line. A range names none of
@@ -92,7 +94,7 @@ function pointsNamed(stretch: string, points: readonly RequestPoint[], groups: r
   const ranges: string[] = [];
   tokens.forEach((t, i) => {
     const next = tokens[i + 1];
-    if (next && RANGE_RE.test(text.slice(t.end, next.at)) && (ours(t.id) || ours(next.id))) {
+    if (next && (RANGE_RE.test(text.slice(t.end, next.at)) || TITLED_RANGE_RE.test(text.slice(t.end, next.at))) && (ours(t.id) || ours(next.id))) {
       inRange.add(i).add(i + 1);
       ranges.push(text.slice(t.at, next.end).replace(/\s+/g, " "));
     } else if (ours(t.id) && RANGE_NUMBER_RE.test(text.slice(t.end))) {
@@ -137,6 +139,9 @@ function stretches(raw: string): Array<{ text: string; ids: string[] }> {
   out.push({ text: raw.slice(at), ids: [] });
   return out.filter((x) => x.text.trim());
 }
+
+/** Numbers and what joins them, and no other word: "4.4, 4.7 and criterion 5.4". */
+const bareList = (s: string): boolean => !/[A-Za-z0-9]/.test(s.replace(new RegExp(`${KIND_WORD}|${BEFORE}${ID}${END}`, "g"), " ").replace(/\b(?:and|also|or|plus)\b/gi, " "));
 
 // ── the answers ────────────────────────────────────────────────────────────
 
@@ -199,15 +204,17 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
       if (!s.servesRaw) continue;
       const ids = new Set<string>();
       const parts = stretches(s.servesRaw);
+      const cited = parts.some((x) => x.ids.length);
       const through = pointsNamed(readThrough(s.servesRaw), points, groups);
       for (const v of pointsNamed(s.servesRaw.replace(/\[\^[^\]\s[]+\]/g, ""), points, groups).named) notes.push(`${s.id} in ${c.relPath} serves "${v}": read as that name's own number, and not as a point (write "requirement ..." if it is one)`);
       for (const part of parts) {
-        // A number belongs to the source footnoted after it. With no footnote after it, it is this request's unless
-        // another file cited here has a point of that same number: then nobody can say whose it is.
+        // A number belongs to the source footnoted after it. With no footnote after it, and other numbers on the line or
+        // in the files cited here, it is this request's only as part of a plain list ("4.4, 4.7 and 5.4") of numbers no
+        // other file has. In a sentence ("the answer to 4.2 is in Priya's claims") it may say anything.
         if (part.ids.length && !part.ids.some((id) => requestIds.has(id))) continue;
         const named = pointsNamed(part.text, points, groups).ids;
-        const either = part.ids.length ? [] : named.filter((id) => others.some((o) => numbersOf(o).has(id.toLowerCase())));
-        if (either.length) notes.push(`${s.id} in ${c.relPath} serves ${either.join(", ")} and does not say of which source (another one it cites has that number too; a footnote after it says which): not counted`);
+        const either = part.ids.length ? [] : named.filter((id) => (!bareList(part.text) && (cited || others.some((o) => numbersOf(o).size))) || others.some((o) => numbersOf(o).has(id.toLowerCase())));
+        if (either.length) notes.push(`${s.id} in ${c.relPath} serves ${either.join(", ")} and does not say of which source (put the request's footnote after the number): not counted`);
         for (const id of named.filter((x) => !either.includes(x))) if (!through.ranged.includes(id.toLowerCase())) ids.add(id);
       }
       if (parts.some((x) => (x.ids.length ? x.ids.some((id) => requestIds.has(id)) : true))) for (const r of through.ranges) notes.push(`${s.id} in ${c.relPath} serves "${r}": a range answers nothing until it names each point`);

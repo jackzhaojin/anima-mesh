@@ -275,6 +275,11 @@ describe("the points of a request", () => {
     // A scoring table that names the points again numbers nothing new.
     const scored = `${body}\n\n| No | Criterion | Weight |\n|---|---|---|\n| 4.1 | Quality of the content | 60 |\n| 4.2 | Quality of the leads | 40 |`;
     expect((await listed('["4.1", "4.10", "4.2"]', scored)).uncounted).toEqual([]);
+    // Nor does a contents list. Two lots that number their asks alike are two asks, in tables too.
+    const contents = await listed('["4.1", "4.2"]', "- 4.1 Content\n- 4.2 Leads\n\n**4.1 Content.** The site is rebuilt.\n\n**4.2 Leads.** Named.");
+    expect(contents).toMatchObject({ uncounted: [], notes: [expect.stringContaining("numbers 4.1 and 4.2 more than once")] });
+    const lot = (a: string, b: string) => `| No | Requirement |\n|---|---|\n| 5.1 | ${a} |\n| 5.2 | ${b} |`;
+    expect((await listed('["5.1", "5.2"]', `## Lot 1\n\n${lot("Describe your method", "Name your team")}\n\n## Lot 2\n\n${lot("Say where data is stored", "State your uptime")}`)).uncounted).toHaveLength(2);
     expect((await listed('["4.1", "4.10", "4.2"]', `${body}\n- **4.2** Another one.`)).uncounted.join()).toContain("more than one point 4.2");
     expect(whole).toMatchObject({ listed: true, uncounted: [], notes: [expect.stringContaining("a list numbered 1")] });
     // A point of the text that the list forgets keeps it from passing; one the text does not open with is said and stays open.
@@ -371,7 +376,7 @@ describe("okf claims answers", () => {
     // The second number is the name's too, and a name nobody listed is still a name.
     for (const serves of ["4.3, to WCAG 2.0 and 2.1.[^posting]", "4.3, off Python 2.1.[^posting]"]) expect((await of(serves)).points.map((p) => p.state), serves).toEqual(["open", "open", "answered", "open"]);
     for (const serves of ["4.3, on .NET 4.8", "4.3, on PCI-DSS 4.1", "4.3, on iOS 4.8", "4.3, with jQuery 2.1", "4.3, to WCAG 2.1 AA and 4.1 AA", "4.3, rated 4.8 out of 5", "4.3 (not 4.1, which is the client's to do)", "4.3, except 4.1", "4.3, over HTTP/2.1", "4.3, to WCAG 2.0 (and 2.1)", "4.3, as in annex 4.1"]) expect((await of(`${serves}.[^posting]`)).points.filter((p) => p.state === "answered").map((p) => p.id), serves).toEqual(["4.3"]);
-    for (const serves of ["everything between 4.1 and 4.3", "4.1 Content to 4.3 Access", "4.1 -> 4.8", "4.1, ..., 4.8", "4.1, to 4.8", "4.1 ~ 4.8", "4.1 onwards"]) expect((await of(`${serves}.[^posting]`)).points.filter((p) => p.state === "answered"), serves).toEqual([]);
+    for (const serves of ["everything between 4.1 and 4.3", "4.1 Content to 4.3 Access", "4.1 -> 4.8", "4.1, ..., 4.8", "4.1, to 4.8", "4.1 ~ 4.8", "4.1 right through to 4.8", "4.1 and on to 4.8", "4.1 inclusive to 4.8", "4.1 onwards"]) expect((await of(`${serves}.[^posting]`)).points.filter((p) => p.state === "answered"), serves).toEqual([]);
     // What a request is called, or numbers itself by, is no such name.
     for (const serves of ["SQ 2.1.[^posting]", "ITN 2.1.[^posting]", "TOR 2.1.[^posting]", "QUESTION 2.1.[^posting]"]) expect((await of(serves)).points[0]!.state, serves).toBe("answered");
     // A date or a length of time after the number takes nothing from it.
@@ -410,9 +415,18 @@ describe("okf claims answers", () => {
     // A number the other file does not use can only be this one's: a review that lists Q1 to Q9 takes nothing from 4.4.
     expect((await of("Q3 and Q4.")).ids).toEqual(["Q3", "Q4"]);
     expect((await of("Q1 of the other,[^other] and Q3.")).ids).toEqual(["Q3"]);
+    // Only in a plain list: in a sentence such a number may say the opposite (a reviewer, on this very rule).
+    for (const serves of ["Q3 of the posting.[^posting] It does not cover Q4.", "Q3.[^posting] The answer to Q4 is in Priya's claims.", "Q3,[^posting] and Q2 of the other[^other] under its rule Q4."]) expect((await of(serves)).ids, serves).toEqual(["Q3"]);
+    expect(await of("none directly; the answer to Q4 is in Priya's claims.")).toEqual({ ids: [], notes: expect.stringContaining("serves Q4 and does not say of which source") });
     // With two numbered requests and no footnote, nobody can say whose Q1 it is.
     expect(await of("Q1.")).toEqual({ ids: [], notes: expect.stringContaining("does not say of which source") });
     expect(await of("Q1,[^posting] and Q2.")).toEqual({ ids: ["Q1"], notes: expect.stringContaining("serves Q2 and does not say of which source") });
+  });
+
+  it("a line that names each point is read whole, however it calls them", async () => {
+    const posting = fm(["type: reference", "date: 2026-05-01", 'x-animamesh-points: ["4.1", "4.2", "4.3"]'], "- **4.1** One.\n- **4.2** Two.\n- **4.3** Three.");
+    const of = async (serves: string) => claimsAnswers(await job({ "work/posting.md": posting, "work/claims.md": claimsFile(claim("C1", serves)) }), "work/posting.md", ["work/letter.md"])!.points.filter((p) => p.state === "answered").map((p) => p.id);
+    for (const serves of ["Req. 4.1 and 4.2", "No. 4.1 and no. 4.2", "Reqs. 4.1, 4.2", "Sub-section 4.1 and 4.2", "RFP-2027-031 4.1 and 4.2", "4.1 and contributes to 4.2", "4.1 in addition to 4.2", "4.1 + 4.2", "4.1 of the RFP. 4.2 as well"]) expect(await of(`${serves}.[^posting]`), serves).toEqual(["4.1", "4.2"]);
   });
 
   it("a retired claim, and a claim with nothing under it but the request, answer nothing", async () => {

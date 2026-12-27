@@ -180,6 +180,8 @@ const CELL_BARE_RE = new RegExp(String.raw`^[^A-Za-z0-9]*(?:${KIND_WORD})?(\d{1,
 
 interface Found extends RequestPoint {
   heading: boolean;
+  /** Whether it was read in a table. */
+  row: boolean;
   /** Words of its own under the heading, beside what is numbered below it. */
   own: boolean;
 }
@@ -191,22 +193,30 @@ function sameAsk(a: string, b: string): boolean {
   return !x || !y || x === y;
 }
 
+/** One text that opens as the other does: "Content" in a contents list, and "Content. The site is rebuilt." */
+function startsSame(a: string, b: string): boolean {
+  const words = (s: string) => (low(s).match(/[a-z]+/g) ?? []).join(" ");
+  const [x, y] = [words(a), words(b)];
+  return x.startsWith(y) || y.startsWith(x);
+}
+
 export function readRequest(c: Concept): RequestReading {
   const found: Found[] = [];
   const byId = new Map<string, Found>();
-  const twice: Array<{ id: string; row: boolean }> = [];
+  /** Ids on two different texts. `again`: the second may only name the first again, as a contents list or a scoring table does. */
+  const twice: Array<{ id: string; again: boolean }> = [];
   /** What opens with a number and gave no point: the number as written, and what to say. `like`: only when the request numbers other points so. */
   const wary: Array<{ token: string; say: string; like?: string }> = [];
   const at = (id: string) => byId.get(low(id));
   const add = (id: string, text: string, heading = false, row = false): Found => {
     const was = at(id);
     if (!was) {
-      const p = { id, text: text.trim(), heading, own: false };
+      const p: Found = { id, text: text.trim(), heading, own: false, row };
       found.push(p);
       byId.set(low(id), p);
       return p;
     }
-    if (!sameAsk(was.text, text)) twice.push({ id, row });
+    if (!sameAsk(was.text, text)) twice.push({ id, again: (row && !was.row) || startsSame(was.text, text) });
     else {
       if (text.trim().length > was.text.length) was.text = text.trim();
       was.heading ||= heading;
@@ -410,7 +420,7 @@ export function readRequest(c: Concept): RequestReading {
   const chapterless = [...new Set(chapters)].filter((n) => !ids.some((id) => id.startsWith(`${n}.`) || id.startsWith(`${n}(`)));
   const notes = chapterless.length ? [`heading${chapterless.length > 1 ? "s" : ""} ${listed(chapterless)} ${chapterless.length > 1 ? "have" : "has"} a number and no numbered point below, and ${chapterless.length > 1 ? "are" : "is"} not counted`] : [];
   const hidden = cut ? [`${cut} is opened and never closed, and nothing after it can be read`] : [];
-  const repeated = (rows: boolean) => [...new Set(twice.filter((t) => rows || !t.row).map((t) => t.id))].map((id) => `the request numbers more than one point ${id}, and only the first is counted: give the others an id of their own`);
+  const repeated = (all: boolean) => [...new Set(twice.filter((t) => all || !t.again).map((t) => t.id))].map((id) => `the request numbers more than one point ${id}, and only the first is counted: give the others an id of their own`);
   const text = (id: string) => at(id)?.text ?? wary.find((w) => low(w.token) === low(id))?.say.replace(/^"([^"]*)".*$/, "$1") ?? "";
 
   // ── held to the request's own list ──
@@ -418,7 +428,7 @@ export function readRequest(c: Concept): RequestReading {
     const raw = asList(c.frontmatter[POINTS_KEY]);
     const named = [...new Set(raw.filter((x) => typeof x === "string" || typeof x === "number").map((x) => String(x).trim()).filter(Boolean))];
     const has = new Set(named.map(low));
-    // A scoring table that names the points again numbers nothing new, and the list says which they are.
+    // A scoring table or a contents list that names the points again numbers nothing new, and the list says which they are.
     const uncounted = [...hidden, ...repeated(false)];
     if (named.length < raw.length || !named.length) uncounted.push(`\`${POINTS_KEY}\` is a list of the request's ids, each once: ["4.1", "4.2"]`);
     // Unquoted, YAML reads 4.10 as the number 4.1: which point it means cannot be told.
@@ -433,6 +443,8 @@ export function readRequest(c: Concept): RequestReading {
     // "4.1.3 hand over the source" under a listed 4.1 is a part of what was asked, whatever its first letter.
     const parts = wary.filter((w) => w.token && !has.has(low(w.token)) && new RegExp(`^${ID}$`).test(w.token) && named.some((id) => under(id, [w.token]).length));
     for (const token of new Set(parts.map((w) => w.token))) uncounted.push(`the text has ${token} ("${clip(text(token), 50)}") under a point of the list, and \`${POINTS_KEY}\` does not name it: add it, or start that line with a word`);
+    const again = [...new Set(twice.filter((t) => t.again).map((t) => t.id))];
+    if (again.length) notes.push(`the text numbers ${listed(again)} more than once, and the list names ${again.length > 1 ? "each" : "it"} as one point`);
     const other = wary.filter((w) => !has.has(low(w.token)) && !parts.includes(w));
     if (other.length) notes.push(`not on the request's list of points, and not counted: ${other.slice(0, 4).map((w) => w.say).join("; ")}${other.length > 4 ? `; and ${other.length - 4} more` : ""}`);
     return { points: named.filter((id) => !unusable.includes(id)).map((id) => ({ id, text: text(id) })), groups: ids.filter((id) => !has.has(low(id)) && !left.includes(id)), uncounted, notes, listed: true };

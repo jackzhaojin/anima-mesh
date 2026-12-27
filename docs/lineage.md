@@ -760,14 +760,15 @@ found a way of numbering that it did not know.
 
 What it does not count as an answer: a claim that rests on nothing, or on
 the request alone; a retired claim; a number footnoted to some other
-source, or with no footnote when another file it cites has that number
-too; a number that belongs to a name in front of it ("WCAG 2.1 and 2.2",
-"TLS 1.3"), or one the line rules out ("not 4.2"), which is noted;
-and a range on a Serves line ("4.1 to 4.3", "between 4.1 and 4.3"). In a
-recorded run with real models one claim served "4.1 to 4.8", and behind
-it was a point nobody had answered. It reads numbers and not sentences: a
-Serves line that names each point, with a footnote after it, is read
-right, and one that talks around them ("from 4.1 on") may not be.
+source, or with no footnote, in a sentence or where another file it cites
+has that number too; a number that belongs to a name in front of it
+("WCAG 2.1 and 2.2", "TLS 1.3"), or one the line rules out ("not 4.2"),
+which is noted; and a range on a Serves line ("4.1 to 4.3", "between 4.1
+and 4.3"). In a recorded run with real models one claim served "4.1 to
+4.8", and behind it was a point nobody had answered. It reads numbers and
+not sentences: write a Serves line as the points it names, each by its
+number, with the footnote after them. One that talks around them ("from
+4.1 on") may be misread.
 
 What it cannot say is whether a claim that names a point really answers
 it, or whether the request was written down whole. Both are the
