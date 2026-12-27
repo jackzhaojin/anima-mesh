@@ -8,6 +8,7 @@ What changed in this bundle, grouped by date, newest first (OKF §9).
 
 ## 2026-10-19
 
+- **Held against the request**: before the draft went round, Priya had it held against [Larkmoor's request](pursuits/2026-larkmoor-website/rfp.md) point by point (`okf claims answers`). Eleven of the twelve points have a claim behind them that a section took. The twelfth, 4.7, she left out on purpose, and [the proposal](pursuits/2026-larkmoor-website/proposal.md) records that it was her call and why.
 - **One proposal**: Priya's agent put the six sections together as [the whole proposal](pursuits/2026-larkmoor-website/proposal.md), in the order the request asks for, adding no sentence of its own.
 - **The summary**: Priya's agent drafted [section 1](pursuits/2026-larkmoor-website/section-1-summary.md) last, from what the proposal argues and from the price and the date. Nothing is sent: that waits at the gate.
 

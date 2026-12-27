@@ -653,6 +653,13 @@ and K10 run): a corrected number is not a loss.
 | K9 | The rest of the frontmatter is as it was; `generated` never goes away or backward, and no `verified` event from before counts over rewritten text. |
 | K10 | Every claim id a live output names (`x-animamesh-claims`) is a claim in this file. |
 
+A third question is not about the claims at all, but about what they are
+for ([below](#did-we-answer-what-was-asked-v33)):
+
+```text
+$ anima-mesh okf claims answers <request> <output> --instance <brain>
+```
+
 `okf claims report <bundle path>` is the claims report above under the
 name the skill uses. K4 to K9 are how a person trusts a conversion they did not watch: an
 agent rewrote the file, and what code can count was kept: every source,
@@ -663,6 +670,74 @@ says so in its last line, and it says when a rule could not be applied.
 A person's confirmation of an old claim covers the claim's sentence. An
 argument an agent wrote later is not confirmed by it, and the converted
 file says so near the top.
+
+#### Did we answer what was asked? (v3.3)
+
+Claims are written because somebody asked for something: a request for
+proposals, a job posting, a form, what a tax preparer wants to see. That
+request goes into the brain like any other record, one line for each
+point with the number the request gives it, where every person and every
+agent on the work can read it. It is evidence of what was asked. It is
+never evidence that an answer is true: that still takes a record of our
+own.
+
+Each claim already says which points it answers, on its Serves line.
+`okf claims answers` reads the same lines from the other side. For every
+point of the request: which claims name it, whether they have anything
+under them, and whether the output took one of them.
+
+From a run of the [multiplayer test harness](../test-harness/README.md),
+in the middle of its last check (three of the twelve points):
+
+```text
+$ anima-mesh okf claims answers pursuits/2026-larkmoor-website/rfp.md pursuits/2026-larkmoor-website/proposal.md
+  4.1  OPEN      The site is rebuilt on the platform Larkmoor has chosen, and all of its content is mo...
+                 C7 would answer it, and proposal.md does not take it
+  4.2  answered  Every address on the present site still works after launch.
+                 A1
+  4.7  left out  Design, hosting and the platform's licence are Larkmoor's and are not part of the price.
+                 by human:priya, 2026-10-28: It says what is Larkmoor's to do and asks us for nothing. ...
+```
+
+It exits 0 when nothing was missed and 1 when a point is open. It exits 2
+when it could not tell, which is not a pass: the request has no numbered
+points it can read, or has one it could not count, or an output cannot be
+read. Run on the first day, with no output named, the same command is the work
+list. `okf claims plan` names every request the claims answer and how many
+of its points nothing answers yet.
+
+**A point may be left out, knowingly.** A person decides, by name and with
+a reason, on the source entry that cites the request:
+
+```yaml
+  - id: rfp
+    resource: rfp.md
+    x-animamesh-role: guidance
+    x-animamesh-left-out:
+      - { point: "4.7", by: human:priya, at: 2026-10-19, why: "it asks us for nothing; the price claim says design is not in it" }
+```
+
+Without a person (`human:<id>`) or a reason the entry does not count, and
+the point stays open. The number goes in quotes: unquoted, YAML reads
+`4.10` as 4.1.
+
+What it reads as a point: a list item or a paragraph that opens with its
+number (`- **4.1** The site ...`, `- Q3: ...`), a heading that opens with
+one, or a row of a table whose first column is the number. A number needs
+a dot or a letter in it; a bare `7` and a number used twice are reported,
+and nothing passes while there are any. A heading that only groups others
+(`### 4.1 Content` over `4.1.1`) is not itself a point.
+
+What it does not count as an answer: a claim that rests on nothing, or on
+the request alone; a retired claim; a number footnoted to some other
+source; and a range on a Serves line. In a recorded run with real models
+one claim served "4.1 to 4.8", and behind it was a point nobody had
+answered.
+
+What it cannot say is whether a claim that names a point really answers
+it, or whether the request was written down whole. Both are the
+reviewer's questions (the claims skill, `references/request.md` and
+`references/review.md`).
 
 #### A team's proposal: assumptions, reuse, claims built on claims, and who wrote what
 
@@ -690,7 +765,9 @@ request for proposals) uses nothing new in the engine, only six habits:
 
 - **The client's request is evidence too.** What was asked is written
   down with its section numbers, and a claim stands on a requirement
-  the way it stands on a record. What the client wants and did not
+  the way it stands on a record. Before the proposal goes, it is held
+  against that list point by point (above), and the one point nobody
+  answers says who left it out and why. What the client wants and did not
   write down is in the account lead's folder.
 
 - **An assumption is a claim.** Every number a price or a schedule rests

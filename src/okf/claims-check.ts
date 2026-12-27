@@ -1,5 +1,6 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept, isConcept } from "./bundle-core.js";
+import { claimsAnswers, openPoints, requestPoints } from "./claims-answers.js";
 import { claimHeadingOf, claimIdsOf, claimSectionsOf, claimTier, claimUsers, claimsOf, footnoteRefsOf, looseStretchesOf, proseUnits, sectionProblems, tierRank } from "./claims.js";
 import { isFrozen, resolvePathField, sourceIdOf } from "./facts.js";
 import { asList, currentVerifications } from "./trust.js";
@@ -34,6 +35,8 @@ export interface ClaimsPlan {
   files: ClaimsFile[];
   /** Concepts that cite a sectioned claims file and name no claims on that entry. */
   unnamed: Array<{ path: string; claimsFile: string }>;
+  /** v3.3: requests with numbered points that some claim says it serves, and how many points no claim answers. */
+  requests: Array<{ path: string; points: number; open: number }>;
 }
 
 type RawEntry = Record<string, unknown>;
@@ -65,7 +68,24 @@ export function claimsPlan(bundle: Bundle): ClaimsPlan {
       if (target && target !== c.relPath && sectioned.has(target)) unnamed.push({ path: c.relPath, claimsFile: target });
     }
   }
-  return { files, unnamed };
+  // A request is found by what the claims say they serve, not by its type.
+  const cited = new Set<string>();
+  for (const f of files) {
+    const c = getConcept(bundle, f.path)!;
+    for (const e of objectEntries(c)) {
+      const target = typeof e.resource === "string" ? resolvePathField(bundle, c.relPath, e.resource) : null;
+      if (target && target !== f.path) cited.add(target);
+    }
+  }
+  const requests: ClaimsPlan["requests"] = [];
+  for (const path of [...cited].sort()) {
+    // Most of what claims cite has no numbered points: read that first, it costs one file.
+    const c = getConcept(bundle, path);
+    if (!c || !isConcept(c) || c.frontmatter.type === "claims" || !requestPoints(c).points.length) continue;
+    const a = claimsAnswers(bundle, path);
+    if (a?.points.some((x) => x.claims.length)) requests.push({ path, points: a.points.length, open: openPoints(a).length });
+  }
+  return { files, unnamed, requests };
 }
 
 export function formatClaimsPlan(plan: ClaimsPlan): string {
@@ -80,6 +100,10 @@ export function formatClaimsPlan(plan: ClaimsPlan): string {
   if (plan.unnamed.length) {
     lines.push("", "cite a claims file and name no claims (add `x-animamesh-claims: [ids]` to that source entry):");
     for (const u of plan.unnamed) lines.push(`  ${u.path} <- ${u.claimsFile}`);
+  }
+  if (plan.requests.length) {
+    lines.push("", "requests these claims answer, point by point (okf claims answers <request> <output>):");
+    for (const r of plan.requests) lines.push(`  ${r.path}: ${r.points} point(s), ${r.open ? `${r.open} that nothing answers yet` : "each with a claim, or left out on purpose"}`);
   }
   lines.push(
     "",

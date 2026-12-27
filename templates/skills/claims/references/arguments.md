@@ -57,6 +57,9 @@ claim answers, so a reader can see why the claim is in the file at all.
 
 - Name the part: "the posting's second requirement, customer-facing
   work", not "the application".
+- When the request numbers its points, name each by its number, and never
+  a range: "requirement 4.3 and criterion 5.3", not "4.1 to 4.8"
+  (`request.md`).
 - If the file uses tags for the ask's parts, keep the tag and say once in
   the file what each tag means.
 - A claim that serves a rule, not the ask, says which rule: "the boundary

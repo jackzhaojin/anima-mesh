@@ -14,7 +14,8 @@ words it was given for.
 | A person corrects or adds a fact | Record it as evidence first, with them as `author` and a date. Then the claims. Never patch a claim from something said in passing. |
 | A new output is wanted from the same claims | It names the claims it takes (`x-animamesh-claims`). If it needs a claim that is not there, the claim is written first. |
 | A new ask, a different purpose | A new claims file on the same evidence. Do not stretch the old file to serve two asks. |
-| Something is about to leave the brain | Every claim it names is whole, reviewed and signed off by the people it concerns (below). |
+| The request changed: an answer to a question, an addendum, a new date | Bring the request's own file up to date first, then `node <this skill>/scripts/answers.mjs <request> <output>`: a point that is new, or that a claim no longer answers, shows up as open. |
+| Something is about to leave the brain | Every point of the request is answered or left out on purpose (`request.md`), and every claim it names is whole, reviewed and signed off by the people it concerns (below). |
 | Nothing, for a while | `node <this skill>/scripts/plan.mjs`: incomplete claims, outputs that name no claims. `okf lineage --claims <file>`: claims nobody uses, claims that read unknown. |
 
 ## When the evidence under a claim changes

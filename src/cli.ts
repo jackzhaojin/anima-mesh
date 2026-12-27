@@ -2,6 +2,7 @@
 import * as path from "node:path";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { loadBundle } from "./okf/bundle.js";
+import { isConcept } from "./okf/bundle-core.js";
 import { checkConformance, formatReport, type ConformanceProfile } from "./okf/conformance.js";
 import { diskLinkChecker } from "./okf/conformance-fs.js";
 import "./providers/node-providers.js"; // register subprocess providers
@@ -32,6 +33,7 @@ import { trustDigest, OKF_VERSION } from "./okf/trust.js";
 import { BLOCKING_LEFTOVERS, migrateBundle } from "./okf/migrate.js";
 import { checkUpgrade, formatUpgradeChecks } from "./okf/upgrade-check.js";
 import { claimTiers, credit, formatClaimTiers, formatCredit } from "./okf/claims.js";
+import { answersExit, claimsAnswers, formatClaimsAnswers } from "./okf/claims-answers.js";
 import { checkClaimsFile, claimsPlan, formatClaimsCheck, formatClaimsPlan } from "./okf/claims-check.js";
 import { formatTrace, portableId, writtenIn } from "./telemetry/otlp-core.js";
 import { listTraceFiles, readAllSpans, readTraceFile, telemetryOn } from "./telemetry/files.js";
@@ -195,6 +197,9 @@ function usage(): string {
     "                        the shape alone, after a claim was changed on purpose; exit 1 on a failure)",
     "  anima-mesh okf claims report <bundle path> [--instance dir] [--json]",
     "                        the same report as `okf lineage --claims <bundle path>`",
+    "  anima-mesh okf claims answers <request path> [<output path> ...] [--instance dir] [--json]",
+    "                        a request point by point: the claims that answer each one (that the outputs took, when",
+    "                        outputs are named), what a person left out on purpose, and what is open (exit 1 if any)",
     "  anima-mesh okf iso-dates [--instance dir] [--write]",
     "                        dated names yyyymmdd-slug -> yyyy-mm-dd-slug, links follow (dry run unless --write)",
     "  anima-mesh okf hook install|remove [--instance dir] [--dry-run]",
@@ -728,7 +733,7 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
     // one is whole and lost nothing. Writing and judging arguments is not code.
     const action = positional[1];
     const root = instance?.root ?? target;
-    if ((action === "plan" || action === "check" || action === "report") && !existsSync(path.join(bundleDir, "index.md"))) {
+    if ((action === "plan" || action === "check" || action === "report" || action === "answers") && !existsSync(path.join(bundleDir, "index.md"))) {
       io.error(`okf claims ${action}: ${target} is not a brain or an OKF bundle (no ${CONFIG_FILENAME}, no index.md) - pass --instance <brain>`);
       return 2;
     }
@@ -784,7 +789,26 @@ async function cmdOkf(args: string[], io: { log: (s: string) => void; error: (s:
       io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/claims@1", path: rel, claims: results }, null, 2) : formatClaimTiers(rel, typeof title === "string" ? title : undefined, results));
       return 0;
     }
-    io.error("okf claims: say `plan`, `check <bundle path>` or `report <bundle path>`, e.g. `okf claims plan --instance <brain>`");
+    if (action === "answers") {
+      // v3.3: the request read from its own side, before an output leaves.
+      // No numbered points is not a pass: exit 2, as for anything it could not check.
+      const [request, ...outputs] = positional.slice(2).map((p) => p.replace(/^\/+/, "").replace(/^bundle\//, ""));
+      if (!request) {
+        io.error("okf claims answers: name the request by its bundle path, and the output that answers it, e.g. `okf claims answers pursuits/rfp.md pursuits/proposal.md`");
+        return 2;
+      }
+      const bundle = await loadBundle(bundleDir);
+      // An output that is there and cannot be read as a concept has answered nothing: said, never passed over.
+      const missing = [request, ...outputs].filter((p) => !bundle.concepts.some((c) => c.relPath === p && isConcept(c)));
+      const result = missing.length ? null : claimsAnswers(bundle, request, outputs);
+      if (!result) {
+        io.error(`okf claims answers: no concept at ${missing.join(", ") || request} - check the bundle path, and that its front matter parses and has a type`);
+        return 2;
+      }
+      io.log(hasFlag(args, "json") ? JSON.stringify({ schema: "anima-mesh/claims-answers@1", ...result }, null, 2) : formatClaimsAnswers(result));
+      return answersExit(result);
+    }
+    io.error("okf claims: say `plan`, `check <bundle path>`, `report <bundle path>` or `answers <request path> [<output path> ...]`, e.g. `okf claims plan --instance <brain>`");
     return 2;
   }
   if (sub === "trace") {

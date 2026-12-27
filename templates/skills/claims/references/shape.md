@@ -145,6 +145,10 @@ sources:
 `okf lineage --claims <claims file>` shows `used by:` under each claim. A
 claim nobody uses is still true: true is not the same as used.
 
+A source entry that cites the request can also say which of its points a
+person left out on purpose, by name and with a reason
+(`x-animamesh-left-out`, `request.md`).
+
 ## What is checked
 
 Warnings in `validate` and the edit hook:

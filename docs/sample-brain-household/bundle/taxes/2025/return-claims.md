@@ -43,7 +43,7 @@ after [Ben's agent reviewed them](2026-02-02-review-of-return-claims.md).
   changes the total. That there was no second employer is each person's
   own word.
 - Serves: the wages line of the federal return and of the state
-  return.[^ask]
+  return,[^ask] and L1 of the preparer's checklist.[^checklist]
 - Confirmed: Ana 2026-02-02; Ben 2026-02-03
 
 ## T2. We gave 3,150 to charity in 2025
@@ -54,7 +54,8 @@ after [Ben's agent reviewed them](2026-02-02-review-of-return-claims.md).
   have one and no others.
 - Limits: gifts with a receipt. Anything given in cash without one is
   left out.
-- Serves: the gifts line of the federal return.[^ask]
+- Serves: the gifts line of the federal return,[^ask] and L2 of the
+  preparer's checklist.[^checklist]
 - Confirmed: Ben 2026-02-03
 
 ## T3. Our joint savings account paid 412 in interest in 2025
@@ -65,7 +66,7 @@ after [Ben's agent reviewed them](2026-02-02-review-of-return-claims.md).
 - Limits: the joint account only. No other interest-bearing account is
   on record here.
 - Serves: the interest line of the federal return and of the state
-  return.[^ask]
+  return,[^ask] and L3 of the preparer's checklist.[^checklist]
 - Confirmed: Ana 2026-02-02
 
 ## T4. We made no estimated tax payments for 2025
@@ -76,7 +77,8 @@ after [Ben's agent reviewed them](2026-02-02-review-of-return-claims.md).
   way.[^checklist]
 - Limits: our word only. The bank statements for the year were not
   searched for a payment.
-- Serves: the payments line of the federal return.[^ask]
+- Serves: the payments line of the federal return,[^ask] and L4 of the
+  preparer's checklist.[^checklist]
 - Confirmed: Ana 2026-02-02; Ben 2026-02-03
 
 [^ask]: Ana and Ben's ask, 2026-01-31

@@ -1,6 +1,6 @@
 ---
 name: claims
-description: Write, convert, review and maintain an AnimaMesh claims file, where each claim is its own section with its evidence, its argument, its limits and what it serves. Use when asked what we may say for some purpose (an application, a proposal, outreach, a submission, a profile, a filing), to turn a table, list or older claims file into one section per claim, to add arguments to claims, to check whether claims and their arguments hold up, when a fact under a claim has changed or `okf lineage --flagged` names a claims file, when several people must review and sign off before something leaves, or when `okf claims plan` or an `animamesh/claim-incomplete` warning names a file. Also use before writing any output that leaves the brain and has no claims file under it yet. Not for folding notes into pages (the dream skill) and not for writing the output itself.
+description: Write, convert, review and maintain an AnimaMesh claims file, where each claim is its own section with its evidence, its argument, its limits and what it serves. Use when asked what we may say for some purpose (an application, a proposal, outreach, a submission, a profile, a filing), to turn a table, list or older claims file into one section per claim, to add arguments to claims, to check whether claims and their arguments hold up, when a fact under a claim has changed or `okf lineage --flagged` names a claims file, when several people must review and sign off before something leaves, to check that an output answers every point of the request behind it, or when `okf claims plan` or an `animamesh/claim-incomplete` warning names a file. Also use before writing any output that leaves the brain and has no claims file under it yet. Not for folding notes into pages (the dream skill) and not for writing the output itself.
 ---
 
 # Claims: one section per claim, each with its argument
@@ -54,7 +54,10 @@ an argument is a good one. That is the review, and a second agent does it.
 
 1. **Get the ask in words.** Who wants what, for which purpose, on which
    date. It becomes the `intent` source. If the other side set criteria
-   (a form, a posting, a rule of ours), that is a `guidance` source.
+   (a request for proposals, a form, a posting), record that request in
+   the brain first, one line per point with its number, where everyone on
+   the work can read it (`references/request.md`). It is a `guidance`
+   source, and its points are your work list.
 2. **Find the evidence** in the brain: facts, records, decisions,
    documents. Read each one you will cite. If a fact you need is not
    written down anywhere, it is not evidence yet: ask the person, and
@@ -114,10 +117,17 @@ joint tax return, two people, three outputs, one corrected fact).
    a decision, an event) or whose own stage says it left (sent, filed,
    published). The check's last rule says every id an output names is a
    claim.
-4. **Log.** One entry in `log.md` for the run: each file, how many
+4. **Hold the output against the request**, when there is one with
+   numbered points: `node <this skill>/scripts/answers.mjs <request>
+   <output> [<output> ...]`. It says which points the output answers and
+   with which claims, which it forgot, and which a person left out on
+   purpose. Nothing goes to a person as finished with a point still open:
+   answer it, or ask them whether to leave it out, and write down who
+   decided and why (`references/request.md`).
+5. **Log.** One entry in `log.md` for the run: each file, how many
    claims, what was converted or added, who wrote the new lines and that
    they are not yet confirmed, and what the review found.
-5. **Commit**, and push in a git brain.
+6. **Commit**, and push in a git brain.
 
 ## Rules that are never bent
 
@@ -131,6 +141,9 @@ joint tax return, two people, three outputs, one corrected fact).
 - **An ask is not evidence.** A footnote to the ask belongs on the Serves
   line. A claim whose only support is "someone asked for it" reads
   unknown, and it should.
+- **A point is left out by a person, never by you.** If the request asks
+  something nobody can answer, say so plainly and ask. Never drop it
+  quietly, and never stretch a claim to cover it.
 - **Keep the sources as they are.** Never drop one, change one, or
   relabel one to make a check pass.
 - **Ids are forever.** Outputs cite them. Never renumber. A retired claim
@@ -152,7 +165,7 @@ joint tax return, two people, three outputs, one corrected fact).
 ## Without the scripts
 
 The scripts only find the engine and run `okf claims plan`,
-`okf claims check` and `okf claims report`. If they cannot, follow the
+`okf claims check`, `okf claims report` and `okf claims answers`. If they cannot, follow the
 references by hand, then
 ask the person to run the check wherever the engine runs for this brain
 before anything is committed.
@@ -161,12 +174,15 @@ before anything is committed.
 
 Tell the person, in a few plain lines: which file, how many claims, what
 the check said, what the review found and what you changed because of it,
-which claims the reviewer would cut or narrow, and that the arguments are
+which claims the reviewer would cut or narrow, which points of the
+request are still open or were left out, and that the arguments are
 yours and wait for their yes. Show two or three of the claims in full so
 they can judge the writing without opening the file.
 
 ## References
 
+- `references/request.md`: writing down what was asked, reading it, and
+  the last check that every point was answered or left out on purpose.
 - `references/shape.md`: the grammar of a claim section, what counts as
   support, naming claims from an output, what the engine prints and
   checks.

@@ -145,6 +145,8 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
         limitsIds: [],
         servesIds: ["ask"],
         otherIds: [],
+        servesRaw: expect.any(String),
+        retired: false,
       },
       {
         id: "C2",
@@ -158,6 +160,8 @@ describe("a claim section: one claim, with its evidence, argument, limits and wh
         limitsIds: [],
         servesIds: ["boundary"],
         otherIds: [],
+        servesRaw: expect.any(String),
+        retired: false,
       },
     ]);
     // prose outside the sections is still read sentence by sentence, in reading order

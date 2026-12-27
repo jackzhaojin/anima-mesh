@@ -307,9 +307,9 @@ describe("engine skills in every brain (v3.2, 02 R18)", () => {
     expect(skills.installed).toContain(".claude/skills/dream");
     expect(existsSync(path.join(root, ".claude/skills/dream/SKILL.md"))).toBe(true);
     expect(existsSync(path.join(root, ".claude/skills/dream/evals"))).toBe(false);
-    // v3.2.4: the claims skill, with its four references and its scripts
+    // v3.2.4: the claims skill, with its references and its scripts (v3.3: the request, and answering all of it)
     expect(skills.installed).toContain(".claude/skills/claims");
-    for (const f of ["SKILL.md", "references/shape.md", "references/arguments.md", "references/converting.md", "references/review.md", "references/maintaining.md", "scripts/plan.mjs", "scripts/check.mjs", "scripts/report.mjs", "scripts/engine.mjs"]) {
+    for (const f of ["SKILL.md", "references/shape.md", "references/arguments.md", "references/converting.md", "references/review.md", "references/maintaining.md", "references/request.md", "scripts/plan.mjs", "scripts/check.mjs", "scripts/report.mjs", "scripts/answers.mjs", "scripts/engine.mjs"]) {
       expect(existsSync(path.join(root, ".claude/skills/claims", f)), f).toBe(true);
     }
     // its engine script runs `okf claims`, never the dream commands it was modelled on

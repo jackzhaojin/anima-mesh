@@ -136,7 +136,11 @@ sources:
   `Limits:` (how far it goes, optional) and `Serves:` (which part of the
   ask or which rule it answers). An output that cites the claims file
   names the claims it took: `x-animamesh-claims: [C1, C2]` on that source
-  entry ([lineage.md](lineage.md#a-claim-as-its-own-section-v324)).
+  entry ([lineage.md](lineage.md#a-claim-as-its-own-section-v324)). When
+  the request behind the work numbers its points, `Serves:` names them by
+  number, and a point a person leaves out is recorded on the entry that
+  cites the request (`x-animamesh-left-out`,
+  [lineage.md](lineage.md#did-we-answer-what-was-asked-v33)).
 
 ### 3. Trust: `verified` is a record of a check, never a hope
 

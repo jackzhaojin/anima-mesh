@@ -112,6 +112,10 @@ export interface ClaimSection {
   servesIds: string[];
   /** Footnotes on any other line of the section (a confirmation, a note): cited, and not support. */
   otherIds: string[];
+  /** The Serves line as written, footnote markers in place: which source each number on it belongs to. */
+  servesRaw: string | null;
+  /** The section says it is retired (`Retired: <date>, <why>`): kept for what cited it, and claimed no more. */
+  retired: boolean;
 }
 
 /** `## C1. ` - the opening of a claim heading: level 2 to 6, an id (letters, then a number), a stop or a colon. */
@@ -148,6 +152,8 @@ const LIST_PREFIX = String.raw`(?:[-*+][ \t]+|\d{1,3}[.)][ \t]+)?`;
 const PLAIN_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(Evidence|Argument|Limits|Serves):(?=[ \t]|$)`);
 const EMPH_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(\*\*|__|\*|_)(Evidence|Argument|Limits|Serves)(?:[:.]\1|\1[:.])(?=[ \t]|$)`);
 type KnownLabel = "evidence" | "argument" | "limits" | "serves";
+/** `Retired: 2026-05-03, <why>`, as the claims skill has it written under a claim that no longer holds. */
+const RETIRED_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(?:\*\*|__|\*|_)?Retired(?:\*\*|__|\*|_)?[:.]`);
 /** A labelled line's label and the text after it. Anchored prefixes and a slice, so a long line costs its length. */
 function knownLabel(line: string): { label: KnownLabel; length: number } | null {
   const plainForm = PLAIN_LABEL_RE.exec(line);
@@ -205,7 +211,7 @@ function headingLines(lines: readonly string[]): boolean[] {
 /** One claim section, read line by line: a labelled line owns what follows it, up to the next labelled line. */
 function readSection(id: string, headingRest: string, lines: readonly string[]): { section: ClaimSection; labels: Set<KnownLabel> } {
   const headIds = idsIn(bare(headingRest));
-  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: [...headIds], evidenceIds: [...headIds], limitsIds: [], servesIds: [], otherIds: [] };
+  const s: ClaimSection = { id, text: plain(headingRest), evidence: [], argument: null, limits: null, serves: null, ids: [...headIds], evidenceIds: [...headIds], limitsIds: [], servesIds: [], otherIds: [], servesRaw: null, retired: false };
   const parts: Array<{ label: KnownLabel | "other"; text: string[] }> = [];
   let fence = false;
   let comment = false;
@@ -250,8 +256,13 @@ function readSection(id: string, headingRest: string, lines: readonly string[]):
       if (said) s.evidence.push(said);
     } else if (part.label === "argument") s.ids.push(...cited);
     else if (part.label === "limits") s.limitsIds.push(...cited);
-    else if (part.label === "serves") s.servesIds.push(...cited);
-    else s.otherIds.push(...cited);
+    else if (part.label === "serves") {
+      s.servesIds.push(...cited);
+      s.servesRaw = [s.servesRaw, joined.replace(/<!--.*?-->/g, " ")].filter(Boolean).join(" ");
+    } else {
+      s.otherIds.push(...cited);
+      if (RETIRED_RE.test(joined)) s.retired = true;
+    }
     if (part.label !== "evidence" && part.label !== "other" && said) text[part.label].push(said);
   }
   for (const key of ["ids", "evidenceIds", "limitsIds", "servesIds", "otherIds"] as const) s[key] = [...new Set(s[key])];

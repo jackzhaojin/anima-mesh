@@ -104,6 +104,10 @@ src/
                 (v3.2.4: `okf claims plan` and `okf claims check`, rules
                 K1-K10 - the shape is whole and a rewrite lost nothing;
                 the claims skill does the writing and the reviewing) ·
+                claims-answers.ts (v3.3, Workers-safe: `okf claims answers`,
+                a request's numbered points against the claims that serve
+                them and the outputs that took those; a point is left out
+                only by a named person, `x-animamesh-left-out`) ·
                 dream.ts (`okf
                 dream plan` and `okf dream check`, rules D1-D16; the
                 skill does the dreaming) · lineage.ts adds "fact changed

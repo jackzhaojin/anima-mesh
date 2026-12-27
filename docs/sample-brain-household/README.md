@@ -68,6 +68,9 @@ pnpm cli okf credit taxes/2025/federal-worksheet.md --instance docs/sample-brain
 
 # 5. who has checked what
 pnpm cli okf trust --instance docs/sample-brain-household
+
+# 6. did the note to the preparer answer everything on their checklist?
+pnpm cli okf claims answers taxes/2025/preparer-checklist.md taxes/2025/note-to-preparer.md --instance docs/sample-brain-household
 ```
 
 What to look for:
@@ -88,6 +91,9 @@ What to look for:
   which agent wrote, which agent reviewed.
 - **Step 5** shows one file as human-reviewed: the claims, which both
   signed.
+- **Step 6** takes the four things the preparer asked for and names the
+  claim that answers each. The request does not have to be a proposal:
+  a checklist, a form or a job posting works the same way.
 
 ## What happens next
 

@@ -38,7 +38,7 @@ finish, say how far you got and which claims are unreviewed.
 | R3 | Does the argument reason from the evidence to the claim, or only repeat one of them? | "Casey gave a talk" as the argument for a claim about a talk. A plain restatement is fine when the argument says it is one. |
 | R4 | Is every strong word and every number in the claim carried by the evidence or earned by the argument? | "Regularly" on one event. "Leads" where the record says "joined". "All" where the source lists some. |
 | R5 | Do the limits name the edges the evidence has: its date, its count, its scope, a weak source? | A rate, a price, a balance or a running count with no "as of". Working notes cited as if they were a record. (A total for a closed period, such as last year's wages, needs no date unless its source can be reissued.) |
-| R6 | Does Serves name a real part of the ask, or a real rule? | "The application." A tag the file never explains. Something neither the ask nor a rule contains. (A part the ask plainly implies, such as a line of the return it asked for, is fine.) |
+| R6 | Does Serves name a real part of the ask, or a real rule? | "The application." A tag the file never explains. Something neither the ask nor a rule contains. (A part the ask plainly implies, such as a line of the return it asked for, is fine.) A numbered point the claim is only about, and would not satisfy the person who asked. A range of points ("4.1 to 4.8"). |
 | R7 | Does the file keep to its markings and its brain? | Detail from a source whose frontmatter has `markings:` that this file's `markings:` does not carry. In a shared brain (`brain.kind` in `animamesh.config.json` is `org`, `team` or `group`), evidence that only one member can open: another person's own brain, a private drive. |
 
 For a converted file, one more. You know it is one when the request says
@@ -143,6 +143,26 @@ line is a real part of the ask (R6).
 **fix, R6.**
 
 > - Serves: the outreach.
+
+## When you are asked about an output, not a claims file
+
+Before something leaves, a person may ask whether it answers the request.
+`okf claims answers <request> <output>` has already counted: every point
+has a claim that the output took, or a person who left it out. It read
+numbers. You read words. For each point:
+
+1. Read the point in the request, then what the output says about it, as
+   the person who wrote the request would.
+2. Say one of: **answers it**, **answers part of it** (and which part is
+   missing), **talks about it** (same subject, no answer), or **says
+   nothing**.
+3. For a point left out on purpose, say only whether the other side would
+   notice, and whether they should be told. Leaving it out is not yours to
+   overrule.
+4. Then compare the request's file with the document it came from, when
+   you can open it: a point nobody wrote down is the one no check finds.
+
+A table with one row per point, then the two or three that matter most.
 
 ## After the review
 

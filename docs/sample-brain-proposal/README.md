@@ -276,6 +276,10 @@ pnpm cli okf trust --instance docs/sample-brain-proposal
 
 # 8. what is waiting to be dreamed
 pnpm cli okf dream plan --instance docs/sample-brain-proposal
+
+# 9. did the proposal answer everything Larkmoor asked for?
+P=pursuits/2026-larkmoor-website
+pnpm cli okf claims answers $P/rfp.md $P/section-{1-summary,2-understanding,3-experience,4-approach,5-price-and-schedule,6-assumptions}.md $P/proposal.md --instance docs/sample-brain-proposal
 ```
 
 What to look for:
@@ -310,6 +314,9 @@ What to look for:
   signed by its owner and read by a second person.
 - **Step 8** offers the pursuit's two working notes and says they wait:
   the proposal is still moving. Last year's notes are already one page.
+- **Step 9** reads the request from Larkmoor's side: twelve numbered
+  points, eleven answered, each with the claims that answer it. 4.7 is
+  left out, and it says who decided that and why.
 
 ## What happens next
 

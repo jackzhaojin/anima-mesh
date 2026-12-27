@@ -12,9 +12,10 @@ sources:
 
 Lakeside Tax Help asks for:[^email]
 
-- a wage statement from every employer either of you had;[^email]
-- a receipt for every gift to charity you want counted;[^email]
-- the bank's interest statement for every account;[^email]
-- whether either of you made estimated payments, yes or no.[^email]
+- **L1** a wage statement from every employer either of you had;[^email]
+- **L2** a receipt for every gift to charity you want counted;[^email]
+- **L3** the bank's interest statement for every account;[^email]
+- **L4** whether either of you made estimated payments, yes or
+  no.[^email]
 
 [^email]: Checklist from Lakeside Tax Help, 2026-01-15

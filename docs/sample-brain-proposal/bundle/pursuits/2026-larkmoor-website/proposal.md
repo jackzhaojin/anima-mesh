@@ -13,7 +13,12 @@ sources:
   - { id: approach, resource: section-4-approach.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-16, last_modified: "2026-10-16T11:15:00-04:00" }
   - { id: price-and-schedule, resource: section-5-price-and-schedule.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-17, last_modified: "2026-10-17T09:40:00-04:00" }
   - { id: assumptions, resource: section-6-assumptions.md, x-animamesh-role: evidence, x-animamesh-as-of: 2026-10-17, last_modified: "2026-10-17T10:20:00-04:00" }
-  - { id: rfp, resource: rfp.md, x-animamesh-role: guidance, x-animamesh-as-of: 2026-10-05 }
+  - id: rfp
+    resource: rfp.md
+    x-animamesh-role: guidance
+    x-animamesh-as-of: 2026-10-05
+    x-animamesh-left-out:
+      - { point: "4.7", by: human:priya, at: 2026-10-19, why: "it says what is Larkmoor's to do and asks us for nothing; the price claim already says design, hosting and the licence are not in the price" }
 ---
 
 # Proposal to Larkmoor: rebuilding the website
