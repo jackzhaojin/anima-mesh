@@ -118,14 +118,16 @@ export function apply(s, e) {
   if (e.kind === "decision" && p) {
     const said = clean(d.text);
     const words = said ? `“${said.length > 160 ? said.slice(0, 157) + "..." : said}”` : "";
+    // The proposal and the deck are the team's: Priya asks the team brain's editor for those, and not her own agent.
+    const asked = ["assemble", "deck", "request"].includes(e.phase) || (e.phase === "refresh" && e.who === "priya") ? "the editor" : p.agent;
     if (e.phase === "answer") unit(s, "answer", e.who);
     if (e.phase === "fact") unit(s, "fact", "decided");
     switch (d.action) {
       case "ask_agent":
-        p.lastAsk = { to: e.phase === "assemble" ? "editor" : p.agent, text: said };
+        p.lastAsk = { to: asked.replace("the ", ""), text: said };
         p.lastReply = null;
-        p.activity = `asked ${e.phase === "assemble" ? "the editor" : p.agent}`;
-        return { kind: "ask", who: e.who, text: `${first} asks ${e.phase === "assemble" ? "the editor" : p.agent}: ${words}` };
+        p.activity = `asked ${asked}`;
+        return { kind: "ask", who: e.who, text: `${first} asks ${asked}: ${words}` };
       case "contribute":
         return null;
       case "answer_in_words":

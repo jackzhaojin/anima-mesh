@@ -9,6 +9,8 @@ import { DECK_PATH, deckModel, deckProblems, figuresIn, pagesChanged, parseDeck 
 import { loadBundle } from "../src/okf/bundle.js";
 import { claimsAnswers } from "../src/okf/claims-answers.js";
 import { PURSUIT, TEAM } from "../test-harness/src/world.js";
+// @ts-expect-error the screen is plain JavaScript
+import { apply as applyEvent, initialState as startState } from "../test-harness/ui/common.js";
 import type { Player } from "../test-harness/src/players.js";
 import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
 import { currentVerifications, generatedAt } from "../src/okf/trust.js";
@@ -37,6 +39,10 @@ function scripted(label: string, maxRounds = 3): Run {
 }
 
 const byId = (checks: Check[], id: string) => checks.find((c) => c.id === id)!;
+
+/** The harness's screen as its own code builds it, event by event. */
+const initialState = startState as (meta: Record<string, unknown>) => { people: Record<string, { agent: string; lastAsk?: { to: string } }> };
+const apply = applyEvent as (state: ReturnType<typeof initialState>, e: unknown) => unknown;
 
 describe("mesh harness: a scripted run", () => {
   let run: Run;
@@ -614,12 +620,24 @@ describe("mesh harness: the demo screen", () => {
       const base = `http://127.0.0.1:${server.port}`;
       const runs = (await (await fetch(`${base}/api/runs`)).json()) as Array<{ name: string; finished: boolean; passed: boolean }>;
       expect(runs).toEqual([expect.objectContaining({ name: "20261220-000000-screen", finished: true, passed: true })]);
-      const { events } = (await (await fetch(`${base}/api/events?run=20261220-000000-screen`)).json()) as { events: Array<{ kind: string; text: string; data?: Record<string, unknown> }> };
+      const { events } = (await (await fetch(`${base}/api/events?run=20261220-000000-screen`)).json()) as { events: Array<{ kind: string; who: string; text: string; data?: Record<string, unknown> }> };
       expect(events.filter((e) => e.kind === "phase").map((e) => e.text)).toEqual(["start", "claims", "edges", "review", "answer", "sign", "assemble", "deck", "fact", "refresh", "request", "send"]);
       expect(events.some((e) => e.kind === "contribution" && typeof e.data?.content === "string" && String(e.data.content).includes("type: proposal"))).toBe(true);
       expect(events.at(-1)?.data).toMatchObject({ final: true, passed: true });
       const since = (await (await fetch(`${base}/api/events?run=20261220-000000-screen&since=${events.length - 1}`)).json()) as { events: unknown[] };
       expect(since.events).toHaveLength(1);
+      // The screen says who was asked: the agent that then goes to work, a person's own or the team's editor.
+      const meta = (await (await fetch(`${base}/api/meta`)).json()) as Record<string, unknown>;
+      const screen = initialState(meta);
+      let asked = 0;
+      for (const e of events) {
+        apply(screen, e);
+        if (e.kind !== "event" || !e.data?.working) continue;
+        asked++;
+        const p = screen.people[e.who]!;
+        expect(p.lastAsk?.to, `${e.who} asks`).toBe(e.data.brain === TEAM ? "editor" : p.agent);
+      }
+      expect(asked).toBeGreaterThan(8);
       for (const page of ["/", "/proposal", "/stage", "/deck", "/ui/common.js", "/ui/progress.js", "/ui/proposal.js", "/ui/app.css", "/ui/stage.js", "/ui/slides.js", "/ui/story-kit.js", "/ui/story-page.js", "/ui/story-opening.js", "/ui/story-idea.js", "/ui/story-scenes.js", "/ui/story-ending.js", "/ui/models-deck.jpg"]) expect((await fetch(`${base}${page}`)).status).toBe(200);
       expect((await fetch(`${base}/api/events?run=..`)).status).toBe(404);
       expect((await fetch(`${base}/api/events?run=..%2F..%2Fpackage.json`)).status).toBe(404);
