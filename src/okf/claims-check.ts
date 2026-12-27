@@ -1,6 +1,7 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept, isConcept } from "./bundle-core.js";
-import { claimsAnswers, openPoints, requestPoints } from "./claims-answers.js";
+import { claimsAnswers, openPoints } from "./claims-answers.js";
+import { readRequest } from "./request.js";
 import { claimHeadingOf, claimIdsOf, claimSectionsOf, claimTier, claimUsers, claimsOf, footnoteRefsOf, looseStretchesOf, proseUnits, sectionProblems, tierRank } from "./claims.js";
 import { isFrozen, resolvePathField, sourceIdOf } from "./facts.js";
 import { asList, currentVerifications } from "./trust.js";
@@ -81,7 +82,7 @@ export function claimsPlan(bundle: Bundle): ClaimsPlan {
   for (const path of [...cited].sort()) {
     // Most of what claims cite has no numbered points: read that first, it costs one file.
     const c = getConcept(bundle, path);
-    if (!c || !isConcept(c) || c.frontmatter.type === "claims" || !requestPoints(c).points.length) continue;
+    if (!c || !isConcept(c) || c.frontmatter.type === "claims" || !readRequest(c).points.length) continue;
     const a = claimsAnswers(bundle, path);
     if (a?.points.some((x) => x.claims.length)) requests.push({ path, points: a.points.length, open: openPoints(a).length, ...(a.uncounted.length ? { uncounted: a.uncounted.length } : {}) });
   }

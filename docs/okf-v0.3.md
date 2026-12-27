@@ -211,6 +211,7 @@ v3.2.0 adds these extension keys (dated facts and dream-safe lineage,
 | `x-animamesh-date-inferred` | a concept | `true`: migration guessed the `date`; a person who confirms it deletes the key |
 | `x-animamesh-as-of` | a `sources` entry | the cited concept's as-of (`date`) the citing file relied on, `YYYY-MM-DD` |
 | `x-animamesh-read-at` | a `sources` entry | when an external record was read |
+| `x-animamesh-points` | a request | the ids of all its points, in quotes: what `okf claims answers` counts ([lineage.md](lineage.md#did-we-answer-what-was-asked-v33)) |
 | `x-animamesh-superseded-by` | a deprecated concept | one path or a list: its successors, for a split |
 | `x-animamesh-retired-reason` | a deprecated concept | why it has no successor |
 

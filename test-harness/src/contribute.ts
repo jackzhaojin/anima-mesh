@@ -11,7 +11,7 @@ import { checkClaimsFile } from "../../src/okf/claims-check.js";
 import { LEFT_OUT_KEY } from "../../src/okf/claims-answers.js";
 import { claimIdsOf, claimSectionsOf } from "../../src/okf/claims.js";
 import { resolvePathField } from "../../src/okf/facts.js";
-import { DECK_PATH, deckProblems } from "./deck.js";
+import { DECK_PATH, deckProblems, looseFigures } from "./deck.js";
 
 /**
  * Contributing: how something a person's agent drafted in that person's
@@ -63,6 +63,13 @@ export interface ContributionResult {
 }
 
 const PATHISH = /^[\w./-]+\.md$/;
+/** A source as the file it means: `[the log](/evidence/x.md#hours)` is /evidence/x.md. What is not a path is left as written. */
+export function fileMeant(written: string): string {
+  const s = written.trim();
+  const inner = /^\[[^\]]*\]\(\s*<?([^)>]*)>?\s*\)$/.exec(s)?.[1]?.trim() ?? s;
+  const m = /^(\S+\.md|(?:\/|\.\.?\/).*\.md)(?:[#?].*)?$/i.exec(inner);
+  return m && !/^[a-z][\w+.-]*:/i.test(inner) ? m[1]! : s;
+}
 const SHINGLE = 8;
 
 function words(text: string): string[] {
@@ -96,7 +103,8 @@ export async function personView(world: World, pid: PersonId) {
     if (shared.has(c.relPath) || NOT_PRIVATE_DIRS.test(c.relPath) || /(^|\/)(index|log)\.md$/.test(c.relPath)) continue;
     const t = String(c.frontmatter.type ?? "");
     if (["constitution", "index", "log"].includes(t)) continue;
-    privateText.set(c.relPath, shingles(c.body));
+    // Its title and its one line of description say as much as its body does.
+    privateText.set(c.relPath, shingles([c.frontmatter.title, c.frontmatter.description, c.body].filter((x) => typeof x === "string").join("\n")));
   }
   return { shared, privateText };
 }
@@ -198,7 +206,9 @@ function withSignoffsOf(raw: string, held: string | null, world: World, pid: Per
   if (prior === undefined) delete parsed.frontmatter.verified;
   else {
     parsed.frontmatter.verified = prior;
-    parsed.frontmatter.generated ??= { by: `human:${pid}`, at: world.clock.iso() };
+    // Nothing, an empty value or a bare date: the engine cannot tell from it that the text is newer than the yes.
+    const gen = parsed.frontmatter.generated;
+    if (typeof gen !== "object" || gen === null || Array.isArray(gen)) parsed.frontmatter.generated = { by: `human:${pid}`, at: world.clock.iso() };
   }
   return serializeConcept(parsed);
 }
@@ -326,13 +336,22 @@ export async function contributeDraft(
   if (!target.startsWith(`${PURSUIT}/`) || target.includes("..") || !target.endsWith(".md") || target.slice(PURSUIT.length + 1).includes("/")) {
     return refuse(`a contribution lands in ${PURSUIT}/, not ${target}`, true);
   }
-  base.target = target;
   const file = target.slice(PURSUIT.length + 1);
+  // On a disk that does not tell cases apart, Client-Claims.md is client-claims.md, and no rule below would know it.
+  if (file !== file.toLowerCase()) return refuse(`${file} has capital letters in its name: file names here are lower case (${file.toLowerCase()})`, true);
+  // Its name goes in the ledger, the index and the log for everyone to read, a refusal's too: so it is read first.
+  const view = await personView(world, pid);
+  const inName = copiesOf(pid, view.privateText, [file.replace(/[-_.]+/g, " ")]);
+  if (inName) return refuse(inName, true);
+  base.target = target;
   // Whose file it is to change.
   const owner = PEOPLE.find((p) => p.claimsFile === file);
   if (owner && (owner.id !== pid || from !== pid)) return refuse(`${file} is ${owner.first}'s: only ${owner.first} changes it, from their own brain`);
   const reviewed = PEOPLE.find((p) => file.endsWith(`-review-of-${p.claimsFile}`));
   if (reviewed?.id === pid) return refuse(`${file} would be ${reviewed.first}'s own review of ${reviewed.first}'s claims: another member's agent reviews them`);
+  // A review or a note belongs to whoever brought it. The proposal and the deck are the team's, and any member may take the editor's next version.
+  const brought = file === "proposal.md" || target === DECK_PATH ? undefined : (await world.store(TEAM).readLedger()).filter((e) => e.action === "contribution-accepted" && (e.detail as { target?: unknown } | undefined)?.target === target).at(-1);
+  if (brought && brought.agent !== `human:${pid}`) return refuse(`${file} was contributed by another member, and only they replace it`);
   if (/-answer-from-/.test(file)) return refuse(`${file} is an answer in a person's own words, and no draft writes one`);
   // What the client sent is not ours to reword: the request, its count and its answers stand as they were recorded.
   if (existsSync(path.join(SEED_DIR, TEAM_DIR, "bundle", target))) return refuse(`${target} is what the team was given, and a draft does not replace it`);
@@ -347,11 +366,12 @@ export async function contributeDraft(
   const must = owner ? "claims" : reviewed ? "reference" : file === "proposal.md" ? "proposal" : target === DECK_PATH ? "deck" : undefined;
   if (must && parsed.frontmatter.type !== must) return refuse(`${file} is of type ${must}, not ${parsed.frontmatter.type}: its rules go by its type`);
 
-  const view = await personView(world, pid);
   const shared = from === TEAM ? new Map<string, string>() : view.shared;
   const texts = [raw, ...textsOf(parsed.frontmatter)];
   const copied = copiesOf(pid, view.privateText, texts);
   if (copied) return refuse(copied, true);
+  const link = /\[[^\]]*\]\(\s*<?(brain:\/\/[^)\s>]*)/i.exec(parsed.body);
+  if (link) return refuse(`its text links to ${link[1]}, a member's own brain; the team brain may link only to what its members can open`, true);
 
   const w = new Writes(world);
   const team = await loadBundle(path.join(world.dirOf(TEAM), "bundle"));
@@ -365,7 +385,8 @@ export async function contributeDraft(
     // A source may be a bare string: it is its resource, and held to the same rules.
     const written = typeof s === "object" && s !== null ? (s as Record<string, unknown>).resource : s;
     if (typeof written !== "string") continue;
-    const resource = written.trim();
+    // A place inside a file is that file.
+    const resource = fileMeant(written);
     const entry: SourceEntry = typeof s === "object" && s !== null ? (s as SourceEntry) : {};
     const role = String(entry["x-animamesh-role"] ?? "evidence").trim().toLowerCase();
     const brain = /brain:\/\/([^/\s]*)/i.exec(resource);
@@ -375,8 +396,9 @@ export async function contributeDraft(
     }
     // What goes to the client is written from the claims: whatever else it stands on, a record or a person's word, is a claim's to hold.
     if ((must === "proposal" || must === "deck") && role === "evidence" && !PEOPLE.some((p) => resource.replace(/^.*\//, "") === p.claimsFile)) {
-      return refuse(`the ${must} rests on ${resource.length > 80 ? `"${resource.slice(0, 77)}..."` : resource}, and it is written from the three claims files only: name the claim that says it, or give the source another role`);
+      return refuse(`the ${must} rests on ${resource.length > 80 ? `"${resource.slice(0, 77)}..."` : resource}, and it is written from the three claims files only: name the claim that says it, or give the source another role`, !PATHISH.test(resource));
     }
+    if (/^(?:\/|\.\.?\/).*\.md$/i.test(resource) && !PATHISH.test(resource)) return refuse(`it cites ${resource}, which is not a file name the team brain has`, true);
     if (!PATHISH.test(resource)) continue; // words, a URL, a drive path: evidence in words
     const rel = resource.startsWith("/") ? path.posix.normalize(resource.slice(1)) : path.posix.normalize(path.posix.join(targetDir, resource));
     if (rel.startsWith("..")) return refuse(`it cites ${resource}, which is outside the team brain`, true);
@@ -385,6 +407,9 @@ export async function contributeDraft(
       if (own[1] !== pid) return refuse(`it cites ${rel}, another member's record that is not in the team brain; only its owner can contribute it`);
       const record = shared.get(`evidence/${own[2]}`);
       if (record === undefined) return refuse(`it rests on evidence/${own[2]}, which ${person(pid).first}'s brain does not share with the team (or does not have)`, true);
+      // A copy that comes along is held to what a record brought by hand is held to.
+      const leak = copiesOf(pid, view.privateText, [record]) ?? namesOf(pid, view.privateText, [record]);
+      if (leak) return refuse(`the record evidence/${own[2]} that comes with it cannot: ${leak}`, true);
       copies.push([own[2]!, record]);
       continue;
     }
@@ -396,9 +421,11 @@ export async function contributeDraft(
       if (cited?.frontmatter.type === "claims") {
         const took = claimIdsOf(entry);
         if (!took.length) return refuse(`it rests on ${resource} and does not say which claims it took: name them in that source entry, \`x-animamesh-claims: [...]\`, and in the text`);
-        const has = new Set(claimSectionsOf(cited).map((x) => x.id));
-        const none = took.filter((id) => !has.has(id));
+        const sections = claimSectionsOf(cited);
+        const none = took.filter((id) => !sections.some((x) => x.id === id));
         if (none.length) return refuse(`it takes ${none.join(", ")} from ${resource}, which has no such claim`);
+        const gone = took.filter((id) => sections.some((x) => x.id === id && x.retired));
+        if (gone.length) return refuse(`it takes ${gone.join(", ")} from ${resource}, which ${gone.length > 1 ? "are" : "is"} retired there: nobody claims it now`);
       }
     }
   }
@@ -427,6 +454,14 @@ export async function contributeDraft(
     if (bad.length) {
       w.rollback();
       return ledger(world, { ...base, refused: `its claims are not whole (okf claims check): ${bad.map((f) => `${f.id} ${f.details.slice(0, 3).join("; ")}`).join("; ")}` });
+    }
+  }
+  // A proposal says no figure its claims do not: the signature is on theirs.
+  if (must === "proposal") {
+    const loose = looseFigures(raw, team);
+    if (loose.length) {
+      w.rollback();
+      return ledger(world, { ...base, copied: [], refused: `no claim it takes holds ${loose.slice(0, 6).join("; ")}${loose.length > 6 ? `; and ${loose.length - 6} more` : ""}: write the figure as the claim has it, or take the claim that holds it (its marker and x-animamesh-claims)` });
     }
   }
   // A deck enters only when every figure on every slide has a claim under it.

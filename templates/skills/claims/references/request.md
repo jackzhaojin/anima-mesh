@@ -32,6 +32,7 @@ type: reference
 title: "The request for proposals"
 description: What Larkmoor asked for in RFP 2026-14, as issued on 2026-10-05.
 date: 2026-10-05
+x-animamesh-points: ["4.2", "4.3", "5.2"]
 sources:
   - { id: rfp, resource: "shared-drive:Pursuits/rfp-2026-14.pdf", title: "RFP 2026-14, issued 2026-10-05", x-animamesh-role: evidence, x-animamesh-read-at: 2026-10-05 }
 ---
@@ -54,16 +55,18 @@ sources:
   request numbers its points 1, 2, 3, or not at all, give them letters
   (`Q1`, `Q2`) and say in the file that the letters are yours. A bare
   number cannot be named by a claim, and the check says so rather than
-  pass over it. It does the same with anything else that opens with a
-  number and that it cannot read, and does not pass until the line is
-  written so that it can. A list that asks for nothing is a plain list
-  (`-`), not a numbered one.
+  pass over it.
 - Each number once. A request that uses 4.1 in its text and again in an
   attachment needs two ids here (`4.1`, `B-4.1`).
 - **Write down all of it.** A point you leave off the list is a point no
   check can miss for you. That includes what is easy to read past: a page
   limit, a form to attach, a condition that sounds like boilerplate. Read
   the list back against the document once it is written.
+- **Then name the points** in the front matter, every one, in quotes:
+  `x-animamesh-points: ["4.2", "4.3", "5.2"]`. That is what the last check
+  counts. A date, an ISO number or a list of attachments in the same file
+  is then no longer mistaken for something you were asked. Without that
+  line the check still works, and it stops at every number it cannot place.
 - When the other side answers a question or sends an addendum, that is a
   record of its own. A point it changes is edited here, with the new date.
 
@@ -121,7 +124,7 @@ node <this skill>/scripts/answers.mjs <request> <output> [<output> ...]
 | `OPEN`, "no evidence of ours under it" | A claim names the point and rests on nothing, or on the request itself. | Find the evidence, or say you do not have it. |
 | `OPEN`, "no claim answers it" | Nobody noticed, or nobody said. | Answer it, or have a person leave it out. |
 | `left out` | A named person decided, and said why. | Nothing. |
-| `not counted` | The request has something numbered that it cannot read as a point. | Write the line the way it says, in the request's file. |
+| `not counted` | Something in the request opens with a number, and it may be an ask. | If it is one, give it an id. Then name all the points in the front matter; the command prints the line to copy. |
 
 An output kept in several files (a section each, a page that assembles
 them) is all of them: name every one, or the points only a section

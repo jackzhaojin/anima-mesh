@@ -482,6 +482,30 @@ function vouchedBy(lin: Lineage, ids: readonly string[]): Set<string> {
   return keys;
 }
 
+/**
+ * Figures and dates of a proposal that no claim it takes holds, and neither
+ * does the client's own request: each with the line it is in. The day a
+ * record was written, or a claims file signed, is bookkeeping and stands.
+ */
+export function looseFigures(raw: string, team: Bundle): string[] {
+  const c = parseConcept(raw);
+  if (!c) return [];
+  const lin = lineageOf(team);
+  const took = asList(c.frontmatter.sources).filter(isObject).flatMap(claimIdsOf);
+  const keys = new Set<string>();
+  const add = (text: string) => vouches(text).forEach((k) => keys.add(k));
+  for (const id of claimsUnder(lin, took)) add(lin.sections.get(id) ?? "");
+  for (const rel of recordsUnder(lin, took)) add(lin.records.get(rel)!.asOf ?? "");
+  for (const n of lin.claims.values()) if (n.signed) add(n.signed.at.slice(0, 10));
+  for (const f of ["rfp.md", "inventory.md", "addendum-1.md"]) add(getConcept(team, `${PURSUIT}/${f}`)?.body ?? "");
+  const out = new Map<string, string>();
+  for (const line of c.body.replace(/^\s*\[\^[^\]\s[]+\]:.*$/gm, "").replace(/\[\^[^\]\s[]+\]/g, "").split("\n")) {
+    // A claim's id is a marker wherever it stands.
+    for (const f of figuresIn(line.replace(/\b[ACQ]\d{1,3}\b/g, " "))) if (!keys.has(f.key) && !out.has(f.key)) out.set(f.key, `${f.text} ("${plain(line).slice(0, 80)}")`);
+  }
+  return [...out.values()];
+}
+
 // ── the rule every slide is held to ────────────────────────────────────────
 
 /** Texts longer than the place they are drawn in. */
@@ -626,6 +650,12 @@ export function deckModel(team: Bundle): DeckModel | null {
     }),
   };
 }
+
+/** What a claim says itself, and nothing it cites. */
+export const wordsOf = (lin: Lineage, id: string): string => {
+  const n = lin.claims.get(id);
+  return n ? [n.text, n.evidence, n.argument, n.limits].filter(Boolean).join("\n") : "";
+};
 
 const plainOf = (lin: Lineage, id: string): string => {
   const n = lin.claims.get(id)!;

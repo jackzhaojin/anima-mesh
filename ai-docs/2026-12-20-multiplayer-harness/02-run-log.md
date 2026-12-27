@@ -344,6 +344,46 @@ fixed and is now a test (`test/mesh-harness-guards.test.ts`):
 
 No check asks for less than it did, but for 39 and the two false alarms.
 
+v33-ai2, run folder `2026-12-27-215818-v33-ai2`, the first run after 37 to
+46: **21 of 21 checks, judge 6** (bar 7), $5.08, 1,409 s. The first run
+with the deck to pass every check. The judge found two sentences stronger
+than their claims, and a freeze and a launch date the text does not
+reconcile. Priya held the send over a difference in the price table, which
+is hers to do.
+
+### 2026-12-27: a second reviewer, on the fixes themselves
+
+A second reviewer, who had not written them either, was asked to break the
+fixes, starting from the first one's scripts. What those built is now
+refused or fails a check. There were new holes:
+
+47. **A signed figure could still move after the signing.** The revision
+    that added one claim, or brought one up to date, could change the
+    price in another, and it was noted as "on purpose". After the signing,
+    a claim nobody asked to touch keeps its figures and its footnotes.
+48. **Nothing held the proposal's own figures to a claim**: "save 40
+    percent" scored 21 of 21. The gate now holds a proposal to what it
+    held a deck to. All seven recorded proposals pass it as they are.
+49. **An old value hid behind any 27 or any 4** in the same sentence
+    ("As of 27 October, 23 requests are open"), or in the front matter.
+    The new value now has to be said of the same thing.
+50. **A claims file handed in beside a review** replaced the old one and
+    nobody compared the two. Every replacement is now a revision, whatever
+    the work was for.
+51. **More side doors**: `Client-Claims.md` over `client-claims.md` on a
+    disk that does not tell cases apart, a private record's title and
+    description, its words in a file name (which the refusal then wrote
+    into the team's ledger), a record copied along with a draft, a path
+    with `#` or `?` behind it, another member's review replaced.
+52. **An empty `generated:` kept an old yes current** over new words.
+53. **Two dead ends**: Priya was told of an update Nora had not made, and
+    a reason refused for its private words was not asked for again.
+
+Replayed through the new gate, 82 of the 96 drafts that the recorded
+real-model runs contributed are accepted. The 14 refused are the ones that
+were refused before 47 to 53 too (11 for fix 35, two decks in an older
+format, one for 38), so none of these costs a run that was right.
+
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud
 container runs as root; unrelated to this work).

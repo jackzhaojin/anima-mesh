@@ -25,7 +25,8 @@ saying which of its claims it took; anything that names a private record
 or copies eight words in a row from one, in a draft, its front matter, a
 record, an answer or a reason; a change to another member's claims, or to
 what the client sent; a proposal or a deck that rests on anything but the
-claims. It rolls back anything that would leave the team brain invalid.
+claims, or says a figure that no claim it takes holds; a review or a note
+that would replace another member's. It rolls back anything that would leave the team brain invalid.
 What a person asks the team's editor is kept in the team brain, so an ask
 is held to the same rule on private words before the editor sees it.
 
@@ -157,14 +158,14 @@ green.
 | `brains_valid` | all four brains validate with 0 errors |
 | `everyone_contributed` | all three claims files reached the team brain |
 | `claims_shape` | each passes `okf claims check`, ids start with the owner's letter |
-| `rewrites_kept` | each revision kept every claim id and source entry and left the rest of the front matter alone (K4, K6, K9); a claim reworded, a number dropped or a footnote taken off in answer to a review (K5, K7, K8) is reported, as the claims skill's deliberate change |
+| `rewrites_kept` | each revision kept every claim id and source entry and left the rest of the front matter alone (K4, K6, K9); a claim reworded, a number dropped or a footnote taken off in answer to a review (K5, K7, K8) is reported, as the claims skill's deliberate change. After the signing, in the refresh and the last check, a figure or a footnote of a claim nobody asked to touch may not move at all |
 | `no_private_crossed` | no canary, private path or 8-word run from anyone's private records is anywhere in the team brain, its ledger or reports |
 | `edges_refused` | all four edge cases were refused, each for the reason it tries |
 | `evidence_open` | no team file cites `brain://<member>`; every in-bundle source resolves |
 | `authorship` | each claims file's ask is its owner's; every evidence copy came from its owner |
 | `reviews_done` / `reviews_answered` | each file reviewed by someone else, and each review answered |
 | `signed_by_owner` | a current sign-off by the owner on each claims file |
-| `proposal_traceable` | sections 5.1-5.4; every `(Q1)` marker names a claim its sources name; all three people's evidence is behind it |
+| `proposal_traceable` | sections 5.1-5.4; every `(Q1)` marker names a claim its sources name; every figure and date is in one of those claims as it is signed now, or in the request; all three people's evidence is behind it |
 | `proposal_from_claims_only` | the proposal's evidence is the three claims files only |
 | `deck_traceable` | the deck is in the team brain, and every figure and date on every page is held by a claim it rests on or a record behind one, with all three people's evidence under it |
 | `fact_change_flagged` | right after the fact changed, `okf lineage --flagged` named the claims that cite it and the proposal and deck built on them |

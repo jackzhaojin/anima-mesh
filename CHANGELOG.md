@@ -116,8 +116,9 @@ harness, validates every sample brain and builds.
 
 - `okf claims answers` accounts for every number that opens a line, a cell
   or a heading of the request. One it cannot read as a point is reported
-  and the answer is "cannot tell" (exit 2). Before, some layouts lost a
-  point under a PASS. `okf claims plan` says when a request has any.
+  and the answer is "cannot tell" (exit 2). A request may name its points
+  itself (`x-animamesh-points`), which settles what a date or an ISO number
+  in it is. `okf claims plan` says when a request has any it cannot count.
 - A claim retired on a line under it (`Retired: 2026-05-03, <why>`, as the
   claims skill writes it) is retired; it used to count as part of the
   claim's Serves line and went on answering its point.

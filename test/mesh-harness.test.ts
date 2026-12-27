@@ -342,7 +342,7 @@ describe("mesh harness: the deck three brains make", () => {
     const unsigned = parseConcept(refresh.before)!;
     delete unsigned.frontmatter.verified;
     const answered = serializeConcept(unsigned);
-    run.record.revisions = [{ file: rel, before: answered, after: answered.replace("23 requests are open.", "23 requests are open now."), by: "nora" }, ...was];
+    run.record.revisions = [{ file: rel, before: answered, after: answered.replace("23 requests are open.", "23 requests are open now."), by: "nora", phase: "answer" }, ...was];
     expect((await kept()).ok).toBe(true);
     // The file's own date may move with it.
     run.record.revisions = [{ ...refresh, after: refresh.after.replace(/^date: .*$/m, "date: 2026-10-28") }];

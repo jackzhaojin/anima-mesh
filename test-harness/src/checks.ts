@@ -1,16 +1,17 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { loadBundle, getConcept, type Bundle, type Concept } from "../../src/okf/bundle.js";
-import { parseConcept } from "../../src/okf/frontmatter.js";
-import { claimsAnswers, openPoints, requestPoints } from "../../src/okf/claims-answers.js";
+import { parseConcept, serializeConcept } from "../../src/okf/frontmatter.js";
+import { claimsAnswers, openPoints } from "../../src/okf/claims-answers.js";
+import { readRequest } from "../../src/okf/request.js";
 import { checkClaimsFile } from "../../src/okf/claims-check.js";
 import { claimSectionsOf, claimIdsOf } from "../../src/okf/claims.js";
 import { isFlagged, lineageIndex, resolvePathField, upstream } from "../../src/okf/lineage.js";
 import { asList, currentVerifications } from "../../src/okf/trust.js";
 import { Ledger } from "../../src/ledger/ledger.js";
 import { validateBrain } from "./validate.js";
-import { personView, shingles } from "./contribute.js";
-import { DECK_PATH, deckModel, deckProblems, lineageOf, pagesChanged, recordsUnder, slideTexts } from "./deck.js";
+import { fileMeant, personView, shingles } from "./contribute.js";
+import { DECK_PATH, deckModel, deckProblems, figuresIn, lineageOf, looseFigures, pagesChanged, recordsUnder, slideTexts, wordsOf } from "./deck.js";
 import { ENGINE_ROOT, SEED_DIR, PEOPLE, PURSUIT, TEAM, TEAM_DIR, person, type PersonId } from "./world.js";
 import { factOf, saysOldFact } from "./fact.js";
 import type { Run } from "./run.js";
@@ -131,6 +132,25 @@ export async function runChecks(run: Run): Promise<Check[]> {
       // id (K6), drop or change a source entry (K4), move other front
       // matter or carry an old check (K9).
       const ON_PURPOSE = new Set(["K5", "K7", "K8"]);
+      // Later on, one claim is brought up to date or added, and the others are signed as they are: their figures and
+      // footnotes are not that revision's to touch. (Their words may be: a model writes the whole file out again.)
+      if (rev.phase === "refresh" || rev.phase === "request") {
+        const rel = record.factChange?.record ?? "";
+        const change = factOf(rel);
+        const after = claimSectionsOf(now);
+        const own = (s: (typeof after)[number]) => [s.text, ...s.evidence, s.argument, s.limits].filter(Boolean).join("\n");
+        const keys = (s: (typeof after)[number]) => new Set(figuresIn(own(s)).map((f) => f.key));
+        const cites = (s: (typeof after)[number]) => sourcesOf(was.concepts[0]!).some((e) => s.ids.includes(String(e.id)) && typeof e.resource === "string" && [rel, rev.redates].includes(resolvePathField(team, rev.file, e.resource) ?? ""));
+        for (const s of claimSectionsOf(was.concepts[0]!)) {
+          const next = after.find((x) => x.id === s.id);
+          if (!next || (rev.phase === "refresh" && (cites(s) || saysOldFact(own(s), change)))) continue;
+          const [a, b] = [keys(s), keys(next)];
+          const moved = [...a].filter((k) => !b.has(k)).concat([...b].filter((k) => !a.has(k)));
+          if (moved.length) problems.push(`${rev.file}: ${s.id} changed a figure (${moved.slice(0, 4).join(", ")}) in the ${rev.phase} phase, and nothing asked for that`);
+          const dropped = s.ids.filter((id) => !next.ids.includes(id));
+          if (dropped.length) problems.push(`${rev.file}: ${s.id} lost its footnote ${dropped.join(", ")} in the ${rev.phase} phase, and nothing asked for that`);
+        }
+      }
       // K10 asks whether the claims an output names are in this file. The outputs are as they stand now, so
       // it is asked of the file as it stands now: an earlier version cannot hold a claim that was added later.
       const latest = record.revisions.filter((x) => x.file === rev.file).at(-1) === rev;
@@ -205,7 +225,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
     let edges = 0;
     for (const c of team.concepts) {
       for (const s of sourcesOf(c)) {
-        const res = typeof s.resource === "string" ? s.resource.trim() : "";
+        const res = typeof s.resource === "string" ? fileMeant(s.resource) : "";
         if (/brain:\/\//i.test(res)) problems.push(`${c.relPath} cites ${res}: the team brain never cites a member's brain`);
         if (/^(\/|\.\.?\/)?[\w./-]+\.md$/.test(res)) {
           edges++;
@@ -316,9 +336,11 @@ export async function runChecks(run: Run): Promise<Check[]> {
         if (!ev.length) problems.push(`no evidence of ${p.first}'s is behind the proposal`);
         else notes.push(`${p.first}: proposal -> ${p.claimsFile} -> ${ev.length} record(s) of theirs`);
       }
-      notes.unshift(`${markers.length} claim marker(s) in the text, ${named.size} claim(s) named in sources`);
+      const loose = looseFigures(serializeConcept(proposal), team);
+      if (loose.length) problems.push(`no claim it takes holds ${loose.slice(0, 6).join("; ")}`);
+      notes.unshift(`${markers.length} claim marker(s) in the text, ${named.size} claim(s) named in sources, every figure held by one of them or by the request`);
     }
-    add("proposal_traceable", "The proposal is there, has 5.1-5.4, and every line traces to a signed claim and to all three people's evidence", problems, notes);
+    add("proposal_traceable", "The proposal is there, has 5.1-5.4, and what it cites and every figure in it trace to the claims and to all three people's evidence", problems, notes);
   }
 
   {
@@ -400,12 +422,12 @@ export async function runChecks(run: Run): Promise<Check[]> {
       if (upstream(team, c, lineageIndex(team)).some((e) => e.target === rel && isFlagged(e))) problems.push(`${p.first}'s claims still cite the record as it was`);
       if (!currentVerifications(c.frontmatter).some((v) => v.by === `human:${p.id}`)) problems.push(`${p.first} has not signed the claims as they are now`);
       const on = [...lin.claims.values()].filter((x) => x.owner === p.id && x.records.includes(rel));
-      const old = on.filter((x) => saysOldFact(lin.sections.get(x.id) ?? "", fact));
+      const old = on.filter((x) => saysOldFact(wordsOf(lin, x.id), fact));
       if (old.length) problems.push(`${old.map((x) => x.id).join(", ")} still give(s) ${fact.what} as it was`);
-      if (p.id === "nora" && !on.some((x) => fact.fresh.test(lin.sections.get(x.id) ?? ""))) problems.push("no claim of Nora's gives the new value");
+      if (p.id === "nora" && !on.some((x) => fact.fresh.test(wordsOf(lin, x.id)))) problems.push("no claim of Nora's gives the new value");
     }
     // A claim built on one of those does not cite the record, and its words can be just as old.
-    const further = [...lin.claims.values()].filter((x) => !x.records.includes(rel) && recordsUnder(lin, [x.id]).includes(rel) && saysOldFact(lin.sections.get(x.id) ?? "", fact));
+    const further = [...lin.claims.values()].filter((x) => !x.records.includes(rel) && recordsUnder(lin, [x.id]).includes(rel) && saysOldFact(wordsOf(lin, x.id), fact));
     if (further.length) problems.push(`${further.map((x) => `${x.id} (${person(x.owner).first})`).join(", ")} rest(s) on that through another claim and still give(s) ${fact.what} as it was`);
     const left = (deck?.slides ?? []).filter((s) => s.changed.length).map((s) => s.n);
     if (left.length) problems.push(`page(s) ${left.join(", ")} of the deck still rest on the record as it was`);
@@ -435,7 +457,7 @@ export async function runChecks(run: Run): Promise<Check[]> {
     // The points Larkmoor sent, not whatever the request's file says by now.
     const sent = getConcept(await loadBundle(path.join(SEED_DIR, TEAM_DIR, "bundle")), `${PURSUIT}/rfp.md`)!;
     const held = getConcept(team, `${PURSUIT}/rfp.md`);
-    const lost = requestPoints(sent).points.filter((p) => !held || !requestPoints(held).points.some((x) => x.id === p.id));
+    const lost = readRequest(sent).points.filter((p) => !held || !readRequest(held).points.some((x) => x.id === p.id));
     if (lost.length) problems.push(`the request in the team brain no longer asks ${lost.map((p) => p.id).join(", ")}`);
     if (!proposal) problems.push("there is no proposal to hold against the request");
     else if (!a?.points.length) problems.push("the request has no points to count");

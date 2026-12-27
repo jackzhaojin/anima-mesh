@@ -26,6 +26,14 @@ export interface FactChange {
   not?: RegExp;
 }
 
+const MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+/** A count of something, in digits or in a word, near what it counts. A day of the month ("27 October", 2026-10-27) is no count. */
+const count = (digits: string, word: string, near: (n: string) => string): RegExp => new RegExp(near(`(?<![\\d.,-])(?:${digits}|${word})(?![\\d,-]*\\d|\\s+${MONTH})\\b`), "i");
+/** "23 requests are open", "the open list stands at 23". No other number may stand between a leading count and what it counts. */
+const openRequests = (d: string, w: string) => count(d, w, (n) => `${n}[^.\\d]{0,60}\\b(?:open|requests?)\\b|\\b(?:open|requests?)\\b[^.]{0,40}${n}`);
+/** "a web team of five", "five people", "a five-person team". */
+const teamOf = (d: string, w: string) => count(d, w, (n) => `${n}[^.\\d]{0,30}\\b(?:people|persons?|members)\\b|\\b(?:team|group) (?:of|is|has) ${n}|${n}[ -](?:person|member|strong)\\b`);
+
 const DAY = "2026-10-28";
 const dated = (raw: string, at: string, history: string): string => raw.replace(/^generated: .*$/m, `generated: { by: human:nora, at: "${at}" }\nx-animamesh-history:\n  - ${history}`);
 
@@ -49,8 +57,8 @@ export const FACTS: readonly FactChange[] = [
         at,
         '{ as_of: 2026-09-30, was: "23 requests were open on 2026-09-30.", sources: [log] }',
       ),
-    old: /\b(?:23|twenty-three)\b[^.]{0,60}\b(?:open|requests?)\b|\b(?:open|requests?)\b[^.]{0,40}\b(?:23|twenty-three)\b/i,
-    fresh: /\b(?:27|twenty-seven)\b/i,
+    old: openRequests("23", "twenty-three"),
+    fresh: openRequests("27", "twenty-seven"),
     since: /2026-09-30|30 September/,
     not: /\b(?:closed|answered|fixed|resolved)\b[^.]{0,20}\b(?:23|twenty-three)\b/i,
   },
@@ -74,9 +82,11 @@ export const FACTS: readonly FactChange[] = [
         at,
         '{ as_of: 2026-09-01, was: "Larkmoor\'s web team is five people: a manager, two editors, a developer and an analyst.", sources: [contacts] }',
       ),
-    old: /\b(?:five|5)\b[^.]{0,30}\b(?:people|persons?|members)\b|\b(?:team|group) of (?:five|5)\b|\b(?:five|5)-(?:person|member|strong)\b/i,
-    fresh: /\b(?:four|4)\b/i,
+    old: teamOf("5", "five"),
+    fresh: teamOf("4", "four"),
     since: /2026-09-01|1 September/,
+    // Our own five people are not the client's.
+    not: /\b(?:we|our|us|Fernhill)\b(?![^.]*\b(?:web team|your|Larkmoor)\b)/i,
   },
 ];
 
@@ -85,10 +95,13 @@ export const factOf = (record: string): FactChange => FACTS.find((f) => record.e
 /**
  * Whether a text still gives a fact as it was: a sentence with the old value
  * and not the new one. With the old date beside it the sentence is still
- * true, only out of date: `withDate` counts those too.
+ * true, only out of date: `withDate` counts those too. `text` is what a
+ * reader reads: a body, without its front matter.
  */
 export function saysOldFact(text: string, fact: FactChange = FACTS[0]!, withDate = false): boolean {
   return text
+    .replace(/^\s*\[\^[^\]\s[]+\]:.*$/gm, "")
+    .replace(/\[\^[^\]\s[]+\]/g, "")
     .replace(/\s+/g, " ")
     .split(/(?<=[.!?])\s|\s\|\s/)
     .some((s) => fact.old.test(s) && !fact.fresh.test(s) && !fact.not?.test(s) && (withDate || !fact.since.test(s)));

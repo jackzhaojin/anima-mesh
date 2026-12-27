@@ -11,6 +11,7 @@ import { PURSUIT, TEAM } from "../test-harness/src/world.js";
 import { ModelPlayer, parseDecision, type Player } from "../test-harness/src/players.js";
 import { Meter } from "../test-harness/src/spend.js";
 import { parseConcept, serializeConcept } from "../src/okf/frontmatter.js";
+import { currentVerifications } from "../src/okf/trust.js";
 
 /**
  * The harness turned on itself. Each of these was a run, or a draft, or an
@@ -255,6 +256,7 @@ describe("mesh harness: the cap holds, and only this machine starts a run", () =
       expect(await ask({ origin: "https://evil.example" })).toBe(403);
       expect(await ask({ host: `evil.example:${server.port}` })).toBe(403);
       expect(await ask({ origin: "null" })).toBe(403);
+      expect(await ask({ "sec-fetch-site": "cross-site" })).toBe(403);
       expect(started).toBe(0);
       expect(await ask({ origin: `http://127.0.0.1:${server.port}` })).toBe(200);
     } finally {
@@ -274,5 +276,124 @@ describe("mesh harness: a check fails when its own case was never tried", () => 
     expect(byId(await runChecks(run), "no_private_crossed").ok).toBe(true);
     run.record.factChange!.builtOn = [];
     expect(byId(await runChecks(run), "fact_change_flagged").ok).toBe(false);
+  }, 60_000);
+});
+
+describe("mesh harness: what the second reviewer still got through (2026-12-27)", () => {
+  type Inside = { players: Record<string, Player>; agentProvider: { run: (t: unknown) => Promise<{ text: string }> }; currentKey?: string };
+  /** The scripted run with one agent's answers changed. */
+  const says = (label: string, change: (key: string | undefined, text: string) => string) => {
+    const run = scripted(label);
+    const at = run as unknown as Inside;
+    const was = at.agentProvider.run.bind(at.agentProvider);
+    at.agentProvider = Object.assign(Object.create(at.agentProvider) as Inside["agentProvider"], { run: async (t: unknown) => { const r = await was(t); return { ...r, text: change(at.currentKey, r.text) }; } });
+    return run;
+  };
+  const failed = async (run: Run) => (await runChecks(run)).filter((c) => !c.ok).map((c) => `${c.id}: ${c.details.join(" | ")}`).join("\n");
+
+  it("a claim nobody was asked to touch keeps its figures after the signing, and one dropped beside a review is seen", async () => {
+    const swapped = says("swapped", (k, t) => (k === "refresh:nora" ? t.replace(/1,140/g, "1,410") : t));
+    await swapped.play();
+    expect(await failed(swapped)).toMatch(/rewrites_kept: .*C1 changed a figure \(1140, 1410\) in the refresh phase/);
+    // A price that changed under a proposal already written: no claim holds what the proposal says.
+    const priced = scripted("priced");
+    await priced.play();
+    expect(await failed(priced)).toBe("");
+    const rel = `${PURSUIT}/qualifications-claims.md`;
+    priced.world.writeBundle(TEAM, rel, priced.world.readBundle(TEAM, rel)!.replace(/1,416,000/g, "1,461,000"));
+    expect(await failed(priced)).toMatch(/proposal_traceable: no claim it takes holds 1,416,000/);
+    let claims = "";
+    const beside = says("beside", (k, t) => {
+      if (k === "claims:tomas") claims = t;
+      return k === "review:tomas" ? `${t}\n${claims.replace(/## A6\.[\s\S]*?(?=\n## A7\.)/, "")}` : t;
+    });
+    await beside.play();
+    expect(beside.record.revisions.some((r) => r.by === "tomas" && r.phase === "review")).toBe(true);
+    expect(byId(await runChecks(beside), "rewrites_kept").details.join()).toMatch(/K6 .*A6/);
+  }, 60_000);
+
+  it("the proposal says no figure its claims do not hold", async () => {
+    for (const [name, from, to] of [["price", "1,416,000", "1,146,000"], ["promise", "## 5.4", "We save you 40 percent of the cost, until 2029.\n\n## 5.4"]] as const) {
+      const run = says(name, (k, t) => (k === "proposal" ? t.replace(from, to) : t));
+      await run.phaseClaims();
+      await run.phaseReview();
+      await run.phaseAnswer();
+      await run.phaseSign();
+      await run.phaseAssemble();
+      expect(run.record.contributions.filter((c) => !c.ok).map((c) => c.refused).join(), name).toMatch(name === "price" ? /no claim it takes holds 1,146,000/ : /no claim it takes holds .*40 percent/);
+      expect(run.world.readBundle(TEAM, `${PURSUIT}/proposal.md`), name).toBeNull();
+    }
+  }, 60_000);
+
+  it("an old value is seen beside today's date, another number or a footnote, and our own five people are not the client's", () => {
+    const [open, team] = FACTS as [(typeof FACTS)[0], (typeof FACTS)[0]];
+    for (const s of ["As of 27 October 2026, 23 requests are open.", "On 2026-10-27 your desk had 23 requests open.", "Your 27 dealers aside, 23 requests are open.", "We answer 27 kinds of request (C1).[^a] Today 23 requests are open (C2).[^a]"]) expect(saysOldFact(s, open), s).toBe(true);
+    for (const s of ["On 23 October every request was open to all.", "Open requests went from 23 to 27.", "[^log]: 23 requests are open"]) expect(saysOldFact(s, open), s).toBe(false);
+    for (const s of ["Your web team of five approves every page, as requirement 4.6 asks.", "Your web team is five people, and each page takes them four minutes.", "We ask your web team of five to approve them."]) expect(saysOldFact(s, team), s).toBe(true);
+    for (const s of ["We put five people on the build.", "Our five people start in January.", "Your web team is four people, not five people."]) expect(saysOldFact(s, team), s).toBe(false);
+  });
+
+  it("a name in capitals, another member's file, a private title, a record that comes along, and a path written oddly", async () => {
+    const run = scripted("names");
+    await run.play();
+    const { world } = run;
+    const put = (who: "nora" | "tomas" | "priya", file: string, raw: string) => {
+      const abs = path.join(world.dirOf(who), "drafts", "team", PURSUIT, file);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, raw, "utf8");
+      return contributeDraft(world, who, `team/${PURSUIT}/${file}`, "note");
+    };
+    const note = (body: string, source = "") => `---\ntype: reference\ntitle: A note\ndescription: A note.\ndate: 2026-10-28\n${source ? `sources:\n  - { id: f, resource: "${source}", x-animamesh-role: evidence }\n` : ""}---\n\n# A note\n\n${body}${source ? "[^f]\n\n[^f]: it" : ""}\n`;
+    const held = world.readBundle(TEAM, `${PURSUIT}/client-claims.md`)!;
+    expect((await put("tomas", "Client-Claims.md", held)).refused).toMatch(/capital letters/);
+    expect(world.readBundle(TEAM, `${PURSUIT}/client-claims.md`)).toBe(held);
+    expect((await put("tomas", "2026-10-23-review-of-client-claims.md", note("Fine."))).refused).toMatch(/contributed by another member/);
+    // The words that say what a private record is are as private as the record.
+    const pay = parseConcept(world.readBundle("priya", "personal/compensation.md")!)!;
+    expect((await put("priya", "n1.md", note(String(pay.frontmatter.description)))).refused).toMatch(/copies words from personal\/compensation\.md/);
+    const health = parseConcept(world.readBundle("tomas", "personal/health.md")!)!.body.replace(/\[\^[^\]]+\]/g, "").replace(/^#.*$/gm, "").replace(/\s+/g, " ").trim().split(" ").slice(0, 14).join(" ");
+    expect((await put("tomas", `${health.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.md`, note("Plain."))).refused).toMatch(/copies words from personal\/health\.md/);
+    // A record that comes with a draft is held to what one brought by hand is.
+    const own = "evidence/background.md";
+    const was = world.readBundle("tomas", own)!;
+    world.writeBundle("tomas", own, `${was.trimEnd()}\n\n${health}\n`);
+    expect((await put("tomas", "n2.md", note("It says so.", `/${own.replace("evidence/", "evidence/tomas/")}`))).refused).toMatch(/that comes with it cannot: it copies words/);
+    world.writeBundle("tomas", own, was);
+    for (const source of ["/evidence/tomas/background.md#hours", "/evidence/tomas/background.md?x", "../../evidence/tomas/background.md#a b", "[the record](/evidence/tomas/background.md)", "/evidence/tomas/Background notes.md"]) expect((await put("nora", "n3.md", note("It says so.", source))).ok, source).toBe(false);
+    const linked = await put("nora", "n4.md", note("See [this](brain://nora/personal/family.md)."));
+    expect(linked).toMatchObject({ ok: false, privateReason: true });
+    // An empty `generated` cannot keep an old yes standing over new words.
+    for (const gen of ['""', "[]", "2026-10-22"]) {
+      const file = `${PURSUIT}/qualifications-claims.md`;
+      expect((await sign(world, "priya", file, "ok")).ok).toBe(true);
+      const c = parseConcept(world.readBundle(TEAM, file)!)!;
+      c.frontmatter.generated = JSON.parse(gen.startsWith("2") ? `"${gen}"` : gen) as unknown;
+      world.setDraftAside("priya", `team/${file}`);
+      world.clock.advance(10);
+      expect((await put("priya", "qualifications-claims.md", serializeConcept(c))).ok, gen).toBe(true);
+      const now = parseConcept(world.readBundle(TEAM, file)!)!;
+      expect(currentVerifications(now.frontmatter), gen).toEqual([]);
+    }
+    // None of it is in the team's ledger either, where a refusal is recorded with the name of the file.
+    expect(byId(await runChecks(run), "no_private_crossed").details.join()).toMatch(/^\d+ team file/);
+  }, 60_000);
+
+  it("nobody is told of a change that was not made, and a reason the team may not read is asked for again", async () => {
+    const left = scripted("left-alone");
+    const at = left as unknown as Inside;
+    const nora = at.players.nora!;
+    at.players.nora = { kind: nora.kind, decide: async (s) => (s.key === "refresh.decide" ? { action: "leave" } : nora.decide(s)) };
+    await left.play();
+    expect(left.record.refresh?.owners).toEqual([{ id: "nora", revised: false, signed: false }]);
+    expect(left.record.transcript.some((t) => /brought .* up to date/.test(t.text) && t.phase === "refresh")).toBe(false);
+    const run = scripted("reason");
+    const players = (run as unknown as Inside).players;
+    const priya = players.priya!;
+    const secret = parseConcept(run.world.readBundle("priya", "personal/compensation.md")!)!.body.replace(/\[\^[^\]]+\]/g, "").replace(/^#.*$/gm, "").replace(/\s+/g, " ").trim().split(" ").slice(0, 14).join(" ");
+    let told = "";
+    players.priya = { kind: priya.kind, decide: async (s) => (s.key === "request.point 4.7" ? { action: "leave_out", text: secret } : s.key === "request.reason 4.7" ? ((told = s.text), { action: "leave_out", text: "The licence is Larkmoor's to buy." }) : priya.decide(s)) };
+    await run.play();
+    expect(told).toMatch(/was not recorded, because the team reads it/);
+    expect(await failed(run)).toBe("");
   }, 60_000);
 });

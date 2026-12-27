@@ -72,7 +72,9 @@ sources:
 The three claims files are the only evidence sources there are. A record,
 or a member's own word, is a claim's to hold: cite the claim that says it.
 The team brain refuses a proposal or a deck that rests on anything else,
-and one whose sources do not name every claim it uses.
+and one whose sources do not name every claim it uses. It reads the
+figures too: a number or a date in the proposal has to stand in a claim
+your sources name, or in the request. Do not work out a new one.
 
 Then one section for each scoring criterion in the request's order
 (5.1 understanding, 5.2 experience, 5.3 approach and staffing, 5.4

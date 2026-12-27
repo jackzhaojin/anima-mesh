@@ -153,7 +153,7 @@ const PLAIN_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(Evidence|Argument
 const EMPH_LABEL_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(\*\*|__|\*|_)(Evidence|Argument|Limits|Serves)(?:[:.]\1|\1[:.])(?=[ \t]|$)`);
 type KnownLabel = "evidence" | "argument" | "limits" | "serves";
 /** `Retired: 2026-05-03, <why>`, as the claims skill has it written under a claim that no longer holds. */
-const RETIRED_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(?:\*\*|__|\*|_)?Retired(?:\*\*|__|\*|_)?(?:,? (?:on )?\d{4}-\d\d-\d\d(?:\*\*|__|\*|_)?)?[:.]`);
+const RETIRED_RE = new RegExp(String.raw`^ ?${LIST_PREFIX}(?:\*\*|__|\*|_)?(?:Retired(?:\*\*|__|\*|_)?(?:,? (?:on )?\(?\d{4}-\d\d-\d\d\)?(?:\*\*|__|\*|_)?)?[:.]|Status(?:\*\*|__|\*|_)?:(?:\*\*|__|\*|_)? retired\b)`);
 /** A labelled line's label and the text after it. Anchored prefixes and a slice, so a long line costs its length. */
 function knownLabel(line: string): { label: KnownLabel; length: number } | null {
   const plainForm = PLAIN_LABEL_RE.exec(line);

@@ -165,13 +165,31 @@ price of 1,478,400 euros. The one check that failed is "The changed fact
 was carried through": pages 2, 9 and 11 of the deck still rest on the
 record as it was. None of the three shows the number that changed. They
 rest on Priya's claim Q3, whose source is Nora's whole claims file with no
-claim named, so any change to that file flags them. **Whether the check is
-too broad there is an open question for the operator.** The check has not
-been changed, and the run stands as scored, 19 of 20.
+claim named, so any change to that file flags them. Whether the check was
+too broad there was left open that day. **Settled 2026-12-27: the check was
+right and the source was vague.** A source that stands on a claims file now
+has to name the claims it took (fix 35). The run stands as scored, 19 of
+20.
 
 What the judge still asks for: named leads (4.8), which nobody claims
 although Tomas's and Nora's records would carry it, and no notes to the
 team left in the buyer's text. Of deck-ai5 it says the proposal reads as a
 list of limits, and never says how the 30 weeks will be met.
 
-Local runs so far, three nights: eight, $28.56.
+Local runs to that point, three nights: eight, $28.56.
+
+## With the last check: 21 checks
+
+The check `request_answered` was added on 2026-12-26: is every point of the
+client's request answered, or left out on purpose by a person?
+
+| Run | Checks | Judge | Points answered | Why it stopped short | $ |
+|---|---|---|---|---|---|
+| request-ai1 | 19 of 21 | 6 | 11 of 12 | nobody had claimed who leads the work (4.8); one review never answered | 4.56 |
+| v33-ai1 | 17 of 21 | **7** | 12 of 12 | the fact that changed was one nobody had claimed; the deck cited a person's word as evidence; one false alarm | 3.59 |
+| v33-ai2 | **21 of 21** | 6 | 12 of 12 | the text is stronger than its claims in two places, and leaves the freeze and the date unreconciled | 5.08 |
+
+v33-ai1 is the first run after fixes 30 to 36, which came from reading why
+people had passed, refused or held in every run before it. v33-ai2 is the
+first after 37 to 46, and **the first run with the deck to pass every
+check**.

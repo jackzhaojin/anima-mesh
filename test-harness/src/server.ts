@@ -127,6 +127,8 @@ const LOCAL = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
  */
 function fromHere(req: IncomingMessage): boolean {
   const { host, origin } = req.headers;
+  // A browser says so itself when another site is behind a request; following a link to a page here is fine.
+  if (req.method === "POST" && !["same-origin", "none", undefined].includes(req.headers["sec-fetch-site"] as string | undefined)) return false;
   return LOCAL.test(host ?? "") && (origin === undefined || origin === `http://${host}`);
 }
 

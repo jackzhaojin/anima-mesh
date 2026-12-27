@@ -4,9 +4,11 @@ import { fileURLToPath } from "node:url";
 import { main } from "../src/cli.js";
 import { loadBundle } from "../src/okf/bundle.js";
 import { getConcept } from "../src/okf/bundle-core.js";
-import { claimsAnswers, openPoints, requestPoints } from "../src/okf/claims-answers.js";
+import { claimsAnswers, openPoints } from "../src/okf/claims-answers.js";
+import { readRequest } from "../src/okf/request.js";
 import { claimsPlan } from "../src/okf/claims-check.js";
 import { cleanup, makeTree } from "./helpers.js";
+import { LAYOUTS, LOSING, ORDINARY } from "./requests.js";
 
 /**
  * v3.3, the request read from its own side (`okf claims answers`,
@@ -66,7 +68,7 @@ const states = (b: Awaited<ReturnType<typeof bundleOf>>, ...outputs: string[]) =
 describe("the points of a request", () => {
   const points = async (body: string) => {
     const b = await bundleOf({ "r.md": fm(["type: reference", "date: 2026-05-01"], body) });
-    return requestPoints(getConcept(b, "r.md")!);
+    return readRequest(getConcept(b, "r.md")!);
   };
   const ids = async (body: string) => (await points(body)).points.map((p) => p.id);
 
@@ -87,9 +89,10 @@ describe("the points of a request", () => {
   });
 
   it("hands back a line whose number no claim could name, and leaves layout and quantities alone", async () => {
-    expect((await points("- **7** Why you?\n- **8.** Why now?\n- **Question 9** Why us?")).unread).toEqual(["7 Why you?", "8. Why now?", "Question 9 Why us?"]);
-    expect((await points("| No | Ask |\n|---|---|\n| 1 | A named lead |")).unread).toEqual(["1 A named lead"]);
-    expect((await points("## 7. Annexes\n\n- **30 weeks** from the start.\n- **2026-10-05** is the day it came.")).unread).toEqual([]);
+    const bare = (await points("- **7** Why you?\n- **8.** Why now?\n- **Question 9** Why us?")).uncounted;
+    expect(bare).toEqual(["7 Why you?", "8. Why now?", "Question 9 Why us?"].map((x) => `"${x}" opens with a number, and is not counted`));
+    expect((await points("| No | Ask |\n|---|---|\n| 1 | A named lead |")).uncounted.join()).toContain('"1 A named lead" in a table has a number alone');
+    expect((await points("## 7. Annexes\n\n- **30 weeks** from the start.\n- **2026-10-05** is the day it came.")).uncounted).toEqual([]);
   });
 
   it("a number that opens anything is a point, or it is reported: never dropped in silence", async () => {
@@ -116,7 +119,7 @@ describe("the points of a request", () => {
     for (const shape of shapes) {
       for (const [place, put] of places) {
         const r = await points(put(shape));
-        const said = [...r.points.map((p) => p.id), ...r.groups, ...r.unread, ...r.missed].join("\n");
+        const said = [...r.points.map((p) => p.id), ...r.groups, ...r.uncounted].join("\n");
         if (!said.includes("4.8")) lost.push(`${place}: ${shape}`);
       }
     }
@@ -124,7 +127,7 @@ describe("the points of a request", () => {
     // The line after an intro, where a number only counts in bold or before a capital.
     for (const x of ["**4.8** named leads.", "4.8 Named leads."]) {
       const r = await points(`The site must do this:\n${x}`);
-      expect([...r.points.map((p) => p.id), ...r.missed].join(), x).toContain("4.8");
+      expect([...r.points.map((p) => p.id), ...r.uncounted].join(), x).toContain("4.8");
     }
     // Tables, whatever heads them and wherever the number stands.
     for (const [head, row] of [["RFP ref | Ask", "4.8 | Leads"], ["S/N | Ask", "4.8 | Leads"], ["Code | Ask", "4.8 | Leads"], ["Requirement / Ref | Ask", "4.8 | Leads"], ["Requirement | Points", "4.8 Leads are named | 10"], ["Ask | Points", "4.8 Leads are named | 10"], ["Weight | Id | Ask", "10 | 4.8 | Leads"], ["Ask | Whose", "[4.8] | ours"], ["Ref | Ask", "4.7, 4.8 | Both"], ["Ref | Ask", "4.7-4.8 | Both"]]) {
@@ -132,31 +135,34 @@ describe("the points of a request", () => {
       for (const outer of [true, false]) {
         const line = (x: string) => (outer ? `| ${x} |` : x);
         const r = await points([line(head!), line(Array(cells).fill("---").join(" | ")), line(row!)].join("\n"));
-        expect([...r.points.map((p) => p.id), ...r.missed].join(), `${head} / ${row}`).toContain("4.8");
+        expect([...r.points.map((p) => p.id), ...r.uncounted].join(), `${head} / ${row}`).toContain("4.8");
       }
     }
-    for (const [name, body] of [["a fence", "- **4.1** One.\n\n```\n- **4.8** Leads"], ["a comment", "- **4.1** One.\n\n<!-- note\n- **4.8** Leads"]] as const) expect((await points(body)).missed.join(), name).toContain("never closed");
+    for (const [name, body] of [["a fence", "- **4.1** One.\n\n```\n- **4.8** Leads"], ["a comment", "- **4.1** One.\n\n<!-- note\n- **4.8** Leads"]] as const) expect((await points(body)).uncounted.join(), name).toContain("never closed");
   });
 
   it("numbers no claim can name are handed back too: a list 1, 2, 3, a letter alone, a number in two parts", async () => {
-    expect((await points("- **4.1** One.\n\n1. Why you?\n2. Two references.")).missed).toEqual([expect.stringContaining('a list numbered 1 to 2 ("Why you?")')]);
-    expect((await points("- 7. Why you?\n- (8) Why now?\n- Question 3: Notice?\n\n### Question 4: Why us?")).unread).toEqual(["7. Why you?", "(8) Why now?", "Question 3: Notice?", "Question 4: Why us?"]);
-    expect((await points("- (a) First\n- **b)** Second")).missed).toHaveLength(2);
-    expect((await points("- **Q 1** First")).missed.join()).toContain("**Q1**");
+    expect((await points("- **4.1** One.\n\n1. Why you?\n2. Two references.")).uncounted).toEqual([expect.stringContaining('a list numbered 1 to 2 ("Why you?")')]);
+    expect((await points("- 7. Why you?\n- (8) Why now?\n- Question 3: Notice?\n\n### Question 4: Why us?")).uncounted).toHaveLength(4);
+    expect((await points("- (a) First\n- **b)** Second")).uncounted).toHaveLength(2);
+    expect((await points("- **Q 1** First")).uncounted.join()).toContain("Q 1 First");
     // What spells out a point is the point's own, and quantities, dates, sizes and quarters are words.
     const quiet = await points(
       ["- **4.1** The site must:", "  1. load fast", "  2. be plain", "  - (a) in French", "", "**4.2** We ask you to:", "1. send a price", "2. name a date", "", "- 4.1 million pages were moved.", "- 30 pages at most.", "- 2.5 hours a week.", "- A4 paper, one side.", "- 2026: the year it starts.", "- **Phase 1** ends in May.", "", "### 2026-10-05 The kickoff", "", "| Quarter | Pages |", "|---|---|", "| Q1 | 400 |", "", "See", "4.1 for more, and 0.5 points each."].join("\n"),
     );
-    expect([...quiet.missed, ...quiet.unread]).toEqual([]);
+    expect(quiet.uncounted).toEqual([]);
     expect(quiet.points.map((p) => p.id)).toEqual(["4.1", "4.2"]);
   });
 
-  it("a heading with words of its own is a point, and one that only groups is said to", async () => {
+  it("a heading over other points that has words of its own is asked about, and one that only groups is said to", async () => {
+    // It may be a demand or an introduction, and nobody but a person can tell.
     const own = await points("### 4.1 Move all 20,000 pages\n\nEvery page is moved.\n\n### 4.2 Assets\n\n- **4.1.1** Pages in French too.");
-    expect(own.points.map((p) => p.id)).toEqual(["4.1", "4.2", "4.1.1"]);
-    const group = await points("## 3 Scope\n\n### 4.1 Content\n\nWe ask for:\n\n- **4.1.1** Pages.\n- **4.1.2** Assets.\n\n## 4 Rules\n\n## 7. Annexes");
+    expect(own.points.map((p) => p.id)).toEqual(["4.2", "4.1.1"]);
+    expect(own.uncounted).toEqual(["4.1 has words of its own and points under it (4.1.1), and is not counted"]);
+    const group = await points("## 3 Scope\n\n### 4.1 Content\n\n- **4.1.1** Pages.\n- **4.1.2** Assets.\n\n## 4 Rules\n\n## 7. Annexes");
     expect(group.points.map((p) => p.id)).toEqual(["4.1.1", "4.1.2"]);
-    expect(group.layout).toEqual(["4.1 is a heading over 4.1.1 and 4.1.2, and not a point of its own", "headings 3 and 7 have a number and no numbered point below: what one of them asks for needs an id (3.1) to be counted"]);
+    expect(group.uncounted).toEqual([]);
+    expect(group.notes).toEqual(["headings 3 and 7 have a number and no numbered point below, and are not counted", "4.1 is a heading over 4.1.1 and 4.1.2, and not a point of its own"]);
   });
 
   it("reads headings, list items and numbered tables, whole text and no footnotes", async () => {
@@ -191,7 +197,7 @@ describe("the points of a request", () => {
       { id: "R-1", text: "A named lead" },
       { id: "R-2", text: "A reference" },
     ]);
-    expect(r.repeated).toEqual([]);
+    expect(r.uncounted).toEqual([]);
   });
 
   it("never takes a number in a sentence, a bare ordinal, a comment, code or another table for a point", async () => {
@@ -204,7 +210,60 @@ describe("the points of a request", () => {
   it("a number that only groups others is not itself a point, and a repeated one is counted once and said", async () => {
     const r = await points("### 4.1 Content\n\n- **4.1.1** Pages.\n- **4.1.2** Assets.\n- **4.10** Training.\n- **4.10** Support.");
     expect(r.points.map((p) => p.id)).toEqual(["4.1.1", "4.1.2", "4.10"]);
-    expect(r.repeated).toEqual(["4.10"]);
+    expect(r.uncounted.join()).toContain("more than one point 4.10");
+  });
+
+  it("no request a reviewer built loses an ask: 12 whole documents and 60 ways to number a line (2026-12-27)", async () => {
+    // Each exited 0 with an ask lost, on code that two earlier reviews had already been through.
+    const base = "- **4.1** The site is rebuilt.\n- **4.2** Every address works.\n\n";
+    const lost: string[] = [];
+    for (const [name, body] of Object.entries(LAYOUTS)) {
+      const r = await points(base + body);
+      if (!r.uncounted.length && r.points.length === 2) lost.push(name);
+    }
+    for (const [name, { body, serve }] of Object.entries(LOSING)) {
+      const r = await points(body);
+      if (!r.uncounted.length && r.points.every((p) => serve.includes(p.id))) lost.push(name);
+    }
+    expect(lost).toEqual([]);
+  });
+
+  it("a number that a wrapped sentence puts first is text, and one after a finished line is not", async () => {
+    for (const body of ["- **4.1** The desk answers in days, and the limit is\n  20. That is all.\n", "- **4.1** Weights add up to\n  100.", "- **5.1** Experience with such sites:\n  20.[^rfp]", "- **4.1** One.\n\nWe expect no more than\n20. That is all."]) expect((await points(body)).uncounted, body).toEqual([]);
+    for (const body of ["Please answer:\n7. Why you?", "Answer in full sentences.\n7) Why you?", "Three more, in your own words\n1. Why you?\n2. Why now?"]) expect((await points(`- **4.1** One.\n\n${body}`)).uncounted, body).toHaveLength(1);
+  });
+
+  it("an ordinary request is read whole, and its own list of points settles what a number may mean", async () => {
+    for (const [name, { body, serve, alarm }] of Object.entries(ORDINARY)) {
+      const r = await points(body);
+      expect(r.points.map((p) => p.id).filter((id) => serve.includes(id)), name).toEqual(serve);
+      expect(r.uncounted.length > 0, `${name}: ${r.uncounted.join(" | ")}`).toBe(alarm);
+      const b = await bundleOf({ "r.md": fm(["type: reference", "date: 2026-05-01", `x-animamesh-points: ${JSON.stringify(serve)}`], body) });
+      const held = readRequest(getConcept(b, "r.md")!);
+      expect(held.uncounted, name).toEqual([]);
+      expect(held.points.map((p) => p.id), name).toEqual(serve);
+      expect(held.points.every((p) => p.text), name).toBe(true);
+    }
+  });
+
+  it("the list is held to the text, and says so when the two disagree", async () => {
+    const body = "- **4.1** Content.\n- **4.10** Training.\n- **4.2** Leads.\n\n1. Send it by post.";
+    const listed = async (list: string, text = body) => {
+      const b = await bundleOf({ "r.md": fm(["type: reference", "date: 2026-05-01", `x-animamesh-points: ${list}`], text) });
+      return readRequest(getConcept(b, "r.md")!);
+    };
+    const whole = await listed('["4.1", "4.10", "4.2"]');
+    expect(whole).toMatchObject({ listed: true, uncounted: [], notes: [expect.stringContaining("a list numbered 1")] });
+    // A point of the text that the list forgets keeps it from passing; one the text does not open with is said and stays open.
+    expect((await listed('["4.1", "4.10"]')).uncounted.join()).toContain("the text has a point 4.2");
+    const more = await listed('["4.1", "4.10", "4.2", "4.3"]');
+    expect(more.points.map((p) => p.id)).toContain("4.3");
+    expect(more.notes.join()).toContain("names 4.3, and no line of the text opens with it");
+    // Unquoted, YAML makes 4.10 the number 4.1.
+    expect((await listed("[4.1, 4.10, 4.2]")).uncounted.join()).toContain("put the ids in quotes");
+    for (const [bad, said] of [["[]", "is a list of the request's ids"], ['["4.1", "4.10", "4.2", "7"]', "no claim can name 7"], ['["4.1", "4.10", "4.2", { id: x }]', "is a list of the request's ids"]] as const) expect((await listed(bad)).uncounted.join(), bad).toContain(said);
+    // And a fence or a comment that swallows the rest is no less of a gap for being on a list.
+    expect((await listed('["4.1"]', "- **4.1** One.\n\n```\n- **4.2** Two.")).uncounted.join()).toContain("never closed");
   });
 });
 
@@ -284,8 +343,12 @@ describe("okf claims answers", () => {
     for (const serves of ["requirement 4.3, accessibility to WCAG 2.1 AA.[^posting]", "4.3, over TLS 2.1.[^posting]", "4.3, version 2.1.[^posting]", "4.3 (ISO 2.1).[^posting]"]) {
       const r = await of(serves);
       expect(r.points.filter((p) => p.state === "answered").map((p) => p.id), serves).toEqual(["4.3"]);
-      expect(r.notes.join(), serves).toContain("read as a standard or a version, not as a point");
+      expect(r.notes.join(), serves).toContain("read as that name's own number, and not as a point");
     }
+    // The second number is the name's too, and a name nobody listed is still a name.
+    for (const serves of ["4.3, to WCAG 2.0 and 2.1.[^posting]", "4.3, off Drupal 2.1.[^posting]"]) expect((await of(serves)).points.map((p) => p.state), serves).toEqual(["open", "open", "answered", "open"]);
+    // What a request is called, or numbers itself by, is no such name.
+    for (const serves of ["SQ 2.1.[^posting]", "ITN 2.1.[^posting]", "TOR 2.1.[^posting]", "QUESTION 2.1.[^posting]"]) expect((await of(serves)).points[0]!.state, serves).toBe("answered");
     // A date or a length of time after the number takes nothing from it.
     for (const serves of ["requirement 4.3 in 2027.[^posting]", "requirement 4.3 - 30 weeks.[^posting]", "4.3, within 30 weeks.[^posting]"]) expect((await of(serves)).points.map((p) => p.state), serves).toEqual(["open", "open", "answered", "open"]);
     for (const serves of ["RFP 2.1.[^posting]", "REQ 2.1.[^posting]", "RFP 2.1 and RFQ 4.1.[^posting]"]) expect((await of(serves)).points[0]!.state, serves).toBe("answered");
@@ -330,7 +393,7 @@ describe("okf claims answers", () => {
     expect(r.points[0]!.state).toBe("open");
     expect(r.notes.join("\n")).toContain("C1 in work/claims.md is retired");
     // Written under the claim, as the skill's page on upkeep says to, and in the other ways people write it.
-    for (const line of ["Retired: 2026-05-03, no longer true.", "**Retired 2026-05-03:** no longer true.", "- **Retired** 2026-05-03: no longer true.", "- Retired: 2026-05-03, no longer true."]) {
+    for (const line of ["Retired: 2026-05-03, no longer true.", "**Retired 2026-05-03:** no longer true.", "- **Retired** 2026-05-03: no longer true.", "- Retired: 2026-05-03, no longer true.", "- **Retired (2026-05-03):** no longer true.", "- Status: retired 2026-05-03, no longer true."]) {
       const after = claimsAnswers(await job({ "work/claims.md": claimsFile(`${claim("C1", "Q1.[^posting]")}\n${line}\n`) }), "work/posting.md", ["work/letter.md"])!;
       expect(after.points[0]!.state, line).toBe("open");
     }
@@ -356,7 +419,7 @@ describe("okf claims answers", () => {
 
   it("what it could not count keeps it from passing", async () => {
     const all = letter("C1, C2", ', x-animamesh-left-out: [{ point: Q3, by: human:ada, why: "a" }, { point: Q4, by: human:ada, why: "b" }]');
-    for (const [extra, said] of [["- **5** Are you free in May?", "has a bare number"], ["- **Q2** Another one.", "more than one point Q2"]] as const) {
+    for (const [extra, said] of [["- **5** Are you free in May?", "opens with a number"], ["- **Q2** Another one.", "more than one point Q2"]] as const) {
       const b = await job({ "work/posting.md": `${POSTING.trimEnd()}\n${extra}\n`, "work/letter.md": all });
       const r = await cli("okf", "claims", "answers", "work/posting.md", "work/letter.md", "--instance", b.root);
       expect(r.code, r.out).toBe(2);
@@ -364,6 +427,15 @@ describe("okf claims answers", () => {
       expect(r.out).toContain("CANNOT TELL");
       expect(r.out).not.toContain("PASS");
     }
+    // The way out is printed, and it works: name the points, and the other number is a note.
+    const stuck = await job({ "work/posting.md": `${POSTING.trimEnd()}\n\n1. Send it by post.\n`, "work/letter.md": all });
+    const said = await cli("okf", "claims", "answers", "work/posting.md", "work/letter.md", "--instance", stuck.root);
+    expect(said.code).toBe(2);
+    expect(said.out).toContain('`x-animamesh-points: ["Q1", "Q2", "Q3", "Q4"]`');
+    const settled = await job({ "work/posting.md": `${POSTING.trimEnd()}\n\n1. Send it by post.\n`.replace("type: reference", 'type: reference\nx-animamesh-points: ["Q1", "Q2", "Q3", "Q4"]'), "work/letter.md": all });
+    const passed = await cli("okf", "claims", "answers", "work/posting.md", "work/letter.md", "--instance", settled.root);
+    expect(passed.code, passed.out).toBe(0);
+    expect(passed.out).toContain("not on the request's list of points, and not counted: a list numbered 1");
     // With no output named it is a work list: it never says that nothing was missed.
     const listed = await cli("okf", "claims", "answers", "work/posting.md", "--instance", (await job({ "work/letter.md": all })).root);
     expect(listed.out).not.toContain("PASS");

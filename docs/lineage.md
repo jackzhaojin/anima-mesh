@@ -723,24 +723,40 @@ Without a person (`human:<id>`) or a reason the entry does not count, and
 the point stays open. The number goes in quotes: unquoted, YAML reads
 `4.10` as 4.1.
 
-What it reads as a point: a list item or a paragraph that opens with its
-number (`- **4.1** The site ...`, `- Q3: ...`), a heading that opens with
-one, or a row of a table whose first column is the number. A number needs
-a dot or a letter in it. Requests are numbered in more ways than that, so
-the command does not trust itself to know them all: **whatever else opens
-with a number is reported, and nothing passes while there is any** (exit
-2, "cannot tell"). That holds for a bare `7`, a list numbered 1, 2, 3 that
-does not spell out a point above it, a letter alone, a number used twice,
-two numbers on one line, a table it cannot read, and a code block or a
-comment that never closes. Each comes with what to write instead. A
-heading that only groups others (`### 4.1 Content` over `4.1.1`) is not a
-point of its own unless it has words of its own, and a chapter number
-(`## 7. Annexes`) is not one either; both are named in a note.
+**What it reads as a point**: a list item or a paragraph that opens with
+its number (`- **4.1** The site ...`, `- Q3: ...`), a heading that opens
+with one, or the rows of a table that has a column of them. A number needs
+a dot or a letter in it.
+
+**What it does with the rest.** Requests are numbered in more ways than
+any list of shapes holds, so it does not trust itself to know them all.
+Everything else that opens with a number is reported, and nothing passes
+while there is any (exit 2, "cannot tell"): a bare `7`, a list numbered 1,
+2, 3 that does not spell out a point above it, a letter alone, one number
+on two different asks, a heading over other points that has words of its
+own, a table it cannot read, a code block that never closes. A heading
+that only groups others (`### 4.1 Content` over `4.1.1`) and a chapter
+number (`## 7. Annexes`) are named in a note.
+
+**Settling it.** Some of those will be a timetable, a list of attachments
+or an ISO number, and only a person can say. So the request's file can
+name its points:
+
+```yaml
+x-animamesh-points: ["4.1", "4.2", "5.1", "5.2"]
+```
+
+The command prints that line, filled in with what it read, whenever it
+cannot tell. With it, those are the points, and other numbers become a
+note. It is held to the text: a point the command reads and the list does
+not name keeps it from passing, and one the list names stays open until a
+claim answers it. Whoever writes the list has held it against the document
+itself; the command cannot do that.
 
 What it does not count as an answer: a claim that rests on nothing, or on
 the request alone; a retired claim; a number footnoted to some other
-source; the number of a standard or a version ("WCAG 2.1"), which is
-noted; and a range on a Serves line, whatever stands between its ends. In a recorded run with real models
+source; a number that belongs to a name in front of it ("WCAG 2.1 and
+2.2", "Drupal 10.2"), which is noted; and a range on a Serves line, whatever stands between its ends. In a recorded run with real models
 one claim served "4.1 to 4.8", and behind it was a point nobody had
 answered.
 

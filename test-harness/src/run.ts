@@ -9,7 +9,7 @@ import { ModelPlayer, ScriptedPlayer, type Decision, type Player, type Situation
 import { isPriced, Meter, pricedModels, SpendCapError } from "./spend.js";
 import { FACTS, factOf, saysOldFact } from "./fact.js";
 import { keyOf, scriptedAgentProvider, tag } from "./scripted.js";
-import { DECK_FILE, deckModel, lineageOf, recordsUnder } from "./deck.js";
+import { DECK_FILE, deckModel, lineageOf, recordsUnder, wordsOf } from "./deck.js";
 import { getConcept, loadBundle, type Bundle } from "../../src/okf/bundle.js";
 import { claimSectionsOf } from "../../src/okf/claims.js";
 import { claimsAnswers, formatClaimsAnswers, openPoints, type ClaimsAnswers } from "../../src/okf/claims-answers.js";
@@ -61,6 +61,8 @@ export interface Revision {
   before: string;
   after: string;
   by: PersonId;
+  /** The phase it was made in: an answer to a review may narrow a claim, and bringing one claim up to date may not touch another. */
+  phase: string;
   /** The record whose change it answers, when it is the refresh after a fact changed: its source entry is re-dated on purpose. */
   redates?: string;
 }
@@ -206,6 +208,27 @@ export class Run {
     return d;
   }
 
+  /** Whose change the refresh in progress answers (`Revision.redates`). */
+  private redates?: string;
+
+  /**
+   * A draft on its way in. Whenever it replaces a claims file, whatever the
+   * work was for, the version before is kept beside it, so a claim that went
+   * missing is seen. Versions within one phase are one revision.
+   */
+  private async contributeDrafted(phase: string, who: PersonId, draft: string, kind: string, brain: string): Promise<ContributionResult> {
+    const file = `${PURSUIT}/${person(who).claimsFile}`;
+    const before = this.world.readBundle(TEAM, file);
+    const r = await this.contribution(phase, await contributeDraft(this.world, who, draft, kind, brain === TEAM ? TEAM : who));
+    const after = this.world.readBundle(TEAM, file);
+    // In the first phase the file is still being written: nobody has read it, and nothing rests on it.
+    if (phase === "claims" || before === null || after === null || after === before) return r;
+    const open = this.record.revisions.find((x) => x.file === file && x.phase === phase && x.redates === this.redates);
+    if (open) open.after = after;
+    else this.record.revisions.push({ file, before, after, by: who, phase, ...(this.redates ? { redates: this.redates } : {}) });
+    return r;
+  }
+
   private async contribution(phase: string, r: ContributionResult): Promise<ContributionResult> {
     this.record.contributions.push(r);
     this.note({
@@ -335,7 +358,7 @@ export class Run {
         const accepted: string[] = [];
         const refusals: string[] = [];
         for (const p of teamDrafts) {
-          const r = await this.contribution(phase, await contributeDraft(this.world, who, p, kind, brain));
+          const r = await this.contributeDrafted(phase, who, p, kind, brain);
           if (!r.ok) refusals.push(`${p}: ${r.refused}`);
           else {
             accepted.push(r.target!);
@@ -482,8 +505,6 @@ export class Run {
         });
         if (d.action === "revise" && d.text) {
           const r = await this.workThroughFrom("answer", p.id, d.text, "revision", this.fileContext(p.claimsFile, rev.file));
-          const after = this.teamFile(p.claimsFile) ?? "";
-          if (r?.ok && after !== before) this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after, by: p.id });
           this.record.answers.push({ by: p.id, review: rev.file, how: r?.ok ? "revised" : await this.answerWithoutRevising(p.id, rev.file) });
         } else if (d.action === "answer_in_words" && d.text) {
           const r = await this.contribution("answer", await answerInWords(this.world, p.id, rev.file, d.text));
@@ -564,10 +585,7 @@ export class Run {
         },
       });
       if (d.action === "fix" && d.text) {
-        const before = file;
-        const r = await this.workThroughFrom("sign", p.id, d.text, "revision", this.fileContext(p.claimsFile));
-        const after = this.teamFile(p.claimsFile) ?? "";
-        if (r?.ok && after !== before) this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after, by: p.id });
+        await this.workThroughFrom("sign", p.id, d.text, "revision", this.fileContext(p.claimsFile));
         return this.signOne(who, true);
       }
       if (d.action === "sign") {
@@ -723,11 +741,10 @@ export class Run {
         actions: { revise: `ask your agent to bring ${p.claimsFile} up to date; "text" is your ask`, leave: "leave the claims as they are" },
       });
       if (d.action !== "revise" || !d.text) return;
-      const before = this.teamFile(p.claimsFile) ?? "";
-      const r = await this.workThroughFrom("refresh", id, d.text, "refresh", `${this.fileContext(p.claimsFile)}\n\n${context}`);
+      this.redates = redates;
+      const r = await this.workThroughFrom("refresh", id, d.text, "refresh", `${this.fileContext(p.claimsFile)}\n\n${context}`).finally(() => (this.redates = undefined));
       if (!r?.ok) return;
       mine.revised = true;
-      this.record.revisions.push({ file: `${PURSUIT}/${p.claimsFile}`, before, after: this.teamFile(p.claimsFile) ?? "", by: id, redates });
       await this.signOne(id, true);
       mine.signed = this.isSigned(id);
     };
@@ -743,10 +760,12 @@ export class Run {
     // Then whoever built a claim on one of those: the record is not theirs to cite, and their words may still give the old value.
     const lin = lineageOf(await loadBundle(path.join(this.world.dirOf(TEAM), "bundle")));
     for (const p of PEOPLE.filter((x) => !change.direct.includes(`${PURSUIT}/${x.claimsFile}`))) {
-      const behind = [...lin.claims.values()].filter((c) => c.owner === p.id && recordsUnder(lin, [c.id]).includes(change.record) && saysOldFact(lin.sections.get(c.id) ?? "", fact));
+      const behind = [...lin.claims.values()].filter((c) => c.owner === p.id && recordsUnder(lin, [c.id]).includes(change.record) && saysOldFact(wordsOf(lin, c.id), fact));
       if (!behind.length) continue;
       const under = [...new Set(behind.flatMap((c) => c.uses.map((id) => lin.claims.get(id)!).filter((u) => u && u.owner !== p.id && recordsUnder(lin, [u.id]).includes(change.record))))];
       const from = under[0] ? person(under[0].owner) : person("nora");
+      // Nothing to bring up to date to while the claim under it says what it always said.
+      if (!done.owners.some((o) => o.id === from.id && o.revised)) continue;
       await bring(
         p.id,
         [`${from.first} brought ${under.map((u) => u.id).join(" and ")} up to date: ${fact.what}, ${fact.was} is now ${fact.now}. Your ${behind.map((c) => c.id).join(" and ")} in ${PURSUIT}/${p.claimsFile} rests on that and still says what it said before.`],
@@ -773,7 +792,7 @@ export class Run {
           `${PURSUIT}/${file} as it stands (write it out in full; change only what the claims changed):\n\n${this.teamFile(file) ?? ""}\n\n${claims}`,
         )
       )?.ok;
-    if (saysOldFact(this.teamFile("proposal.md") ?? "", fact, true)) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
+    if (saysOldFact(parseConcept(this.teamFile("proposal.md") ?? "")?.body ?? "", fact, true)) done.proposal = await redo("proposal.md", "proposal", "The proposal still says what the record said before.");
     if (this.teamFile(DECK_FILE) && change.pages.length) done.deck = await redo(DECK_FILE, "deck", `Page(s) ${change.pages.join(" and ")} of the deck rest on claims that changed.`);
   }
 
@@ -872,7 +891,18 @@ export class Run {
         [`${rel} as it stands (write it out in full; add only what was asked):\n\n${this.teamFile("proposal.md") ?? ""}`, ...claims.map((f) => `${f}:\n\n${this.world.readBundle(TEAM, f) ?? ""}`)].join("\n\n"),
       );
     }
-    for (const x of done.leftOut) await this.contribution("request", await leaveOut(this.world, "priya", rel, `${PURSUIT}/rfp.md`, x.point, x.why));
+    for (const x of done.leftOut) {
+      const r = await this.contribution("request", await leaveOut(this.world, "priya", rel, `${PURSUIT}/rfp.md`, x.point, x.why));
+      if (r.ok) continue;
+      const d = await this.decide("request", {
+        key: `request.reason ${x.point}`,
+        who: "priya",
+        text: `Your reason for leaving out point ${x.point} was not recorded, because the team reads it: ${r.refused}. The point stays open until there is a reason the team may read.`,
+        actions: { leave_out: 'give another reason; "text" is the reason', pass: "leave the point open" },
+      });
+      if (d.action === "leave_out" && d.text && (await this.contribution("request", await leaveOut(this.world, "priya", rel, `${PURSUIT}/rfp.md`, x.point, d.text))).ok) x.why = d.text;
+      else done.leftOut = done.leftOut.filter((y) => y !== x);
+    }
     const last = (await this.answers())!;
     done.answered = done.open.filter((id) => last.points.some((p) => p.id === id && p.state === "answered"));
     done.left = openPoints(last).map((p) => p.id);
@@ -890,7 +920,6 @@ export class Run {
     const r = await this.workThroughFrom("request", "priya", ask, "revision", this.fileContext(claimsFile));
     const after = this.teamFile(claimsFile) ?? "";
     if (!r?.ok || after === before) return false;
-    this.record.revisions.push({ file: `${PURSUIT}/${claimsFile}`, before, after, by: "priya" });
     await this.signOne("priya", true);
     return this.isSigned("priya");
   }
