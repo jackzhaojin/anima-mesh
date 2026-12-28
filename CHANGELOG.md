@@ -115,8 +115,11 @@ account that has it), and the run's first line and its report say who pays.
 of the machine but the date: no tools, files, saved session or memory, and no
 variable of a Claude Code session the run was started from (the first try
 told it the signed-in user's e-mail address). A harness that can open files
-is refused. The key has been tried on single calls this way, and on full runs
-by the direct API (`anthropic-api-key`, still there by name).
+is refused. Two real runs on a subscription, 123 calls and none failed: one
+played to the end (20 of 21 checks), and one, on this code, stopped at the
+default cap of $6, which is $10 now. The key has been tried on single calls
+this way, and on full runs by the direct API (`anthropic-api-key`, still
+there by name).
 
 An option the harness does not know is refused now, and used to be ignored. A
 run whose agents fail twice running on the same error stops. A judge that

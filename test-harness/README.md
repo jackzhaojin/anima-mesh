@@ -105,7 +105,7 @@ every login there is, one tiny call each.
 
 ```bash
 pnpm mesh-harness run                                   # scripted, about 2 s
-pnpm mesh-harness run --mode ai --label try1            # one real run (cap $6)
+pnpm mesh-harness run --mode ai --label try1            # one real run (cap $10)
 pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
@@ -117,7 +117,7 @@ pnpm mesh-harness record <run>                          # film a replay of a run
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
-Options: `--cap <usd>` (spend cap, at API prices; every model call is counted, one that
+Options: `--cap <usd>` (spend cap, at API prices, $10 when not given; every model call is counted, one that
 failed at the size of its prompt; the run stops when it is reached, and a
 model whose price is not known does not start), `--rounds <n>` (times a person may send an
 agent back per piece of work, default 3; a draft the gate refuses on the

@@ -46,8 +46,9 @@ ai mode reaches Claude through the Agent SDK, and the harness says who pays:
   claude-agent-sdk-api-key  ANTHROPIC_API_KEY        API credits
 With no --harness it is the first of the two there is a credential for, in the
 environment or in the engine's git-ignored .env.local or .env. Credentials are
-never printed or saved. --cap is counted at API prices whoever pays. The direct
-API is there too: anthropic-api (the token) and anthropic-api-key (the key).`;
+never printed or saved. --cap (default 10) is counted at API prices whoever
+pays. The direct API is there too: anthropic-api (the token) and
+anthropic-api-key (the key).`;
 
 /** process.env, with the engine's git-ignored .env.local and .env filling what it lacks. Values are never printed. */
 function loadEnv(): Record<string, string | undefined> {
@@ -91,6 +92,12 @@ function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: s
 
 /** Said before anything is spent, so a run on the wrong bill can be stopped. */
 const whoPays = (harness: string): string => `Real models: ${harness}, paid from ${PAID_FROM[paidFrom(harness)!]}`;
+
+/**
+ * What a real-model run may use when nobody says, at API prices. Whole runs have been worth up to $5.79; one whose
+ * people asked for more rewrites stopped at the old $6 in the middle of the deck, with everything before it spent.
+ */
+const CAP_AI = 10;
 
 /** A number of dollars, or a reason to stop before anything is spent. */
 function dollars(flags: Map<string, string | true>, otherwise: number): number {
@@ -227,7 +234,7 @@ export async function main(argv: string[], at: { env?: Record<string, string | u
     const env = logins();
     // With no login the page offers scripted runs only; a harness asked for by name must have its own.
     const real = flags.has("harness") || readyHarnesses(env).length ? chooseHarness(env, flags.get("harness")) : null;
-    const capAi = dollars(flags, 6);
+    const capAi = dollars(flags, CAP_AI);
     // Each real-model run has a cap of its own, so only one goes at a time.
     let aiRunning = false;
     const server = await startServer(Number(flags.get("port") ?? 4600), runsDir, {
@@ -301,7 +308,7 @@ export async function main(argv: string[], at: { env?: Record<string, string | u
     console.error(`--repeat is a whole number from 1, not ${String(flags.get("repeat"))}`);
     return 2;
   }
-  const capUsd = dollars(flags, mode === "ai" ? 6 : 1);
+  const capUsd = dollars(flags, mode === "ai" ? CAP_AI : 1);
   const base = String(flags.get("label") ?? mode);
   const reports: RunReport[] = [];
   const env = mode === "ai" ? logins() : {};

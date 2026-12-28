@@ -268,3 +268,25 @@ tokens in and 277,000 out.
   her is not settled.
 - **What the judge marked down** is again the team's own caveats in the
   buyer's text, and a date that rests on sixteen people nobody has reserved.
+
+### The same day, on the code of v3.3.3: stopped at the cap
+
+`v333-final` (run folder `2026-12-28-214433-v333-final`, commit `4fab091`),
+the same model, effort and login, with the cap at its default of $6.
+
+64 calls in 32 minutes, none failed. It stopped at $6.03 with the deck sent
+back once, so there is no deck, no changed fact, no last check, no send and no
+judge's score. Eight checks failed: seven for what was never reached or for
+the cap itself, and one for something real. Priya's revised claims lost a
+source (`rewrites_kept`, K4), and she contributed and signed them.
+
+- **The money went on rewrites.** 22 agent turns before the deck was sent back,
+  where the run before had 13 up to its accepted deck: the people asked for more
+  changes, and the gate refused three files (a claim with no evidence line, a
+  retired claim without its lines, a date on a slide that no claim holds). The
+  login and the fixes had no part in it: with no cache and no second model,
+  every token was plain input or output.
+- **$6 was too low for a run on 5.6**, and a run that stops has spent it all the
+  same. The default is $10 since v3.3.3.
+- **Point 4.3 was claimed this time**, with the date and its limits, and
+  signed. So 5.6 does not always end where the two runs above did.

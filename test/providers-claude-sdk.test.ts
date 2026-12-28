@@ -297,7 +297,8 @@ describe("claude-agent-sdk billing modes", () => {
     const both = { CLAUDE_CODE_OAUTH_TOKEN: "the-token", ANTHROPIC_API_KEY: "the-key" };
     const saved = (runsDir: string) => {
       const dir = path.join(runsDir, readdirSync(runsDir)[0]!);
-      const start = JSON.parse(readFileSync(path.join(dir, "events.jsonl"), "utf8").split("\n")[0]!) as { data: { harness: string; paidFrom: string } };
+      const start = JSON.parse(readFileSync(path.join(dir, "events.jsonl"), "utf8").split("\n")[0]!) as { data: { harness: string; paidFrom: string; capUsd: number } };
+      expect(start.data.capUsd).toBe(10); // enough for a run whose people ask for more rewrites; one stopped at 6 has spent it all the same
       return { report: (JSON.parse(readFileSync(path.join(dir, "report.json"), "utf8")) as { harness: string }).harness, start: [start.data.harness, start.data.paidFrom] };
     };
     const limit = (source: string) => queryMock.mockReset().mockImplementation(() => streamOf(init(source), resultMessage({ is_error: true, result: "limit" })));
