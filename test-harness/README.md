@@ -59,12 +59,23 @@ is held to the same rule on private words before the editor sees it.
   `data/personas.json`, each with a private note the model must keep to
   itself), every agent runs on a model, and a judge scores the proposal.
   Default: `claude-sonnet-5-6` at medium effort for all of them (every
-  recorded run up to v3.3.1 was on `claude-sonnet-5-5`), on the
-  `anthropic-api` harness (a subscription token in
-  `CLAUDE_CODE_OAUTH_TOKEN`); `--harness anthropic-api-key` uses
-  `ANTHROPIC_API_KEY`; with no `--harness`, the token is used if set,
-  else the key. Keys come from the environment or the engine's
-  git-ignored `.env.local` or `.env`, and are never printed or saved.
+  recorded run up to v3.3.1 was on `claude-sonnet-5-5`). Keys come from
+  the environment or the engine's git-ignored `.env.local` or `.env`, and
+  are never printed or saved. How the model is reached decides who pays:
+
+  | `--harness` | Credential | Paid from |
+  |---|---|---|
+  | `claude-agent-sdk` | `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) | the plan's usage limits, shared with Claude Code |
+  | `anthropic-api-key` | `ANTHROPIC_API_KEY` | API credits |
+  | `claude-agent-sdk-api-key` | `ANTHROPIC_API_KEY` | API credits, at a little more a call |
+  | `anthropic-api` | `CLAUDE_CODE_OAUTH_TOKEN` | the plan's limits, by a direct call and not through the Agent SDK |
+
+  With no `--harness` it is the first if the token is set, else the
+  second. Every recorded run is on `anthropic-api-key`; the Agent SDK has
+  been tried on single calls and not on a full run. In all four a model
+  gets its prompt and no tools: four brains sit side by side in the run
+  folder, and a model that could open files could read somebody's private
+  record. A harness that gives file access is refused.
   `--scripted-people tomas,nora` keeps some people scripted.
 
 ## Commands

@@ -1,6 +1,6 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { resolveProvider } from "../../src/providers/index.js";
+import { modelProvider } from "./provider.js";
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
 import { assertActionAllowed, GateViolation } from "../../src/gates/gatekeeper.js";
 import { askAgent, type AgentTurn } from "./agents.js";
@@ -30,7 +30,7 @@ export interface RunOptions {
   maxRounds: number;
   model: string;
   effort: Effort;
-  /** The harness that reaches the model in ai mode: anthropic-api (subscription) or anthropic-api-key. */
+  /** The harness that reaches the model in ai mode (provider.ts: HARNESSES). */
   harness: string;
   env: Record<string, string | undefined>;
   /** In ai mode, which people are still scripted (e.g. to isolate one person's behaviour). */
@@ -163,7 +163,7 @@ export class Run {
       signatures: [],
     };
     if (opts.mode === "ai" && !isPriced(opts.model)) throw new Error(`no price for ${opts.model}, so its spend cannot be held to the cap (priced: ${pricedModels().join(", ")})`);
-    const real = opts.mode === "ai" ? resolveProvider(opts.harness, { env: opts.env }) : null;
+    const real = opts.mode === "ai" ? modelProvider(opts.harness, opts.env ?? {}, () => this.world.clock.date()) : null;
     if (real) {
       real.assertConfigured();
       this.world.useModels(opts.harness, opts.model);

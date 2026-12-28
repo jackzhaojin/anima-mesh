@@ -121,7 +121,8 @@ capability; the prompt states the grant — or the refusal — out loud, so an
 unrun check is reported as a gap, never as "nothing changed".
 Optional: `effort: low|medium|high|xhigh|max` — how hard the model
 thinks, sent as the Messages API's `output_config.effort` by the
-`anthropic-api` harnesses and ignored by harnesses without that dial;
+`anthropic-api` harnesses, as `effort` by the `claude-agent-sdk` ones, and
+ignored by harnesses without that dial;
 absent means the model's own default, which moves with the model: `high`
 on Claude Sonnet 5.5, `medium` on Claude Sonnet 5.6. Set it where the
 difference matters.

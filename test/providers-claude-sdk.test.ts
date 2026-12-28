@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   createClaudeAgentSdkProvider,
@@ -57,6 +58,51 @@ describe("claude-agent-sdk provider", () => {
     expect(options.settingSources).toEqual([]);
     expect(options.allowedTools).toEqual(["Read", "Grep", "Glob"]);
     expect(options.maxTurns).toBe(25);
+  });
+
+  it("never returns an API error as the report: the SDK calls it a success", async () => {
+    queryMock.mockImplementation(() => streamOf(resultMessage({ is_error: true, result: "Credit balance is too low" })));
+    const provider = createClaudeAgentSdkProvider({ env: ENV });
+    await expect(provider.run({ prompt: "p", cwd: "/" })).rejects.toThrow(/claude-agent-sdk → Credit balance is too low/);
+  });
+
+  it("tools: none leaves the model the prompt and nothing else, even when a run budgets web searches", async () => {
+    vi.stubEnv("CLAUDE_CODE_USER_EMAIL", "someone@example.com");
+    vi.stubEnv("CLAUDE_CODE_ENTRYPOINT", "claude-desktop");
+    queryMock.mockImplementation(() => streamOf(resultMessage()));
+    const bare = createClaudeAgentSdkProvider({ env: ENV, tools: "none" });
+    await bare.run({ prompt: "p", cwd: "/", webSearchMaxUses: 3, effort: "medium" });
+    const { options } = queryMock.mock.calls[0]![0];
+    expect(options.tools).toEqual([]);
+    expect(options.allowedTools).toEqual([]);
+    expect(options.persistSession).toBe(false);
+    expect(options.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY).toBe("1");
+    // An empty config folder: the usual one gives the model the signed-in user's e-mail address.
+    expect(readdirSync(options.env.CLAUDE_CONFIG_DIR)).toEqual([]);
+    // Nothing of a Claude Code session this run may have been started from.
+    expect(Object.keys(options.env).filter((k) => k.startsWith("CLAUDE")).sort()).toEqual([
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR",
+    ]);
+    expect(options.env.PATH).toBe(process.env.PATH);
+    expect(options.effort).toBe("medium");
+    expect(bare.capabilities).toEqual({ fileReads: false, webSearch: false });
+    // The default is as it was: read-only tools, the session saved, no effort sent unless asked for.
+    const plain = createClaudeAgentSdkProvider({ env: ENV });
+    await plain.run({ prompt: "p", cwd: "/" });
+    const before = queryMock.mock.calls[1]![0].options;
+    expect(before.allowedTools).toEqual(["Read", "Grep", "Glob"]);
+    for (const k of ["tools", "persistSession", "effort"]) expect(before, k).not.toHaveProperty(k);
+    expect(before.env.CLAUDE_CONFIG_DIR).toBe(process.env.CLAUDE_CONFIG_DIR);
+    expect(plain.capabilities).toEqual({ fileReads: true, webSearch: true });
+  });
+
+  it("the multiplayer harness goes through it with no tools, and its own calendar has the last word", async () => {
+    queryMock.mockImplementation(() => streamOf(resultMessage()));
+    const { modelProvider } = await import("../test-harness/src/provider.js");
+    await modelProvider("claude-agent-sdk", ENV, () => "2026-10-22").run({ prompt: "the ask", cwd: "/" });
+    const { prompt, options } = queryMock.mock.calls[0]![0];
+    expect(options.tools).toEqual([]);
+    expect(prompt).toMatch(/^the ask\n\nToday is 2026-10-22\. Any other date/);
   });
 
   it("pins the ctx token into the subprocess env (SDK env replaces, not merges)", async () => {

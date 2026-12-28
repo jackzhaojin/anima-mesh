@@ -41,7 +41,9 @@ export class Meter {
     const output = t.output_tokens ?? 0;
     const read = t.cache_read_input_tokens ?? 0;
     const write = t.cache_creation_input_tokens ?? 0;
-    const usd = (input * p.input + output * p.output + read * p.cacheRead + write * p.cacheWrite) / 1e6;
+    // The Agent SDK caches for an hour, which costs twice the input price to write; the listed price is for five minutes.
+    const hour = (tokens as { cache_creation?: { ephemeral_1h_input_tokens?: number } } | undefined)?.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+    const usd = (input * p.input + output * p.output + read * p.cacheRead + (write - hour) * p.cacheWrite + hour * 2 * p.input) / 1e6;
     const rec = { who, model, inputTokens: input + read + write, outputTokens: output, usd, ms };
     this.calls.push(rec);
     return rec;

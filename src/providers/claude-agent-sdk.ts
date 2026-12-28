@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { getEnv } from "../instance/env-core.js";
 import type { AgentWorkerProvider, ProviderRunOptions, ProviderResult } from "./types.js";
 import type { ApiProviderContext } from "./moonshot-api.js";
@@ -68,14 +71,35 @@ export function sdkChildEnv(
   return out;
 }
 
-function createSdkProvider(mode: SdkAuthMode, ctx: ApiProviderContext): AgentWorkerProvider {
+export interface SdkProviderContext extends ApiProviderContext {
+  /**
+   * "none": the model gets the prompt and nothing of this machine. No file,
+   * no search, no saved session, no memory, an empty config folder, and none
+   * of the CLAUDE* variables a run started from inside a Claude Code session
+   * inherits. Those told the model the signed-in user's e-mail address, and
+   * labelled the call as that session's, which API credits do not cover (a
+   * 400, "Credit balance is too low"; both seen 2026-12-28).
+   * Default: the read-only tools.
+   */
+  tools?: "read-only" | "none";
+}
+
+/** One empty CLI config folder for the life of the process. */
+let emptyConfig: string | undefined;
+const emptyConfigDir = (): string => (emptyConfig ??= mkdtempSync(path.join(tmpdir(), "animamesh-sdk-")));
+
+const withoutClaudeVars = (env: Record<string, string | undefined>): Record<string, string | undefined> =>
+  Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("CLAUDE")));
+
+function createSdkProvider(mode: SdkAuthMode, ctx: SdkProviderContext): AgentWorkerProvider {
   const env = ctx.env ?? {};
+  const noTools = ctx.tools === "none";
 
   return {
     name: mode.name,
     // Tools are whitelisted by this provider itself (below), so unlike the
     // CLI harnesses both answers here are facts, not guesses.
-    capabilities: { fileReads: true, webSearch: true },
+    capabilities: { fileReads: !noTools, webSearch: !noTools },
 
     assertConfigured(): void {
       if (!getEnv(env, mode.envVar)) {
@@ -98,11 +122,18 @@ function createSdkProvider(mode: SdkAuthMode, ctx: ApiProviderContext): AgentWor
           cwd: opts.cwd, // bundle root: relative reads keep working, same as claude-code
           maxTurns: MAX_TURNS,
           settingSources: [], // no user/project settings bleed into agent runs
-          allowedTools: (opts.webSearchMaxUses ?? 0) > 0 ? [...ALLOWED_TOOLS, WEB_TOOL] : ALLOWED_TOOLS,
+          // `allowedTools` only waives the permission question; `tools: []` is what takes them away.
+          ...(noTools
+            ? { tools: [], allowedTools: [], persistSession: false }
+            : { allowedTools: (opts.webSearchMaxUses ?? 0) > 0 ? [...ALLOWED_TOOLS, WEB_TOOL] : ALLOWED_TOOLS }),
+          ...(opts.effort ? { effort: opts.effort } : {}),
           // SDK option REPLACES the subprocess env (not merged) — spread
           // process.env ourselves, minus every competing credential, and pin
           // this mode's one credential on top.
-          env: sdkChildEnv(mode.envVar, token),
+          env: {
+            ...sdkChildEnv(mode.envVar, token, noTools ? withoutClaudeVars(process.env) : process.env),
+            ...(noTools ? { CLAUDE_CONFIG_DIR: emptyConfigDir(), CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } : {}),
+          },
         },
       });
 
@@ -118,6 +149,8 @@ function createSdkProvider(mode: SdkAuthMode, ctx: ApiProviderContext): AgentWor
             }
           }
           if (message.type === "result") {
+            // A refused request (no credit, a bad key) arrives as a "success" whose text is the error.
+            if (message.is_error) throw new Error(`${mode.name} → ${"result" in message ? message.result.slice(0, 300) : message.subtype}`);
             if (message.subtype === "success") {
               progress(`${mode.name}: done`);
               return {
@@ -150,11 +183,11 @@ function createSdkProvider(mode: SdkAuthMode, ctx: ApiProviderContext): AgentWor
   };
 }
 
-export function createClaudeAgentSdkProvider(ctx: ApiProviderContext = {}): AgentWorkerProvider {
+export function createClaudeAgentSdkProvider(ctx: SdkProviderContext = {}): AgentWorkerProvider {
   return createSdkProvider(OAUTH, ctx);
 }
 
-export function createClaudeAgentSdkApiKeyProvider(ctx: ApiProviderContext = {}): AgentWorkerProvider {
+export function createClaudeAgentSdkApiKeyProvider(ctx: SdkProviderContext = {}): AgentWorkerProvider {
   return createSdkProvider(API_KEY, ctx);
 }
 

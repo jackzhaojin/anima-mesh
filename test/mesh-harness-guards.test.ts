@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Run } from "../test-harness/src/run.js";
+import { defaultHarness, HARNESSES, modelProvider } from "../test-harness/src/provider.js";
 import { FACTS, saysOldFact } from "../test-harness/src/fact.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { answerInWords, contributeDraft, contributeRecord, sign } from "../test-harness/src/contribute.js";
@@ -240,6 +241,21 @@ describe("mesh harness: the cap holds, and only this machine starts a run", () =
     const { main } = await import("../test-harness/src/cli.js");
     await expect(main(["run", "--cap", "6usd"])).rejects.toThrow(/--cap is a number of dollars/);
     expect(await main(["run", "--repeat", "five"])).toBe(2);
+  });
+
+  it("counts an hour's cache write at twice the input price, as the Agent SDK's calls are billed", () => {
+    const meter = new Meter(6);
+    const usd = (cache_creation?: object) => meter.record("x", "claude-sonnet-5-6", { cache_creation_input_tokens: 1_000_000, ...(cache_creation ? { cache_creation } : {}) }, 1).usd;
+    expect(usd()).toBeCloseTo(2.5);
+    expect(usd({ ephemeral_1h_input_tokens: 1_000_000, ephemeral_5m_input_tokens: 0 })).toBeCloseTo(4);
+  });
+
+  it("reaches a model only by a way that opens no file, and picks the way from the credential there is", async () => {
+    await import("../src/providers/node-providers.js"); // registers the ones that can read files
+    for (const harness of HARNESSES) expect(modelProvider(harness, {}).capabilities?.fileReads, harness).toBe(false);
+    for (const harness of ["claude-code", "opencode"]) expect(() => modelProvider(harness, {}), harness).toThrow(/open files/);
+    expect(defaultHarness({ CLAUDE_CODE_OAUTH_TOKEN: "t", ANTHROPIC_API_KEY: "k" })).toBe("claude-agent-sdk");
+    expect(defaultHarness({ ANTHROPIC_API_KEY: "k" })).toBe("anthropic-api-key");
   });
 
   it("answers no other site, by its Origin or by a name that only points here", async () => {

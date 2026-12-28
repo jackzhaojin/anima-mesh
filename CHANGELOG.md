@@ -30,7 +30,20 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [Unreleased]
 
-- Nothing yet.
+- **The multiplayer harness can run on a subscription through the Agent
+  SDK** (`--harness claude-agent-sdk`, the default when
+  `CLAUDE_CODE_OAUTH_TOKEN` is set), so test runs need not spend API
+  credits. The model gets its prompt and nothing of the machine it runs on:
+  no tools, no files, no saved session, no memory, and no variable of a
+  Claude Code session it was started from. The first try told the model the
+  signed-in user's e-mail address. A harness that can open files is refused.
+  Tried on single calls, not yet on a full run.
+- **Fixed: `claude-agent-sdk` returned an API error as the agent's report.**
+  The SDK calls a refused request ("Credit balance is too low") a success;
+  the run fails now, with that text. The two Agent SDK harnesses also pass
+  on an agent's `effort:`.
+- The harness counts a cache write kept for an hour, as the Agent SDK's
+  are, at its own price.
 
 ## [v3.3.x] - the mesh, played
 

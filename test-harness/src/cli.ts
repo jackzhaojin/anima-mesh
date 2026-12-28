@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { resolveProvider } from "../../src/providers/index.js";
+import { defaultHarness, modelProvider } from "./provider.js";
 import { EFFORTS, type Effort } from "../../src/providers/types.js";
 import { runChecks } from "./checks.js";
 import { judge } from "./judge.js";
@@ -27,7 +27,8 @@ const RUNS_DIR = path.join(ENGINE_ROOT, "test-harness/runs");
 const USAGE = `usage:
   pnpm mesh-harness run [--mode scripted|ai] [--label <name>] [--repeat <n>]
                         [--cap <usd>] [--rounds <n>] [--no-edges] [--no-judge]
-                        [--harness anthropic-api|anthropic-api-key]
+                        [--harness claude-agent-sdk|claude-agent-sdk-api-key|
+                                   anthropic-api|anthropic-api-key]
                         [--model claude-sonnet-5-6] [--effort medium]
                         [--scripted-people priya,tomas] [--quiet]
                         [--serve [--port 4600]] [--pace <ms>]
@@ -40,10 +41,11 @@ const USAGE = `usage:
 --serve opens the run in a browser (http://localhost:4600) and follows it
 live; --pace slows each step of a scripted run so it can be watched.
 
-ai mode reads CLAUDE_CODE_OAUTH_TOKEN (harness anthropic-api) or
-ANTHROPIC_API_KEY (anthropic-api-key) from the environment or from the
-engine's git-ignored .env.local or .env; with no --harness it uses the
-token if there is one, else the key. Keys are never printed or saved.
+ai mode reads CLAUDE_CODE_OAUTH_TOKEN (a subscription's limits) or, for the
+harnesses that end in -api-key, ANTHROPIC_API_KEY (API credits), from the
+environment or from the engine's git-ignored .env.local or .env. With no
+--harness it uses the token through the Agent SDK if there is one, else the
+key. Keys are never printed or saved.
   pnpm mesh-harness check-key   one tiny call, to prove the key works`;
 
 /** process.env, with the engine's git-ignored .env.local and .env filling what it lacks. Values are never printed. */
@@ -59,13 +61,6 @@ function loadEnv(): Record<string, string | undefined> {
     }
   }
   return env;
-}
-
-/** The harness to reach the model with, when none is named: the subscription token if there is one, else the API key. */
-function defaultHarness(env: Record<string, string | undefined>): string {
-  if (env.CLAUDE_CODE_OAUTH_TOKEN) return "anthropic-api";
-  if (env.ANTHROPIC_API_KEY) return "anthropic-api-key";
-  return "anthropic-api";
 }
 
 function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: string[] } {
@@ -137,7 +132,7 @@ async function playOne(opts: {
   const checks = await runChecks(run);
   let judgement;
   if (opts.mode === "ai" && opts.judge) {
-    const provider = run.meter.wrap(resolveProvider(opts.harness, { env: opts.env }), "judge");
+    const provider = run.meter.wrap(modelProvider(opts.harness, opts.env, () => run.world.clock.date()), "judge");
     judgement = await judge(run.world, provider, opts.model, opts.effort);
   }
   const rep = buildReport(run, checks, judgement);
@@ -170,7 +165,7 @@ export async function main(argv: string[]): Promise<number> {
   if (cmd === "check-key") {
     const env = loadEnv();
     const harness = String(flags.get("harness") ?? defaultHarness(env));
-    const provider = resolveProvider(harness, { env });
+    const provider = modelProvider(harness, env);
     try {
       provider.assertConfigured();
       const r = await provider.run({ prompt: "Answer with the single word: ready", cwd: "/", model: String(flags.get("model") ?? "claude-sonnet-5-6"), effort: "low" });
