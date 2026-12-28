@@ -153,34 +153,59 @@ describe("anthropic-api provider (subscription OAuth over plain fetch)", () => {
 
   it("spells thinking-off per model: between_tools on sonnet-5-5, low effort where it cannot be disabled", () => {
     expect(thinkingOffFields("claude-sonnet-5-5")).toEqual({ thinking: { type: "between_tools" } });
+    expect(thinkingOffFields("claude-sonnet-5-6")).toEqual({ output_config: { effort: "low" } });
+    expect(thinkingOffFields("claude-opus-5-6")).toEqual({ output_config: { effort: "low" } });
     expect(thinkingOffFields("claude-opus-5-5")).toEqual({ output_config: { effort: "low" } });
     expect(thinkingOffFields("claude-fable-5-1")).toEqual({ output_config: { effort: "low" } });
     expect(thinkingOffFields("claude-sonnet-5")).toEqual({ thinking: { type: "disabled" } });
     expect(thinkingOffFields("claude-opus-4-8")).toEqual({ thinking: { type: "disabled" } });
   });
 
-  it("the default model (claude-sonnet-5-5) retries with between_tools, never the 400ing 'disabled'", async () => {
+  it("the default model (claude-sonnet-5-6) retries at low effort with more room, and sends no thinking field, which it answers with a 400", async () => {
     const thinkingOnly = new Response(
       JSON.stringify({ content: [{ type: "thinking", thinking: "" }], stop_reason: "max_tokens" }),
       { status: 200 },
     );
     const fetchImpl = vi.fn().mockResolvedValueOnce(thinkingOnly).mockResolvedValueOnce(okResponse("report"));
     const provider = createAnthropicApiProvider({ env: ENV, fetchImpl });
-    const result = await provider.run({ prompt: "p", cwd: "/" });
+    const result = await provider.run({ prompt: "p", cwd: "/", effort: "high" });
     expect(result.text).toBe("report");
-    const retry = JSON.parse(fetchImpl.mock.calls[1]![1].body);
+    const [first, retry] = fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body));
+    expect(first.model).toBe("claude-sonnet-5-6");
+    expect(first.output_config).toEqual({ effort: "high" });
+    expect(retry.model).toBe("claude-sonnet-5-6");
+    expect(retry.thinking).toBeUndefined();
+    expect(retry.output_config).toEqual({ effort: "low" });
+    expect(retry.max_tokens).toBe(first.max_tokens * 2);
+  });
+
+  it("claude-sonnet-5-5 still retries with between_tools, never the 400ing 'disabled'", async () => {
+    const thinkingOnly = new Response(
+      JSON.stringify({ content: [{ type: "thinking", thinking: "" }], stop_reason: "max_tokens" }),
+      { status: 200 },
+    );
+    const fetchImpl = vi.fn().mockResolvedValueOnce(thinkingOnly).mockResolvedValueOnce(okResponse("report"));
+    const provider = createAnthropicApiProvider({ env: ENV, fetchImpl });
+    const result = await provider.run({ prompt: "p", cwd: "/", model: "claude-sonnet-5-5" });
+    expect(result.text).toBe("report");
+    const [first, retry] = fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body));
     expect(retry.model).toBe("claude-sonnet-5-5");
     expect(retry.thinking).toEqual({ type: "between_tools" });
+    expect(retry.max_tokens).toBe(first.max_tokens); // thinking really is off here, so 16K is enough to write in
   });
 
   it("asks for the server-side refusal fallback on models that take the default form", async () => {
     const fetchImpl = vi.fn().mockImplementation(async () => okResponse());
     const provider = createAnthropicApiProvider({ env: ENV, fetchImpl });
-    await provider.run({ prompt: "p", cwd: "/", model: "claude-sonnet-5-5" });
-    await provider.run({ prompt: "p", cwd: "/", model: "claude-sonnet-5" });
-    const [newer, older] = fetchImpl.mock.calls.map(([, init]) => init);
-    expect(newer.headers["anthropic-beta"]).toBe("oauth-2025-04-20,server-side-fallback-2026-07-01");
-    expect(JSON.parse(newer.body).fallbacks).toBe("default");
+    const newer = ["claude-sonnet-5-6", "claude-opus-5-6", "claude-sonnet-5-5"];
+    for (const model of [...newer, "claude-sonnet-5"]) await provider.run({ prompt: "p", cwd: "/", model });
+    const sent = fetchImpl.mock.calls.map(([, init]) => init);
+    const older = sent.pop()!;
+    expect(sent).toHaveLength(newer.length);
+    for (const init of sent) {
+      expect(init.headers["anthropic-beta"]).toBe("oauth-2025-04-20,server-side-fallback-2026-07-01");
+      expect(JSON.parse(init.body).fallbacks).toBe("default");
+    }
     expect(older.headers["anthropic-beta"]).toBe("oauth-2025-04-20");
     expect(JSON.parse(older.body).fallbacks).toBeUndefined();
   });
@@ -431,6 +456,27 @@ describe("anthropic-api — streamed responses", () => {
     expect(result.tokens).toEqual({ input_tokens: 10, output_tokens: 20 });
   });
 
+  it("a thinking keepalive with no text adds nothing to the block that is replayed", async () => {
+    // Sonnet 5.6 and Opus 5.6 send an empty thinking_delta about once a second
+    // while they think. Those seen on 2026-12-28 carried `thinking: ""`; one
+    // without the field would have written the word "undefined" into the block.
+    const pausedStream = sse([
+      { type: "message_start", message: { role: "assistant", content: [] } },
+      { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "thinking_delta" } },
+      { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "sig" } },
+      { type: "content_block_stop", index: 0 },
+      { type: "message_delta", delta: { stop_reason: "pause_turn" } },
+      { type: "message_stop" },
+    ]);
+    const fetchImpl = vi.fn().mockResolvedValueOnce(pausedStream).mockResolvedValueOnce(okStream(["done"]));
+    const provider = createAnthropicApiProvider({ env: ENV, fetchImpl });
+    await provider.run({ prompt: "p", cwd: "/", webSearchMaxUses: 2 });
+    const replay = JSON.parse(fetchImpl.mock.calls[1]![1].body).messages[1];
+    expect(replay.content).toEqual([{ type: "thinking", thinking: "", signature: "sig" }]);
+  });
+
   it("reconstructs a paused turn's blocks — server_tool_use input included — for the replay", async () => {
     // The continuation replays assistant content verbatim; a tool input lost
     // in reassembly would restart the sweep from nothing.
@@ -538,7 +584,7 @@ describe("anthropic-api-key — metered API credits", () => {
   it("keeps the refusal-fallback beta (public API beta) without the OAuth one", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(okResponse());
     const provider = createAnthropicApiKeyProvider({ env: KEY_ENV, fetchImpl });
-    await provider.run({ prompt: "p", cwd: "/" }); // default claude-sonnet-5-5
+    await provider.run({ prompt: "p", cwd: "/" }); // default claude-sonnet-5-6
     expect(fetchImpl.mock.calls[0]![1].headers["anthropic-beta"]).toBe("server-side-fallback-2026-07-01");
   });
 
@@ -601,7 +647,7 @@ describe("effort", () => {
   });
 
   it("keeps the thinking-off retry within what the API accepts: never above high beside thinking turned off", async () => {
-    for (const [model, effort, want] of [["claude-sonnet-5-5", "xhigh", "high"], ["claude-opus-5", "max", "high"], ["claude-haiku-5-5", "xhigh", "high"], ["claude-sonnet-5-5", "medium", "medium"], ["claude-opus-5-5", "max", "low"]] as const) {
+    for (const [model, effort, want] of [["claude-sonnet-5-6", "xhigh", "low"], ["claude-sonnet-5-5", "xhigh", "high"], ["claude-opus-5", "max", "high"], ["claude-haiku-5-5", "xhigh", "high"], ["claude-sonnet-5-5", "medium", "medium"], ["claude-opus-5-5", "max", "low"]] as const) {
       const thinkingOnly = new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }], stop_reason: "max_tokens" }), { status: 200 });
       const fetchImpl = vi.fn().mockResolvedValueOnce(thinkingOnly).mockResolvedValueOnce(okResponse("report"));
       const provider = createAnthropicApiKeyProvider({ env: { ANTHROPIC_API_KEY: "test-key" }, fetchImpl });

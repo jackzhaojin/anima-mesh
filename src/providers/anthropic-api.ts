@@ -47,8 +47,9 @@ import type { ApiProviderContext } from "./moonshot-api.js";
  */
 
 const DEFAULT_BASE_URL = "https://api.anthropic.com";
-const DEFAULT_MODEL = "claude-sonnet-5-5";
+const DEFAULT_MODEL = "claude-sonnet-5-6";
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
+const MAX_TOKENS = 16_384;
 const DEFAULT_RETRY_DELAYS_MS = [2_000, 8_000];
 const ANTHROPIC_VERSION = "2023-06-01";
 const OAUTH_BETA = "oauth-2025-04-20";
@@ -58,18 +59,27 @@ const OAUTH_BETA = "oauth-2025-04-20";
 // models that take the `"default"` form; probed live over the OAuth
 // gateway on claude-sonnet-5-5, 2026-10-02 (accepted, HTTP 200).
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
-const DEFAULT_FALLBACK_MODELS = new Set(["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1"]);
+const DEFAULT_FALLBACK_MODELS = new Set([
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-5",
+  "claude-opus-5-6",
+  "claude-opus-5-5",
+  "claude-opus-5",
+  "claude-fable-5-1",
+]);
 
 /**
  * The request fields that turn thinking OFF for a model, used by the retry when
  * thinking ate the whole output budget. There is no single spelling:
  * `{type: "disabled"}` is a 400 on claude-sonnet-5-5 (its lowest setting is
- * `between_tools`), and Opus 5.5 / Fable / Mythos cannot turn thinking off
- * at all, so the closest move there is the lowest effort.
+ * `between_tools`), and Sonnet 5.6 / Opus 5.6 / Opus 5.5 / Fable / Mythos
+ * cannot turn thinking off at all (both spellings are a 400 there), so the
+ * closest move is the lowest effort. The model may still think, so that retry
+ * also gets twice the output budget (see the request body).
  */
 export function thinkingOffFields(model: string): Record<string, unknown> {
   if (model.startsWith("claude-sonnet-5-5")) return { thinking: { type: "between_tools" } };
-  if (/^claude-(opus-5-5|fable-|mythos-)/.test(model)) return { output_config: { effort: "low" } };
+  if (/^claude-(sonnet-5-6|opus-5-[56]|fable-|mythos-)/.test(model)) return { output_config: { effort: "low" } };
   return { thinking: { type: "disabled" } };
 }
 // The gateway validates that the FIRST system block is EXACTLY this
@@ -154,7 +164,7 @@ async function consumeSse(res: Response): Promise<MessageJson> {
         const delta = evt.delta ?? {};
         if (!block) break;
         if (delta.type === "text_delta") block.text = (block.text ?? "") + delta.text;
-        else if (delta.type === "thinking_delta") block.thinking = (block.thinking ?? "") + delta.thinking;
+        else if (delta.type === "thinking_delta") block.thinking = (block.thinking ?? "") + (delta.thinking ?? ""); // a keepalive may carry no text
         else if (delta.type === "signature_delta") block.signature = (block.signature ?? "") + delta.signature;
         else if (delta.type === "input_json_delta")
           partialJson.set(idx, (partialJson.get(idx) ?? "") + delta.partial_json);
@@ -382,9 +392,10 @@ function createAnthropicProvider(mode: AnthropicAuthMode, ctx: ApiProviderContex
 
       progress(`${label}: starting (${model}${webEnabled ? `, web search ≤${webUses}` : ""})`);
       for (let attempt = 0; ; attempt++) {
+        const thinkingOff = disableThinking ? thinkingOffFields(model) : {};
         const body = JSON.stringify({
           model,
-          max_tokens: 16384,
+          max_tokens: disableThinking && !("thinking" in thinkingOff) ? MAX_TOKENS * 2 : MAX_TOKENS,
           // Streaming is a 524 fix, not a UX feature: without it the edge
           // caps COMPLETION time at ~100s no matter what timeoutMs says.
           stream: true,
@@ -396,7 +407,7 @@ function createAnthropicProvider(mode: AnthropicAuthMode, ctx: ApiProviderContex
           // (platform docs, effort page, read 2026-12-27: sonnet-5-5 with
           // `between_tools`, opus-5 and haiku-5-5 with `disabled`).
           ...(opts.effort ? { output_config: { effort: disableThinking && (opts.effort === "xhigh" || opts.effort === "max") ? "high" : opts.effort } } : {}),
-          ...(disableThinking ? thinkingOffFields(model) : {}),
+          ...thinkingOff,
           ...(fallback ? { fallbacks: "default" } : {}),
           system: mode.system,
           ...(webEnabled

@@ -13,7 +13,9 @@ the agents and the judge, on the `anthropic-api-key` harness (Messages API
 over `fetch`, through the engine's provider chokepoint). Runs ran in a
 Claude Code cloud session; the key was the harness's dedicated API key.
 From local1 on, runs ran on the operator's laptop, after the merge to
-`main`, on the same key.
+`main`, on the same key. The default moved to `claude-sonnet-5-6` on
+2026-12-28 (v3.3.2): every run below is on 5.5, and a run on 5.6 starts a
+series of its own.
 
 Times are UTC.
 

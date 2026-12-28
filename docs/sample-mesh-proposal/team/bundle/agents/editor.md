@@ -3,7 +3,7 @@ type: agent
 name: editor
 title: "Editor - the pursuit team's shared agent"
 level: L3
-model: "claude-sonnet-5-5"
+model: "claude-sonnet-5-6"
 harness: "anthropic-api"
 heartbeat: manual
 effort: medium

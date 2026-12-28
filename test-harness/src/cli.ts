@@ -28,7 +28,7 @@ const USAGE = `usage:
   pnpm mesh-harness run [--mode scripted|ai] [--label <name>] [--repeat <n>]
                         [--cap <usd>] [--rounds <n>] [--no-edges] [--no-judge]
                         [--harness anthropic-api|anthropic-api-key]
-                        [--model claude-sonnet-5-5] [--effort medium]
+                        [--model claude-sonnet-5-6] [--effort medium]
                         [--scripted-people priya,tomas] [--quiet]
                         [--serve [--port 4600]] [--pace <ms>]
   pnpm mesh-harness summary <run dir>
@@ -173,7 +173,7 @@ export async function main(argv: string[]): Promise<number> {
     const provider = resolveProvider(harness, { env });
     try {
       provider.assertConfigured();
-      const r = await provider.run({ prompt: "Answer with the single word: ready", cwd: "/", model: String(flags.get("model") ?? "claude-sonnet-5-5"), effort: "low" });
+      const r = await provider.run({ prompt: "Answer with the single word: ready", cwd: "/", model: String(flags.get("model") ?? "claude-sonnet-5-6"), effort: "low" });
       console.log(`${harness}: the key works (the model said "${r.text.trim().slice(0, 40)}")`);
       return 0;
     } catch (err) {
@@ -228,7 +228,7 @@ export async function main(argv: string[]): Promise<number> {
             edges: true,
             judge: true,
             harness: String(flags.get("harness") ?? defaultHarness(env)),
-            model: String(flags.get("model") ?? "claude-sonnet-5-5"),
+            model: String(flags.get("model") ?? "claude-sonnet-5-6"),
             effort: "medium",
             scriptedPeople: [],
             quiet: true,
@@ -292,7 +292,7 @@ export async function main(argv: string[]): Promise<number> {
         edges: !flags.has("no-edges"),
         judge: !flags.has("no-judge"),
         harness: String(flags.get("harness") ?? defaultHarness(env)),
-        model: String(flags.get("model") ?? "claude-sonnet-5-5"),
+        model: String(flags.get("model") ?? "claude-sonnet-5-6"),
         effort,
         scriptedPeople,
         quiet: flags.has("quiet"),

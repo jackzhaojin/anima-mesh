@@ -122,7 +122,7 @@ export async function scaffoldBrain(targetDir: string, answers: InitAnswers): Pr
   const local = answers.localOnly === true;
   // A local brain defaults to a local CLI harness; the model call is its one
   // network path, and the organization picks which one is approved.
-  const model = answers.defaultModel ?? (local ? "claude-sonnet-5-5" : "kimi-code/kimi-for-coding");
+  const model = answers.defaultModel ?? (local ? "claude-sonnet-5-6" : "kimi-code/kimi-for-coding");
   const harness = answers.defaultHarness ?? (local ? "claude-code" : "opencode");
   const persona = answers.personaName?.trim() || undefined;
 

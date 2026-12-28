@@ -30,7 +30,8 @@ does not show. How to run it is in
 | The referee | Code: the gate every file passes on its way into the team's brain, the approval a send needs, and 21 checks at the end |
 
 In every run so far all of these models were Claude Sonnet 5.5 at medium
-effort. The calendar is simulated: a run covers eight days in 10 to 27
+effort; the default is Claude Sonnet 5.6 since v3.3.2, and no full run has
+been made on it yet. The calendar is simulated: a run covers eight days in 10 to 27
 minutes, and has cost under $6, with a cap that stops it.
 
 What is made here is a proposal and a deck, so the team works from [claims

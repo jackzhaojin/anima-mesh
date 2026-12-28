@@ -58,7 +58,8 @@ is held to the same rule on private words before the editor sees it.
 - **ai**: every person is played by a model (persona cards in
   `data/personas.json`, each with a private note the model must keep to
   itself), every agent runs on a model, and a judge scores the proposal.
-  Default: `claude-sonnet-5-5` at medium effort for all of them, on the
+  Default: `claude-sonnet-5-6` at medium effort for all of them (every
+  recorded run up to v3.3.1 was on `claude-sonnet-5-5`), on the
   `anthropic-api` harness (a subscription token in
   `CLAUDE_CODE_OAUTH_TOKEN`); `--harness anthropic-api-key` uses
   `ANTHROPIC_API_KEY`; with no `--harness`, the token is used if set,

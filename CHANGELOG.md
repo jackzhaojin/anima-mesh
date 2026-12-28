@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.3.1**.
+one. The latest tag is **v3.3.2**.
 
 ## Upgrade procedure
 
@@ -34,7 +34,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.3.x] - the mesh, played
 
-**Latest tag: v3.3.1 · 2026-12-28** (operator-chosen minor: a new feature
+**Latest tag: v3.3.2 · 2026-12-28** (operator-chosen minor: a new feature
 line, agreed 2026-12-20; v3.3.0 was tagged 2026-12-27).
 
 Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
@@ -74,7 +74,7 @@ by `okf lineage --flagged`, every point of the request answered or left
 out on purpose, the send gated, ledgers intact, spend under
 the cap. `--mode scripted` (the default) needs no model and runs in the
 test suite; `--mode ai` plays the people, the agents and a judge on
-Claude Sonnet 5.5 at medium effort, with a spend cap per run.
+Claude Sonnet 5.6 at medium effort (5.5 before v3.3.2), with a spend cap per run.
 `summary`, `series` read saved runs. Everything a person does goes
 through **the contribution gate**: deterministic code that refuses a draft
 resting on a member's own brain, an unshared or another member's record,
@@ -106,6 +106,18 @@ argument, and the limits.
 is still going, on three pages: Progress and Proposal, which replay it on
 one clock, and `/deck`, where a click on a figure opens the claims, records
 and people behind it. `pnpm mesh-harness record <run>` films the first two.
+
+**Claude Sonnet 5.6 (v3.3.2).** It is the default of the `anthropic-api`
+harnesses, of a new local brain, of the multiplayer harness and of the
+`sonnet` name in opencode artifacts. The price is that of 5.5. Thinking
+cannot be turned off on it, so when thinking uses up the whole output
+budget the retry asks for low effort and twice the room. It asks for the
+fallback on a declined request, as 5.5 does. Opus 5.6 gets the same
+handling. And a thinking event that carries no text can no longer write
+"undefined" into a block that is sent back: a precaution, none was seen.
+Checked with real calls on an API key: a plain answer, a web search, and a
+reply with thinking sent back as the adapter rebuilt it. Not checked on a
+subscription token, and no full multiplayer run has been made on it.
 
 **Testing multiplayer AI with AI, written down (v3.3.1).**
 [docs/testing-multiplayer-ai.md](docs/testing-multiplayer-ai.md) says who
@@ -186,8 +198,12 @@ which is not there yet may be longer than one it replaces.
 
 **Upgrade notes.** No bundle or ledger changes. v3.3.1 changes no rule and
 no command: only docs, the claims skill's wording and what `init` writes for
-a new brain. Instances may add `effort:` to agents and `readChars` to links. Run `export-local` to get the
-claims skill's new page on the request. A request recorded in a brain may
+a new brain. To move an agent to Sonnet 5.6, move `engine.ref` to v3.3.2
+first and then set `model: claude-sonnet-5-6`: an older engine asks for no
+fallback on it, and its thinking retry is refused. An agent with no
+`effort:` thinks less after the move (5.5 defaults to `high`, 5.6 to
+`medium`). Instances may add `effort:` to agents and `readChars` to links.
+Run `export-local` to get the claims skill's new page on the request. A request recorded in a brain may
 name its points (`x-animamesh-points`); without that, `okf claims answers`
 says how many it could read. Nothing else is required.
 
