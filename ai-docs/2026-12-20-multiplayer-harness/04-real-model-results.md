@@ -206,5 +206,30 @@ are close. What it marks down is no longer a missing price or a missing
 name. It is a sentence that says a little more than its claim, and risks
 that are stated and not resolved.
 
-No run has been made since fix 57; it was tried on the one step it is
+No run had been made after fix 57 when this was written; it was tried on the one step it is
 about. The four runs of this day cost $18.70, and that step $0.12.
+
+## 2026-12-28: the first run on Claude Sonnet 5.6
+
+One run, on engine v3.3.2, medium effort, `anthropic-api-key` (run folder
+`2026-12-28-163425-v332-s56`). It starts a series of its own.
+
+| Run | Checks | Judge | Points answered | What it showed | Cost |
+|---|---|---|---|---|---|
+| v332-s56 | 20 of 21 | 5 | 11 of 12, 4.3 open | below | $5.66 |
+
+66 calls in 29 minutes, none failed and no answer unusable. 1.4 million
+tokens in and 285,000 out, more out than any of the four runs of the day
+before (159,000 to 253,000).
+
+- **The point it missed was handled, and not recorded.** At the last check
+  Priya asked her agent for a claim committing to the 30 weeks of point 4.3.
+  The agent wrote none: the estimate says 46 weeks, and Q11, which she had
+  signed, says so. The proposal says the 30 weeks are not met. Asked again,
+  she passed, so no claim names 4.3 and nobody left it out by name.
+- **What the judge marked down** is limits carried word for word into the
+  buyer's text ("this is not a complete or firm estimate"), so that it reads
+  as an audit of the team's own evidence. It gave 8 for faithfulness, where
+  the four runs of the day before got 5 to 7.
+- **One run is one sample.** It says 5.6 can play every part. It does not say
+  5.6 plays them better or worse than 5.5.

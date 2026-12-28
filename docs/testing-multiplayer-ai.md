@@ -29,10 +29,10 @@ does not show. How to run it is in
 | A buyer who judges the proposal | A model that reads the request, the signed claims and the proposal, and scores it from 0 to 10 |
 | The referee | Code: the gate every file passes on its way into the team's brain, the approval a send needs, and 21 checks at the end |
 
-In every run so far all of these models were Claude Sonnet 5.5 at medium
-effort; the default is Claude Sonnet 5.6 since v3.3.2, and no full run has
-been made on it yet. The calendar is simulated: a run covers eight days in 10 to 27
-minutes, and has cost under $6, with a cap that stops it.
+Thirty of the 31 runs so far had Claude Sonnet 5.5 at medium effort in every
+part. The last was the first on Claude Sonnet 5.6, the default since v3.3.2.
+The calendar is simulated: a run covers eight days in 10 to 29 minutes, and
+has cost under $6, with a cap that stops it.
 
 What is made here is a proposal and a deck, so the team works from [claims
 files](lineage.md#when-it-is-worth-it-producing-not-logging). A brain that
@@ -70,7 +70,7 @@ log](../ai-docs/2026-12-20-multiplayer-harness/02-run-log.md).
 | Way | Costs | What it can say | Something it found |
 |---|---|---|---|
 | **A scripted run.** Every answer is written in advance | Seconds, no model, on every push | The rules hold | When "did we answer what was asked?" became a check, the scripted proposal that had passed all the others turned out to answer 10 of the 12 points (29) |
-| **A run with real models** | About $1.50 to $6, 10 to 27 minutes | What agents and people do with the rules | `okf claims answers` said nobody had answered five points that each had a claim. Reviewers had read that code and missed it (54) |
+| **A run with real models** | About $1.50 to $6, 10 to 29 minutes | What agents and people do with the rules | `okf claims answers` said nobody had answered five points that each had a claim. Reviewers had read that code and missed it (54) |
 | **A model as the buyer** | Part of a run | Whether the result is any good | A proposal that passed every check still gave an old count, with its old date: true, and no use to the buyer (57) |
 | **Reviewers told to break it.** Agents that had not written the code | An agent session each | What a wrong run can get away with | They built runs that were wrong and scored 21 of 21. In one, two unusable answers from a model had signed a file (40) |
 | **Old runs through new code** | Seconds, no model | Whether a stricter rule refuses good work, or changes an old answer | Of 96 drafts from recorded runs, the new gate refused no more than the one before it had |
@@ -94,7 +94,7 @@ requests that lost a point in [requests.ts](../test/requests.ts).
    with the reason written down.
 5. **Write it down** with the run it came from, and play again.
 
-Thirty runs with real models, three of them stopped early, and 59 numbered
+Thirty-one runs with real models, three of them stopped early, and 59 numbered
 fixes have gone through it since 2026-12-20. In the second run the sales
 lead would not contribute at all: she read "another member reviews before
 anyone signs" as "review before contributing" (2). In the thirtieth all
@@ -138,6 +138,13 @@ The last four runs, with every phase and all 21 checks:
 | v33-ai3 | 19 of 21 | **7** | 6 of 12, and 12 of 12 read with fix 54 | $4.24 |
 | v33-ai4 | **21 of 21** | 6 | 12 of 12 | $5.79 |
 
+**The first run on Claude Sonnet 5.6** (v332-s56, 2026-12-28, $5.66) passed
+20 of 21 checks and the buyer gave it 5. The sales lead asked for a claim
+promising the 30 weeks the client wanted. Their agent would not write it: the
+team's own record says 46 weeks, and a claim already signed says so. The
+proposal told the client as much, but nobody recorded that the point was
+being left out, and that is the check it failed.
+
 **No run has done both.** The goal is four good runs of five, twice in a
 row, and it is not reached. Every run is in the
 [results](../ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md).
@@ -155,7 +162,7 @@ row, and it is not reached. Every run is in the
   claims, or by one person with one agent.
 - **It runs on one machine.** The deployed Worker, the chat channels and
   the schedule have tests of their own and are not in this one.
-- **No full run has been made since fix 57.**
+- **One full run has been made since fix 57**, and it was on another model.
 
 ## Try it
 
