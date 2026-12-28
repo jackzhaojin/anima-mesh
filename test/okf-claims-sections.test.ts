@@ -129,7 +129,7 @@ describe("the fence: nothing changes for a file that is not a sectioned claims f
   });
 });
 
-describe("logging needs no claims: a claims file is for producing something (docs/lineage.md)", () => {
+describe("logging needs no claims file: that is for producing something (docs/lineage.md)", () => {
   it("everyday notes pass every v3.2 rule with no warning and no claims file, however they say where they came from", async () => {
     const from = '  - { id: ben, resource: "Ben, 2026-02-03: told the agent", author: human:ben, x-animamesh-role: evidence }';
     const note = (type: string, body: string, extra: string[] = []) => fm([`type: ${type}`, 'title: "A note"', "description: What happened.", "date: 2026-02-03", ...extra], body);
@@ -156,7 +156,8 @@ describe("logging needs no claims: a claims file is for producing something (doc
     // What does get asked for is the date: without one nobody can say when it was so.
     await writeFile(path.join(root, "facts/rent.md"), fm(["type: fact", 'title: "The rent"', "description: No date."], "The rent is 1,900."), "utf8");
     const undated = checkConformance(await loadBundle(root), "animamesh");
-    expect(undated.issues.filter((i) => i.path === "facts/rent.md").map((i) => i.rule)).toEqual(["animamesh/undated-truth"]);
+    // An error, and not the warning it is in a brain without the marker: so the eight above did pass with every v3.2 rule on.
+    expect(undated.issues.filter((i) => i.path === "facts/rent.md").map((i) => [i.rule, i.level])).toEqual([["animamesh/undated-truth", "error"]]);
   });
 });
 

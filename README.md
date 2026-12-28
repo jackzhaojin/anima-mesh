@@ -536,6 +536,7 @@ separately credentialed dashboard Worker, and one evidence commit per run.
 | [test/README.md](test/README.md) | What the regression suite guarantees and how to extend it |
 | [workers/heartbeat/README.md](workers/heartbeat/README.md) | The cloud-tier heartbeat + direction Worker and how instances deploy it |
 | [workers/web/README.md](workers/web/README.md) | The principal's dashboard Worker (Google OIDC, allowlist-only) |
+| [docs/testing-multiplayer-ai.md](docs/testing-multiplayer-ai.md) | How several people with several agents are tested: models play them, code is the referee; what it found and what it does not show |
 | [references/README.md](references/README.md) | Proof-of-concept integrations that informed the design |
 
 ## Testing

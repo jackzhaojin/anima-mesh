@@ -63,7 +63,7 @@ everything builds in temp dirs via `helpers.ts` and runs against
   text each fail. One block holds what a review found before the tag: an
   older claims file whose headings look like ids reads as before, labels
   are read line by line, a long line costs its length.
-  Logging needs no claims: eight ways of writing down an everyday event,
+  Logging needs no claims file: eight ways of writing down an everyday event,
   fact or decision pass every v3.2 rule with no warning.
 - **okf-claims-answers.test.ts** - v3.3, `okf claims answers`: a request
   read as points, or "cannot tell" when it is numbered in a way the reader

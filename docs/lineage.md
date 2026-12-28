@@ -166,7 +166,8 @@ mind. In the samples, Casey's own brain logs
 what happened, when, and who says so. Nobody argued anything from it. Two
 days after the talk Dana asked what the company may say about itself, and
 that is when [a claims file](sample-brain/bundle/crm/proof-points.md) was
-written, with that talk as the evidence under its first claim.
+written. Its first claim rests on that talk, through
+[the copy Casey gave the company](sample-brain/bundle/facts/founder-talks.md).
 
 **The engine asks for no more than that.** No rule asks a note for a claims
 file. With every v3.2 rule on, `validate` wants a fact or an event to carry
