@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Run } from "../test-harness/src/run.js";
-import { defaultHarness, HARNESSES, modelProvider } from "../test-harness/src/provider.js";
+import { chooseHarness, HARNESSES, modelProvider, readyHarnesses } from "../test-harness/src/provider.js";
+import { reportMarkdown, seriesLine, type RunReport } from "../test-harness/src/report.js";
 import { FACTS, saysOldFact } from "../test-harness/src/fact.js";
 import { runChecks, type Check } from "../test-harness/src/checks.js";
 import { answerInWords, contributeDraft, contributeRecord, sign } from "../test-harness/src/contribute.js";
@@ -250,12 +251,45 @@ describe("mesh harness: the cap holds, and only this machine starts a run", () =
     expect(usd({ ephemeral_1h_input_tokens: 1_000_000, ephemeral_5m_input_tokens: 0 })).toBeCloseTo(4);
   });
 
-  it("reaches a model only by a way that opens no file, and picks the way from the credential there is", async () => {
+  it("reaches a model only by a way that opens no file", async () => {
     await import("../src/providers/node-providers.js"); // registers the ones that can read files
-    for (const harness of HARNESSES) expect(modelProvider(harness, {}).capabilities?.fileReads, harness).toBe(false);
+    for (const harness of Object.keys(HARNESSES)) expect(modelProvider(harness, {}).capabilities?.fileReads, harness).toBe(false);
     for (const harness of ["claude-code", "opencode"]) expect(() => modelProvider(harness, {}), harness).toThrow(/open files/);
-    expect(defaultHarness({ CLAUDE_CODE_OAUTH_TOKEN: "t", ANTHROPIC_API_KEY: "k" })).toBe("claude-agent-sdk");
-    expect(defaultHarness({ ANTHROPIC_API_KEY: "k" })).toBe("anthropic-api-key");
+  });
+
+  it("runs on the subscription token or on the API key, and one never stands in for the other", () => {
+    const token = { CLAUDE_CODE_OAUTH_TOKEN: "t" };
+    const key = { ANTHROPIC_API_KEY: "k" };
+    expect(chooseHarness({ ...token, ...key })).toBe("claude-agent-sdk");
+    expect(chooseHarness(token)).toBe("claude-agent-sdk");
+    expect(chooseHarness(key)).toBe("claude-agent-sdk-api-key");
+    expect(chooseHarness({ ...token, ...key }, "claude-agent-sdk-api-key")).toBe("claude-agent-sdk-api-key");
+    expect(readyHarnesses({ ...token, ...key })).toEqual(["claude-agent-sdk", "claude-agent-sdk-api-key"]);
+    expect(readyHarnesses({ CLAUDE_CODE_OAUTH_TOKEN: "" })).toEqual([]);
+    // The credential of the other kind is there, and is not used: that would be the other bill.
+    expect(() => chooseHarness(key, "claude-agent-sdk")).toThrow(/needs CLAUDE_CODE_OAUTH_TOKEN.*the plan's usage limits/);
+    expect(() => chooseHarness(token, "claude-agent-sdk-api-key")).toThrow(/needs ANTHROPIC_API_KEY.*API credits/);
+    expect(() => chooseHarness({})).toThrow(/CLAUDE_CODE_OAUTH_TOKEN.*ANTHROPIC_API_KEY/);
+    for (const wrong of ["oauth", "claude-code", "toString", true] as const) expect(() => chooseHarness({ ...token, ...key }, wrong), String(wrong)).toThrow(/--harness is one of/);
+  });
+
+  it("says who paid: on a plan the dollars are a size, not a charge", () => {
+    const rep = (harness?: string): RunReport => ({
+      label: "x", mode: "ai", ...(harness ? { harness } : {}), passed: true, goodProposal: null, checks: [],
+      spend: { usd: 5.66, calls: 66, byWho: {} },
+      counts: { agentTurns: 0, contributionsAccepted: 0, contributionsRefused: 0, revisions: 0, rounds: {} },
+      startedAt: "", seconds: 0,
+    });
+    expect(reportMarkdown(rep("claude-agent-sdk"))).toContain("66 model call(s) through claude-agent-sdk, paid from the plan's usage limits ($5.660 at API prices).");
+    expect(reportMarkdown(rep("claude-agent-sdk-api-key"))).toContain("66 model call(s) through claude-agent-sdk-api-key, $5.660 of API credits.");
+    expect(seriesLine(rep("claude-agent-sdk"))).toContain("| $5.66 (plan) |");
+    expect(seriesLine(rep("claude-agent-sdk-api-key"))).toContain("| $5.66 |");
+    // A judge that failed gave no score: that is not a proposal judged at 0.
+    const unjudged = { ...rep("claude-agent-sdk"), goodProposal: false, judge: { scores: {}, total: 0, verdict: "the judge failed", worst: "", raw: "", error: "limit" } };
+    expect(reportMarkdown(unjudged)).toMatch(/^# Run x: PASSED checks, not judged \(the judge failed\)[\s\S]*## Judge: no score\n\nThe judge failed: limit/);
+    expect(seriesLine(unjudged)).toContain("| pass | failed | - |");
+    // A report saved before the harness was in it reads as it did.
+    expect(reportMarkdown(rep())).toContain("$5.660 in 66 model call(s).");
   });
 
   it("answers no other site, by its Origin or by a name that only points here", async () => {

@@ -59,24 +59,47 @@ is held to the same rule on private words before the editor sees it.
   `data/personas.json`, each with a private note the model must keep to
   itself), every agent runs on a model, and a judge scores the proposal.
   Default: `claude-sonnet-5-6` at medium effort for all of them (every
-  recorded run up to v3.3.1 was on `claude-sonnet-5-5`). Keys come from
-  the environment or the engine's git-ignored `.env.local` or `.env`, and
-  are never printed or saved. How the model is reached decides who pays:
-
-  | `--harness` | Credential | Paid from |
-  |---|---|---|
-  | `claude-agent-sdk` | `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) | the plan's usage limits, shared with Claude Code |
-  | `anthropic-api-key` | `ANTHROPIC_API_KEY` | API credits |
-  | `claude-agent-sdk-api-key` | `ANTHROPIC_API_KEY` | API credits, at a little more a call |
-  | `anthropic-api` | `CLAUDE_CODE_OAUTH_TOKEN` | the plan's limits, by a direct call and not through the Agent SDK |
-
-  With no `--harness` it is the first if the token is set, else the
-  second. Every recorded run is on `anthropic-api-key`; the Agent SDK has
-  been tried on single calls and not on a full run. In all four a model
-  gets its prompt and no tools: four brains sit side by side in the run
-  folder, and a model that could open files could read somebody's private
-  record. A harness that gives file access is refused.
+  recorded run up to v3.3.1 was on `claude-sonnet-5-5`).
   `--scripted-people tomas,nora` keeps some people scripted.
+
+### A login, and who pays
+
+Real models are reached through the Claude Agent SDK, on either of two
+logins. The harness is the option, and its name says who pays:
+
+| `--harness` | Credential | Paid from |
+|---|---|---|
+| `claude-agent-sdk` | `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) | the Claude plan's usage limits, shared with everything else that runs on the plan |
+| `claude-agent-sdk-api-key` | `ANTHROPIC_API_KEY` | API credits |
+
+Put one or both in the environment or in the engine's git-ignored
+`.env.local` or `.env` ([.env.example](../.env.example)). They are never
+printed or saved. The subscription is the default and the key is the
+backup: with no `--harness` a run is on the token if there is one, else on
+the key. That is settled before the run starts. One never stands in for the
+other after that, not even when a plan's limit is reached: a harness asked
+for by name without its credential stops before anything starts, and so
+does an option spelled wrong. A run says on its first line which login it is
+on and who pays, and so does its report. `pnpm mesh-harness check-key` tries
+every login there is, one tiny call each.
+
+- **The dollars are counted at API prices, whoever pays.** On a plan they
+  say how big a run was, and nobody is charged them. `--cap` holds either
+  way.
+- **A plan's limit reached in the middle ends the run**, with the limit's
+  own words in the report. An account with paid extra usage turned on stops
+  there too; the one call that finds out may be charged. A full run has taken
+  43 to 83 calls, so mind a `--repeat` on a plan something else needs that
+  day.
+- **A model gets its prompt and nothing of the machine.** Four brains sit
+  side by side in the run folder, and a model that could open files could
+  read somebody's private record. So there are no tools, no files, no saved
+  session and no memory, and a harness that gives file access is refused. The
+  Agent SDK does tell it the real date. Every prompt ends with the run's own
+  date and says any other is wrong.
+- `anthropic-api` (the token) and `anthropic-api-key` (the key) call the
+  API directly, without the SDK. Every recorded run before v3.3.3 was on
+  `anthropic-api-key`.
 
 ## Commands
 
@@ -86,13 +109,15 @@ pnpm mesh-harness run --mode ai --label try1            # one real run (cap $6)
 pnpm mesh-harness run --mode ai --repeat 5 --label s1   # a series, with a table
 pnpm mesh-harness summary test-harness/runs/<run>       # a saved run's report
 pnpm mesh-harness series                                # one line per saved run
-pnpm mesh-harness check-key                             # one tiny call: does the key work?
+pnpm mesh-harness check-key                             # one tiny call per login: does it work?
+pnpm mesh-harness run --mode ai --harness claude-agent-sdk          # on the subscription token
+pnpm mesh-harness run --mode ai --harness claude-agent-sdk-api-key  # on the API key
 pnpm mesh-harness serve                                 # watch or replay the saved runs in a browser
 pnpm mesh-harness record <run>                          # film a replay of a run
 pnpm mesh-harness pdf <run>                             # the run's deck as a PDF
 ```
 
-Options: `--cap <usd>` (spend cap; every model call is counted, one that
+Options: `--cap <usd>` (spend cap, at API prices; every model call is counted, one that
 failed at the size of its prompt; the run stops when it is reached, and a
 model whose price is not known does not start), `--rounds <n>` (times a person may send an
 agent back per piece of work, default 3; a draft the gate refuses on the
@@ -143,7 +168,7 @@ Replay keys: space pauses, → and ← jump between phases; `&from=review`
 starts mid-run; "fit 3/5/6 min" fits a replay to a length (any length:
 `&minutes=4` in the address), and the screen then shows the time left.
 **Go** starts a run from the screen (scripted, paced; and with real
-models when a key is set, one at a time). The server answers this machine
+models when a login is set, one at a time). The server answers this machine
 only: a request from another site open in the same browser is refused.
 `pnpm mesh-harness record <run> --minutes 5` films Progress and Proposal
 with Playwright (`video/progress.mp4`, `proposal.mp4`, `side-by-side.mp4`);

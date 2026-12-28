@@ -233,3 +233,38 @@ before (159,000 to 253,000).
   the four runs of the day before got 5 to 7.
 - **One run is one sample.** It says 5.6 can play every part. It does not say
   5.6 plays them better or worse than 5.5.
+
+## 2026-12-28: the first run through the Agent SDK, on a subscription
+
+One run, medium effort, Claude Sonnet 5.6, `claude-agent-sdk` on a
+subscription token (run folder `2026-12-28-210818-v333-oauth`). It was played
+on commit `a9f9259`, before the rest of v3.3.3.
+
+| Run | Checks | Judge | Points answered | What it showed | Size at API prices |
+|---|---|---|---|---|---|
+| v333-oauth | 20 of 21 | 5 | 11 of 12, 4.3 open | below | $7.37, of which $2.30 for a cache nobody read |
+
+59 calls in 29 minutes, none failed and no answer unusable. 1.15 million
+tokens in and 277,000 out.
+
+- **The way in works.** The run folder was searched for the signed-in user's
+  e-mail address, the real date and both credentials. None is in anything
+  saved of what a person or an agent was told, said or wrote.
+- **The Agent SDK cached every prompt and read none of it back.** Each call is
+  a session of its own. On the token the cache is kept for an hour, at twice
+  the price of plain input; on a key for five minutes, at 1.25 times. The
+  harness turns it off since v3.3.3. Checked on one prompt of 11,000 tokens on
+  each login: all of it plain input, none written.
+- **It also made calls nobody counted.** With no title given, the CLI may send
+  the whole prompt to Claude Haiku 4.5 to make up a name for the session. The
+  figures above leave that out: at most about $1.15 more, had every call done
+  it. A title is given since v3.3.3, and the second call is gone.
+- **Point 4.3 again.** As in v332-s56, the agent would not write a claim for 30
+  weeks (the work takes 32 to 35 in sequence, and six of seven rebuilds ran
+  late), the proposal said so, and Priya would not call the point "left out on
+  purpose". Her reason both times: the date is hers to set, and there is still
+  time to back it. She is offered only that or "leave it open", and neither is
+  what she did. Two of two on 5.6 is a pattern worth fixing, and what to offer
+  her is not settled.
+- **What the judge marked down** is again the team's own caveats in the
+  buyer's text, and a date that rests on sixteen people nobody has reserved.

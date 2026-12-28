@@ -143,7 +143,8 @@ function render(evt, animate = false) {
   $("pct").textContent = `${Math.round(pr * 100)}%`;
   $("phase-label").textContent = s.final ? "Done" : s.phase ? s.meta.labels[s.phase] ?? s.phase : "Starting";
   $("clock").textContent = s.at ? `simulated: ${simDate(s.at)}` : "";
-  $("spend").textContent = `$${(s.usd ?? 0).toFixed(2)}`;
+  // On a subscription the dollars say how big the run is: nobody is charged them.
+  $("spend").textContent = `$${(s.usd ?? 0).toFixed(2)}${s.start?.paidFrom === "plan" ? " at API prices, paid by the plan" : ""}`;
   const real = s.start?.mode === "ai";
   $("who").textContent = s.start ? (real ? `Each person and each agent: a real ${s.start.model} call` : "Scripted people and agents (no model): the engine path is real") : "";
   $("who").className = `badge ${real ? "ok" : "soft"}`;

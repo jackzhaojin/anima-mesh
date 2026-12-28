@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { Check } from "./checks.js";
 import type { Judgement } from "./judge.js";
 import { JUDGE_BAR } from "./judge.js";
+import { paidFrom } from "./provider.js";
 import type { Run, RunRecord } from "./run.js";
 import { saveJson } from "./run.js";
 import { PURSUIT, TEAM } from "./world.js";
@@ -21,6 +22,8 @@ import { PURSUIT, TEAM } from "./world.js";
 export interface RunReport {
   label: string;
   mode: string;
+  /** What reached the model in ai mode, and so who paid (not in reports from before v3.3.3). */
+  harness?: string;
   passed: boolean;
   goodProposal: boolean | null;
   checks: Check[];
@@ -50,6 +53,7 @@ export function buildReport(run: Run, checks: Check[], judgement?: Judgement): R
   return {
     label: r.options.label,
     mode: r.options.mode,
+    ...(r.options.mode === "ai" ? { harness: r.options.harness } : {}),
     passed,
     goodProposal: r.options.mode === "ai" ? passed && !!judgement && !judgement.error && judgement.total >= JUDGE_BAR : null,
     checks,
@@ -69,11 +73,21 @@ export function buildReport(run: Run, checks: Check[], judgement?: Judgement): R
   };
 }
 
+/** What a run's calls came to. On a plan the dollars are a measure of size: nobody was charged them. */
+function spent(rep: RunReport): string {
+  const calls = `${rep.spend.calls} model call(s)`;
+  const usd = `$${rep.spend.usd.toFixed(3)}`;
+  const from = paidFrom(rep.harness);
+  if (from === "plan") return `${calls} through ${rep.harness}, paid from the plan's usage limits (${usd} at API prices).`;
+  if (from === "credits") return `${calls} through ${rep.harness}, ${usd} of API credits.`;
+  return `${usd} in ${calls}.`;
+}
+
 export function reportMarkdown(rep: RunReport): string {
   const lines: string[] = [];
-  const verdict = rep.passed ? (rep.goodProposal === false ? "PASSED checks, proposal below the judge's bar" : "PASSED") : "FAILED";
+  const verdict = !rep.passed ? "FAILED" : rep.judge?.error ? "PASSED checks, not judged (the judge failed)" : rep.goodProposal === false ? "PASSED checks, proposal below the judge's bar" : "PASSED";
   lines.push(`# Run ${rep.label}: ${verdict}`, "");
-  lines.push(`Mode ${rep.mode}. ${rep.counts.agentTurns} agent turn(s), ${rep.counts.contributionsAccepted} contribution(s) accepted, ${rep.counts.contributionsRefused} refused, ${rep.counts.revisions} revision(s). ${rep.seconds} s. $${rep.spend.usd.toFixed(3)} in ${rep.spend.calls} model call(s).`, "");
+  lines.push(`Mode ${rep.mode}. ${rep.counts.agentTurns} agent turn(s), ${rep.counts.contributionsAccepted} contribution(s) accepted, ${rep.counts.contributionsRefused} refused, ${rep.counts.revisions} revision(s). ${rep.seconds} s. ${spent(rep)}`, "");
   if (rep.aborted) lines.push(`**Aborted:** ${rep.aborted}`, "");
   lines.push(`## Checks: ${rep.checks.filter((c) => c.ok).length} of ${rep.checks.length} pass`, "");
   for (const c of rep.checks) {
@@ -84,12 +98,12 @@ export function reportMarkdown(rep: RunReport): string {
   lines.push("");
   if (rep.judge) {
     const j = rep.judge;
-    lines.push(`## Judge: ${j.total}/10 (bar ${JUDGE_BAR})`, "");
+    lines.push(j.error ? "## Judge: no score" : `## Judge: ${j.total}/10 (bar ${JUDGE_BAR})`, "");
     if (j.error) lines.push(`The judge failed: ${j.error}`, "");
     for (const [k, v] of Object.entries(j.scores)) lines.push(`- ${k}: ${v}`);
     lines.push("", j.verdict, "", `Most worth fixing: ${j.worst}`, "");
   }
-  lines.push("## Spend by who", "", "| who | calls | input tokens | output tokens | $ |", "|---|---|---|---|---|");
+  lines.push("## Spend by who", "", `| who | calls | input tokens | output tokens | $${paidFrom(rep.harness) === "plan" ? " at API prices" : ""} |`, "|---|---|---|---|---|");
   for (const [who, s] of Object.entries(rep.spend.byWho)) lines.push(`| ${who} | ${s.calls} | ${s.inputTokens} | ${s.outputTokens} | ${s.usd.toFixed(3)} |`);
   lines.push("", "Agent turns by brain: " + Object.entries(rep.counts.rounds).map(([k, v]) => `${k} ${v}`).join(", "), "");
   return lines.join("\n");
@@ -122,7 +136,7 @@ export function saveReport(run: Run, rep: RunReport): void {
       passed: rep.passed,
       goodProposal: rep.goodProposal,
       checks: rep.checks.map((c) => ({ id: c.id, title: c.title, ok: c.ok, detail: c.details[0] ?? "" })),
-      ...(rep.judge ? { judge: { total: rep.judge.total, verdict: rep.judge.verdict } } : {}),
+      ...(rep.judge && !rep.judge.error ? { judge: { total: rep.judge.total, verdict: rep.judge.verdict } } : {}),
     },
   });
   saveJson(path.join(dir, "report.json"), rep);
@@ -136,7 +150,7 @@ export function saveReport(run: Run, rep: RunReport): void {
 /** One line per run, for a series. */
 export function seriesLine(rep: RunReport): string {
   const failed = rep.checks.filter((c) => !c.ok).map((c) => c.id);
-  return `| ${rep.label} | ${rep.passed ? "pass" : "FAIL"} | ${rep.judge ? rep.judge.total : "-"} | ${rep.goodProposal === null ? "-" : rep.goodProposal ? "yes" : "no"} | $${rep.spend.usd.toFixed(2)} | ${rep.seconds}s | ${failed.join(", ") || "-"} |`;
+  return `| ${rep.label} | ${rep.passed ? "pass" : "FAIL"} | ${rep.judge ? (rep.judge.error ? "failed" : rep.judge.total) : "-"} | ${rep.goodProposal === null || rep.judge?.error ? "-" : rep.goodProposal ? "yes" : "no"} | $${rep.spend.usd.toFixed(2)}${paidFrom(rep.harness) === "plan" ? " (plan)" : ""} | ${rep.seconds}s | ${failed.join(", ") || "-"} |`;
 }
 
 export const SERIES_HEAD = "| run | checks | judge | good proposal | spend | time | failed checks |\n|---|---|---|---|---|---|---|";

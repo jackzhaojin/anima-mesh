@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { getEnv } from "../instance/env-core.js";
+import { getEnv, malformedCredential } from "../instance/env-core.js";
 import type { AgentWorkerProvider, ProviderRunOptions, ProviderResult } from "./types.js";
 import type { ApiProviderContext } from "./moonshot-api.js";
 
@@ -19,8 +19,9 @@ import type { ApiProviderContext } from "./moonshot-api.js";
  * to be in the shell: the bundled CLI prefers ANTHROPIC_API_KEY over an
  * OAuth token, so a stray exported key would silently move a subscription
  * run onto credits. Each mode therefore strips the OTHER credential from
- * the subprocess env, and the api-key mode refuses a run whose SDK init
- * does not report ANTHROPIC_API_KEY as its source (the PoC's assertion).
+ * the subprocess env, and refuses a run whose SDK init reports the other
+ * bill: the api-key mode when the key's source is not ANTHROPIC_API_KEY (the
+ * PoC's assertion), the subscription mode when it is.
  *
  * LAPTOP-TIER ONLY: the SDK spawns a bundled CLI subprocess, so this can
  * never run on Workers — it is deliberately absent from CLOUD_HARNESSES and
@@ -43,20 +44,27 @@ interface SdkAuthMode {
   name: string;
   envVar: "CLAUDE_CODE_OAUTH_TOKEN" | "ANTHROPIC_API_KEY";
   setupHint: string;
-  /** The SDK init message's apiKeySource this mode must see, when it is checkable. */
-  expectSource?: string;
+  /** Whether the SDK init message's apiKeySource says the run is on the other bill. */
+  otherBill: (source: string | undefined) => boolean;
+  /** The same, in words, for the refusal. */
+  wants: string;
 }
 
 const OAUTH: SdkAuthMode = {
   name: "claude-agent-sdk",
   envVar: "CLAUDE_CODE_OAUTH_TOKEN",
   setupHint: "run 'claude setup-token'; see references/poc/claude/chat-cli",
+  // SDK 0.3.207 says "none" for a token. On a machine with a stored Console login it names that key
+  // ("/login managed key") and still sends the token, so only the key this mode strips is the other bill.
+  otherBill: (source) => source === "ANTHROPIC_API_KEY",
+  wants: "the subscription token",
 };
 const API_KEY: SdkAuthMode = {
   name: "claude-agent-sdk-api-key",
   envVar: "ANTHROPIC_API_KEY",
   setupHint: "a Console API key; see references/poc/claude/claude-api-poc",
-  expectSource: "ANTHROPIC_API_KEY",
+  otherBill: (source) => source !== "ANTHROPIC_API_KEY",
+  wants: "ANTHROPIC_API_KEY",
 };
 
 /** The subprocess env: the shell's, minus every auth var, plus this mode's one credential. */
@@ -75,13 +83,24 @@ export interface SdkProviderContext extends ApiProviderContext {
   /**
    * "none": the model gets the prompt and nothing of this machine. No file,
    * no search, no saved session, no memory, an empty config folder, and none
-   * of the CLAUDE* variables a run started from inside a Claude Code session
-   * inherits. Those told the model the signed-in user's e-mail address, and
+   * of the shell's CLAUDE* and ANTHROPIC* variables. Those a Claude Code
+   * session leaves told the model the signed-in user's e-mail address, and
    * labelled the call as that session's, which API credits do not cover (a
-   * 400, "Credit balance is too low"; both seen 2026-12-28).
+   * 400, "Credit balance is too low"; both seen 2026-12-28); a base URL or
+   * custom headers could send the credential elsewhere, or another one.
+   * What is left is the date: the SDK tells the model the real one.
+   *
+   * It is also one model call and no more. The prompt is not cached: every
+   * call is a session of its own, so what was written was never read, at
+   * 1.25 to 2 times the price of plain input (a full multiplayer run came to
+   * $7.37 where its tokens were worth $5.07). And the session has a title
+   * already, or the CLI may send the whole prompt to a second model to make
+   * one up, which `usage` does not count.
    * Default: the read-only tools.
    */
   tools?: "read-only" | "none";
+  /** "refuse": stop when the plan's limit is reached and the account goes on as paid extra usage. Default: go on. */
+  extraUsage?: "refuse";
 }
 
 /** One empty CLI config folder for the life of the process. */
@@ -89,11 +108,17 @@ let emptyConfig: string | undefined;
 const emptyConfigDir = (): string => (emptyConfig ??= mkdtempSync(path.join(tmpdir(), "animamesh-sdk-")));
 
 const withoutClaudeVars = (env: Record<string, string | undefined>): Record<string, string | undefined> =>
-  Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("CLAUDE")));
+  Object.fromEntries(Object.entries(env).filter(([name]) => !/^(CLAUDE|ANTHROPIC)/.test(name)));
 
 function createSdkProvider(mode: SdkAuthMode, ctx: SdkProviderContext): AgentWorkerProvider {
   const env = ctx.env ?? {};
   const noTools = ctx.tools === "none";
+  const assertConfigured = (): string => {
+    const credential = getEnv(env, mode.envVar);
+    if (!credential) throw new Error(`${mode.name}: set ${mode.envVar} (${mode.setupHint})`);
+    if (malformedCredential(credential)) throw new Error(`${mode.name}: ${mode.envVar} holds a line break or a character no credential has; copy it again, on one line`);
+    return credential;
+  };
 
   return {
     name: mode.name,
@@ -102,13 +127,11 @@ function createSdkProvider(mode: SdkAuthMode, ctx: SdkProviderContext): AgentWor
     capabilities: { fileReads: !noTools, webSearch: !noTools },
 
     assertConfigured(): void {
-      if (!getEnv(env, mode.envVar)) {
-        throw new Error(`${mode.name}: set ${mode.envVar} (${mode.setupHint})`);
-      }
+      assertConfigured();
     },
 
     async run(opts: ProviderRunOptions): Promise<ProviderResult> {
-      const token = getEnv(env, mode.envVar);
+      const token = assertConfigured();
       const progress = opts.onProgress ?? (() => {});
       const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
@@ -124,7 +147,7 @@ function createSdkProvider(mode: SdkAuthMode, ctx: SdkProviderContext): AgentWor
           settingSources: [], // no user/project settings bleed into agent runs
           // `allowedTools` only waives the permission question; `tools: []` is what takes them away.
           ...(noTools
-            ? { tools: [], allowedTools: [], persistSession: false }
+            ? { tools: [], allowedTools: [], persistSession: false, title: mode.name }
             : { allowedTools: (opts.webSearchMaxUses ?? 0) > 0 ? [...ALLOWED_TOOLS, WEB_TOOL] : ALLOWED_TOOLS }),
           ...(opts.effort ? { effort: opts.effort } : {}),
           // SDK option REPLACES the subprocess env (not merged) — spread
@@ -132,25 +155,32 @@ function createSdkProvider(mode: SdkAuthMode, ctx: SdkProviderContext): AgentWor
           // this mode's one credential on top.
           env: {
             ...sdkChildEnv(mode.envVar, token, noTools ? withoutClaudeVars(process.env) : process.env),
-            ...(noTools ? { CLAUDE_CONFIG_DIR: emptyConfigDir(), CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } : {}),
+            ...(noTools ? { CLAUDE_CONFIG_DIR: emptyConfigDir(), CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", DISABLE_PROMPT_CACHING: "1" } : {}),
           },
         },
       });
 
+      // Best-effort stop; the subprocess dies with the interrupt or the run's end.
+      const stop = (): void => void (stream as { interrupt?: () => Promise<void> }).interrupt?.()?.catch(() => {});
+
       const consume = async (): Promise<ProviderResult> => {
         for await (const message of stream) {
-          if (mode.expectSource && message.type === "system" && message.subtype === "init") {
+          if (message.type === "system" && message.subtype === "init") {
             const source = (message as { apiKeySource?: string }).apiKeySource;
-            if (source !== mode.expectSource) {
-              void (stream as { interrupt?: () => Promise<void> }).interrupt?.()?.catch(() => {});
+            if (mode.otherBill(source)) {
+              stop();
               throw new Error(
-                `${mode.name} → the SDK authenticated with '${source ?? "unknown"}', not ${mode.expectSource} — refusing a run billed somewhere other than the harness says`,
+                `${mode.name} → the SDK authenticated with '${source ?? "unknown"}', not ${mode.wants} — refusing a run billed somewhere other than the harness says`,
               );
             }
           }
+          if (ctx.extraUsage === "refuse" && message.type === "rate_limit_event" && message.rate_limit_info.isUsingOverage) {
+            stop();
+            throw new Error(`${mode.name} → the plan's limit is reached and the account has gone on to paid extra usage: stopped (this one call may be charged to it)`);
+          }
           if (message.type === "result") {
             // A refused request (no credit, a bad key) arrives as a "success" whose text is the error.
-            if (message.is_error) throw new Error(`${mode.name} → ${"result" in message ? message.result.slice(0, 300) : message.subtype}`);
+            if (message.is_error) throw new Error(`${mode.name} → ${"result" in message ? message.result.replaceAll(token, "[the credential]").slice(0, 300) : message.subtype}`);
             if (message.subtype === "success") {
               progress(`${mode.name}: done`);
               return {
@@ -169,8 +199,7 @@ function createSdkProvider(mode: SdkAuthMode, ctx: SdkProviderContext): AgentWor
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          // Best-effort stop; the subprocess dies with the interrupt or the run's end.
-          void (stream as { interrupt?: () => Promise<void> }).interrupt?.()?.catch(() => {});
+          stop();
           reject(new Error(`${mode.name} run timed out after ${timeoutMs}ms`));
         }, timeoutMs);
       });

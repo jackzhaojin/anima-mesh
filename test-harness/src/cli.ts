@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { defaultHarness, modelProvider } from "./provider.js";
+import { chooseHarness, modelProvider, PAID_FROM, paidFrom, readyHarnesses } from "./provider.js";
 import { EFFORTS, type Effort } from "../../src/providers/types.js";
 import { runChecks } from "./checks.js";
 import { judge } from "./judge.js";
@@ -27,8 +27,7 @@ const RUNS_DIR = path.join(ENGINE_ROOT, "test-harness/runs");
 const USAGE = `usage:
   pnpm mesh-harness run [--mode scripted|ai] [--label <name>] [--repeat <n>]
                         [--cap <usd>] [--rounds <n>] [--no-edges] [--no-judge]
-                        [--harness claude-agent-sdk|claude-agent-sdk-api-key|
-                                   anthropic-api|anthropic-api-key]
+                        [--harness claude-agent-sdk|claude-agent-sdk-api-key]
                         [--model claude-sonnet-5-6] [--effort medium]
                         [--scripted-people priya,tomas] [--quiet]
                         [--serve [--port 4600]] [--pace <ms>]
@@ -37,16 +36,18 @@ const USAGE = `usage:
   pnpm mesh-harness serve [--port 4600]
   pnpm mesh-harness record <run folder name> [--minutes 5] [--from review]
   pnpm mesh-harness pdf <run folder name>
+  pnpm mesh-harness check-key [--harness <name>]   one tiny call per login
 
 --serve opens the run in a browser (http://localhost:4600) and follows it
 live; --pace slows each step of a scripted run so it can be watched.
 
-ai mode reads CLAUDE_CODE_OAUTH_TOKEN (a subscription's limits) or, for the
-harnesses that end in -api-key, ANTHROPIC_API_KEY (API credits), from the
-environment or from the engine's git-ignored .env.local or .env. With no
---harness it uses the token through the Agent SDK if there is one, else the
-key. Keys are never printed or saved.
-  pnpm mesh-harness check-key   one tiny call, to prove the key works`;
+ai mode reaches Claude through the Agent SDK, and the harness says who pays:
+  claude-agent-sdk          CLAUDE_CODE_OAUTH_TOKEN  a Claude plan's usage limits
+  claude-agent-sdk-api-key  ANTHROPIC_API_KEY        API credits
+With no --harness it is the first of the two there is a credential for, in the
+environment or in the engine's git-ignored .env.local or .env. Credentials are
+never printed or saved. --cap is counted at API prices whoever pays. The direct
+API is there too: anthropic-api (the token) and anthropic-api-key (the key).`;
 
 /** process.env, with the engine's git-ignored .env.local and .env filling what it lacks. Values are never printed. */
 function loadEnv(): Record<string, string | undefined> {
@@ -63,22 +64,33 @@ function loadEnv(): Record<string, string | undefined> {
   return env;
 }
 
+/** Every option there is. One that is not here is a typing mistake, and an option nobody read could decide who pays. */
+const FLAGS = [
+  "mode", "label", "repeat", "cap", "rounds", "no-edges", "no-judge", "harness", "model", "effort", "scripted-people", "quiet",
+  "serve", "port", "pace", "minutes", "from", "width", "height",
+];
+
 function parseArgs(argv: string[]): { flags: Map<string, string | true>; rest: string[] } {
   const flags = new Map<string, string | true>();
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
+    if (a === "--") continue; // some shells and package managers pass it on
     if (!a.startsWith("--")) {
       rest.push(a);
       continue;
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
+    if (!FLAGS.includes(k)) throw new Error(`there is no option --${k} (there are: ${FLAGS.map((f) => `--${f}`).join(", ")})`);
     if (v !== undefined) flags.set(k, v);
     else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith("--") && !["no-edges", "no-judge", "quiet", "serve"].includes(k)) flags.set(k, argv[++i]!);
     else flags.set(k, true);
   }
   return { flags, rest };
 }
+
+/** Said before anything is spent, so a run on the wrong bill can be stopped. */
+const whoPays = (harness: string): string => `Real models: ${harness}, paid from ${PAID_FROM[paidFrom(harness)!]}`;
 
 /** A number of dollars, or a reason to stop before anything is spent. */
 function dollars(flags: Map<string, string | true>, otherwise: number): number {
@@ -108,9 +120,10 @@ async function playOne(opts: {
   env: Record<string, string | undefined>;
   /** Told the run's folder as soon as it exists (the screen's Go button). */
   onStart?: (name: string) => void;
+  runsDir: string;
 }): Promise<RunReport> {
   const name = `${stamp()}-${opts.label}`;
-  const runDir = path.join(RUNS_DIR, name);
+  const runDir = path.join(opts.runsDir, name);
   mkdirSync(runDir, { recursive: true });
   const run = new Run({
     mode: opts.mode,
@@ -142,7 +155,10 @@ async function playOne(opts: {
   return rep;
 }
 
-export async function main(argv: string[]): Promise<number> {
+/** `at` is for a test: other logins, another runs folder, and an end to a server that has none. */
+export async function main(argv: string[], at: { env?: Record<string, string | undefined>; runsDir?: string; until?: Promise<unknown> } = {}): Promise<number> {
+  const logins = (): Record<string, string | undefined> => at.env ?? loadEnv();
+  const runsDir = at.runsDir ?? RUNS_DIR;
   const [cmd, ...args] = argv;
   const { flags, rest } = parseArgs(args);
   if (cmd === "summary") {
@@ -156,26 +172,31 @@ export async function main(argv: string[]): Promise<number> {
     return rep.passed ? 0 : 1;
   }
   if (cmd === "series") {
-    const dir = rest[0] ?? RUNS_DIR;
+    const dir = rest[0] ?? runsDir;
     const runs = existsSync(dir) ? readdirSync(dir).filter((d) => existsSync(path.join(dir, d, "report.json"))).sort() : [];
     console.log(SERIES_HEAD);
     for (const d of runs) console.log(seriesLine({ ...(JSON.parse(readFileSync(path.join(dir, d, "report.json"), "utf8")) as RunReport), label: d }));
     return 0;
   }
   if (cmd === "check-key") {
-    const env = loadEnv();
-    const harness = String(flags.get("harness") ?? defaultHarness(env));
-    const provider = modelProvider(harness, env);
-    try {
-      provider.assertConfigured();
-      const r = await provider.run({ prompt: "Answer with the single word: ready", cwd: "/", model: String(flags.get("model") ?? "claude-sonnet-5-6"), effort: "low" });
-      console.log(`${harness}: the key works (the model said "${r.text.trim().slice(0, 40)}")`);
-      return 0;
-    } catch (err) {
-      // The message never carries the key itself.
-      console.error(`${harness}: ${err instanceof Error ? err.message : String(err)}`);
-      return 1;
-    }
+    const env = logins();
+    // Every login there is, unless one is named: the default would only ever try the first.
+    const ready = flags.has("harness") ? [] : readyHarnesses(env);
+    const names = ready.length ? ready : [chooseHarness(env, flags.get("harness"))];
+    const works = await Promise.all(
+      names.map(async (harness) => {
+        try {
+          const r = await modelProvider(harness, env).run({ prompt: "Answer with the single word: ready", cwd: "/", model: String(flags.get("model") ?? "claude-sonnet-5-6"), effort: "low" });
+          console.log(`${harness}: works, paid from ${PAID_FROM[paidFrom(harness)!]} (the model said "${r.text.trim().slice(0, 40)}")`);
+          return true;
+        } catch (err) {
+          // The message never carries the credential itself.
+          console.error(`${harness}: ${err instanceof Error ? err.message : String(err)}`);
+          return false;
+        }
+      }),
+    );
+    return works.every(Boolean) ? 0 : 1;
   }
   if (cmd === "record") {
     const name = rest[0] ? path.basename(rest[0]) : undefined;
@@ -203,13 +224,14 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === "serve") {
-    const env = loadEnv();
-    const aiReady = !!(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY);
+    const env = logins();
+    // With no login the page offers scripted runs only; a harness asked for by name must have its own.
+    const real = flags.has("harness") || readyHarnesses(env).length ? chooseHarness(env, flags.get("harness")) : null;
     const capAi = dollars(flags, 6);
     // Each real-model run has a cap of its own, so only one goes at a time.
     let aiRunning = false;
-    const server = await startServer(Number(flags.get("port") ?? 4600), RUNS_DIR, {
-      modes: aiReady ? ["scripted", "ai"] : ["scripted"],
+    const server = await startServer(Number(flags.get("port") ?? 4600), runsDir, {
+      modes: real ? ["scripted", "ai"] : ["scripted"],
       go: (mode) =>
         new Promise<string>((resolve, reject) => {
           const ai = mode === "ai";
@@ -222,7 +244,7 @@ export async function main(argv: string[]): Promise<number> {
             rounds: 3,
             edges: true,
             judge: true,
-            harness: String(flags.get("harness") ?? defaultHarness(env)),
+            harness: ai ? real! : "none",
             model: String(flags.get("model") ?? "claude-sonnet-5-6"),
             effort: "medium",
             scriptedPeople: [],
@@ -230,6 +252,7 @@ export async function main(argv: string[]): Promise<number> {
             paceMs: ai ? 0 : Number(flags.get("pace") ?? 700),
             env: ai ? env : {},
             onStart: resolve,
+            runsDir,
           })
             .catch(reject)
             .finally(() => {
@@ -237,13 +260,20 @@ export async function main(argv: string[]): Promise<number> {
             });
         }),
     });
+    if (real) console.log(whoPays(real));
     console.log(`Progress: http://localhost:${server.port}/`);
     console.log(`Proposal: http://localhost:${server.port}/proposal`);
     console.log(`The deck: http://localhost:${server.port}/deck   (Ctrl+C to stop)`);
-    await new Promise(() => {});
+    await (at.until ?? new Promise(() => {}));
+    await server.close();
+    return 0;
   }
   if (cmd !== "run") {
     console.error(USAGE);
+    return 2;
+  }
+  if (rest.length) {
+    console.error(`run takes options only, not "${rest.join(" ")}"\n\n${USAGE}`);
     return 2;
   }
   const mode = (flags.get("mode") ?? "scripted") as Mode;
@@ -274,7 +304,9 @@ export async function main(argv: string[]): Promise<number> {
   const capUsd = dollars(flags, mode === "ai" ? 6 : 1);
   const base = String(flags.get("label") ?? mode);
   const reports: RunReport[] = [];
-  const env = mode === "ai" ? loadEnv() : {};
+  const env = mode === "ai" ? logins() : {};
+  const harness = mode === "ai" ? chooseHarness(env, flags.get("harness")) : "none";
+  if (mode === "ai") console.log(whoPays(harness));
   const server = flags.has("serve") ? await startServer(Number(flags.get("port") ?? 4600)) : null;
   if (server) console.log(`Watch it: http://localhost:${server.port}/  (proposal: http://localhost:${server.port}/proposal)`);
   for (let i = 0; i < repeat; i++) {
@@ -286,13 +318,14 @@ export async function main(argv: string[]): Promise<number> {
         rounds: Number(flags.get("rounds") ?? 3),
         edges: !flags.has("no-edges"),
         judge: !flags.has("no-judge"),
-        harness: String(flags.get("harness") ?? defaultHarness(env)),
+        harness,
         model: String(flags.get("model") ?? "claude-sonnet-5-6"),
         effort,
         scriptedPeople,
         quiet: flags.has("quiet"),
         paceMs: Number(flags.get("pace") ?? 0) || 0,
         env,
+        runsDir,
       }),
     );
   }
@@ -300,8 +333,8 @@ export async function main(argv: string[]): Promise<number> {
     const table = [SERIES_HEAD, ...reports.map(seriesLine)].join("\n");
     const good = reports.filter((r) => r.passed && r.goodProposal !== false).length;
     const out = `# Series ${base}: ${good} of ${repeat} good\n\n${table}\n`;
-    mkdirSync(RUNS_DIR, { recursive: true });
-    writeFileSync(path.join(RUNS_DIR, `${stamp()}-${base}-series.md`), out, "utf8");
+    mkdirSync(runsDir, { recursive: true });
+    writeFileSync(path.join(runsDir, `${stamp()}-${base}-series.md`), out, "utf8");
     console.log(`\n${out}`);
   }
   const code = reports.every((r) => r.passed && r.goodProposal !== false) ? 0 : 1;

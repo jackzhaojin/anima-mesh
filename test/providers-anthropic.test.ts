@@ -253,6 +253,15 @@ describe("anthropic-api provider (subscription OAuth over plain fetch)", () => {
     expect(() => provider.assertConfigured()).toThrow(/CLAUDE_CODE_OAUTH_TOKEN/);
   });
 
+  it("refuses a credential with a line break in it without repeating it: fetch puts the whole header in its error", async () => {
+    const fetchImpl = vi.fn();
+    const provider = createAnthropicApiProvider({ env: { CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-first\nsecond" }, fetchImpl });
+    const err = (await provider.run({ prompt: "p", cwd: "/" }).catch((e: unknown) => e)) as Error;
+    expect(err.message).toMatch(/CLAUDE_CODE_OAUTH_TOKEN holds a line break/);
+    expect(err.message).not.toContain("sk-ant");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("throws on 401 with clipped body — no retry (a revoked/tightened token fails loud)", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response("OAuth token rejected", { status: 401 }));
     const provider = createAnthropicApiProvider({ env: ENV, fetchImpl, retryDelaysMs: [0, 0] });

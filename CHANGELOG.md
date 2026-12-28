@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.3.2**.
+one. The latest tag is **v3.3.3**.
 
 ## Upgrade procedure
 
@@ -28,26 +28,9 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-## [Unreleased]
-
-- **The multiplayer harness can run on a subscription through the Agent
-  SDK** (`--harness claude-agent-sdk`, the default when
-  `CLAUDE_CODE_OAUTH_TOKEN` is set), so test runs need not spend API
-  credits. The model gets its prompt and nothing of the machine it runs on:
-  no tools, no files, no saved session, no memory, and no variable of a
-  Claude Code session it was started from. The first try told the model the
-  signed-in user's e-mail address. A harness that can open files is refused.
-  Tried on single calls, not yet on a full run.
-- **Fixed: `claude-agent-sdk` returned an API error as the agent's report.**
-  The SDK calls a refused request ("Credit balance is too low") a success;
-  the run fails now, with that text. The two Agent SDK harnesses also pass
-  on an agent's `effort:`.
-- The harness counts a cache write kept for an hour, as the Agent SDK's
-  are, at its own price.
-
 ## [v3.3.x] - the mesh, played
 
-**Latest tag: v3.3.2 · 2026-12-28** (operator-chosen minor: a new feature
+**Latest tag: v3.3.3 · 2026-12-28** (operator-chosen minor: a new feature
 line, agreed 2026-12-20; v3.3.0 was tagged 2026-12-27).
 
 Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
@@ -119,6 +102,38 @@ argument, and the limits.
 is still going, on three pages: Progress and Proposal, which replay it on
 one clock, and `/deck`, where a click on a figure opens the claims, records
 and people behind it. `pnpm mesh-harness record <run>` films the first two.
+
+**The harness on a subscription or on an API key (v3.3.3).** Real-model runs
+go through the Claude Agent SDK, on either login: `--harness
+claude-agent-sdk` (`CLAUDE_CODE_OAUTH_TOKEN`, a Claude plan's limits) is the
+default, and `--harness claude-agent-sdk-api-key` (`ANTHROPIC_API_KEY`, API
+credits) is what a run is on when there is no token, or when asked. One never
+stands in for the other: a missing credential or a wrong name stops before
+anything starts, a plan's limit ends the run (before paid extra usage, on an
+account that has it), and the run's first line and its report say who pays.
+`check-key` tries every login there is. The model gets its prompt and nothing
+of the machine but the date: no tools, files, saved session or memory, and no
+variable of a Claude Code session the run was started from (the first try
+told it the signed-in user's e-mail address). A harness that can open files
+is refused. The key has been tried on single calls this way, and on full runs
+by the direct API (`anthropic-api-key`, still there by name).
+
+An option the harness does not know is refused now, and used to be ignored. A
+run whose agents fail twice running on the same error stops. A judge that
+failed is reported as that, and not as a score of 0.
+
+In the engine, for anyone on the two Agent SDK harnesses:
+
+- **Fixed: `claude-agent-sdk` returned an API error as the agent's report.**
+  The SDK calls a refused request ("Credit balance is too low") a success;
+  the run fails now, with that text.
+- **Fixed: a credential with a line break or a curly quote in it was
+  repeated whole in the error message**, and so in whatever kept the message.
+  The Agent SDK and the `anthropic-api` harnesses refuse one without
+  repeating it. A line break at the end is still fine.
+- `claude-agent-sdk` refuses a run the SDK reports as on `ANTHROPIC_API_KEY`,
+  as `claude-agent-sdk-api-key` already refused one that was not.
+- Both pass on an agent's `effort:`.
 
 **Claude Sonnet 5.6 (v3.3.2).** It is the default of the `anthropic-api`
 harnesses, of a new local brain, of the multiplayer harness and of the

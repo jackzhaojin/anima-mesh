@@ -465,6 +465,7 @@ column is the day; what they built to break it became tests.
 | 2026-12-27 | the fixes to both | a signed price that could change after the proposal was written (47 to 53) |
 | 2026-12-27 | the request reader, rewritten | `4.1.10`, a tenth sub-point, read as a date: new that day |
 | 2026-12-27 | the engine changes since | two of that day's fixes had made something worse (58) |
+| 2026-12-28 | the two logins (v3.3.3) | the new billing check refused a brain whose login was right, and a credential with a line break was printed whole |
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud

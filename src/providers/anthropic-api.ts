@@ -1,4 +1,4 @@
-import { getEnv } from "../instance/env-core.js";
+import { getEnv, malformedCredential } from "../instance/env-core.js";
 import type {
   AgentWorkerProvider,
   ProviderRunOptions,
@@ -351,6 +351,9 @@ function createAnthropicProvider(mode: AnthropicAuthMode, ctx: ApiProviderContex
       const token = getEnv(env, mode.envVar);
       if (!token) {
         throw new Error(`${mode.name} harness: ${mode.envVar} is not set`);
+      }
+      if (malformedCredential(token)) {
+        throw new Error(`${mode.name} harness: ${mode.envVar} holds a line break or a character no credential has; copy it again, on one line`);
       }
       const label = mode.name;
       const model = opts.model ?? DEFAULT_MODEL;

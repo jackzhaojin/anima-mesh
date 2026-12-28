@@ -1,6 +1,6 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { modelProvider } from "./provider.js";
+import { modelProvider, paidFrom } from "./provider.js";
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
 import { assertActionAllowed, GateViolation } from "../../src/gates/gatekeeper.js";
 import { askAgent, type AgentTurn } from "./agents.js";
@@ -30,7 +30,7 @@ export interface RunOptions {
   maxRounds: number;
   model: string;
   effort: Effort;
-  /** The harness that reaches the model in ai mode (provider.ts: HARNESSES). */
+  /** The harness that reaches the model in ai mode (provider.ts: HARNESSES); unused in a scripted one. */
   harness: string;
   env: Record<string, string | undefined>;
   /** In ai mode, which people are still scripted (e.g. to isolate one person's behaviour). */
@@ -144,6 +144,8 @@ export class Run {
   private readonly log: (line: string) => void;
   /** The script key of the ask an agent is answering right now (scripted agents only). */
   private currentKey: string | undefined;
+  /** What the last agent turn failed on, if it did. */
+  private lastFailure: string | undefined;
 
   constructor(readonly opts: RunOptions) {
     this.world = World.create(path.join(opts.runDir));
@@ -261,6 +263,9 @@ export class Run {
     });
     this.world.clock.advance(20);
     if (turn.error && /spend cap/.test(turn.error)) throw new SpendCapError(turn.error);
+    // The same failure twice running is not a bad moment but a login, a limit or a bug: the run stops and says so.
+    if (turn.error && turn.error === this.lastFailure) throw new Error(turn.error);
+    this.lastFailure = turn.error;
     return turn;
   }
 
@@ -397,7 +402,7 @@ export class Run {
       ["request", () => this.phaseRequest()],
       ["send", () => this.phaseSend()],
     ];
-    this.emit({ phase: "run", who: "harness", kind: "phase", text: "start", data: { mode: this.opts.mode, label: this.opts.label, phases: phases.map(([n]) => n), model: this.opts.model, capUsd: this.opts.capUsd } });
+    this.emit({ phase: "run", who: "harness", kind: "phase", text: "start", data: { mode: this.opts.mode, label: this.opts.label, phases: phases.map(([n]) => n), model: this.opts.model, capUsd: this.opts.capUsd, ...(this.opts.mode === "ai" ? { harness: this.opts.harness, paidFrom: paidFrom(this.opts.harness) } : {}) } });
     try {
       for (const [name, fn] of phases) {
         this.emit({ phase: name, who: "harness", kind: "phase", text: name });

@@ -175,10 +175,15 @@ Everything model-related crosses this seam and nothing else does.
     failure text (stderr, else stdout - `claude -p` prints auth errors on
     stdout).
   - `claude-agent-sdk.ts` — Claude via `@anthropic-ai/claude-agent-sdk`
-    (lazy import; subscription auth via `CLAUDE_CODE_OAUTH_TOKEN`; read-only
-    tools, no settings bleed). Laptop-only by architecture: the SDK spawns a
-    bundled CLI. Declares `{fileReads: true, webSearch: true}` — it
-    whitelists its own tools, so both answers are facts, not guesses.
+    (lazy import; read-only tools, no settings bleed). Two harnesses:
+    `claude-agent-sdk` on `CLAUDE_CODE_OAUTH_TOKEN` (the subscription) and
+    `claude-agent-sdk-api-key` on `ANTHROPIC_API_KEY` (credits). Each strips
+    the other's credential and refuses a run the SDK reports as on the other
+    bill. Laptop-only by architecture: the SDK spawns a bundled CLI. Declares
+    `{fileReads: true, webSearch: true}` — it whitelists its own tools, so
+    both answers are facts, not guesses. With `tools: "none"` (the
+    multiplayer harness) the model gets its prompt and nothing of the
+    machine, and both are false.
   - `opencode.ts` — long-lived `opencode serve` **per working directory**
     (the session's relative reads must resolve against the instance), REST
     session + message, SSE `/event` tap for live tool-firing progress.

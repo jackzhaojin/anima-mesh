@@ -29,10 +29,12 @@ does not show. How to run it is in
 | A buyer who judges the proposal | A model that reads the request, the signed claims and the proposal, and scores it from 0 to 10 |
 | The referee | Code: the gate every file passes on its way into the team's brain, the approval a send needs, and 21 checks at the end |
 
-Thirty of the 31 runs so far had Claude Sonnet 5.5 at medium effort in every
-part. The last was the first on Claude Sonnet 5.6, the default since v3.3.2.
-The calendar is simulated: a run covers eight days in 10 to 29 minutes, and
-has cost under $6, with a cap that stops it.
+Thirty of the 32 runs so far had Claude Sonnet 5.5 at medium effort in every
+part. The last two were on Claude Sonnet 5.6, the default since v3.3.2.
+The calendar is simulated: a run covers eight days in 10 to 29 minutes. It
+runs on a Claude plan or on an API key ([who
+pays](../test-harness/README.md#a-login-and-who-pays)), and its tokens have
+been worth under $6 at API prices, with a cap that stops it.
 
 What is made here is a proposal and a deck, so the team works from [claims
 files](lineage.md#when-it-is-worth-it-producing-not-logging). A brain that
@@ -94,7 +96,7 @@ requests that lost a point in [requests.ts](../test/requests.ts).
    with the reason written down.
 5. **Write it down** with the run it came from, and play again.
 
-Thirty-one runs with real models, three of them stopped early, and 59 numbered
+Thirty-two runs with real models, three of them stopped early, and 59 numbered
 fixes have gone through it since 2026-12-20. In the second run the sales
 lead would not contribute at all: she read "another member reviews before
 anyone signs" as "review before contributing" (2). In the thirtieth all
@@ -138,12 +140,16 @@ The last four runs, with every phase and all 21 checks:
 | v33-ai3 | 19 of 21 | **7** | 6 of 12, and 12 of 12 read with fix 54 | $4.24 |
 | v33-ai4 | **21 of 21** | 6 | 12 of 12 | $5.79 |
 
-**The first run on Claude Sonnet 5.6** (v332-s56, 2026-12-28, $5.66) passed
-20 of 21 checks and the buyer gave it 5. The sales lead asked for a claim
-promising the 30 weeks the client wanted. Their agent would not write it: the
-team's own record says 46 weeks, and a claim already signed says so. The
-proposal told the client as much, but nobody recorded that the point was
-being left out, and that is the check it failed.
+**Two runs on Claude Sonnet 5.6** (v332-s56 and v333-oauth, 2026-12-28) each
+passed 20 of 21 checks, and the buyer gave each a 5. Both failed the same
+check, over the same point. The sales lead asked for a claim promising the 30
+weeks the client wanted, and their agent would not write it, because the
+team's own records do not support it. The proposal told the client as much.
+Asked to leave the point out by name or leave it open, the sales lead left it
+open both times, for the same reason: the date is theirs to set, so it is not
+"deliberately left out". Neither choice fits what they had done, which is
+more likely a fault of the harness than of the model (see the first lesson
+above). It is not fixed yet.
 
 **No run has done both.** The goal is four good runs of five, twice in a
 row, and it is not reached. Every run is in the
@@ -162,14 +168,15 @@ row, and it is not reached. Every run is in the
   claims, or by one person with one agent.
 - **It runs on one machine.** The deployed Worker, the chat channels and
   the schedule have tests of their own and are not in this one.
-- **One full run has been made since fix 57**, and it was on another model.
+- **Two full runs have been made since fix 57**, and both were on another
+  model.
 
 ## Try it
 
 ```bash
 pnpm mesh-harness run                       # scripted, no key, a few seconds
 pnpm mesh-harness run --serve --pace 400    # the same, to watch at http://localhost:4600
-pnpm mesh-harness run --mode ai --label try1   # real models: needs a key, stops at $6
+pnpm mesh-harness run --mode ai --label try1   # real models: needs a login, stops at $6
 ```
 
 A run leaves its four brains, its transcript and its report in
