@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.3.0**.
+one. The latest tag is **v3.3.1**.
 
 ## Upgrade procedure
 
@@ -34,8 +34,8 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.3.x] - the mesh, played
 
-**Latest tag: v3.3.0 · 2026-12-27** (operator-chosen minor: a new feature
-line, agreed 2026-12-20).
+**Latest tag: v3.3.1 · 2026-12-28** (operator-chosen minor: a new feature
+line, agreed 2026-12-20; v3.3.0 was tagged 2026-12-27).
 
 Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
 three simulated people, each with their own brain and their own agent,
@@ -107,6 +107,18 @@ is still going, on three pages: Progress and Proposal, which replay it on
 one clock, and `/deck`, where a click on a figure opens the claims, records
 and people behind it. `pnpm mesh-harness record <run>` films the first two.
 
+**Testing multiplayer AI with AI, written down (v3.3.1).**
+[docs/testing-multiplayer-ai.md](docs/testing-multiplayer-ai.md) says who
+plays what in a run, what code decides, what each of six ways of testing
+found that the others had passed over, and what none of them shows.
+
+**A claims file is for producing something, not for logging (v3.3.1).** A
+call, a decision or a changed number is evidence as it stands, with its
+date and where it came from; claims and their arguments come in when a
+proposal, a return or a filing has to be made. The engine never asked for
+more than that, and a test now holds it. The lineage page, the samples, the
+claims skill and the rules `init` writes for a new brain all say so.
+
 **The first two commands work on a fresh clone, and GitHub shows it.**
 `pnpm install` failed on pnpm 11 and newer, which stop over install scripts
 nobody has allowed, and `pnpm verify` failed everywhere until the two
@@ -172,8 +184,9 @@ beside it had numbers of its own, and that an agent would not write out a
 long file the engine would have taken: the prompt now says that a file
 which is not there yet may be longer than one it replaces.
 
-**Upgrade notes.** No bundle or ledger changes. Instances may add
-`effort:` to agents and `readChars` to links. Run `export-local` to get the
+**Upgrade notes.** No bundle or ledger changes. v3.3.1 changes no rule and
+no command: only docs, the claims skill's wording and what `init` writes for
+a new brain. Instances may add `effort:` to agents and `readChars` to links. Run `export-local` to get the
 claims skill's new page on the request. A request recorded in a brain may
 name its points (`x-animamesh-points`); without that, `okf claims answers`
 says how many it could read. Nothing else is required.

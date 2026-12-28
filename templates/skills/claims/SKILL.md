@@ -1,6 +1,6 @@
 ---
 name: claims
-description: Write, convert, review and maintain an AnimaMesh claims file, where each claim is its own section with its evidence, its argument, its limits and what it serves. Use when asked what we may say for some purpose (an application, a proposal, outreach, a submission, a profile, a filing), to turn a table, list or older claims file into one section per claim, to add arguments to claims, to check whether claims and their arguments hold up, when a fact under a claim has changed or `okf lineage --flagged` names a claims file, when several people must review and sign off before something leaves, to check that an output answers every point of the request behind it, or when `okf claims plan` or an `animamesh/claim-incomplete` warning names a file. Also use before writing any output that leaves the brain and has no claims file under it yet. Not for folding notes into pages (the dream skill) and not for writing the output itself.
+description: Write, convert, review and maintain an AnimaMesh claims file, where each claim is its own section with its evidence, its argument, its limits and what it serves. Use when asked what we may say for some purpose (an application, a proposal, outreach, a submission, a profile, a filing), to turn a table, list or older claims file into one section per claim, to add arguments to claims, to check whether claims and their arguments hold up, when a fact under a claim has changed or `okf lineage --flagged` names a claims file, when several people must review and sign off before something leaves, to check that an output answers every point of the request behind it, or when `okf claims plan` or an `animamesh/claim-incomplete` warning names a file. Also use before writing any output that leaves the brain and has no claims file under it yet. Not for logging or updating memory (that is plain evidence), folding notes into pages (the dream skill) or writing the output itself.
 ---
 
 # Claims: one section per claim, each with its argument
@@ -20,6 +20,12 @@ arguments, evidence pattern, and Goal Structuring Notation). Here it is
 used at the size of one email or one filing. It is worth the effort where
 being wrong is expensive or several people contributed: a return, a
 proposal, an application. A quick note does not need it.
+
+**It is for producing something, not for keeping memory.** Asked to log a
+call, record a decision or update a fact, write the note with its date and
+its source and stop: that is evidence, and it is complete. Do not write
+claims for it, and do not offer to. The day somebody asks for something
+built on it, come back here.
 
 This skill is about the middle layer. In a claims file every claim is its
 own section:

@@ -22,6 +22,14 @@ What each brain shares is decided by the brain that holds it: a person's
 the team brain never cites a person's brain; what it needs is contributed
 as a copy.
 
+Two things here are separate, and either is useful without the other. **The
+mesh** is who holds what and who may see it, and it works for people who
+only share what they know. **The claims files** come in when the three have
+to produce something, here a proposal and a deck
+([producing, not logging](../lineage.md#when-it-is-worth-it-producing-not-logging)).
+How a run of this mesh is used to test the engine:
+[testing multiplayer AI with AI](../testing-multiplayer-ai.md).
+
 One of Priya's records is
 [how our winning decks are built](priya/bundle/evidence/how-our-winning-decks-are-built.md):
 knowing how to sell is evidence too. She brings it to the team, and the

@@ -3,6 +3,9 @@
 Three simulated people, each with **their own brain and their own agent**,
 answer a client's request for proposals together through a **team brain**,
 and the harness checks every rule of the mesh on what they leave behind.
+Why it is built this way, what it has found and what it does not show is in
+[docs/testing-multiplayer-ai.md](../docs/testing-multiplayer-ai.md); this
+page is how to run it.
 The cast and the work are the fictional proposal sample
 (`docs/sample-brain-proposal/`), split into four real brains in
 `docs/sample-mesh-proposal/`:

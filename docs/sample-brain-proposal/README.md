@@ -115,6 +115,11 @@ it.**
 | Claims built on claims | The work (E5), the price (P4), the date (P5), and [what the proposal argues](bundle/pursuits/2026-larkmoor-website/argument-claims.md) (T1 to T3). Each names the claims it takes. | Its owner's agent; a person checked each step |
 | Outputs | [The proposal](bundle/pursuits/2026-larkmoor-website/proposal.md): six sections in order, one section per file | Each section is written only from the claims and names the claims it took; the proposal page adds no sentence of its own |
 
+The claims are there because a proposal is being produced. Most of what the
+three hold was logged before Larkmoor asked for anything, and it stays
+plain evidence
+([producing, not logging](../lineage.md#when-it-is-worth-it-producing-not-logging)).
+
 Beside them sits the [library](bundle/library/index.md): last year's
 proposal, frozen as sent, and what that job taught the team.
 

@@ -118,6 +118,13 @@ The regression suite exercises filing with a mocked GitHub API.
   [audit claims](bundle/crm/engagements/2026-harborlight-content-audit/2026-07-29-audit-claims.md)
   (`type: claims`), and each claim cites the records about both sides
   ([docs/lineage.md](../lineage.md)).
+- **Most of it is a log, and that is enough.** The
+  [ops files](bundle/ops/index.md), the [events](bundle/events/index.md) and
+  the [decisions](bundle/decisions/index.md) are plain evidence: what is so,
+  when, and where it came from. A claims file appears only where something
+  was produced, the audit for a client and the
+  [proof points](bundle/crm/proof-points.md) for introducing the company
+  ([producing, not logging](../lineage.md#when-it-is-worth-it-producing-not-logging)).
 - **Facts carry dates, and change in place (v3.2).** The bundle carries
   the 3.2 marker. The
   [advisory day rate](bundle/facts/advisory-day-rate.md) went from 1,200

@@ -63,6 +63,21 @@ everything builds in temp dirs via `helpers.ts` and runs against
   text each fail. One block holds what a review found before the tag: an
   older claims file whose headings look like ids reads as before, labels
   are read line by line, a long line costs its length.
+  Logging needs no claims: eight ways of writing down an everyday event,
+  fact or decision pass every v3.2 rule with no warning.
+- **okf-claims-answers.test.ts** - v3.3, `okf claims answers`: a request
+  read as points, or "cannot tell" when it is numbered in a way the reader
+  does not place; a request's own list of points; what counts as an answer
+  on a Serves line; a point left out only by a named person; exit 0, 1 and
+  2. The requests in `requests.ts` were built by reviewers to lose a point.
+- **mesh-harness.test.ts** and **mesh-harness-guards.test.ts** - v3.3, the
+  multiplayer test harness on itself (`test-harness/`, no model). A
+  scripted run passes every check, and each check fails when what it
+  guards is broken: that is what makes the green mean something. The
+  second file holds what reviewers got past it before the tag: wrong runs
+  that scored full marks, private words by a side door, a spend cap that
+  could be switched off. Why it is built this way:
+  [docs/testing-multiplayer-ai.md](../docs/testing-multiplayer-ai.md).
 - **okf-lineage-linked.test.ts** - v3.2.3, lineage across linked brains:
   a `brain://` source is followed through what the linked brain shares
   and nowhere else. Without linked brains it reads as before ("outside

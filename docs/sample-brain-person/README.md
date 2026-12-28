@@ -61,6 +61,11 @@ delete those two folders afterwards.
 
 ## What to notice
 
+- **There is no claims file here, and none is missing.** This brain keeps
+  a life in order: a plan, a decision, [a talk that was given](bundle/professional/2026/2026-08-04-riverbend-makers-night.md).
+  That is logging, and evidence is all it needs. The claims were written in
+  the company's brain, on the day somebody there had to produce an answer
+  ([producing, not logging](../lineage.md#when-it-is-worth-it-producing-not-logging)).
 - **The flag crosses the link.** [The income plan](bundle/finance/2026-income-plan.md)
   cites `brain://copperline/facts/advisory-day-rate.md` as of 2026-07-01.
   The company moved the rate to 1,400 on 2026-08-15 and kept the old value

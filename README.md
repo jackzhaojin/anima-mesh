@@ -92,6 +92,10 @@ its evidence, code can say what a changed fact touches.
 
 **Limits:**
 
+- It is for producing something: a proposal, a return, a filing. Everyday
+  memory needs none of it. A call, a decision or a changed number is logged
+  as evidence, with its date and where it came from, and that is enough
+  ([producing, not logging](docs/lineage.md#when-it-is-worth-it-producing-not-logging)).
 - The shape is borrowed. A brain's claims file is not a safety case, and
   AnimaMesh does not claim to conform to CAE, GSN or ISO/IEC/IEEE 15026.
 - The regulators ask for different things. The FDA recommends this and does
@@ -546,11 +550,18 @@ throw, ladder violations throw, ungated commercial agents refuse to run,
 corrupt ledgers fail verification, and every scaffolded brain must pass
 conformance and complete a full agent run against the fake provider.
 
+**Several people with several agents are tested by playing them.** Models
+play three people, their agents and the buyer; they draft, review, sign,
+refuse and change their minds over eight simulated days, and code decides
+whether what they made holds up. What that found, and what it does not
+show, is a page of its own:
+[docs/testing-multiplayer-ai.md](docs/testing-multiplayer-ai.md).
+
 ## Status
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.3.0 (2026-12-27). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
+v3.3.1 (2026-12-28). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

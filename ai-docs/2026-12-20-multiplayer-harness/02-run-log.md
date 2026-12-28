@@ -402,7 +402,8 @@ mesh's:
     her claims, which lists Q1 to Q9. Nobody can mistake 4.4 for one of
     those: a number is in doubt now only when the other file has that same
     number. Read again with the fix, the files this run left behind answer
-    12 of 12.
+    12 of 12. (This let too much through, and was narrowed the same day:
+    58.)
 55. **People: the reason was printed and Priya never saw it.** She was told
     "no claim of ours answers it", asked for six claims she already had,
     and her agent rightly made none. What the check says about a point is
@@ -427,6 +428,41 @@ thing above all, and it was right:
     ask now both say so. Played again on this run's own files, with the
     same model and $0.12, the editor wrote the whole proposal, changed that
     one paragraph and nothing else, and the gate took it.
+
+### 2026-12-27: the last look, at the fixes of the same day
+
+A fourth reviewer got fifteen minutes, only the changes to the engine that
+no reviewer had read, and two questions: does anything that failed before
+pass now, and does a correct request that passed before fail now? Both
+answers were yes. That was before the tag, on code whose tests were green.
+
+58. **Engine: 54 had gone too far.** A number with no footnote was the
+    request's whatever the sentence said, so "the answer to 4.2 is in
+    Priya's claims" counted as answering 4.2. It counts now only in a plain
+    list of numbers ("4.4, 4.7 and 5.4"). Two lots that number their asks
+    alike in tables are two asks again. Lines that had been read right
+    until that day are again ("Req. 4.1 and 4.2", "4.1 + 4.2"). Of 45
+    recorded runs with a proposal, one reads differently than before any of
+    this: v33-ai3, the one that was misread.
+59. **Check: a request was held to its list and not to its words.** When the
+    sample requests got a list of their points, a request with the text of
+    4.7 cut out still listed 4.7, and an existing test caught that
+    `request_answered` no longer minded. It compares the words now.
+
+### The reviews, in one place
+
+Each was a Claude Code agent that had not written what it read. The first
+column is the day; what they built to break it became tests.
+
+| Day | Read | Worst thing found |
+|---|---|---|
+| 2026-12-22 | the deck and its gate | figures a page prints that the gate never read (24) |
+| 2026-12-26 | the first `okf claims answers` | twelve ways to be wrong, most of them a pass with a point still open |
+| 2026-12-27 | the engine, before the tag | request layouts whose points were dropped without a word |
+| 2026-12-27 | the harness, before the tag | runs that were wrong and scored 21 of 21 (40 to 46) |
+| 2026-12-27 | the fixes to both | a signed price that could change after the proposal was written (47 to 53) |
+| 2026-12-27 | the request reader, rewritten | `4.1.10`, a tenth sub-point, read as a date: new that day |
+| 2026-12-27 | the engine changes since | two of that day's fixes had made something worse (58) |
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud

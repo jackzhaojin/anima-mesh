@@ -15,6 +15,13 @@ two people contributed, and each figure has to be defensible. It is
 [an assurance case](../lineage.md#where-the-shape-comes-from-assurance-cases)
 at the size of a household.
 
+The rest of their shared brain does not work this way and does not need to.
+Who earns what, what was given to whom, the rule that
+[both sign before anything is filed](bundle/decisions/2026/2026-01-12-both-sign-before-filing.md):
+those are logged as evidence and kept up to date. The claims file was
+written because a return had to be produced from them
+([producing, not logging](../lineage.md#when-it-is-worth-it-producing-not-logging)).
+
 ## The three layers
 
 | Layer | Here | Who put it in |

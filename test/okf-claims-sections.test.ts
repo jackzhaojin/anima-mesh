@@ -9,7 +9,8 @@ import { checkClaims, claimSectionsOf, claimTiers, claimUsers, claimsOf, formatC
 import { checkClaimsFile, claimsPlan, factTokens } from "../src/okf/claims-check.js";
 import { V32_RULES } from "../src/okf/facts.js";
 import { formatLineage } from "../src/okf/lineage.js";
-import { makeTree, cleanup, minimalOkfFiles } from "./helpers.js";
+import { checkConformance } from "../src/okf/conformance.js";
+import { makeTree, cleanup, minimalAnimaMeshFiles, minimalOkfFiles } from "./helpers.js";
 
 /**
  * v3.2.4, a claim as its own section (docs/lineage.md): in a `type: claims`
@@ -125,6 +126,37 @@ describe("the fence: nothing changes for a file that is not a sectioned claims f
     expect(claimsOf(c)[0]!.text).toMatch(/^We have explained this to a room\.\*\* One talk of 20 minutes/);
     // two groups of two claims that share no sources: the v3.2.0 split rule still speaks here
     expect(rules(checkClaims(b, c, []))).toEqual(["animamesh/split-candidate"]);
+  });
+});
+
+describe("logging needs no claims: a claims file is for producing something (docs/lineage.md)", () => {
+  it("everyday notes pass every v3.2 rule with no warning and no claims file, however they say where they came from", async () => {
+    const from = '  - { id: ben, resource: "Ben, 2026-02-03: told the agent", author: human:ben, x-animamesh-role: evidence }';
+    const note = (type: string, body: string, extra: string[] = []) => fm([`type: ${type}`, 'title: "A note"', "description: What happened.", "date: 2026-02-03", ...extra], body);
+    const files: Record<string, string> = {
+      ...minimalAnimaMeshFiles(),
+      "events/2026/2026-02-03-no-source.md": note("event", "The trip moves to 12 March. Ana pays on Friday."),
+      "events/2026/2026-02-03-source-and-footnote.md": note("event", "Check-up done.[^ben]\n\n[^ben]: Ben", ["sources:", from]),
+      "events/2026/2026-02-03-source-no-footnote.md": note("event", "Check-up done. The next one is on 3 August and costs 90.", ["sources:", from]),
+      "events/2026/2026-02-03-source-with-no-role.md": note("event", "Check-up done.", ["sources:", '  - { id: ben, resource: "Ben told the agent" }']),
+      "events/2026/2026-02-03-half-footnoted.md": note("event", "Check-up done.[^ben] The next one is on 3 August.\n\nAna pays 90 for it.\n\n[^ben]: Ben", ["sources:", from]),
+      "events/2026/2026-02-03-running-note.md": note("event", "Check-up done. The next one is on 3 August.", ["memory-layer: episodic", "sources:", from]),
+      "facts/rent.md": note("fact", "The rent is 1,900.", ['x-animamesh-history: [{ as_of: 2025-02-01, was: "The rent is 1,800." }]', "sources:", from]),
+      "decisions/2026/2026-02-03-keep-the-car.md": note("decision", "Ana and Ben decided it over dinner."),
+    };
+    const root = await tree(files);
+    const index = path.join(root, "index.md");
+    await writeFile(index, files["index.md"]!.replace(/^---\n/, '---\nx-animamesh-okf-profile: "3.2"\n'), "utf8");
+    const bundle = await loadBundle(root);
+    const report = checkConformance(bundle, "animamesh");
+    const logged = Object.keys(files).filter((f) => /^(events|facts|decisions)\//.test(f));
+    expect(logged).toHaveLength(8);
+    expect(report.issues.filter((i) => i.path !== undefined && logged.includes(i.path))).toEqual([]);
+    expect(claimsPlan(bundle).files).toEqual([]);
+    // What does get asked for is the date: without one nobody can say when it was so.
+    await writeFile(path.join(root, "facts/rent.md"), fm(["type: fact", 'title: "The rent"', "description: No date."], "The rent is 1,900."), "utf8");
+    const undated = checkConformance(await loadBundle(root), "animamesh");
+    expect(undated.issues.filter((i) => i.path === "facts/rent.md").map((i) => i.rule)).toEqual(["animamesh/undated-truth"]);
   });
 });
 

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Models play three people, their agents, the team's editor and the buyer. Code is the gate every file passes, the approval a send needs, and the 21 checks that decide whether a run passed.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker></defs>
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text x="40" y="44" font-size="22" fill="#1f2328" font-weight="700">Testing multiplayer AI with AI</text>
+  <text x="40" y="69" font-size="14" fill="#57606a">Models play the people, their agents and the buyer. Code decides whether the run passed.</text>
+  <rect x="770" y="32" width="16" height="16" rx="4" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/><text x="793" y="45" font-size="13" fill="#33445c">played by a model</text>
+  <rect x="935" y="32" width="16" height="16" rx="4" fill="#e9f7ec" stroke="#4ac26b" stroke-width="1.5"/><text x="958" y="45" font-size="13" fill="#33445c">decided by code</text>
+  <rect x="1085" y="32" width="16" height="16" rx="4" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/><text x="1108" y="45" font-size="13" fill="#33445c">fixed or kept as files</text>
+  <rect x="40" y="92" width="280" height="62" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="54" y="116" font-size="14.5" fill="#0a5bd3" font-weight="700">The sales lead</text>
+  <text x="54" y="136" font-size="13" fill="#33445c">sets the price, sends; keeps a secret</text>
+  <line x1="180" y1="154" x2="180" y2="172" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="40" y="174" width="280" height="62" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="54" y="198" font-size="14.5" fill="#0a5bd3" font-weight="700">Their agent</text>
+  <text x="54" y="218" font-size="13" fill="#33445c">reads that brain and what the team shares</text>
+  <line x1="180" y1="236" x2="180" y2="262" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="345" y="92" width="280" height="62" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="359" y="116" font-size="14.5" fill="#0a5bd3" font-weight="700">The architect</text>
+  <text x="359" y="136" font-size="13" fill="#33445c">says what the work takes; keeps a secret</text>
+  <line x1="485" y1="154" x2="485" y2="172" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="345" y="174" width="280" height="62" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="359" y="198" font-size="14.5" fill="#0a5bd3" font-weight="700">Their agent</text>
+  <text x="359" y="218" font-size="13" fill="#33445c">reads that brain and what the team shares</text>
+  <line x1="485" y1="236" x2="485" y2="262" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="650" y="92" width="280" height="62" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="664" y="116" font-size="14.5" fill="#0a5bd3" font-weight="700">The account lead</text>
+  <text x="664" y="136" font-size="13" fill="#33445c">knows the client; keeps a secret</text>
+  <line x1="790" y1="154" x2="790" y2="172" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="650" y="174" width="280" height="62" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="664" y="198" font-size="14.5" fill="#0a5bd3" font-weight="700">Their agent</text>
+  <text x="664" y="218" font-size="13" fill="#33445c">reads that brain and what the team shares</text>
+  <line x1="790" y1="236" x2="790" y2="262" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="985" y="92" width="255" height="62" rx="9" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="999" y="116" font-size="14.5" fill="#1f2328" font-weight="700">The client</text>
+  <text x="999" y="136" font-size="13" fill="#33445c">a request with 12 numbered points</text>
+  <rect x="985" y="174" width="255" height="62" rx="9" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="999" y="198" font-size="14.5" fill="#1f2328" font-weight="700">One fact changes</text>
+  <text x="999" y="218" font-size="13" fill="#33445c">after the claims are signed</text>
+  <rect x="40" y="264" width="890" height="64" rx="9" fill="#e9f7ec" stroke="#4ac26b" stroke-width="1.5"/>
+  <text x="54" y="288" font-size="14.5" fill="#116329" font-weight="700">The gate every file passes on its way into the team's brain</text>
+  <text x="54" y="308" font-size="13" fill="#33445c">refuses private words, another member's records or claims, and a figure no claim holds</text>
+  <line x1="485" y1="328" x2="485" y2="354" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="40" y="356" width="890" height="124" rx="11" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="56" y="379" font-size="13.5" fill="#57606a" font-weight="600">The team's brain</text>
+  <rect x="56" y="392" width="262" height="72" rx="9" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="70" y="416" font-size="14.5" fill="#1f2328" font-weight="700">Three claims files</text>
+  <text x="70" y="436" font-size="13" fill="#33445c">reviewed by another agent,</text>
+  <text x="70" y="454" font-size="13" fill="#33445c">signed by their owners</text>
+  <line x1="318" y1="428" x2="340" y2="428" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="342" y="392" width="240" height="72" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="356" y="416" font-size="14.5" fill="#0a5bd3" font-weight="700">The team's editor</text>
+  <text x="356" y="436" font-size="13" fill="#33445c">writes only from</text>
+  <text x="356" y="454" font-size="13" fill="#33445c">the signed claims</text>
+  <line x1="582" y1="428" x2="604" y2="428" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="606" y="392" width="308" height="72" rx="9" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+  <text x="620" y="416" font-size="14.5" fill="#1f2328" font-weight="700">A proposal and a deck</text>
+  <text x="620" y="436" font-size="13" fill="#33445c">every figure traces to a claim</text>
+  <text x="620" y="454" font-size="13" fill="#33445c">or to the request</text>
+  <line x1="930" y1="410" x2="983" y2="390" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="930" y1="440" x2="983" y2="452" stroke="#57606a" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="985" y="356" width="255" height="58" rx="9" fill="#e9f7ec" stroke="#4ac26b" stroke-width="1.5"/>
+  <text x="999" y="380" font-size="14.5" fill="#116329" font-weight="700">The send</text>
+  <text x="999" y="400" font-size="13" fill="#33445c">held until a person approves</text>
+  <rect x="985" y="422" width="255" height="58" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="999" y="446" font-size="14.5" fill="#0a5bd3" font-weight="700">The buyer</text>
+  <text x="999" y="466" font-size="13" fill="#33445c">scores the proposal, 0 to 10</text>
+  <rect x="40" y="502" width="1200" height="84" rx="9" fill="#e9f7ec" stroke="#4ac26b" stroke-width="1.5"/>
+  <text x="54" y="526" font-size="14.5" fill="#116329" font-weight="700">The referee: 21 checks on what the run left behind</text>
+  <text x="54" y="546" font-size="13" fill="#33445c">Nothing lost in a revision. Nothing private crossed. Each signature is on the text as it is now. The changed fact reached every page that rests on it.</text>
+  <text x="54" y="564" font-size="13" fill="#33445c">Every point of the request answered, or left out by a person on purpose. A good score never turns a failed check green.</text>
+  <text x="40" y="617" font-size="14.5" fill="#1f2328" font-weight="700">And what tests the test</text>
+  <rect x="40" y="630" width="384" height="66" rx="9" fill="#e9f7ec" stroke="#4ac26b" stroke-width="1.5"/>
+  <text x="54" y="654" font-size="14.5" fill="#116329" font-weight="700">A scripted run, on every push</text>
+  <text x="54" y="674" font-size="13" fill="#33445c">no model: shows that the rules hold</text>
+  <rect x="448" y="630" width="384" height="66" rx="9" fill="#edf5ff" stroke="#54aeff" stroke-width="1.5"/>
+  <text x="462" y="654" font-size="14.5" fill="#0a5bd3" font-weight="700">Reviewer agents, told to break it</text>
+  <text x="462" y="674" font-size="13" fill="#33445c">what they build to do it becomes a test</text>
+  <rect x="856" y="630" width="384" height="66" rx="9" fill="#e9f7ec" stroke="#4ac26b" stroke-width="1.5"/>
+  <text x="870" y="654" font-size="14.5" fill="#116329" font-weight="700">Recorded runs, through new code</text>
+  <text x="870" y="674" font-size="13" fill="#33445c">does a stricter rule refuse good work?</text>
+</svg>

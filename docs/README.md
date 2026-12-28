@@ -79,15 +79,23 @@ specifics (those live in each instance's own repo — see the boundary doc).
     Dated facts, claims and tiers, and lineage after a dream (v3.2):
     [lineage.md](lineage.md); lineage across linked brains (v3.2.3):
     [lineage.md#across-brains-v323](lineage.md#across-brains-v323); where the shape comes from
-    (safety engineering's assurance cases) and when the rigor is worth it:
+    (safety engineering's assurance cases):
     [lineage.md#where-the-shape-comes-from-assurance-cases](lineage.md#where-the-shape-comes-from-assurance-cases);
+    **when to use it and when to just log evidence**:
+    [lineage.md#when-it-is-worth-it-producing-not-logging](lineage.md#when-it-is-worth-it-producing-not-logging);
     a claim as its own section with
     its argument, and the skill that writes, converts and reviews them (v3.2.4):
     [lineage.md#a-claim-as-its-own-section-v324](lineage.md#a-claim-as-its-own-section-v324); folding working notes into fewer pages
     without losing lineage: [dreaming.md](dreaming.md); traces as files:
     [telemetry.md](telemetry.md); moving a brain to v3.2:
     [upgrading-to-v3.2.md](upgrading-to-v3.2.md)
-14. [learnings/](learnings/README.md) - hard-won platform knowledge with
+14. [testing-multiplayer-ai.md](testing-multiplayer-ai.md) - how a mesh of
+    several people and their agents is tested: models play the people, the
+    agents and the buyer, code is the referee, and reviewer agents try to
+    get a wrong run past it. What each way of testing found that the others
+    had not, and what none of them shows. Running it:
+    [../test-harness/README.md](../test-harness/README.md)
+15. [learnings/](learnings/README.md) - hard-won platform knowledge with
     evidence; **check here first when a vendor edge misbehaves**
 
 Upgrading, or wondering when a behavior changed? [../CHANGELOG.md](../CHANGELOG.md)
@@ -110,6 +118,7 @@ with HyperFrames from the sample brain and real CLI output.
 | [lineage-explained.html](lineage-explained.html) | v3.2 on one page, to open in a browser: evidence, claims with their arguments, outputs; assurance cases; links between brains; five chains from the sample brains to click through; whose AI did what | lineage, CHANGELOG |
 | [lineage-trace.gif](lineage-trace.gif) · [lineage-map.png](lineage-map.png) | v3.0.4: one sentence traced to its claim and sources; an upstream change and a re-read | lineage |
 | [proposal-mind-map.svg](proposal-mind-map.svg) · [proposal-mind-map.html](proposal-mind-map.html) | why several people and not one person with an agent, from the proposal sample: the proposal in the middle, the five things it says, each person's claims and the evidence under each, the client's request as evidence, and one changed fact followed inward. The picture builds itself once; the page steps through it with the arrow keys and shows each claim's evidence, argument and limits (16:9) | sample-brain-proposal, lineage |
+| [testing-multiplayer-ai.svg](testing-multiplayer-ai.svg) | who plays what in a run of the multiplayer harness, what code decides, and what tests the test (16:9) | testing-multiplayer-ai |
 | [two-point-x.svg](two-point-x.svg) | 2.x at a glance: v2.0 to v2.3, by the numbers (16:9) | README, CHANGELOG |
 | [mesh-of-brains.svg](mesh-of-brains.svg) | person, org, team, group brains; links, grants, markings (16:9) | README, layered-brains |
 | [one-brain-per-boundary.svg](one-brain-per-boundary.svg) | when to start a new brain: one per person, organization, or sharing group; projects are folders | layered-brains |

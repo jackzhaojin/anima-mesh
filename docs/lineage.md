@@ -140,12 +140,44 @@ evidence shows less than the claim says, the claim is narrowed and the
 argument is never stretched. And the reviewer is someone who did not
 write the file.
 
-**When it is worth it.** Not every sentence needs a claims file. The
-rigor pays where being wrong is expensive or where nobody could otherwise
-say where a figure came from: a tax return, a proposal, an application, a
-filing, and anything several people and their agents put together. A
-quick note to a friend does not need it. A number two people will sign
-does.
+### When it is worth it: producing, not logging
+
+A claims file and its arguments are for **producing** something: a
+proposal, a return, an application, a filing, a price, any work somebody
+will act on, sign or ask about later. Most of what a brain holds is not
+that. It is a call, a decision, a number that moved, what happened today.
+Log it as evidence and stop there.
+
+| What you are doing | What to write |
+|---|---|
+| **Logging**: something happened, was decided or changed | One note: what is so, its `date`, and where it came from (`sources`). No claims, no arguments |
+| **Updating memory**: a fact has a new value | The same note, edited in place, with the old value in its history |
+| **Sharing memory** between people or teams | The same notes, and who may see them (`share:`). A shared brain is useful on its own |
+| **Producing** something that leaves the brain or commits somebody | A claims file under it, and the output written from the claims |
+
+What decides it is the work and not how many people are in the brain. A
+household can share a brain for years and write one claims file a year, for
+the tax return. One person alone writes one for an application.
+
+**Logging is not the lesser half.** The evidence is what every later claim
+stands on, and it is better for having been written with no purpose in
+mind. In the samples, Casey's own brain logs
+[a talk](sample-brain-person/bundle/professional/2026/2026-08-04-riverbend-makers-night.md):
+what happened, when, and who says so. Nobody argued anything from it. Two
+days after the talk Dana asked what the company may say about itself, and
+that is when [a claims file](sample-brain/bundle/crm/proof-points.md) was
+written, with that talk as the evidence under its first claim.
+
+**The engine asks for no more than that.** No rule asks a note for a claims
+file. With every v3.2 rule on, `validate` wants a fact or an event to carry
+its date, and where a note has footnotes it checks that they name the
+note's sources. Eight ways of logging something pass it with no warning,
+and `test/okf-claims-sections.test.ts` keeps it so.
+
+Even when something does leave, use judgment. A quick note to a friend does
+not need a claims file. A number two people will sign does. The rigor pays
+where being wrong is expensive, or where nobody could otherwise say where a
+figure came from.
 
 ## How a brain records it
 
@@ -919,8 +951,10 @@ Upgrading a brain: [upgrading-to-okf-v0.3.md](upgrading-to-okf-v0.3.md).
 
 ## Adopting it
 
-- Start with what leaves the brain or commits its principal. Old records
-  gain roles when they are next edited for content; roles are never
+- Keep logging as you do. Start with what leaves the brain or commits its
+  principal ([producing, not
+  logging](#when-it-is-worth-it-producing-not-logging)). Old records gain
+  roles when they are next edited for content; roles are never
   back-filled. Dates are: the opt-in `okf migrate --to 3.2` gives each
   undated source of truth a `date` from its file name or `generated.at`
   (marked `x-animamesh-date-inferred: true` until a person confirms it),
