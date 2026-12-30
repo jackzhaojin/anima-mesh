@@ -129,6 +129,12 @@ says that a no, or a yes with conditions, answers a point when the claim says
 plainly which. Found by the multiplayer harness, whose sales lead is now shown
 such a claim and can have it name the point.
 
+A whole harness run on this line (76 calls on a subscription, none failed)
+passed 16 of 21 checks: an agent had renamed a member's claims file, and
+nothing after that found it. The harness tells the agent and the person what
+they lacked now, and that step played again came out right three times of
+three; no whole run has been made since.
+
 **The harness on a subscription or on an API key (v3.3.3).** Real-model runs
 go through the Claude Agent SDK, on either login: `--harness
 claude-agent-sdk` (`CLAUDE_CODE_OAUTH_TOKEN`, a Claude plan's limits) is the

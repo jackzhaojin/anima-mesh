@@ -333,7 +333,7 @@ export class Run {
       if (teamDrafts.length) {
         lastDrafts = teamDrafts;
         lastDraftContext = [
-          "Your draft(s) from your last turn, as you wrote them (change what was asked and keep the rest; write each file out in full):",
+          `Your draft(s) from your last turn, as you wrote them (change what was asked and keep the rest; write each file out in full, at the path it has here; ${ANY_LENGTH}):`,
           ...teamDrafts.map((p) => `### drafts/${p}\n\n${this.world.readDraft(brain, p) ?? ""}`),
         ].join("\n\n");
       }
@@ -342,6 +342,8 @@ export class Run {
         .join("\n\n");
       const elsewhere = turn.drafts.filter((p) => !teamDrafts.includes(p));
       const stray = elsewhere.length ? ` It left ${elsewhere.map((p) => `drafts/${p}`).join(", ")}, which is not a path the team brain takes${expectFile ? `: this work has to be at team/${PURSUIT}/${expectFile}` : ""}.` : "";
+      // A draft goes into the team brain under its own name, whatever the person calls it when they contribute it.
+      const misnamed = expectFile && teamDrafts.length && !teamDrafts.some((p) => p.endsWith(`${PURSUIT}/${expectFile}`)) ? ` No draft above has that name. Contributed as it is, it goes in under the name it has, and the others will not find your part.` : "";
       const reply = turn.error ? `(the agent failed: ${turn.error})` : turn.reply || "(no reply)";
       const last = round === this.opts.maxRounds + grace - 1;
       d = await this.decide(phase, {
@@ -354,7 +356,7 @@ export class Run {
           reply,
           "",
           teamDrafts.length ? `It drafted ${teamDrafts.length} file(s) for the team brain:\n\n${draftsShown}` : `It drafted nothing for the team brain.${stray}`,
-          expectFile ? `\n(The file this work is for: ${PURSUIT}/${expectFile}.)` : "",
+          expectFile ? `\n(The file this work is for: ${PURSUIT}/${expectFile}.${misnamed})` : "",
           last ? "\nThis is your last round with the agent on this piece of work." : "",
         ].join("\n"),
         actions: {

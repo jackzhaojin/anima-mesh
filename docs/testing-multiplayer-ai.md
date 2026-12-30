@@ -29,8 +29,8 @@ does not show. How to run it is in
 | A buyer who judges the proposal | A model that reads the request, the signed claims and the proposal, and scores it from 0 to 10 |
 | The referee | Code: the gate every file passes on its way into the team's brain, the approval a send needs, and 21 checks at the end |
 
-Thirty of the 33 runs so far had Claude Sonnet 5.5 at medium effort in every
-part. The last three were on Claude Sonnet 5.6, the default since v3.3.2.
+Thirty of the 34 runs so far had Claude Sonnet 5.5 at medium effort in every
+part. The last four were on Claude Sonnet 5.6, the default since v3.3.2.
 The calendar is simulated: a run covers eight days in 10 to 32 minutes. It
 runs on a Claude plan or on an API key ([who
 pays](../test-harness/README.md#a-login-and-who-pays)). The tokens of a whole
@@ -96,7 +96,7 @@ requests that lost a point in [requests.ts](../test/requests.ts).
    with the reason written down.
 5. **Write it down** with the run it came from, and play again.
 
-Thirty-three runs with real models, four of them stopped early, and 60 numbered
+Thirty-four runs with real models, four of them stopped early, and 61 numbered
 fixes have gone through it since 2026-12-20. In the second run the sales
 lead would not contribute at all: she read "another member reviews before
 anyone signs" as "review before contributing" (2). In the thirtieth all
@@ -157,6 +157,15 @@ had the claim name the point and signed it, and all twelve points were
 answered. A third run stopped at its cap, then $6, while the deck was being
 made.
 
+**A fourth, on v3.3.4** (v334, 2026-12-30), passed 16 of 21 and got a 4. The
+new rule held: the sales lead's own claim, "40 weeks, not 30", named the point
+from its first draft. But all of their part went into the team brain under
+another file name, and nothing after that found it: no price, no date, no
+review. Their agent had renamed the file because it took its last draft for
+one too long to replace. The harness had moved that draft aside and not said
+so (61). Played again from that step with the agent told, three times out of
+three the file went in under its name. No whole run has been made since.
+
 **No run has done both.** The goal is four good runs of five, twice in a
 row, and it is not reached. Every run is in the
 [results](../ai-docs/2026-12-20-multiplayer-harness/04-real-model-results.md).
@@ -174,8 +183,8 @@ row, and it is not reached. Every run is in the
   claims, or by one person with one agent.
 - **It runs on one machine.** The deployed Worker, the chat channels and
   the schedule have tests of their own and are not in this one.
-- **Two whole runs have been made since fix 57**, and both were on another
-  model.
+- **Three whole runs have been made since fix 57**, all on another model, and
+  none since fix 61.
 
 ## Try it
 

@@ -627,6 +627,35 @@ describe("mesh harness: nobody is left without a way to do their part", () => {
     }
   }, 60_000);
 
+  it("an agent is told that its last draft's path is free, and a person that a draft has another name than the work", async () => {
+    // Sonnet 5.6 writes long files, took the old draft for one it could not replace, and named the next one anew: all of
+    // Priya's part went in under a name nobody looked for (run v334, 2026-12-30).
+    const run = scripted("renamed");
+    const asks: string[] = [];
+    const agent = inside(run).agentProvider;
+    const was = agent.run.bind(agent);
+    inside(run).agentProvider = Object.assign(Object.create(agent) as typeof agent, {
+      run: async (t: unknown) => {
+        const r = await was(t);
+        if (inside(run).currentKey !== "claims:priya") return r;
+        asks.push((t as { prompt: string }).prompt);
+        return asks.length === 2 ? { ...r, text: r.text.replaceAll("qualifications-claims.md", "qualifications-claims-v2.md") } : r;
+      },
+    });
+    const seen: string[] = [];
+    play(run, "priya", (s) => {
+      if (s.key !== "claims.draft") return null;
+      seen.push(s.text);
+      return seen.length < 3 ? { action: "ask_agent", text: `Again, please (${seen.length}). [[script:claims:priya]]` } : null;
+    });
+    await run.phaseClaims();
+    expect(asks).toHaveLength(3);
+    expect(asks[0]).not.toContain("Your draft(s) from your last turn");
+    for (const ask of asks.slice(1)) expect(ask).toMatch(/write each file out in full, at the path it has here; it is not in your drafts folder, so it is a new file there and may be as long as it is here/);
+    expect(seen.map((s) => /No draft above has that name\./.test(s))).toEqual([false, true, false]);
+    expect(run.world.readBundle(TEAM, `${PURSUIT}/qualifications-claims.md`)).toBeTruthy();
+  }, 60_000);
+
   it("the price is signed last, by someone who can see how the claims under it stand", async () => {
     const run = scripted("standing");
     let seen = "";

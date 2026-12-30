@@ -471,6 +471,18 @@ her choices did not fit. What she had signed told another story.
     pass, and on a third run's brains, where the claims on offer were only about
     the points, she had new ones made ([results](04-real-model-results.md)).
 
+v334, run folder `2026-12-30-173349-v334`, the first run after 60: 16 of 21
+checks, judge 4, and one cause for all five misses.
+
+61. **An agent named its file anew, and a person's whole part was lost.** From
+    the second round on, an agent is given its last draft whole and the old copy
+    is moved aside, and it was not told that. It took the path for one that
+    holds a draft too long to replace (57 again, one step further on), and wrote
+    `qualifications-claims-q1.md`. Priya contributed it "as
+    qualifications-claims.md", and it went in under the name it had. The agent is
+    told now that the path is free, and the person when no draft in front of them
+    has the name of the file the work is for.
+
 ### The reviews, in one place
 
 Each was a Claude Code agent that had not written what it read. The first

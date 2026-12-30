@@ -313,3 +313,32 @@ the brains those runs left and with the new rule in the agents' instructions:
 | v332-s56 | 4.3 | had Q11 name it ("the answer is no") and signed again | 12 of 12 | 4, $0.32 |
 | v333-oauth | 4.3 | had Q15 name it and signed again | 12 of 12 | 4, $0.34 |
 | v333-final | 4.1, 4.6 | did not take the claims on offer, which were about those points and answered neither; had two new ones made | 12 of 12 | 12, $1.09 |
+
+### 2026-12-30: v334, on the code of v3.3.4 but for fix 61
+
+Run folder `2026-12-30-173349-v334`, commit `e0768c7`, Sonnet 5.6 at medium
+effort on a subscription.
+
+| Run | Checks | Judge | Points answered | What it showed | Size at API prices |
+|---|---|---|---|---|---|
+| v334 | 16 of 21 | 4 | 5 of 12 | the sales lead's part under a name nobody looked for | $5.52 |
+
+76 calls in 31 minutes, none failed. The five misses are one: Priya's claims
+went in as `qualifications-claims-q1.md`. So nobody reviewed them, the proposal
+and the deck have no price, date or experience, and seven points were open.
+
+- **Why the name.** In her third round her agent wrote: "I used a new filename
+  because the old draft appears to be over 12,000 characters, too long to
+  overwrite." That is an engine rule about drafts a run was shown only a part
+  of. Here the harness had moved the old draft aside and passed it whole, and
+  said so for the files it asks to have revised, but not for the agent's own
+  last draft. The same words are in v333-final. Sonnet 5.6 writes longer files
+  than 5.5 did, so it meets the rule more often. Fix 61.
+- **Fix 60 held.** Q10, "live on 2027-10-18, 40 weeks from a start on
+  2027-01-11, and we do not offer 30 weeks", named 4.3 when it was first
+  written. At the last check Priya was offered it, with the claims for the six
+  other open points, and took them all. The gate then refused the proposal,
+  because it rested on a claims file that is not one of the three.
+- **Played again**, only her claims, three times on the brains as they were
+  before her turn: 3 of 3 under the right name, 21 calls, $1.80. No agent spoke
+  of the length.
