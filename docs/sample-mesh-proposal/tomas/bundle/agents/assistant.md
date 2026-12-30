@@ -52,9 +52,12 @@ asked, never that an answer of ours is true.
 
 In your reply to Tomas, say which points Tomas's records can answer,
 which of them weigh most, and any that nobody seems to have a record for.
-On a claim's Serves line name a point only when the claim would satisfy
-the person who asked it, one by one, never as a range: a claim that
-serves "4.1 to 4.8" answers nothing.
+On a claim's Serves line name each point the claim is our answer to, one
+by one, never as a range: a claim that serves "4.1 to 4.8" answers
+nothing. The answer can be a no, or a yes with conditions, when the claim
+says plainly which: "we deliver in 46 weeks, not the 30 asked" answers the
+point about the 30 weeks. Being about the same subject is no answer, and
+neither is saying that the point is still open.
 
 ## How a draft for the team is written
 

@@ -96,7 +96,7 @@ requests that lost a point in [requests.ts](../test/requests.ts).
    with the reason written down.
 5. **Write it down** with the run it came from, and play again.
 
-Thirty-three runs with real models, four of them stopped early, and 59 numbered
+Thirty-three runs with real models, four of them stopped early, and 60 numbered
 fixes have gone through it since 2026-12-20. In the second run the sales
 lead would not contribute at all: she read "another member reviews before
 anyone signs" as "review before contributing" (2). In the thirtieth all
@@ -110,7 +110,9 @@ then answered all twelve.
   The sales lead wanted to answer an open point and was offered only "leave
   it out" or "leave it open" (30). An owner who dropped a revision was
   never asked again (32). Read what the models say when they refuse. They
-  were mostly right.
+  were mostly right. Then read what they wrote, too: our first account of
+  why two runs failed came from what the sales lead said, and it was wrong
+  (60).
 - **An answer nobody can read must do nothing.** The safe default had been
   the first action on the list, which for a signature was "sign" (40).
 - **Change a fact that something rests on.** A run changed a number no
@@ -142,16 +144,18 @@ The last four runs, with every phase and all 21 checks:
 
 **Two whole runs on Claude Sonnet 5.6** (v332-s56 and v333-oauth, 2026-12-28) each
 passed 20 of 21 checks, and the buyer gave each a 5. Both failed the same
-check, over the same point. The sales lead asked for a claim promising the 30
-weeks the client wanted, and their agent would not write it, because the
-team's own records do not support it. The proposal told the client as much.
-Asked to leave the point out by name or leave it open, the sales lead left it
-open both times, for the same reason: the date is theirs to set, so it is not
-"deliberately left out". Neither choice fits what they had done, which is
-more likely a fault of the harness than of the model (see the first lesson
-above). It is not fixed yet. A third run stopped at its cap, then $6, while
-the deck was being made; there the sales lead had claimed and signed the 30
-weeks, with the late deliveries as its limits.
+check, over the 30 weeks the client wanted, and the fault was ours. Both
+proposals did answer that point, each from a claim the sales lead had signed:
+"46 weeks from the start; it does not meet the 30 weeks asked", and a date
+with its conditions. But the agents had been told to name a point only when
+the claim "would satisfy the person who asked it". A no satisfies nobody, so
+neither claim named the point, and the check told the sales lead that no
+claim answered it. Now the rule says that a plain no is an answer, and the
+check says when an output speaks of a point from a claim that does not name
+it (60). Played again from that step on copies of both runs, the sales lead
+had the claim name the point and signed it, and all twelve points were
+answered. A third run stopped at its cap, then $6, while the deck was being
+made.
 
 **No run has done both.** The goal is four good runs of five, twice in a
 row, and it is not reached. Every run is in the

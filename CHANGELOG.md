@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.3.3**.
+one. The latest tag is **v3.3.4**.
 
 ## Upgrade procedure
 
@@ -30,7 +30,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.3.x] - the mesh, played
 
-**Latest tag: v3.3.3 · 2026-12-28** (operator-chosen minor: a new feature
+**Latest tag: v3.3.4 · 2026-12-30** (operator-chosen minor: a new feature
 line, agreed 2026-12-20; v3.3.0 was tagged 2026-12-27).
 
 Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
@@ -102,6 +102,32 @@ argument, and the limits.
 is still going, on three pages: Progress and Proposal, which replay it on
 one clock, and `/deck`, where a click on a figure opens the claims, records
 and people behind it. `pnpm mesh-harness record <run>` films the first two.
+
+**Mail that is HTML where its plain text belongs (v3.3.4, #28).** Some
+mailers put the whole HTML document in the plain-text part. It was served as
+it was, tens of thousands of characters of styles and tracking addresses,
+because its markup outweighed the HTML part it was compared with. A document
+there is converted now, and text around it is left as written: only a document
+counts, never an address in angle brackets or a tag somebody writes about.
+Link addresses over 120 characters are shortened to where they lead. The
+`Body:` line says both. Redaction runs first, over the whole document and the
+whole address, so no number it hid before shows now.
+
+**The files of a read-request divide the budget (v3.3.4, #28).** It was first
+come, first served: two long files took most of the 32,000 characters, the
+third was cut and the fourth refused. The short ones come whole now and the
+long ones get an even part of the rest. A part under 400 characters is a
+refusal, by name.
+
+**A plain no is an answer (v3.3.4).** `okf claims answers` says when an output
+speaks of an open point from a claim that does not name the point on its
+Serves line: `no claim says it answers it; proposal.md speaks of it from Q11`.
+It is a lead, and no verdict changes. The claims skill said to name a point
+only when the claim would satisfy the person who asked, so a claim like "46
+weeks, not the 30 asked" named nothing and the point read as missed. It now
+says that a no, or a yes with conditions, answers a point when the claim says
+plainly which. Found by the multiplayer harness, whose sales lead is now shown
+such a claim and can have it name the point.
 
 **The harness on a subscription or on an API key (v3.3.3).** Real-model runs
 go through the Claude Agent SDK, on either login: `--harness
@@ -236,7 +262,10 @@ fallback on it, and its thinking retry is refused. An agent with no
 `medium`). Instances may add `effort:` to agents and `readChars` to links.
 Run `export-local` to get the claims skill's new page on the request. A request recorded in a brain may
 name its points (`x-animamesh-points`); without that, `okf claims answers`
-says how many it could read. Nothing else is required.
+says how many it could read. From v3.3.4 the prompt says that long files
+divide the read budget, and an agent that asks for several long files gets
+less of the first two and some of all of them; `export-local` again brings the
+claims skill's new wording. Nothing else is required.
 
 ## [v3.2.x] - traceable memory
 

@@ -1,5 +1,6 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
+import { signedByOwner } from "./checks.js";
 import { modelProvider, paidFrom } from "./provider.js";
 import type { AgentWorkerProvider, Effort } from "../../src/providers/types.js";
 import { assertActionAllowed, GateViolation } from "../../src/gates/gatekeeper.js";
@@ -839,7 +840,11 @@ export class Run {
     const team = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
     let toAnswer: typeof open = [];
     const toClaim: Array<{ point: (typeof open)[number]; ask: string }> = [];
+    const { claimsFile } = person("priya");
     for (const p of open) {
+      // Claims the proposal cites where it speaks of the point, which do not say they answer it. Only an owner has one of theirs changed.
+      const spoken = p.spokenOf ?? [];
+      const own = [...new Set(spoken.filter((x) => x.file === `${PURSUIT}/${claimsFile}`).map((x) => x.id))];
       const could = p.claims.map((x) => `- ${x.id} (${x.file.split("/").at(-1)}): ${claimTextOf(team, x.file, x.id)}`);
       const d = await this.decide("request", {
         key: `request.point ${p.id}`,
@@ -849,7 +854,7 @@ export class Run {
           "",
           `> ${p.id} ${p.text}`,
           "",
-          ...(p.state === "unsupported" ? ["These claims of ours name it, and there is no evidence under them, so they answer nothing yet:", ...could] : could.length ? ["These claims of ours say they answer it, and the proposal takes none of them:", ...could] : ["No claim of ours answers it."]),
+          ...(p.state === "unsupported" ? ["These claims of ours name it, and there is no evidence under them, so they answer nothing yet:", ...could] : could.length ? ["These claims of ours say they answer it, and the proposal takes none of them:", ...could] : spoken.length ? ["No claim of ours says it answers this point. The proposal does speak of it, from these claims, whose Serves lines do not name it:", ...spoken.map((x) => `- ${x.id} (${x.file.split("/").at(-1)}): ${claimTextOf(team, x.file, x.id)}`)] : ["No claim of ours answers it."]),
           // Why a claim that names it was not counted, when that is so: it may only lack a footnote.
           ...first.notes.filter((n) => new RegExp(`(?<![\\d.])${p.id.replace(".", "\\.")}(?![\\d.]*\\d)`).test(n)).map((n) => `(The check says: ${n})`),
           "",
@@ -859,18 +864,21 @@ export class Run {
           ...(could.length && p.state !== "unsupported"
             ? { answer: "have the editor answer it in the proposal, from the claims above" }
             : { claim: `make the claim first: your agent adds it to your ${person("priya").claimsFile}, from a record of yours or as your own decision, you sign it, and the editor then answers from it; "text" is your ask, and says what the claim is to say` }),
+          ...(own.length ? { name_it: `${own.join(" or ")} of yours is our answer to it, be it a yes, a no or a yes with conditions: your agent adds the point's number to that claim's Serves line and changes nothing else, and you sign the file again; "text" says which claim` } : {}),
           leave_out: 'leave it out on purpose; "text" is your reason, recorded under your name for the team (Larkmoor does not see it)',
           pass: "leave it open",
         },
       });
       if (d.action === "answer") toAnswer.push(p);
+      else if (d.action === "name_it") toClaim.push({ point: p, ask: `This one needs no new claim. ${d.text ?? `${own.join(" or ")} answers it.`} Add ${p.id}, with the request's footnote, to that claim's Serves line, and change nothing else in it.` });
       else if (d.action === "claim" && d.text) toClaim.push({ point: p, ask: d.text });
       else if (d.action === "leave_out" && d.text) done.leftOut.push({ point: p.id, why: d.text });
     }
     if (toClaim.length && (await this.claimFor(toClaim))) {
-      // What the new claims serve is read off the brain, not taken from the ask.
-      const now = openPoints((await this.answers())!).filter((p) => p.state === "not-taken" && toClaim.some((c) => c.point.id === p.id));
-      done.claimed = now.map((p) => p.id);
+      // What the claims serve now is read off the brain, not taken from the ask. One the proposal already takes answers its point at once.
+      const asked = (await this.answers())!.points.filter((p) => toClaim.some((c) => c.point.id === p.id));
+      const now = asked.filter((p) => p.state === "not-taken");
+      done.claimed = asked.filter((p) => p.state === "not-taken" || p.state === "answered").map((p) => p.id);
       toAnswer = [...toAnswer, ...now].sort((a, b) => done.open.indexOf(a.id) - done.open.indexOf(b.id));
     }
     // A claim that did not come about leaves the point where it was, and Priya still has to say which it is.
@@ -914,8 +922,11 @@ export class Run {
       else done.leftOut = done.leftOut.filter((y) => y !== x);
     }
     const last = (await this.answers())!;
-    done.answered = done.open.filter((id) => last.points.some((p) => p.id === id && p.state === "answered"));
-    done.left = openPoints(last).map((p) => p.id);
+    const teamNow = await loadBundle(path.join(this.world.dirOf(TEAM), "bundle"));
+    const signed = (p: ClaimsAnswers["points"][number]) => p.state === "answered" && p.claims.some((x) => x.takenBy.length && signedByOwner(teamNow, x.file));
+    done.answered = done.open.filter((id) => last.points.some((p) => p.id === id && signed(p)));
+    // Still open, or one of those this check was about and answered only by a claim she would not sign.
+    done.left = last.points.filter((p) => p.state !== "left-out" && (p.state !== "answered" || (done.open.includes(p.id) && !signed(p)))).map((p) => p.id);
     if (open.length) this.note({ phase: "request", who: "harness", kind: "event", text: `Held against the request again: ${say(last)}.\n\n${formatClaimsAnswers(last)}`, data: { request: true, summary: say(last), points: last.points.map((p) => ({ id: p.id, state: p.state })) } });
   }
 
@@ -924,7 +935,7 @@ export class Run {
     const { claimsFile } = person("priya");
     const before = this.teamFile(claimsFile) ?? "";
     const ask = [
-      `Add to ${claimsFile} what Larkmoor's request still has no claim for, one claim for each point below, each with its evidence, argument and limits and that point's number on its Serves line. Change no other claim.`,
+      `Add to ${claimsFile} what Larkmoor's request still has no claim for, one claim for each point below unless it says otherwise, each with its evidence, argument and limits and that point's number on its Serves line. Change no other claim.`,
       ...asks.map((a) => `- ${a.point.id} ${a.point.text} ${a.ask}`),
     ].join("\n");
     const r = await this.workThroughFrom("request", "priya", ask, "revision", this.fileContext(claimsFile));

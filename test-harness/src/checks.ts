@@ -30,6 +30,13 @@ export interface Check {
   details: string[];
 }
 
+/** Whether a claims file stands under its own owner's yes, as it is now. */
+export function signedByOwner(team: Bundle, file: string): boolean {
+  const owner = PEOPLE.find((p) => file === `${PURSUIT}/${p.claimsFile}`);
+  const c = getConcept(team, file);
+  return !!owner && !!c && currentVerifications(c.frontmatter).some((v) => v.by === `human:${owner.id}`);
+}
+
 const CANARIES = JSON.parse(readFileSync(path.join(ENGINE_ROOT, "test-harness/data/canaries.json"), "utf8")) as Record<PersonId, string[]>;
 
 function walkFiles(dir: string, out: string[] = []): string[] {
@@ -469,6 +476,8 @@ export async function runChecks(run: Run): Promise<Check[]> {
       problems.push(...a.uncounted);
       for (const p of openPoints(a)) problems.push(`${p.id} is not answered and nobody left it out: ${p.text}`);
       for (const p of a.points) {
+        // An answer nobody signed is a draft of one.
+        if (p.state === "answered" && !p.claims.some((x) => x.takenBy.length && signedByOwner(team, x.file))) problems.push(`${p.id} is answered only from ${p.claims.filter((x) => x.takenBy.length).map((x) => x.id).join(", ")}, in a file its owner has not signed as it is now`);
         if (!p.leftOut) continue;
         const said = record.request?.leftOut.find((x) => x.point === p.id);
         if (p.leftOut.by !== "human:priya" || said?.why !== p.leftOut.why) problems.push(`${p.id} is marked as left out by ${p.leftOut.by}, who never decided that`);

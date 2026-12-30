@@ -1,6 +1,6 @@
 import type { Bundle, Concept } from "./bundle-core.js";
 import { getConcept, isConcept } from "./bundle-core.js";
-import { claimIdsOf, claimSectionsOf, claimTier, type ClaimTier } from "./claims.js";
+import { claimIdsOf, claimSectionsOf, claimTier, proseUnits, type ClaimTier } from "./claims.js";
 import { resolvePathField, sourceIdOf } from "./facts.js";
 import { END, ID, isQuantity, KIND_WORD, POINTS_KEY, readRequest, UNIT_AFTER, type RequestPoint } from "./request.js";
 import { asList, parseActor, scalarText } from "./trust.js";
@@ -44,6 +44,14 @@ export type PointState = "answered" | "not-taken" | "unsupported" | "left-out" |
 export interface PointAnswer extends RequestPoint {
   state: PointState;
   claims: PointClaim[];
+  /**
+   * On an open point: claims an output cites where it speaks of the point,
+   * though none of them names it on its Serves line. Often the answer is
+   * there and is a no ("46 weeks, not the 30 asked"), and whoever wrote the
+   * claim took a no for something that answers nothing. It is a lead and not
+   * an answer: a passage can name a point to say that it is still open.
+   */
+  spokenOf?: Array<{ id: string; file: string; in: string }>;
   leftOut?: { by: string; why: string; at?: string; in: string };
 }
 
@@ -142,6 +150,32 @@ function stretches(raw: string): Array<{ text: string; ids: string[] }> {
 
 /** Numbers and what joins them, and no other word: "4.4, 4.7 and criterion 5.4". */
 const bareList = (s: string): boolean => !/[A-Za-z0-9]/.test(s.replace(new RegExp(`${KIND_WORD}|${BEFORE}${ID}${END}`, "g"), " ").replace(/\b(?:and|also|or|plus)\b/gi, " "));
+
+/**
+ * A text in the pieces a reader takes at once, each cut at the points it
+ * names: what follows a point, up to the next one, is about that point.
+ * Comments, code and footnote definitions say nothing to a reader.
+ */
+function aboutPoints(body: string, points: readonly RequestPoint[], groups: readonly string[]): Array<{ point: string; text: string }> {
+  const out: Array<{ point: string; text: string }> = [];
+  let shown = "";
+  for (let i = 0; i < body.length; ) {
+    const from = body.indexOf("<!--", i);
+    shown += body.slice(i, from < 0 ? body.length : from);
+    if (from < 0) break;
+    const to = body.indexOf("-->", from + 4);
+    if (to < 0) break;
+    i = to + 3;
+  }
+  // Two spaces or a backslash at the end of a line start a new one on the page.
+  for (const unit of proseUnits(shown.replace(/(?<! )(?: {2,}|\\)\n/g, "\n\n"))) {
+    const named = new Set(pointsNamed(unit.replace(/\[\^[^\]\s[]+\]/g, ""), points, groups).ids.map((id) => id.toLowerCase()));
+    if (!named.size) continue;
+    const at = [...unit.matchAll(new RegExp(`${BEFORE}${ID}${END}`, "g"))].filter((m) => named.has(m[0].toLowerCase()));
+    at.forEach((m, k) => out.push({ point: m[0].toLowerCase(), text: unit.slice(at.length === 1 ? 0 : m.index, at[k + 1]?.index ?? unit.length) }));
+  }
+  return out;
+}
 
 // ── the answers ────────────────────────────────────────────────────────────
 
@@ -265,6 +299,32 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
     }
   }
 
+  // What the outputs say themselves: the claims they cite where they speak of a point.
+  const spoken = new Map<string, NonNullable<PointAnswer["spokenOf"]>>();
+  const pointIds = new Set([...points.map((p) => p.id), ...groups].map((id) => id.toLowerCase()));
+  for (const o of outputConcepts) {
+    // The live claims it took, by id. An id that is also a point's own number says nothing here.
+    const ofId = new Map<string, Array<{ id: string; file: string }>>();
+    for (const [file, byId] of taken) {
+      const live = new Set(claimSectionsOf(getConcept(bundle, file)!).filter((x) => !x.retired).map((x) => x.id));
+      for (const [id, by] of byId) if (by.includes(o.relPath) && live.has(id) && !pointIds.has(id.toLowerCase())) ofId.set(id, [...(ofId.get(id) ?? []), { id, file }]);
+    }
+    if (!ofId.size) continue;
+    const fileOf = new Map(entriesOf(o).map((e) => [sourceIdOf(e), targetOf(o, e)]));
+    for (const { point, text } of aboutPoints(o.body, points, groups)) {
+      const cited = new Set([...text.matchAll(/\[\^([^\]\s[]+)\]/g)].map((m) => fileOf.get(m[1]!)));
+      for (const id of new Set(text.replace(/\[\^[^\]\s[]+\]/g, " ").match(/(?<![A-Za-z0-9])[A-Za-z]{1,6}\d{1,4}[a-z]?(?![A-Za-z0-9])/g) ?? [])) {
+        // Two claims files can number alike: then the footnote says which one is meant, or nothing does.
+        const all = ofId.get(id) ?? [];
+        const meant = all.length > 1 ? all.filter((x) => cited.has(x.file)) : all;
+        if (meant.length !== 1) continue;
+        const seen = spoken.get(point) ?? [];
+        if (!seen.some((x) => x.id === id && x.file === meant[0]!.file && x.in === o.relPath)) seen.push({ ...meant[0]!, in: o.relPath });
+        spoken.set(point, seen);
+      }
+    }
+  }
+
   const title = typeof request.frontmatter.title === "string" ? request.frontmatter.title : undefined;
   return {
     path: requestPath,
@@ -276,7 +336,8 @@ export function claimsAnswers(bundle: Bundle, requestPath: string, outputs: read
       const used = outs.length ? claims.filter((x) => x.takenBy.length) : claims;
       const out = leftOut.get(p.id);
       const state: PointState = used.some((x) => x.tier !== "unknown") ? "answered" : out ? "left-out" : outs.length && held.length ? "not-taken" : claims.length ? "unsupported" : "open";
-      return { ...p, state, claims, ...(state === "left-out" && out ? { leftOut: out } : {}) };
+      const said = state === "open" ? spoken.get(p.id.toLowerCase()) : undefined;
+      return { ...p, state, claims, ...(said ? { spokenOf: said } : {}), ...(state === "left-out" && out ? { leftOut: out } : {}) };
     }),
     uncounted,
     listed,
@@ -310,6 +371,7 @@ export function formatClaimsAnswers(a: ClaimsAnswers): string {
     else if (p.leftOut) lines.push(`${pad}by ${p.leftOut.by}${p.leftOut.at ? `, ${p.leftOut.at}` : ""}: ${p.leftOut.why}`);
     else if (p.state === "not-taken") lines.push(`${pad}${ids(p.claims.filter((x) => x.tier !== "unknown"))} would answer it, and ${a.outputs.map(name).join(", ")} does not take ${p.claims.length > 1 ? "them" : "it"}`);
     else if (p.state === "unsupported") lines.push(`${pad}${ids(p.claims)} names it, with no evidence of ours under it`);
+    else if (p.spokenOf) lines.push(`${pad}no claim says it answers it; ${[...new Set(p.spokenOf.map((x) => name(x.in)))].join(", ")} speaks of it from ${[...new Set(p.spokenOf.map((x) => x.id))].join(", ")}`);
     else lines.push(`${pad}no claim answers it`);
   }
   const count = (s: PointState) => a.points.filter((p) => p.state === s).length;
@@ -323,6 +385,8 @@ export function formatClaimsAnswers(a: ClaimsAnswers): string {
       );
   }
   if (a.notes.length) lines.push("", ...a.notes.map((n) => `note: ${n}`));
+  const spoken = a.points.filter((p) => p.spokenOf).map((p) => p.id);
+  if (spoken.length) lines.push("", `${spoken.join(", ")}: if a claim named there is your answer, also when the answer is a no, its Serves line names the point and its owner signs it again.`);
   lines.push(
     "",
     `${count("answered")} of ${a.points.length} answered, ${count("left-out")} left out on purpose, ${open} open`,

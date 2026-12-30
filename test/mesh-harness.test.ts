@@ -683,6 +683,83 @@ describe("mesh harness: nobody is left without a way to do their part", () => {
     expect(byId(await runChecks(run), "rewrites_kept").details.join()).toMatch(/K10 .*names Q11, which is not a claim here/);
   }, 60_000);
 
+  it("an answer that is a no, in the proposal from a signed claim that does not name the point: she is told, and has it named", async () => {
+    // Both runs on Sonnet 5.6 of 2026-12-28 failed here: "46 weeks, not the 30 asked" was claimed, signed and said to the client.
+    const seen: Record<string, { text: string; actions: string[] }> = {};
+    const play43 = async (label: string, action: string, namesIt: boolean, over: (s: { key: string }, run: Run) => Awaited<ReturnType<Player["decide"]>> | null = () => null) => {
+      const run = scripted(label);
+      const agent = inside(run).agentProvider;
+      const was = agent.run.bind(agent);
+      // Nobody's claim names 4.3 at first: each says it serves the approach instead.
+      const unnamed = (text: string) => text.replace(/- Serves: [\s\S]*?(?=\n\n)/g, (serves) => serves.replace(/requirement\s+4\.3/g, "criterion 5.3"));
+      const named = (text: string) => text.replace(/(## Q9\. [\s\S]*?- Serves: )criterion 5\.3/, "$1requirement 4.3");
+      let revised = "";
+      inside(run).agentProvider = Object.assign(Object.create(agent) as typeof agent, {
+        run: async (t: unknown) => {
+          const key = inside(run).currentKey;
+          const r = await was(t);
+          if (key === "lead") return { ...r, text: namesIt ? named(revised) : revised.replace("with no slack.", "with no slack at all.") };
+          const text = unnamed(r.text);
+          if (key === "revise:priya") revised = text;
+          return { ...r, text: text.replace("## The requirements\n\n", "## The requirements\n\n- 4.3, live within 30 weeks: on the last day you allow, 9 August\n  2027 (Q9).[^experience]\n") };
+        },
+      });
+      play(run, "priya", (s) => {
+        const said = over(s, run);
+        if (said) return said;
+        if (!/^request\.(?:point|unclaimed) 4\.3$/.test(s.key)) return null;
+        seen[s.key] = { text: s.text, actions: Object.keys(s.actions) };
+        return s.key === "request.point 4.3" ? { action, text: "It is our answer. [[script:lead]]" } : { action: "pass" };
+      });
+      await run.play();
+      return run;
+    };
+    const run = await play43("named", "name_it", true);
+    const asked = seen["request.point 4.3"]!;
+    expect(asked.text).toMatch(/No claim of ours says it answers this point\. The proposal does speak of it, from these claims, whose Serves lines do not name it:\n- Q\d+ \(qualifications-claims\.md\): The site goes live once, on 2027-08-09/);
+    expect(asked.actions).toEqual(["claim", "name_it", "leave_out", "pass"]);
+    expect(run.record.request).toMatchObject({ claimed: ["4.3"], left: [] });
+    expect(run.record.request!.answered).toContain("4.3");
+    expect(run.record.signatures.filter((s) => s.by === "priya").map((s) => s.signed)).toEqual([true, true]);
+    expect((await runChecks(run)).filter((c) => !c.ok)).toEqual([]);
+
+    // An agent that does not do it changes nothing: she is asked once more, and the point stays open.
+    const not = await play43("not-named", "name_it", false);
+    expect(seen["request.unclaimed 4.3"]!.actions).toEqual(["leave_out", "pass"]);
+    expect(not.record.request).toMatchObject({ claimed: [], left: ["4.3"] });
+    expect(byId(await runChecks(not), "request_answered").ok).toBe(false);
+
+    // Named and not signed: the proposal takes the claim already, and the point is still not answered.
+    const unsigned = await play43("named-unsigned", "name_it", true, (s, r) => (s.key === "sign.decide" && r.world.clock.date() === "2026-10-28" ? { action: "refuse", text: "not yet" } : null));
+    expect(unsigned.record.request).toMatchObject({ claimed: [], left: expect.arrayContaining(["4.3"]) as string[] });
+    expect(unsigned.record.request!.answered).not.toContain("4.3");
+    const check = byId(await runChecks(unsigned), "request_answered");
+    expect(check.ok).toBe(false);
+    expect(check.details.join("\n")).toMatch(/4\.3 is answered only from Q9, in a file its owner has not signed as it is now/);
+  }, 60_000);
+
+  it("another person's claim is shown to her, and only its owner can have it name a point", async () => {
+    const run = scripted("not-hers");
+    let asked: { text: string; actions: string[] } | undefined;
+    const agent = inside(run).agentProvider;
+    const was = agent.run.bind(agent);
+    // Nora's C5 no longer says it answers 4.6, and the proposal goes on speaking of the point from it.
+    inside(run).agentProvider = Object.assign(Object.create(agent) as typeof agent, {
+      run: async (t: unknown) => {
+        const r = await was(t);
+        return { ...r, text: r.text.replace(/- Serves: [\s\S]*?(?=\n\n)/g, (serves) => serves.replace(/requirement\s+4\.6/g, "criterion 5.1")) };
+      },
+    });
+    play(run, "priya", (s) => {
+      if (s.key !== "request.point 4.6") return null;
+      asked = { text: s.text, actions: Object.keys(s.actions) };
+      return { action: "pass" };
+    });
+    await run.play();
+    expect(asked!.text).toMatch(/whose Serves lines do not name it:\n- C5 \(client-claims\.md\): \S/);
+    expect(asked!.actions).toEqual(["claim", "leave_out", "pass"]);
+  }, 60_000);
+
   it("and a claim she does not sign stays out of the proposal", async () => {
     const run = leaderless("unsigned-claim", false);
     await run.play();

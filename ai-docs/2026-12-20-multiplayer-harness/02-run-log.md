@@ -451,6 +451,26 @@ answers were yes. That was before the tag, on code whose tests were green.
     4.7 cut out still listed 4.7, and an existing test caught that
     `request_answered` no longer minded. It compares the words now.
 
+### 2026-12-30: the two runs on Sonnet 5.6 that failed one check
+
+v332-s56 and v333-oauth each passed 20 of 21 checks and left point 4.3 (live
+within 30 weeks) open. The first account of it, from what Priya said, was that
+her choices did not fit. What she had signed told another story.
+
+60. **A no was not allowed to be an answer.** Both proposals answered 4.3 from a
+    signed claim, one of them with "it does not meet the 30 weeks asked". The
+    agents' rule was to name a point "only when the claim would satisfy the
+    person who asked it", so neither claim named it, and the check said "no
+    claim answers it" to the person who had just signed one. Three changes. The
+    rule, in the sample's agents and in the claims skill: a plain no, or a yes
+    with conditions, answers a point, and saying that the point is still open
+    does not. The engine: `okf claims answers` says when an output speaks of an
+    open point from a claim that does not name it; no verdict changes. The
+    harness: Priya is shown that claim, and can have it name the point and sign
+    again; an answer from a file its owner has not signed does not count. Played from that step on copies of the brains, with real models: both
+    pass, and on a third run's brains, where the claims on offer were only about
+    the points, she had new ones made ([results](04-real-model-results.md)).
+
 ### The reviews, in one place
 
 Each was a Claude Code agent that had not written what it read. The first
@@ -466,6 +486,7 @@ column is the day; what they built to break it became tests.
 | 2026-12-27 | the request reader, rewritten | `4.1.10`, a tenth sub-point, read as a date: new that day |
 | 2026-12-27 | the engine changes since | two of that day's fixes had made something worse (58) |
 | 2026-12-28 | the two logins (v3.3.3) | the new billing check refused a brain whose login was right, and a credential with a line break was printed whole |
+| 2026-12-30 | mail and the last check (v3.3.4) | a shortened link took the words after it in Chinese and Japanese, and let part of a card number through; a claim nobody signed answered a point |
 
 Merged `main` (v3.2.5) into the branch after try5; `pnpm verify` green
 except one storage test that cannot fail a read as root (the cloud

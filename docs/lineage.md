@@ -734,6 +734,12 @@ $ anima-mesh okf claims answers pursuits/2026-larkmoor-website/rfp.md pursuits/2
                  by human:priya, 2026-10-28: It says what is Larkmoor's to do and asks us for nothing. ...
 ```
 
+**Answered is not the same as met.** "We deliver in 46 weeks, not the 30
+asked" answers a point about 30 weeks, and its claim names that point. When
+it does not, the point reads as open though the output speaks of it, and the
+check says so: `no claim says it answers it; proposal.md speaks of it from
+Q11`. Whether Q11 is the answer is for its owner to say (v3.3.4).
+
 It exits 0 when nothing was missed and 1 when a point is open. It exits 2
 when it could not tell, which is not a pass: the request has no numbered
 points it can read, or has one it could not count, or an output cannot be

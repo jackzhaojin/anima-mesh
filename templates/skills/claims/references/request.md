@@ -103,8 +103,12 @@ one:
 - Footnote the request after the numbers that are its own. A claim that
   also serves a second numbered list says so with a second footnote:
   "requirement 4.3 of the request,[^rfp] and B2 of the form.[^form]"
-- Name a point only when the claim would satisfy the person who wrote it.
-  Being about the same subject is not answering.
+- Name a point when the claim is what you would say to the person who
+  wrote it. That can be a no, or a yes with conditions, as long as the
+  claim says plainly which: "we deliver in 46 weeks, not the 30 asked"
+  answers 4.3. Leave the number off such a claim, and the last check calls
+  the point missed when it was answered. Being about the same subject is
+  not answering, and neither is saying that the point is still open.
 - A claim that serves no point of the request may still be worth making.
   Say what it serves instead.
 
@@ -119,9 +123,10 @@ node <this skill>/scripts/answers.mjs <request> <output> [<output> ...]
 
 | It says | It means | Do |
 |---|---|---|
-| `answered` | The output took a claim that names this point, and the claim has evidence under it. | Read the output's words once as the person who asked. |
+| `answered` | The output took a claim that names this point, and the claim has evidence under it. It may be a no: answered is not the same as met. | Read the output's words once as the person who asked. |
 | `OPEN`, "would answer it" | You have the claim, and the output forgot it. | Put it in. |
 | `OPEN`, "no evidence of ours under it" | A claim names the point and rests on nothing, or on the request itself. | Find the evidence, or say you do not have it. |
+| `OPEN`, "speaks of it from Q11" | The output has a line on this point, resting on a claim that does not name it. | Read that claim. If it is your answer, also when it is a no, name the point on its Serves line and have its owner sign again. If it says the point is still open, it is. |
 | `OPEN`, "no claim answers it" | Nobody noticed, or nobody said. | Answer it, or have a person leave it out. |
 | `left out` | A named person decided, and said why. | Nothing. |
 | `not counted` | Something in the request opens with a number, and it may be an ask. | If it is one, give it an id. Then name all the points in the front matter; the command prints the line to copy. |

@@ -290,3 +290,26 @@ source (`rewrites_kept`, K4), and she contributed and signed them.
   same. The default is $10 since v3.3.3.
 - **Point 4.3 was claimed this time**, with the date and its limits, and
   signed. So 5.6 does not always end where the two runs above did.
+
+### 2026-12-30: why point 4.3 failed, corrected
+
+The two sections above say the sales lead had no choice that fitted, after an
+agent refused to write a claim for 30 weeks. That was read from the
+decisions. The files say something else:
+
+| Run | The claim, signed by Priya | What the proposal said of 4.3 | Its Serves line |
+|---|---|---|---|
+| v332-s56 | Q11: 46 weeks from the start; "it does not meet the 30 weeks asked" | "Not met: 46 weeks, 29 November 2027 (Q11)" | 5.3 |
+| v333-oauth | Q15: go-live by 9 August 2027, on seven conditions | "See The date; this is not yet fully answered (Q15)" | 4.5 |
+
+So the point was answered twice, and named by neither claim, and Priya was told
+that no claim of hers answered it. Fix 60 in the [run log](02-run-log.md).
+
+The last check was played again from its start with real models, on copies of
+the brains those runs left and with the new rule in the agents' instructions:
+
+| Copy of | Open | What Priya did | After | Calls, at API prices |
+|---|---|---|---|---|
+| v332-s56 | 4.3 | had Q11 name it ("the answer is no") and signed again | 12 of 12 | 4, $0.32 |
+| v333-oauth | 4.3 | had Q15 name it and signed again | 12 of 12 | 4, $0.34 |
+| v333-final | 4.1, 4.6 | did not take the claims on offer, which were about those points and answered neither; had two new ones made | 12 of 12 | 12, $1.09 |

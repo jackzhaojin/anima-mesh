@@ -310,6 +310,49 @@ describe("okf claims answers", () => {
     expect(states(b, "work/letter.md")).toEqual({ Q1: "answered", Q2: "answered", Q3: "unsupported", Q4: "open" });
   });
 
+  it("an open point the output speaks of, from a claim that does not name it, is said to be that: often the answer is there, and is a no", async () => {
+    const said = (body: string, took = "C1, C2") => job({ "work/letter.md": letter(took).replace("Dear kitchen.[^claims]", `Dear kitchen.[^claims]\n\n${body}`) });
+    const q4 = async (b: Awaited<ReturnType<typeof job>>) => claimsAnswers(b, "work/posting.md", ["work/letter.md"])!.points.find((p) => p.id === "Q4")!;
+    const no = await said("| Q4 Notice period | Not what you ask: three months (C2).[^claims] |");
+    expect(await q4(no)).toMatchObject({ state: "open", claims: [], spokenOf: [{ id: "C2", file: "work/claims.md", in: "work/letter.md" }] });
+    // It stays open and the command still fails: a line can say that a point is not answered yet.
+    const r = await cli("okf", "claims", "answers", "work/posting.md", "work/letter.md", "--instance", no.root);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("no claim says it answers it; letter.md speaks of it from C2");
+    expect(r.out).toContain("Q4: if a claim named there is your answer, also when the answer is a no, its Serves line names the point");
+    // One item over two lines is one passage.
+    expect((await q4(await said("- Q4, my notice period:\n  three months (C2).\n- Q9, no such point (C1)."))).spokenOf).toEqual([{ id: "C2", file: "work/claims.md", in: "work/letter.md" }]);
+    // A passage on the point that cites no claim, a claim the letter did not take, another passage's claim, and a word that only looks like one.
+    for (const body of ["Q4: three months.", "Q4: three months (C3).", "Q4: three months.\n\nSee C2.", "- Q4: three months.\n- See C2.", "Q4: three months, form AC2."]) expect((await q4(await said(body))).spokenOf, body).toBeUndefined();
+    // Two points in one paragraph: each claim is about the point before it. A line break the page shows parts them too.
+    const both = await said("Q4 is not settled. Q1 is ten years (C1).\n\n**Q1** Ten years (C1).  \n**Q4** Not settled yet.  \n**Q3** Two names (C2).\n\n<!-- Q4: C1 -->\n\n```\nQ4 C2\n```");
+    expect((await q4(both)).spokenOf).toBeUndefined();
+    // A claim the file does not have, or has retired, is nobody's answer.
+    expect((await q4(await said("Q4: three months (C9).", "C1, C2, C9"))).spokenOf).toBeUndefined();
+    const retired = await job({ "work/claims.md": claimsFile(THREE.replace("- Serves: Q2.[^posting]\n", "- Serves: Q2.[^posting]\n- Retired: 2026-05-03, not mine to say\n")), "work/letter.md": letter("C1, C2").replace("Dear kitchen.[^claims]", "Q4: three months (C2).") });
+    expect((await q4(retired)).spokenOf).toBeUndefined();
+    // With no output there is nothing that speaks, and a point that is answered or left out needs no lead.
+    expect(claimsAnswers(no, "work/posting.md")!.points.some((p) => p.spokenOf)).toBe(false);
+    expect(claimsAnswers(await said("Q1: ten years (C2)."), "work/posting.md", ["work/letter.md"])!.points[0]).not.toHaveProperty("spokenOf");
+  });
+
+  it("and it names the right claim, or none: a point's own number, and one id in two claims files", async () => {
+    const more = claimsFile(claim("Q4", "the ask.[^ask]") + claim("C1", "the ask.[^ask]"));
+    const text = (body: string) =>
+      job({
+        "work/more.md": more,
+        "work/letter.md": fm(
+          ["type: note", "date: 2026-05-03", "sources:", "  - { id: claims, resource: claims.md, x-animamesh-role: evidence, x-animamesh-claims: [C1] }", "  - { id: more, resource: more.md, x-animamesh-role: evidence, x-animamesh-claims: [Q4, C1] }", "  - { id: posting, resource: posting.md, x-animamesh-role: guidance }"],
+          body,
+        ),
+      });
+    const q4 = async (body: string) => claimsAnswers(await text(body), "work/posting.md", ["work/letter.md"])!.points.find((p) => p.id === "Q4")!.spokenOf;
+    expect(await q4("Q4, the notice period: not settled.")).toBeUndefined();
+    expect(await q4("Q4: three months (C1).")).toBeUndefined();
+    expect(await q4("Q4: three months (C1).[^claims][^more]")).toBeUndefined();
+    expect(await q4("Q4: three months (C1).[^more]")).toEqual([{ id: "C1", file: "work/more.md", in: "work/letter.md" }]);
+  });
+
   it("a point is left out only by a person, by name and with a reason", async () => {
     const out = (item: string) => job({ "work/letter.md": letter("C1, C2", `, x-animamesh-left-out: [${item}]`) });
     const ok = claimsAnswers(await out('{ point: Q4, by: human:ada, at: 2026-05-03, why: "I will say it when they call" }'), "work/posting.md", ["work/letter.md"])!;
@@ -504,8 +547,9 @@ describe("okf claims answers", () => {
     for (const line of ["[^".repeat(100_000), "**".repeat(100_000), "4.1".repeat(60_000), `- **${"A-".repeat(60_000)}`, "<!--".repeat(50_000), "4.1 to ".repeat(40_000), "> ".repeat(80_000), `4.1${"(a)".repeat(50_000)}`]) {
       const b = await bundleOf({ ...FACTS, "work/posting.md": fm(["type: reference", "date: 2026-05-01"], `- **4.1** ${line}\n${line}`), "work/claims.md": claimsFile(claim("C1", `4.1 ${line}[^posting]`)) });
       claimsAnswers(b, "work/posting.md");
+      claimsAnswers(await bundleOf({ ...FACTS, "work/posting.md": fm(["type: reference", "date: 2026-05-01"], "- **4.1** One."), "work/claims.md": claimsFile(claim("C1", "none of it.[^ask]")), "work/letter.md": `${letter("C1")}\n${line} C1\n${"C1 ".repeat(30_000)}4.1` }), "work/posting.md", ["work/letter.md"]);
     }
-    expect(performance.now() - t0).toBeLessThan(3_000);
+    expect(performance.now() - t0).toBeLessThan(6_000);
   }, 60_000);
 
   it("an output that does not say which claims it took, and a claims file with no sections, are said and not guessed", async () => {
