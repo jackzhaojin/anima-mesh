@@ -406,6 +406,116 @@ export function htmlToText(html: string): string {
     .replace(/(^|\n)-\n(?=[^\n-])/g, "$1- ");
 }
 
+/**
+ * Where an HTML document may start in a part that should be plain text: a
+ * line that opens with one of these. That alone is not enough (see
+ * `documentEnd`): people write about tags, and mail writes addresses and
+ * links in angle brackets.
+ */
+const DOCUMENT_LINE = /(?:^|\n)[ \t]*(?:<\?xml[^<>\n]{0,200}\?>\s*)?(?=<(!doctype\s+html|html|head|body|style)[\s>])/gi;
+/** A tag that lays out a page. A document has some; a sentence about `<html>` has none. */
+const LAYOUT_TAG = /<\/?(?:head|body|p|div|table|tr|td|br|span|meta|center|h[1-6]|a|img|font|section)(?=[\s>/])/i;
+/** The start of a document whose end was cut off: two of its own tags, one after the other. */
+const DOCUMENT_HEAD = /^\s*(?:<\?xml[^<>\n]{0,200}\?>\s*)?<(?:!doctype\s+html[^>]{0,400}>\s*<(?:html|head|body|meta|title|table|div|p)|html(?:\s[^>]{0,800})?>\s*<(?:head|body|meta|title|style))[\s>]/i;
+
+/** The index after the last match of `closer`, or -1. */
+function lastEnd(text: string, closer: RegExp): number {
+  let end = -1;
+  for (const m of text.matchAll(closer)) end = m.index + m[0].length;
+  return end;
+}
+
+/** Where the document that opens at `at` with `opener` ends, by its own closer (a quoted mail inside it has one too), or -1 when it is no document. */
+function documentEnd(text: string, at: number, opener: string, last: { html: number; body: number }): number {
+  if (/^(?:head|style)$/i.test(opener)) {
+    // Loose styles with the page right behind them, as the whole part. Styles somebody pasted have words behind them.
+    if (text.slice(0, at).trim()) return -1;
+    const closed = new RegExp(`</${opener}\\s*>\\s*(<[a-z!])?`, "i").exec(text);
+    if (!closed?.[1]) return -1;
+    return lastEnd(text, /<\/(?:p|div|table|tr|td|span|center|h[1-6]|a|font|section|ul|ol|li|body|html)\s*>/gi);
+  }
+  const name = !/^body$/i.test(opener) && last.html > at ? "html" : last.body > at ? "body" : null;
+  if (!name) return DOCUMENT_HEAD.test(text) ? text.length : -1;
+  const tags = new RegExp(`<(/?)${name}(?=[\\s>])[^>]*>?`, "gi");
+  tags.lastIndex = at;
+  let depth = 0;
+  for (let m = tags.exec(text); m; m = tags.exec(text)) {
+    depth += m[1] ? -1 : 1;
+    if (depth <= 0) return m.index + m[0].length;
+  }
+  return last[name];
+}
+
+/**
+ * The text of a plain-text part, tidied. Some mailers put the whole HTML
+ * document there (issue #28), and its markup then outweighs the message. So
+ * a document is converted where it stands, and what stands around it is left
+ * as it was written: the conversion would take an address in angle brackets
+ * for a tag. When it cannot be sure, it leaves the text alone.
+ */
+export function plainPartText(part: string): { text: string; heldHtml: boolean } {
+  const text = tidyText(part);
+  const last = { html: lastEnd(text, /<\/html\s*>/gi), body: lastEnd(text, /<\/body\s*>/gi) };
+  const out: string[] = [];
+  let kept = 0;
+  /** Looked at already, up to here: a stretch that is no document is not looked at again from every line in it. */
+  let seen = 0;
+  for (const m of text.matchAll(DOCUMENT_LINE)) {
+    const at = m.index + m[0].length;
+    if (at < seen) continue;
+    const end = documentEnd(text, at, m[1]!, last);
+    if (end < 0) continue;
+    seen = end;
+    const doc = text.slice(m.index, end);
+    if (!LAYOUT_TAG.test(doc)) continue;
+    out.push(text.slice(kept, m.index).trim(), htmlToText(doc));
+    kept = end;
+  }
+  if (!out.length) return { text, heldHtml: false };
+  out.push(text.slice(kept).trim());
+  return { text: out.filter(Boolean).join("\n"), heldHtml: true };
+}
+
+/** A link address up to this long is left as it is: a shared document, a calendar entry, a pull request. */
+const MAX_LINK_CHARS = 120;
+/**
+ * A link address in text: the characters an address is written in, and a
+ * number the redaction took out of one. It ends at the first other
+ * character, and not only at a space: Chinese and Japanese put none there.
+ */
+const LINK = /https?:\/\/(?:\[(?:(?:number|code|ssn) )?redacted\]|[!#-;=?-~])+/gi;
+
+/**
+ * `text` with its long link addresses shortened to where they lead. In
+ * system mail one address is often longer than the message, and all of that
+ * is a tracking token. The query goes first; if that is not enough, whole
+ * steps of the path go from the end. `\u2026` marks each one.
+ *
+ * For text that is redacted already. Shortening brings the words on both
+ * sides of an address together and can take a label out of it, so a rule
+ * that reads what stands near a number must have run before.
+ */
+export function shortenLinks(text: string): { text: string; shortened: number } {
+  let shortened = 0;
+  const out = text.replace(LINK, (found) => {
+    // What closes the sentence or the bracket around an address is not part of it. A loop: `[...]+$` rescans.
+    let end = found.length;
+    while (end > 0 && ")].,;:!?'".includes(found[end - 1]!) && !found.endsWith("redacted]", end)) end--;
+    if (end <= MAX_LINK_CHARS) return found;
+    const url = found.slice(0, end);
+    shortened++;
+    const query = url.search(/[?#]/);
+    let kept = query < 0 ? url : url.slice(0, query);
+    if (kept.length > MAX_LINK_CHARS) {
+      const step = kept.lastIndexOf("/", MAX_LINK_CHARS - 1);
+      // Past the `//` of the scheme there may be no step at all: then nothing of it can be kept whole.
+      kept = step > "https://".length ? kept.slice(0, step + 1) : kept.slice(0, kept.indexOf("//") + 2);
+    }
+    return `${kept}\u2026${found.slice(end)}`;
+  });
+  return { text: out, shortened };
+}
+
 /** How much a text says, link addresses aside (a stub is often one long address). */
 export function textWeight(text: string): number {
   return text

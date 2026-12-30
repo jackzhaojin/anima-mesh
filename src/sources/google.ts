@@ -2,7 +2,7 @@ import type { SourceContext } from "./types.js";
 import { getEnv } from "../instance/env-core.js";
 import { extractPdfText } from "./msgraph.js";
 import type { ProviderImage } from "../providers/types.js";
-import { htmlToText, tidyText, textWeight, joinSplitDigits, MAX_PART_CHARS } from "./mail-text.js";
+import { htmlToText, plainPartText, shortenLinks, tidyText, textWeight, joinSplitDigits, MAX_PART_CHARS } from "./mail-text.js";
 
 /**
  * The principal's own Google account as READ context - Gmail ('gmail'),
@@ -316,15 +316,18 @@ export interface MailBody {
   text: string;
   /** Which part it came from. */
   from: "plain" | "html" | "none";
+  /** The plain-text part it came from held an HTML document, which was converted. */
+  heldHtml?: boolean;
   /** What could not be read, in words for the agent. */
   notes: string[];
 }
 
 /**
- * The text of a message (issues #20, #21, #24, #25). The plain-text part is
- * the first choice, but mail written by a system often has none, or one that
- * holds a stylesheet line or invisible padding and no message. So both parts
- * are read and tidied, and the HTML part wins when it says clearly more. A
+ * The text of a message (issues #20, #21, #24, #25, #28). The plain-text part
+ * is the first choice, but mail written by a system often has none, or one
+ * that holds a stylesheet line or invisible padding and no message, or the
+ * HTML document itself. So both parts are read and tidied, HTML is converted
+ * in either, and the HTML part wins when it says clearly more. A
  * part Gmail keeps apart (`attachmentId` in place of `data`) is fetched,
  * within bounds. Nothing here falls back to the preview: the caller says so
  * out loud when no body could be read.
@@ -333,14 +336,29 @@ async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage)
   const notes: string[] = [];
   if (!msg.payload) return { text: "", from: "none", notes };
   let fetches = 0;
+  let heldHtml = false;
+  /**
+   * One plain-text part as text. Converted part by part: a part that is HTML
+   * says nothing of the one after it. A document is redacted before it is
+   * converted, as it was when it was served as it stood: its tags can hold
+   * the only label of a code, and keep a number apart from the word before it.
+   */
+  const plainPart = (raw: string): string => {
+    const part = plainPartText(raw);
+    if (!part.heldHtml) return part.text;
+    heldHtml = true;
+    return plainPartText(redactMail(tidyText(raw))).text;
+  };
   const read = async (type: "text/plain" | "text/html"): Promise<string> => {
     const texts: string[] = [];
     let cut = false;
     // Only the start of an oversized part is decoded: the rest would be cut below anyway.
     const decode = (data: string): string => {
-      if (data.length <= MAX_PART_BASE64_CHARS) return decodeBase64Url(data);
-      cut = true;
-      return decodeBase64Url(data.slice(0, MAX_PART_BASE64_CHARS));
+      if (data.length > MAX_PART_BASE64_CHARS) cut = true;
+      const raw = decodeBase64Url(data.slice(0, MAX_PART_BASE64_CHARS));
+      if (type === "text/html") return raw;
+      if (raw.length > MAX_PART_CHARS) cut = true;
+      return plainPart(raw.slice(0, MAX_PART_CHARS));
     };
     for (const part of bodyParts(msg.payload!, type)) {
       try {
@@ -374,10 +392,11 @@ async function messageBody(ctx: SourceContext, token: string, msg: GmailMessage)
   };
   const plain = tidyText(await read("text/plain"));
   const rawHtml = await read("text/html");
-  const html = rawHtml ? htmlToText(rawHtml) : "";
+  // The same for the HTML part of such a message, which was never the one served.
+  const html = rawHtml ? htmlToText(heldHtml ? redactMail(rawHtml) : rawHtml) : "";
   if (!plain && !html) return { text: "", from: "none", notes };
-  if (html && textWeight(html) > textWeight(plain) * HTML_OVER_PLAIN) return { text: html, from: "html", notes };
-  return plain ? { text: plain, from: "plain", notes } : { text: html, from: "html", notes };
+  const fromHtml = !plain || textWeight(html) > textWeight(plain) * HTML_OVER_PLAIN;
+  return { text: fromHtml ? html : plain, from: fromHtml ? "html" : "plain", ...(heldHtml && !fromHtml ? { heldHtml } : {}), notes };
 }
 
 function header(msg: GmailMessage, name: string): string {
@@ -437,7 +456,7 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
     const raw = (bodies ? (await messageBody(ctx, token, msg)).text : "") || unescapeHtml(msg.snippet ?? "");
     // Redact while the body still has its lines (a code alone on its line), fold, and redact
     // what the fold brought next to a label. Then cut.
-    const text = redactSensitive(oneLine(redactMail(raw)));
+    const text = shortenLinks(redactSensitive(oneLine(redactMail(raw)))).text;
     items.push({
       id: msg.id,
       from: redactSensitive(header(msg, "From")),
@@ -499,11 +518,16 @@ export async function readGmailMessage(ctx: SourceContext, id: string, opts: { m
     about =
       (body.from === "html"
         ? `Body: converted from the message's HTML part, ${body.text.length} characters (link addresses and images are left out).`
-        : `Body: the message's plain-text part, ${body.text.length} characters.`) + notes;
+        : body.heldHtml
+          ? `Body: the message's plain-text part, ${body.text.length} characters. It held an HTML document, which was converted (link addresses and images are left out).`
+          : `Body: the message's plain-text part, ${body.text.length} characters.`) +
+      (shortenLinks(body.text).shortened ? " Long link addresses in it are shortened (\u2026)." : "") +
+      notes;
     content = body.text;
   }
-  const text = redactMail(
-    [`From: ${header(msg, "From")}`, `Subject: ${header(msg, "Subject")}`, `Date: ${header(msg, "Date")}`, about, "", content].join("\n"),
+  // Redacted first, over the whole addresses: what a rule reads near a number must still be there.
+  const { text } = shortenLinks(
+    redactMail([`From: ${header(msg, "From")}`, `Subject: ${header(msg, "Subject")}`, `Date: ${header(msg, "Date")}`, about, "", content].join("\n")),
   );
   if (text.length <= opts.maxChars) return text;
   // Cut to fit the caller's room with the note inside it, so the note is

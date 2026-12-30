@@ -325,6 +325,71 @@ describe("gmail source", () => {
     expect(text).toContain("is longer than the harness reads and only its first 600,000 characters were read");
   });
 
+  it("reads a plain-text part that holds the HTML document as the message, in a full read and in the listing (#28)", async () => {
+    // Markup, styles and tracking addresses many times longer than the message, and marked as plain text.
+    const bloated = NOTICE_HTML.replace("p{margin:0}", `p{margin:0} ${".cell{padding:0 12px;font-family:Arial}".repeat(300)}`).replace("u=SECRET", `u=SECRET${"kZ3".repeat(400)}`);
+    const asPlain = { headers, mimeType: "text/plain", body: { data: b64url(bloated) } };
+    const both = { headers, mimeType: "multipart/alternative", parts: [{ mimeType: "text/plain", body: { data: b64url(bloated) } }, { mimeType: "text/html", body: { data: b64url(bloated) } }] };
+    for (const payload of [asPlain, both]) {
+      const { text } = await read(payload);
+      expect(text).toMatch(/Body: the message's plain-text part, \d+ characters\. It held an HTML document, which was converted/);
+      expect(text).toContain("starts on December 3.");
+      expect(text).toContain("Hours 8:00 AM to 4:00 PM");
+      expect(text).not.toMatch(/padding|SECRET|click\.example|<\/?(?:p|td|html)|000123456789|truncated/);
+      expect(text.length).toBeLessThan(700);
+    }
+    const mock = googleFetch([
+      [/\/messages\?q=/, () => Response.json({ messages: [{ id: ID }] })],
+      [new RegExp(`/messages/${ID}\\?format=full`), () => Response.json({ id: ID, labelIds: [], snippet: SNIPPET, payload: asPlain })],
+    ]);
+    const section = await gmailSection({ env: { ...ENV, GMAIL_READ_BODIES: "true" }, fetchImpl: mock.fetchImpl });
+    expect(section).toContain("the project that was planned for the north stair starts on December 3.");
+    expect(section).not.toMatch(/padding|DOCTYPE|<html/i);
+  });
+
+  it("serves a plain part a person wrote as it is, angle brackets and all, with long tracking addresses shortened", async () => {
+    const mail = `Tomas <tomas@fernhill.example> wrote about <https://fernhill.example/plan>.\nTrack it: https://click.example/ls/${"Qw7".repeat(120)}/482913?code=482913\nUse <b> for bold.`;
+    const { text } = await read({ headers, mimeType: "text/plain", body: { data: b64url(mail) } });
+    expect(text).toContain("Tomas <tomas@fernhill.example> wrote about <https://fernhill.example/plan>.\nTrack it: https://click.example/ls/\u2026\nUse <b> for bold.");
+    expect(text).toMatch(/Body: the message's plain-text part, \d+ characters\. Long link addresses in it are shortened/);
+    expect(text).not.toMatch(/Qw7|482913|converted/);
+  });
+
+  it("hides every number it hid before: redaction reads the whole address and the whole document first (#28)", async () => {
+    const long = "Zq".repeat(80);
+    const page = (body: string) => `<!DOCTYPE html>\n<html><head><title>Your code</title></head><body>${body}</body></html>`;
+    for (const [mail, secret] of [
+      // Shortening the address first brought "is your ... code" next to the number, and that rule took only its end.
+      [`https://pay.example/4111-1111-1111-1111/${long} is your code page.`, /4111|1111/],
+      [`https://pay.example/123-45-6789/${long} is your code page.`, /123-45/],
+      // Its only label was in the query that is cut.
+      [`https://id.example/${long}?step=verification\n482913`, /482913/],
+      // Its only label, or the only thing between it and a word, was in the markup.
+      [page("<span>Account</span><span>000123456789</span>"), /0001/],
+      [page('<div class="otp">482913</div>'), /482913/],
+      [page("<p>482913</p>"), /482913/],
+    ] as const) {
+      for (const payload of [
+        { headers, mimeType: "text/plain", body: { data: b64url(mail) } },
+        { headers, mimeType: "multipart/alternative", parts: [{ mimeType: "text/plain", body: { data: b64url(mail) } }, { mimeType: "text/html", body: { data: b64url(mail.includes("<html") ? mail.replace("</body>", `<p>${"More words than the plain part has. ".repeat(4)}</p></body>`) : "") } }] },
+      ]) {
+        const { text } = await read(payload);
+        expect(text.split("\n\n").slice(1).join("\n\n"), mail.slice(0, 60)).not.toMatch(secret);
+        const mock = googleFetch([
+          [/\/messages\?q=/, () => Response.json({ messages: [{ id: ID }] })],
+          [new RegExp(`/messages/${ID}\\?format=full`), () => Response.json({ id: ID, labelIds: [], snippet: "", payload })],
+        ]);
+        expect((await gmailSection({ env: { ...ENV, GMAIL_READ_BODIES: "true" }, fetchImpl: mock.fetchImpl })).split("\n  > ")[1], mail.slice(0, 60)).not.toMatch(secret);
+      }
+    }
+  });
+
+  it("says when a plain part that holds HTML was longer than is read", async () => {
+    const { text } = await read({ headers, mimeType: "text/plain", body: { data: b64url(`<html><body><p>The notice text.</p>${"<p>filler line</p>".repeat(40_000)}</body></html>`) } });
+    expect(text).toContain("The notice text.");
+    expect(text).toMatch(/It held an HTML document, which was converted[^\n]* Not read: the text\/plain part is longer than the harness reads and only its first 600,000 characters were read\./);
+  });
+
   it("takes the HTML part when the plain part is a stub: a stylesheet line and a tagline (#21)", async () => {
     const { text } = await read({
       headers,

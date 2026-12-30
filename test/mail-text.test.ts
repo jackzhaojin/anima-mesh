@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { htmlToText, tidyText, stripInvisible, decodeEntities, textWeight, MAX_HTML_CHARS, MAX_PART_CHARS } from "../src/sources/mail-text.js";
+import { decodeEntities, htmlToText, MAX_HTML_CHARS, MAX_PART_CHARS, plainPartText, shortenLinks, stripInvisible, textWeight, tidyText } from "../src/sources/mail-text.js";
 
 /**
  * Readable text out of a mail body (issues #20, #21, #24, #25). What must
@@ -215,6 +215,97 @@ describe("tidyText", () => {
     expect(tidyText(plain)).toBe("Item      Qty\nBolts       4\n\nTotal due: 12");
     expect(tidyText("a   b\t\tc ", { collapse: true })).toBe("a b c");
     expect(tidyText("\u200B\u200C\u200D \u00AD\u2060")).toBe("");
+  });
+});
+
+describe("plainPartText: an HTML document where the plain text belongs (issue #28)", () => {
+  const DOC = `<!DOCTYPE html>
+<html lang="en"><head><title>Notice</title>
+<style type="text/css">.a{color:#333} @media only screen{.b{width:100%!important}}</style>
+<!--[if mso]><xml><o:PixelsPerInch>96</o:PixelsPerInch></xml><![endif]--></head>
+<body><p>Your slip renewal is due <b>January 15</b>.</p><p><a href="https://click.example/t/${"Ab9".repeat(200)}">Renew</a></p></body></html>`;
+
+  it("is converted, whole or after a line of text, and what a person wrote around it stays as written", () => {
+    expect(plainPartText(DOC)).toEqual({ text: "Your slip renewal is due January 15.\nRenew", heldHtml: true });
+    expect(plainPartText(`\uFEFF\u200B \n\t${DOC}`).text).toBe("Your slip renewal is due January 15.\nRenew");
+    const around = plainPartText(`From Nora Bell <nora@fernhill.example>, see <https://fernhill.example/a>:\n\n${DOC}\n-- \nTeam list <team@fernhill.example>`);
+    expect(around.heldHtml).toBe(true);
+    expect(around.text).toBe("From Nora Bell <nora@fernhill.example>, see <https://fernhill.example/a>:\nYour slip renewal is due January 15.\nRenew\n-- \nTeam list <team@fernhill.example>".replace("-- \n", "--\n"));
+  });
+
+  it("ends where it ends: words between two documents, and after one that quotes another, stay as written", () => {
+    const one = "<html><body><p>First notice.</p></body></html>";
+    const nested = "<html><body><p>Re: it.</p><blockquote><html><body><p>Quoted.</p></body></html></blockquote></body></html>";
+    expect(plainPartText(`${one}\nTomas <tomas@fernhill.example> adds:\n${nested}\nEnd <x@fernhill.example>`)).toEqual({ text: "First notice.\nTomas <tomas@fernhill.example> adds:\nRe: it.\nQuoted.\nEnd <x@fernhill.example>", heldHtml: true });
+    expect(plainPartText(`<?xml version="1.0"?><!DOCTYPE html>${one}`)).toEqual({ text: "First notice.", heldHtml: true });
+    expect(plainPartText("<style>p{margin:0}</style><p>The pool opens.</p>\n-- \nTeam <team@fernhill.example>").text).toBe("The pool opens.\n--\nTeam <team@fernhill.example>");
+  });
+
+  it("counts with a bare head or style in front, and with an end that was cut off", () => {
+    expect(plainPartText("<style>p{margin:0}</style><p>The pool opens Monday.</p>")).toEqual({ text: "The pool opens Monday.", heldHtml: true });
+    expect(plainPartText("<HTML><BODY><P>The pool opens Monday.<P>Bring a badge.<img src='https://x.exa")).toEqual({ text: "The pool opens Monday.\nBring a badge.", heldHtml: true });
+  });
+
+  it("never touches mail a person wrote: addresses, links, tags they talk about, a snippet", () => {
+    for (const mail of [
+      "On Mon, Nov 30, 2026 at 9:14 AM Nora Bell <nora@fernhill.example> wrote:\n> Are you free?\n<https://fernhill.example/plan>",
+      "Put the notice in a <div class=\"note\"> and close it with </div>. The <style> block goes in the <head>.",
+      "Here is the snippet:\n<div class=\"card\">\n  <p>Hello</p>\n</div>\nDoes it need a wrapper?",
+      "The first line should read\n<html lang=\"en\">\nand nothing else.",
+      "if a < b and b > c, then <html is not a tag",
+      "<nora@fernhill.example>",
+      // What a reviewer got converted (2026-12-30): a tag as the first word, a pasted style block, prose about a head.
+      "<style> tags do not work in that mail client, so please inline them. Thanks, Nora <nora@fernhill.example>",
+      "<style>\n.card { margin: 0 }\n</style>\nis what I have now. Ask Nora <nora@fernhill.example> and post it at <https://fernhill.example/a>.",
+      "Notes:\n<head> section. Put </head> before the <main> part, says Nora <nora@fernhill.example>.",
+      "<head> section. Put </head> before the <main> part.",
+      "The first line should read\n<html lang=\"en\">\nand the last line </html>. Ask Nora <nora@fernhill.example>.",
+      "<html> is the root tag. Ask Nora <nora@fernhill.example>.",
+      "<html> comes first and <body> after it, says Nora <nora@fernhill.example>.",
+      "<style>\n.card { margin: 0 }\n</style>\nis what Nora <nora@fernhill.example> has, for this: <p>Hello</p>",
+    ])
+      expect(plainPartText(mail), mail).toEqual({ text: mail, heldHtml: false });
+  });
+});
+
+describe("shortenLinks", () => {
+  it("leaves an address a person can use, and shortens a long one to where it leads", () => {
+    const doc = `https://docs.example/document/d/${"a".repeat(44)}/edit`;
+    expect(shortenLinks(`See ${doc}?usp=sharing, thanks`)).toEqual({ text: `See ${doc}?usp=sharing, thanks`, shortened: 0 });
+    expect(shortenLinks(`See (${doc}?usp=sharing&token=${"x".repeat(80)}).`)).toEqual({ text: `See (${doc}\u2026).`, shortened: 1 });
+    expect(shortenLinks(`<https://click.example/ls/click/${"Zx9-".repeat(400)}>`)).toEqual({ text: "<https://click.example/ls/click/\u2026>", shortened: 1 });
+    expect(shortenLinks(`https://${"h".repeat(300)}`).text).toBe("https://\u2026");
+  });
+
+  it("ends at a character no address is written in: Chinese and Japanese put no space after one", () => {
+    const after = "\uff0c\u8bf7\u60a8\u63d0\u524d\u5341\u5206\u949f".repeat(20);
+    expect(shortenLinks(`\u4f1a\u8bae https://meet.example/abc${after}`)).toEqual({ text: `\u4f1a\u8bae https://meet.example/abc${after}`, shortened: 0 });
+    expect(shortenLinks(`https://meet.example/${"x".repeat(150)}${after}`)).toEqual({ text: `https://meet.example/\u2026${after}`, shortened: 1 });
+  });
+
+  it("reads over a number the redaction took out of an address, and leaves no bracket of it behind", () => {
+    expect(shortenLinks(`Go to https://pay.example/[number redacted]/${"q".repeat(150)}, now`).text).toBe("Go to https://pay.example/[number redacted]/\u2026, now");
+    expect(shortenLinks(`<https://pay.example/${"q".repeat(150)}?id=[code redacted]>`).text).toBe("<https://pay.example/\u2026>");
+  });
+
+  it("never cuts a number in two: its first digits would pass the redaction", () => {
+    for (let pad = 60; pad < 125; pad++) {
+      const { text } = shortenLinks(`https://pay.example/${"p".repeat(pad)}/account/000123456789/${"q".repeat(120)}`);
+      for (const digits of text.match(/\d+/g) ?? []) expect(digits, `pad ${pad}`).toBe("000123456789");
+    }
+  });
+
+  it("reads the worst inputs at full size in one pass", () => {
+    for (const worst of ["https://".repeat(75_000), `https://${")".repeat(MAX_PART_CHARS)}`, `https://a.example/${")x".repeat(300_000)}`, `https://${"/".repeat(MAX_PART_CHARS)}`]) {
+      const t0 = performance.now();
+      shortenLinks(worst);
+      expect(performance.now() - t0, worst.slice(0, 20)).toBeLessThan(1500);
+    }
+    for (const worst of ["\n<html>".repeat(80_000), "\n<style ".repeat(70_000), `<html>${"</html".repeat(90_000)}`, `<html>${"</html ".repeat(80_000)}`, `<!doctype ${" ".repeat(MAX_PART_CHARS)}`, "\n<!doctype ".repeat(50_000), `x\n<html>${"</body ".repeat(80_000)}`, `${"\n \t".repeat(150_000)}<html`, `${"\n<html>".repeat(70_000)}</html>`, "\n<html>x</html>".repeat(30_000), "\n<body>".repeat(40_000) + "</html>".repeat(40_000), `<style>${"</style >".repeat(60_000)}`, "\n<?xml ?>".repeat(60_000)]) {
+      const t0 = performance.now();
+      plainPartText(worst);
+      expect(performance.now() - t0, worst.slice(0, 20)).toBeLessThan(1500);
+    }
   });
 });
 

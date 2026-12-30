@@ -13,6 +13,8 @@ import {
   readRequestCapabilityLines,
   MAX_DRIVE_READ_ROUNDS,
   TOTAL_READ_CHARS,
+  shareChars,
+  PER_FILE_CHARS,
 } from "../src/harness/read-requests.js";
 import { loadInstance } from "../src/instance/config.js";
 import type { AgentConcept } from "../src/agents/concept.js";
@@ -307,6 +309,79 @@ describe("parse + strip", () => {
     const stripped = stripReadRequests(`before\n\n${REQUEST_BLOCK}\n\nafter`);
     expect(stripped).not.toContain("read-request");
     expect(stripped).toBe("before\n\nafter");
+  });
+});
+
+describe("the read budget is shared, not served first come, first served (issue #28)", () => {
+  it("gives short texts all they need and divides the rest evenly among the long", () => {
+    expect(shareChars([12_000, 12_000, 6_000, 9_000], 32_000)).toEqual([8_667, 8_667, 6_000, 8_666]);
+    expect(shareChars([12_000, 100, 200], 32_000)).toEqual([12_000, 100, 200]);
+    expect(shareChars([32_000, 32_000], 32_000)).toEqual([16_000, 16_000]);
+    expect(shareChars([5, 5, 5], 7).reduce((a, b) => a + b)).toBeLessThanOrEqual(7);
+    expect(shareChars([], 10)).toEqual([]);
+    expect(shareChars([3], 0)).toEqual([0]);
+  });
+
+  it("long files ahead of it neither cut a short one nor have the last one refused, and one alone still gets its whole cap", async () => {
+    const files = Object.fromEntries(["one", "two", "three"].map((n) => [`bundle/ops/${n}.md`, concept("fact", {}, `${n} `.repeat(5_000))]));
+    const root = await makeInstance({ ...files, "bundle/ops/short.md": concept("fact", {}, "The gate code moved to the south desk.") });
+    const ask = async (paths: string) => {
+      const provider = askingProvider(`\`\`\`read-request
+bundle: [${paths}]
+\`\`\``);
+      await runAgent({ instanceRoot: root, agentName: "hub", provider });
+      return provider.calls[1]!.prompt.split("## Requested reads (served at your request)")[1]!;
+    };
+    const all = await ask("ops/one.md, ops/two.md, ops/three.md, ops/short.md");
+    expect(all).not.toMatch(/refused|read failed/);
+    expect(all).toContain("The gate code moved to the south desk.");
+    const long = all.split("\n#### ").slice(1, 4);
+    expect(long.every((s) => s.includes("truncated to its share of the 32000-char read budget"))).toBe(true);
+    const sizes = long.map((s) => s.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(50);
+    expect(sizes.reduce((a, b) => a + b)).toBeGreaterThan(31_000); // what the short one leaves is used
+    // The ledger holds what was served, all of the budget and no more.
+    const entry = (await new FsInstanceStore(root).readLedger()).filter((e) => e.action === "reads-requested")[0]!;
+    expect(entry.detail).toMatchObject({ requested: 4, served: 4, refused: 0 });
+    const chars = (entry.detail as { chars: number }).chars;
+    expect(chars).toBeGreaterThan(31_990);
+    expect(chars).toBeLessThanOrEqual(TOTAL_READ_CHARS);
+    const alone = await ask("ops/one.md");
+    expect(alone).toContain("…(truncated)");
+    expect(alone).not.toContain("share of the");
+    expect(alone.length).toBeGreaterThan(PER_FILE_CHARS);
+  });
+});
+
+describe("the end of the read budget", () => {
+  const serve = async (remainingChars: number, paths: string[]) => {
+    const root = await makeInstance(Object.fromEntries(["a", "b", "c"].map((n) => [`bundle/ops/${n}.md`, concept("fact", {}, `Rate ${n}: 1,400 a day. `.repeat(200))])));
+    const { config } = await loadInstance(root);
+    return serveReadRequests({
+      requests: paths.map((p) => ({ source: "bundle", path: p })),
+      agent: { name: "hub", sources: [] } as unknown as AgentConcept,
+      store: new FsInstanceStore(root),
+      config,
+      sourceCtx: { env: {} },
+      remainingChars,
+      remainingRounds: 2,
+    });
+  };
+
+  it("a cut that would leave next to nothing is a refusal, by name, and the others divide what it had", async () => {
+    // 1,000 characters for three: 333 each says nothing, so the last one goes and two get 500.
+    const r = await serve(1_000, ["ops/a.md", "ops/b.md", "ops/c.md"]);
+    expect(r).toMatchObject({ served: 2, refused: 1, requested: 3 });
+    expect(r.chars).toBeLessThanOrEqual(1_000);
+    expect(r.section).toContain("#### bundle: ops/c.md\n\n_(refused: the 32000-char read budget is spent)_");
+    expect(r.section.match(/truncated to its share/g)).toHaveLength(2);
+    expect(r.section.indexOf("ops/a.md")).toBeLessThan(r.section.indexOf("ops/b.md"));
+    // With too little for one, nothing is served, and nothing is passed off as read.
+    expect(await serve(120, ["ops/a.md", "ops/b.md"])).toMatchObject({ served: 0, refused: 2, chars: 0 });
+    // A short text that fits is served whole, however little is left.
+    const small = await serve(450, ["cabinet/legal.md", "ops/a.md"]);
+    expect(small).toMatchObject({ served: 1, refused: 1 });
+    expect(small.section).toContain("ALPHA-42");
   });
 });
 

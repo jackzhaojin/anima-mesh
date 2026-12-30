@@ -366,9 +366,20 @@ A full message read is the message's text. The plain-text part is used when
 it holds the message; mail written by a system often has none, or a stub,
 so the HTML part is converted to text when it says clearly more (styles,
 scripts, hidden preview lines, invisible padding and link addresses are
-left out). A `Body:` line says which part the text came from. When no part
-can be read it says NOT READABLE and labels what follows as Gmail's own
-preview, which Gmail cuts at about 200 characters.
+left out). Some mailers put the whole HTML document in the plain-text part:
+it is converted where it stands, and any text around it is left as written
+(v3.3.4). A link address over 120 characters is shortened to where it
+leads, with a `…`. A `Body:` line says which part the text came from and
+what was done to it. When no part can be read it says NOT READABLE and
+labels what follows as Gmail's own preview, which Gmail cuts at about 200
+characters.
+
+What one run may read this way is 32,000 characters in all. The files of a
+round divide it (v3.3.4): the short ones come whole, up to 12,000
+characters each (a report may be longer), and the long ones get an even
+part of what is left, with the cut said. When that part would be under 400
+characters, the last file asked for is refused by name. Asking for fewer
+files shows more of each.
 
 A read-request block is YAML, so put each path or id in double quotes. An
 unquoted file name with a comma in it is two list items. The harness puts
