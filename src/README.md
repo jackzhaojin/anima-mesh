@@ -312,7 +312,7 @@ contents"), never aborted runs.
 - `sources/google.ts` - the `gmail`, `google-calendar`, and `google-drive`
   sources: the PRINCIPAL's own account (not the persona's mailbox),
   read-only scopes on one OAuth client, `redactSensitive` applied in code to
-  inlined text, every section framed as untrusted third-party data.
+  inlined text (`link-tokens.ts` takes the tokens out of sign-in links), every section framed as untrusted third-party data.
   Drive's recent listing states its window and pagination; `searchDrive`
   serves structured name/folder/MIME searches across all dates.
   `readDriveFile` serves text/PDF reads; explicit `readDriveImage` returns

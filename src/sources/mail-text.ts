@@ -480,10 +480,20 @@ export function plainPartText(part: string): { text: string; heldHtml: boolean }
 const MAX_LINK_CHARS = 120;
 /**
  * A link address in text: the characters an address is written in, and a
- * number the redaction took out of one. It ends at the first other
+ * number or a token the redaction took out of one. It ends at the first other
  * character, and not only at a space: Chinese and Japanese put none there.
  */
-const LINK = /https?:\/\/(?:\[(?:(?:number|code|ssn) )?redacted\]|[!#-;=?-~])+/gi;
+export const LINK = /https?:\/\/(?:\[(?:(?:number|code|ssn|token) )?redacted\]|[!#-;=?-~])+/gi;
+
+/**
+ * Where an address that was found in text ends: what closes the sentence or
+ * the bracket around it is not part of it. A loop: `[...]+$` rescans.
+ */
+export function addressEnd(found: string): number {
+  let end = found.length;
+  while (end > 0 && ")].,;:!?'".includes(found[end - 1]!) && !found.endsWith("redacted]", end)) end--;
+  return end;
+}
 
 /**
  * `text` with its long link addresses shortened to where they lead. In
@@ -498,9 +508,7 @@ const LINK = /https?:\/\/(?:\[(?:(?:number|code|ssn) )?redacted\]|[!#-;=?-~])+/g
 export function shortenLinks(text: string): { text: string; shortened: number } {
   let shortened = 0;
   const out = text.replace(LINK, (found) => {
-    // What closes the sentence or the bracket around an address is not part of it. A loop: `[...]+$` rescans.
-    let end = found.length;
-    while (end > 0 && ")].,;:!?'".includes(found[end - 1]!) && !found.endsWith("redacted]", end)) end--;
+    const end = addressEnd(found);
     if (end <= MAX_LINK_CHARS) return found;
     const url = found.slice(0, end);
     shortened++;

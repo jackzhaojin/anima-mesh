@@ -281,7 +281,8 @@ everything builds in temp dirs via `helpers.ts` and runs against
   timeouts, env-binding, no key leakage; `CLOUD_HARNESSES` contains exactly
   the fetch-only harnesses. The anthropic file adds the v0.12 behaviors:
   server-side web search spends exactly the granted budget (no budget → no
-  tools array at all), `pause_turn` continuation keeps pre-pause text, a
+  tools array at all), `pause_turn` continuation keeps pre-pause text, the
+  pieces of a cited sentence are joined as they are, a
   tool-refusing gateway degrades honestly instead of failing the run,
   thinking-only responses retry once with thinking disabled, and 429 / HTML
   block pages are diagnosed by name (shared-window vs. request-shape).
@@ -314,6 +315,11 @@ everything builds in temp dirs via `helpers.ts` and runs against
   SSN, one-time-code, and password values and leaves ordinary text alone;
   consent scopes are exactly read-only; inbox and calendar sections are
   framed as untrusted, redacted, and honest when unconfigured or failing.
+- **link-tokens.test.ts** - tokens of sign-in links in the shapes real
+  products use: signed, named, in a path, encoded inside another address,
+  wrapped onto the next line; document, commit, message, calendar and meeting
+  links stay, and so do the text next to a link and the paths an agent names
+  files by; as a mail reaches an agent, opened or listed; the worst text a mail can hold stays fast.
 - **connect-google.test.ts** - the consent URL (read-only scopes, PKCE
   S256, offline), refusal of wider-scoped tokens, the `.env.local` upsert
   (mode 600), the full loopback flow storing the token without printing

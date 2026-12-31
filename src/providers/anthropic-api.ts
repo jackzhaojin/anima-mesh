@@ -253,6 +253,30 @@ async function readMessage(res: Response): Promise<MessageJson> {
   return (await res.json()) as MessageJson;
 }
 
+/**
+ * The text of a message. An answer that cites the web comes back in many text
+ * blocks, cut at every citation, often in the middle of a sentence, and each
+ * block carries its own spaces and line breaks: neighbours are one text, so
+ * nothing goes between them (a line break there cut sentences in the reports
+ * until v3.3.5). Where another block stands between two texts (a search,
+ * thinking) the second one starts on its own line.
+ */
+function messageText(message: MessageJson): string {
+  let text = "";
+  let apart = false;
+  for (const block of message.content ?? []) {
+    if (!block) continue; // the stream reader drops a malformed frame, which can leave a hole here
+    if (block.type !== "text" || typeof block.text !== "string") {
+      apart = true;
+      continue;
+    }
+    if (apart && text && block.text) text += "\n";
+    if (block.text) apart = false;
+    text += block.text;
+  }
+  return text;
+}
+
 /** A 400 that names the tool = this credential/gateway won't run server tools. */
 function isToolRejection(status: number, body: string): boolean {
   if (status !== 400) return false;
@@ -459,10 +483,7 @@ function createAnthropicProvider(mode: AnthropicAuthMode, ctx: ApiProviderContex
             }
             throw new Error(`${label} → stream failed after retries: ${msg}`);
           }
-          const text = (json.content ?? [])
-            .filter((b) => b.type === "text" && typeof b.text === "string")
-            .map((b) => b.text)
-            .join("\n");
+          const text = messageText(json);
           if (json.usage) {
             totalUsage ??= {};
             for (const [key, value] of Object.entries(json.usage)) {

@@ -6,7 +6,7 @@ import type { SourceContext } from "../sources/types.js";
 import { readCabinetPath, listCabinet, type CabinetListing } from "../sources/msgraph.js";
 import { readDocsFile } from "../sources/github-docs.js";
 import { readBrainPath } from "../sources/brains.js";
-import { readGmailMessage, readDriveFile, searchDrive, readDriveImage, redactSensitive } from "../sources/google.js";
+import { readGmailMessage, readDriveFile, searchDrive, readDriveImage, redactOwnText, redactSensitive } from "../sources/google.js";
 import type { ProviderImage, ProviderResult } from "../providers/types.js";
 import { parseConcept } from "../okf/frontmatter.js";
 import { successorRefs } from "../okf/facts.js";
@@ -450,7 +450,7 @@ export async function continueRequestedReads(opts: {
     opts.progress(`run ${opts.runId.slice(0, 8)}: ${served.served}/${served.requested} requested read(s) served — continuation round ${round + 1}/${rounds}`);
     result = await opts.run(`${opts.prompt}\n${sections.join("\n")}`, [...images]);
     // Image OCR can contain identifiers that were absent from redacted text inputs.
-    if (images.length) result = { ...result, text: redactSensitive(result.text) };
+    if (images.length) result = { ...result, text: redactOwnText(result.text) };
     if (result.degraded) opts.progress(`run ${opts.runId.slice(0, 8)}: DEGRADED — ${result.degraded}`);
     continuations.push(result);
   }

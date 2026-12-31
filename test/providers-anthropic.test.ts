@@ -117,22 +117,37 @@ describe("anthropic-api provider (subscription OAuth over plain fetch)", () => {
     expect(result.costUsd).toBeUndefined(); // subscription quota, not metered spend
   });
 
-  it("concatenates multiple text blocks and ignores non-text blocks", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          content: [
-            { type: "thinking", thinking: "hmm" },
-            { type: "text", text: "part one" },
-            { type: "text", text: "part two" },
-          ],
-        }),
-        { status: 200 },
-      ),
-    );
-    const provider = createAnthropicApiProvider({ env: ENV, fetchImpl });
-    const result = await provider.run({ prompt: "p", cwd: "/" });
-    expect(result.text).toBe("part one\npart two");
+  const textOf = async (content: unknown[]) => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ content }), { status: 200 }));
+    return (await createAnthropicApiProvider({ env: ENV, fetchImpl }).run({ prompt: "p", cwd: "/" })).text;
+  };
+  const text = (t: string) => ({ type: "text", text: t });
+
+  it("joins the pieces of a cited sentence as they are: they carry their own spaces and line breaks", async () => {
+    // The shape of a live answer with web search (claude-sonnet-5-6, 2026-12-31): one text block
+    // per citation. A line break between them cut sentences in the middle of a report.
+    expect(
+      await textOf([
+        { type: "server_tool_use", id: "s1", name: "web_search" },
+        { type: "web_search_tool_result", tool_use_id: "s1", content: [] },
+        { type: "thinking", thinking: "" },
+        text("## Brief\n\n"),
+        text("The current release is 26"),
+        text(". Its "),
+        text("support ends in April 2029"),
+        text(".\n\n- According to the tracker, "),
+        text("26.15.1 is the newest"),
+        text(".\n\n## Also\n\nNothing else"),
+        text("."),
+      ]),
+    ).toBe("## Brief\n\nThe current release is 26. Its support ends in April 2029.\n\n- According to the tracker, 26.15.1 is the newest.\n\n## Also\n\nNothing else.");
+  });
+
+  it("starts a new line where a search or thinking stands between two texts, and ignores those blocks", async () => {
+    const search = [{ type: "server_tool_use", id: "s1", name: "web_search" }, { type: "web_search_tool_result", tool_use_id: "s1", content: [] }];
+    expect(await textOf([{ type: "thinking", thinking: "hmm" }, text("I will look."), ...search, text("## Brief\nDone.")])).toBe("I will look.\n## Brief\nDone.");
+    // an empty piece beside the search neither adds a line nor hides that one is due
+    expect(await textOf([text("I will look."), ...search, text(""), text("## Brief")])).toBe("I will look.\n## Brief");
   });
 
   it("retries once with thinking disabled when thinking eats the whole output budget", async () => {
@@ -463,6 +478,19 @@ describe("anthropic-api — streamed responses", () => {
     const result = await provider.run({ prompt: "p", cwd: "/" });
     expect(result.text).toBe("the report");
     expect(result.tokens).toEqual({ input_tokens: 10, output_tokens: 20 });
+  });
+
+  it("a malformed frame that leaves a hole in the blocks loses that block and not the report", async () => {
+    const lines = [
+      { type: "message_start", message: { role: "assistant", content: [] } },
+      "{not json", // the start of block 0
+      { type: "content_block_start", index: 1, content_block: { type: "text", text: "" } },
+      { type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "the report" } },
+      { type: "message_delta", delta: { stop_reason: "end_turn" } },
+      { type: "message_stop" },
+    ].map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`);
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(lines.join(""), { status: 200, headers: { "content-type": "text/event-stream" } }));
+    expect((await createAnthropicApiProvider({ env: ENV, fetchImpl }).run({ prompt: "p", cwd: "/" })).text).toBe("the report");
   });
 
   it("a thinking keepalive with no text adds nothing to the block that is replayed", async () => {

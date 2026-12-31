@@ -297,8 +297,8 @@ someone's world (`person`, `org`, `team`, or `group`), and brains connect
 - **A person's life gets its own brain.** Commitments, family, money, and
   the organizations they belong to, with a personal chief of staff that
   reads the principal's own Gmail and Calendar through read-only scopes,
-  with account numbers, one-time codes, and passwords redacted in code
-  before any prompt sees them.
+  with account numbers, one-time codes, passwords, and the tokens in
+  sign-in links redacted in code before any prompt sees them.
 - **One brain per boundary, not per project.** One brain for yourself, one
   for each organization whose knowledge belongs to it, and one for each
   group of people you share work with. Every project, client and side effort
@@ -562,7 +562,7 @@ show, is a page of its own:
 
 ![AnimaMesh 2.x at a glance](docs/two-point-x.svg)
 
-v3.3.4 (2026-12-30). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
+v3.3.5 (2026-12-31). **3.3 plays the mesh**: a multiplayer test harness (`pnpm mesh-harness`) in which three simulated people, each with their own brain and agent, write a proposal together through a team brain, ending in a slide deck whose every figure traces to a claim, a record and a person, with 21 checks on every rule of the mesh ([test-harness/README.md](test-harness/README.md)). Package name on npm to be confirmed; pinned consumers
 reference the repo by tag. **3.0 is OKF v0.3 with lineage**: trust that
 counts only checks of the current text, paths that resolve from their own
 folder, `superseded_by`, bundle metadata, document-store schemes, and a

@@ -37,3 +37,4 @@ that instance's own repo, not here (see
 | 2026-08-01 | [Non-streaming Messages calls hard-cap generation at ~100s (HTTP 524)](2026-08-01-cloudflare-524-stream-messages.md) |
 | 2026-10-11 | [chatgpt.com blocks Cloudflare Workers egress: subscription Codex is laptop-tier](2026-10-11-chatgpt-codex-blocks-workers.md) |
 | 2026-10-11 | [Refreshing a shared Codex login breaks the other Codex surfaces using it](2026-10-11-shared-codex-login-refresh.md) |
+| 2026-12-31 | [A cited answer arrives in many text blocks: join them with nothing](2026-12-31-cited-answers-split-text-blocks.md) |

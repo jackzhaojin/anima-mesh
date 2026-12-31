@@ -337,7 +337,12 @@ Two safety properties live in code:
 - **Redaction.** Inlined text passes `redactSensitive`: card and
   account-length digit runs, SSN shapes, one-time codes, and
   `password: ...` values are replaced before any prompt sees them, and so
-  before any report is committed. Explicit image reads carry unredacted
+  before any report is committed. So are the tokens in links (v3.3.5): a
+  link that signs in, verifies or resets with no further sign-in is a
+  credential, so `[token redacted]` stands where its token stood and where
+  the address leads stays. This reads shapes, so some tokens get through
+  and an id on a site it does not know is lost (rules and limits in
+  `src/sources/link-tokens.ts`). Explicit image reads carry unredacted
   pixels only to the vision provider; subsequent model text is redacted
   before report, reply, or action processing. Image payloads and Google
   credentials are never stored in reports or the ledger.

@@ -3,7 +3,7 @@
 This history is organized by **minor release line** (and, from 2.0, major):
 the capability boundary operators actually adopt. Patch tags are deliberately
 rolled into the value and maturity of their minor rather than narrated one by
-one. The latest tag is **v3.3.4**.
+one. The latest tag is **v3.3.5**.
 
 ## Upgrade procedure
 
@@ -30,7 +30,7 @@ The ledger remains append-only; never "migrate" it by editing old entries.
 
 ## [v3.3.x] - the mesh, played
 
-**Latest tag: v3.3.4 · 2026-12-30** (operator-chosen minor: a new feature
+**Latest tag: v3.3.5 · 2026-12-31** (operator-chosen minor: a new feature
 line, agreed 2026-12-20; v3.3.0 was tagged 2026-12-27).
 
 Until now a mesh of brains was tested one brain at a time. v3.3 plays one:
@@ -128,6 +128,27 @@ weeks, not the 30 asked" named nothing and the point read as missed. It now
 says that a no, or a yes with conditions, answers a point when the claim says
 plainly which. Found by the multiplayer harness, whose sales lead is now shown
 such a claim and can have it name the point.
+
+**The token in a sign-in link is taken out (v3.3.5, #29).** "Was
+this you?" and "reset your password" links act on an account with no further
+sign-in, so the address is a credential, and an agent that is shown it could
+copy it into a report. In every Google text that is redacted (mail, calendar,
+Drive) a long random string in an `https://` address now goes, whatever the
+address says, and so does the value of a parameter named for a credential
+(`token`, `ticket`, `code` and the like) and a signed token (JWT) anywhere. In
+an address that speaks of signing in, verifying, resetting or inviting, short
+ones and one-time codes go too. `[token redacted]` stands in its place, and
+where the address leads stays. The usual links to Google documents and
+folders, commits, messages, calendar entries and meetings are left alone. It
+reads shapes and proves nothing: a token that reads like words, or a short one
+in an address that says nothing of what it does, gets through, and the id of a
+page or a document on a site it does not know is lost.
+
+**A cited sentence is whole again (v3.3.5).** With web search on, the API
+returns an answer in one text block per citation, and the pieces were joined
+with a line break, so reports broke in the middle of sentences. They are
+joined as they are now. Only what an agent wrote with web search was affected,
+and only its line breaks.
 
 A whole harness run on this line (76 calls on a subscription, none failed)
 passed 16 of 21 checks: an agent had renamed a member's claims file, and

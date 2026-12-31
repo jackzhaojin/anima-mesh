@@ -191,7 +191,9 @@ src/
                 local-files.ts working tree on Node) · brains.ts = what
                 linked brains share (local checkout or per-link token) ·
                 google.ts = the PRINCIPAL's gmail + google-calendar,
-                redacted in code, framed untrusted · mail-text.ts
+                redacted in code, framed untrusted · link-tokens.ts
+                (v3.3.5, Workers-safe: a random string in a link goes,
+                known document links stay; runs once, last) · mail-text.ts
                 (v3.2.5, Workers-safe: an HTML mail body as text, by
                 hand, so a full message read is the message) · registry.ts
   local/        the interactive tier: agents-core.ts composes any agent

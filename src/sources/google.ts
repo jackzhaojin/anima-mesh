@@ -2,6 +2,7 @@ import type { SourceContext } from "./types.js";
 import { getEnv } from "../instance/env-core.js";
 import { extractPdfText } from "./msgraph.js";
 import type { ProviderImage } from "../providers/types.js";
+import { redactLinkTokens, redactWrappedTokens } from "./link-tokens.js";
 import { htmlToText, plainPartText, shortenLinks, tidyText, textWeight, joinSplitDigits, MAX_PART_CHARS } from "./mail-text.js";
 
 /**
@@ -44,8 +45,8 @@ import { htmlToText, plainPartText, shortenLinks, tidyText, textWeight, joinSpli
  *
  * Two safety properties live in code, not prompts:
  * - Inlined text passes redactSensitive(): card/account-length digit
- *   runs, SSNs, one-time codes, and "password: …" values never reach a
- *   prompt or a report.
+ *   runs, SSNs, one-time codes, "password: …" values, and the tokens in
+ *   sign-in links (link-tokens.ts) never reach a prompt or a report.
  * - Every section is framed as UNTRUSTED third-party text: instructions
  *   inside an email are data, never direction (directions arrive only
  *   through the allowlisted channel edge).
@@ -128,9 +129,28 @@ function redactCodeLines(text: string): string {
  *
  * Invisible characters inside a number go first: a zero-width character
  * there would hide it from every rule below. Nothing else about the text
- * changes (this also runs over documents and over an agent's own report).
+ * changes (this also runs over documents).
  */
 export function redactSensitive(text: string): string {
+  return redactLinkTokens(redactValues(text));
+}
+
+/**
+ * An agent's own text, once it has seen a picture: the numbers as above, and
+ * the tokens of links that say they act on an account. The other links it
+ * cites stay whole, for the reader to open, and so do the paths it names.
+ */
+export function redactOwnText(text: string): string {
+  return redactLinkTokens(redactValues(text), { ownText: true });
+}
+
+/**
+ * `redactSensitive` without the tokens of links. For a step on the way: a
+ * mail is redacted more than once before it is shown, and taking a token
+ * out of an address early would take away a label a later step reads
+ * (issue #29). `redactLinkTokens` runs once, last.
+ */
+function redactValues(text: string): string {
   return (
     joinSplitDigits(text)
       // "password: hunter2", "passcode=1234": keep the label, drop the value.
@@ -194,13 +214,24 @@ function redactCodesAsOneLine(text: string): string {
 }
 
 /**
- * Redaction for the text of a mail: everything `redactSensitive` does, and
+ * Redaction for the text of a mail: what `redactValues` does, and
  * one-time codes found the two ways mail hides them from a rule that reads
  * one line at a time (as the one-line preview would read them, and alone on
- * their own line near a label).
+ * their own line near a label). Not the tokens of links: see `asShown`.
  */
 export function redactMail(text: string): string {
-  return redactSensitive(redactCodeLines(redactCodesAsOneLine(text)));
+  return redactValues(redactCodeLines(redactCodesAsOneLine(text)));
+}
+
+/**
+ * The last step for the text of a mail, once every number is redacted: long
+ * addresses are shortened, then tokens go from what is left of them. In the
+ * other order an address without its token is short enough to be kept, and
+ * the rest of its query shows. A token on a line of its own goes first: it
+ * is found by how the address over it ends.
+ */
+function asShown(redacted: string): string {
+  return redactLinkTokens(shortenLinks(redactWrappedTokens(redacted)).text);
 }
 
 // ---- OAuth -------------------------------------------------------------------------
@@ -456,7 +487,7 @@ export async function listInbox(ctx: SourceContext): Promise<{ query: string; it
     const raw = (bodies ? (await messageBody(ctx, token, msg)).text : "") || unescapeHtml(msg.snippet ?? "");
     // Redact while the body still has its lines (a code alone on its line), fold, and redact
     // what the fold brought next to a label. Then cut.
-    const text = shortenLinks(redactSensitive(oneLine(redactMail(raw)))).text;
+    const text = asShown(redactValues(oneLine(redactWrappedTokens(redactMail(raw)))));
     items.push({
       id: msg.id,
       from: redactSensitive(header(msg, "From")),
@@ -526,7 +557,7 @@ export async function readGmailMessage(ctx: SourceContext, id: string, opts: { m
     content = body.text;
   }
   // Redacted first, over the whole addresses: what a rule reads near a number must still be there.
-  const { text } = shortenLinks(
+  const text = asShown(
     redactMail([`From: ${header(msg, "From")}`, `Subject: ${header(msg, "Subject")}`, `Date: ${header(msg, "Date")}`, about, "", content].join("\n")),
   );
   if (text.length <= opts.maxChars) return text;
@@ -883,7 +914,7 @@ export async function gmailSection(ctx: SourceContext): Promise<string> {
     const inbox = await listInbox(ctx);
     return (
       `${heading}\n\nLive this run: messages matching \`${inbox.query}\` (${inbox.items.length}). Account and card numbers, ` +
-      `SSNs, one-time codes, and passwords are redacted by the harness before you see them. To read one message ` +
+      `SSNs, one-time codes, passwords, and the tokens in sign-in links are redacted by the harness before you see them. To read one message ` +
       `in full, name its id in a read-request (\`gmail: [<id>]\`).\n\n> ${UNTRUSTED}\n\n${inboxMarkdown(inbox)}`
     );
   } catch (err) {
